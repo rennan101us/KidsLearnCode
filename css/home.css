@@ -1,12 +1,10 @@
-/* ==========================================================================
-   KidsLearnCode — Home Page (Animal Island UI)
-   ========================================================================== */
+/* ============================================================
+   KidsLearnCode — Ilha Lua Homepage (Animal Island UI + Motion)
+   Fusão: Animal Crossing (acolhedor/tátil) + Sea of Remnants (full-bleed)
+          + Crystal of Atlan (vitrines interativas de gameplay e personagens)
+   ============================================================ */
 
-:root {
-  --home-max-width: 1160px;
-}
-
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
@@ -17,380 +15,1090 @@ html {
 body.home-body {
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: auto;
-  min-height: 100vh;
-  display: block;
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
-  background: var(--animal-bg, #f8f8f0);
-  color: var(--animal-text-body, #725d42);
-  cursor: var(--animal-cursor-default, auto);
+  color: var(--animal-text, #794f27);
+  background-color: var(--animal-bg, #f8f8f0);
+  /* Subtle Animal Crossing leaf-dot parchment pattern */
+  background-image:
+    radial-gradient(rgba(25, 200, 185, 0.08) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(122, 88, 62, 0.05) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-position: 0 0, 14px 14px;
   overflow-x: hidden;
-  overflow-y: auto;
   line-height: 1.6;
+  cursor: var(--animal-cursor-default, auto);
 }
 
-a, button, summary, input[type="checkbox"], label {
+a, button, summary, [role="tab"] {
   cursor: var(--animal-cursor-pointer, pointer);
 }
 
 .home-container {
   width: 100%;
-  max-width: var(--home-max-width);
+  max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
-/* ==========================================================================
-   Header / Top Navigation
-   ========================================================================== */
-.home-header {
-  position: sticky;
-  top: 0;
-  z-index: 900;
-  background: rgba(253, 251, 247, 0.96);
-  border-bottom: 3px solid var(--animal-border, #c4b89e);
-  box-shadow: 0 4px 16px rgba(80, 55, 30, 0.08);
-}
-
-.home-header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 76px;
-}
-
-.home-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  color: var(--animal-text, #794f27);
-}
-
-.home-brand-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--animal-primary, #19c8b9);
-  border: 2.5px solid var(--animal-primary-dark, #0f8e83);
-  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
-.home-brand-name {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: 1.28rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--animal-text, #794f27);
-}
-
-.home-nav {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.home-nav a {
-  text-decoration: none;
-  color: var(--animal-text-body, #725d42);
-  font-weight: 800;
-  font-size: 0.92rem;
-  padding: 6px 10px;
-  border-radius: 50px;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.home-nav a:hover {
-  background: var(--animal-bg-content, #f7f3df);
-  color: var(--animal-text, #794f27);
-}
-
-.home-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* ==========================================================================
-   3D Pill Buttons (Animal Island UI)
-   ========================================================================== */
+/* ============================================================
+   3D Tactile Animal Island Buttons (50px Pill)
+   ============================================================ */
 .ac-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 10px 20px;
   border-radius: 50px;
+  border: 2.5px solid transparent;
   font-family: var(--animal-font, 'Nunito', sans-serif);
   font-weight: 800;
-  font-size: 0.95rem;
-  padding: 11px 22px;
+  font-size: 0.92rem;
   text-decoration: none;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.18s ease;
-  border: 2.5px solid transparent;
+  line-height: 1.1;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.16s ease;
   white-space: nowrap;
+}
+
+.ac-btn-lg {
+  padding: 14px 26px;
+  font-size: 1rem;
 }
 
 .ac-btn-mint {
   background: var(--animal-primary, #19c8b9);
   color: #ffffff;
   border-color: var(--animal-primary-dark, #0f8e83);
-  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83), 0 6px 14px rgba(17, 168, 155, 0.25);
+  box-shadow: 0 4px 0 0 #0f8e83, 0 8px 18px rgba(15, 142, 131, 0.28);
 }
-
 .ac-btn-mint:hover {
   background: var(--animal-primary-hover, #3dd4c6);
+  transform: translateY(-1px);
 }
-
 .ac-btn-mint:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 1px 0 0 #0f8e83;
 }
 
 .ac-btn-wood {
-  background: var(--animal-bg-card, #fdfbf7);
-  color: var(--animal-text, #794f27);
-  border-color: var(--animal-accent-wood, #7a583e);
-  box-shadow: 0 4px 0 0 var(--animal-accent-wood, #7a583e);
+  background: var(--animal-accent-wood, #7a583e);
+  color: #fdfbf7;
+  border-color: #5c3c26;
+  box-shadow: 0 4px 0 0 #5c3c26, 0 8px 16px rgba(92, 60, 38, 0.25);
 }
-
 .ac-btn-wood:hover {
-  background: var(--animal-bg-content, #f7f3df);
+  background: #8c6649;
+  transform: translateY(-1px);
 }
-
 .ac-btn-wood:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 var(--animal-accent-wood, #7a583e);
+  box-shadow: 0 1px 0 0 #5c3c26;
 }
 
 .ac-btn-gold {
-  background: var(--animal-accent-gold, #f59e0b);
-  color: #ffffff;
-  border-color: #b45309;
-  box-shadow: 0 4px 0 0 #b45309, 0 6px 14px rgba(245, 158, 11, 0.28);
+  background: #fef3c7;
+  color: var(--animal-text, #794f27);
+  border-color: var(--animal-accent-gold, #f59e0b);
+  box-shadow: 0 4px 0 0 #d97706, 0 6px 14px rgba(217, 119, 6, 0.2);
 }
-
 .ac-btn-gold:hover {
-  background: #fbbf24;
+  background: #fde68a;
+  transform: translateY(-1px);
 }
-
 .ac-btn-gold:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #b45309;
+  box-shadow: 0 1px 0 0 #d97706;
 }
 
-.ac-btn-lg {
-  padding: 14px 28px;
-  font-size: 1.02rem;
-}
-
-/* ==========================================================================
-   Hero Section
-   ========================================================================== */
-.home-hero {
-  position: relative;
-  padding: 58px 0 68px;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(25, 200, 185, 0.16), transparent 44%),
-    radial-gradient(circle at 12% 85%, rgba(245, 158, 11, 0.14), transparent 40%),
-    linear-gradient(180deg, #fdfbf7 0%, #f8f8f0 65%, #f7f3df 100%);
-  border-bottom: 3px solid var(--animal-border, #c4b89e);
-}
-
-.home-hero-grid {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 40px;
-  align-items: center;
-}
-
-.home-eyebrow-text {
-  margin: 0 0 10px;
-  color: var(--animal-primary-dark, #0f8e83);
-  font-weight: 800;
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.home-hero-title {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: clamp(2.1rem, 3.8vw, 3.15rem);
-  line-height: 1.16;
-  font-weight: 800;
+.ac-btn-cream {
+  background: var(--animal-bg-card, #fdfbf7);
   color: var(--animal-text, #794f27);
-  margin: 0 0 18px;
+  border-color: var(--animal-border-wood, #7a583e);
+  box-shadow: 0 4px 0 0 #7a583e, 0 8px 18px rgba(80, 55, 30, 0.16);
+}
+.ac-btn-cream:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+.ac-btn-cream:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #7a583e;
 }
 
-.home-hero-title span {
-  color: var(--animal-primary-dark, #0f8e83);
+/* ============================================================
+   Sticky Header (Animal Crossing Ribbon Utility Bar)
+   ============================================================ */
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: rgba(253, 251, 247, 0.96);
+  border-bottom: 3px solid var(--animal-border, #c4b89e);
+  box-shadow: 0 6px 20px rgba(80, 55, 30, 0.08);
 }
 
-.home-hero-desc {
-  font-size: 1.08rem;
-  font-weight: 600;
-  color: var(--animal-text-body, #725d42);
-  margin: 0 0 26px;
-  max-width: 540px;
-}
-
-.home-hero-cta {
+.home-header-inner {
   display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 26px;
-}
-
-.home-hero-trust {
-  display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  font-size: 0.86rem;
-  font-weight: 800;
-  color: var(--animal-text-muted, #8a7b66);
+  min-height: 74px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
-.home-hero-trust-item {
+.home-brand {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--animal-text, #794f27);
+}
+
+.home-brand-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 3px 0 0 #0f8e83;
+}
+
+.home-brand-name {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: 0.01em;
+}
+
+.home-nav {
+  display: flex;
+  align-items: center;
   gap: 6px;
-}
-
-.home-hero-media-card {
-  background: var(--animal-bg-card, #fdfbf7);
-  border: 3.5px solid var(--animal-accent-wood, #7a583e);
-  border-radius: 24px;
-  padding: 12px;
-  box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.22), 0 22px 42px rgba(80, 55, 30, 0.16);
-}
-
-.home-video-frame {
-  position: relative;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #1e293b;
-  aspect-ratio: 16 / 9;
+  background: var(--animal-bg-content, #f7f3df);
+  padding: 5px 8px;
+  border-radius: 50px;
   border: 2px solid var(--animal-border, #c4b89e);
 }
 
-.home-video-frame video {
+.home-nav a {
+  text-decoration: none;
+  color: var(--animal-text-body, #725d42);
+  font-weight: 800;
+  font-size: 0.84rem;
+  padding: 6px 11px;
+  border-radius: 50px;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.home-nav a:hover {
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.home-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.motion-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg, #f8f8f0);
+  color: var(--animal-text-body, #725d42);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.76rem;
+  transition: all 0.16s ease;
+}
+.motion-toggle-btn[aria-pressed="true"] {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border-color: var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+/* ============================================================
+   FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing)
+   ============================================================ */
+.home-hero-cinema {
+  position: relative;
+  min-height: min(88vh, 760px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: #1c3d3a;
+  padding: 56px 0 112px;
+}
+
+.hero-bg-media {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.hero-bg-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.03);
+  filter: saturate(1.08) contrast(1.02);
+}
+
+.hero-bg-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  /* Warm earth-teal atmospheric gradient — never pure black */
+  background:
+    linear-gradient(100deg, rgba(42, 31, 20, 0.82) 0%, rgba(42, 31, 20, 0.56) 48%, rgba(15, 78, 72, 0.34) 100%),
+    linear-gradient(180deg, rgba(42, 31, 20, 0.25) 0%, transparent 35%, rgba(42, 31, 20, 0.55) 100%);
+}
+
+/* Floating real in-game animated dragons soaring over the Hero */
+.hero-flying-dragon {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 18px rgba(42, 31, 20, 0.35));
+}
+
+.hero-dragon-storm {
+  top: 8%;
+  right: 6%;
+  width: 150px;
+  height: 150px;
+  animation: dragonSoarA 7s ease-in-out infinite;
+}
+
+.hero-dragon-zephyr {
+  bottom: 18%;
+  left: 46%;
+  width: 112px;
+  height: 112px;
+  opacity: 0.92;
+  animation: dragonSoarB 8.5s ease-in-out infinite;
+}
+
+.hero-flying-dragon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@keyframes dragonSoarA {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  50% { transform: translate(-22px, -16px) rotate(4deg); }
+}
+
+@keyframes dragonSoarB {
+  0%, 100% { transform: translate(0, 0) rotate(2deg); }
+  50% { transform: translate(26px, -14px) rotate(-4deg); }
+}
+
+.hero-content-grid {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: 36px;
+  align-items: center;
+}
+
+/* Swallowtail Mint Ribbon Badge */
+.ac-ribbon-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 7px 18px;
+  border-radius: 50px;
+  border: 2.5px solid #e6f9f6;
+  box-shadow: 0 4px 0 0 #0f8e83;
+  margin-bottom: 18px;
+}
+
+.hero-cinema-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(2.1rem, 4.1vw, 3.35rem);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #fdfbf7;
+  margin: 0 0 18px;
+  text-shadow: 0 4px 18px rgba(42, 31, 20, 0.55);
+}
+
+.hero-cinema-title span {
+  color: #6ee7df;
+}
+
+.hero-cinema-desc {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #f7f3df;
+  max-width: 590px;
+  margin: 0 0 26px;
+  text-shadow: 0 2px 10px rgba(42, 31, 20, 0.5);
+}
+
+.hero-cinema-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+/* Crystal of Atlan inspired Play Reticle CTA in Animal Island style */
+.hero-play-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px 10px 12px;
+  border-radius: 50px;
+  background: #fdfbf7;
+  color: var(--animal-text, #794f27);
+  border: 2.5px solid var(--animal-accent-gold, #f59e0b);
+  box-shadow: 0 4px 0 0 #d97706, 0 10px 24px rgba(42, 31, 20, 0.35);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.96rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hero-play-cta:hover {
+  transform: translateY(-2px);
+  background: #fffbeb;
+}
+
+.hero-play-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #d97706;
+}
+
+.hero-play-diamond {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  transform: rotate(45deg);
+  background: var(--animal-accent-gold, #f59e0b);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 0 #b45309;
+  flex-shrink: 0;
+}
+
+.hero-play-diamond svg {
+  transform: rotate(-45deg);
+  margin-left: 2px;
+}
+
+.hero-trust-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 50px;
+  background: rgba(253, 251, 247, 0.92);
+  color: var(--animal-text, #794f27);
+  font-size: 0.82rem;
+  font-weight: 800;
+  border: 2px solid var(--animal-border, #c4b89e);
+}
+
+/* Right-docked Animal Crossing Passport Welcome Card */
+.hero-passport-card {
+  position: relative;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-border-wood, #7a583e);
+  border-radius: 26px;
+  padding: 18px;
+  box-shadow: 0 10px 0 0 rgba(92, 60, 38, 0.85), 0 24px 48px rgba(42, 31, 20, 0.45);
+  transform: rotate(1.5deg);
+  transition: transform 0.25s ease;
+}
+
+.hero-passport-card:hover {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.passport-pin {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--animal-accent-orange, #ea580c);
+  border: 3px solid #fdfbf7;
+  box-shadow: 0 3px 0 0 #9a3412;
+}
+
+.passport-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 2px dashed var(--animal-border, #c4b89e);
+}
+
+.passport-stamp {
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 50px;
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+  border: 1.5px solid var(--animal-primary, #19c8b9);
+}
+
+.passport-body {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.passport-avatar-frame {
+  width: 112px;
+  height: 132px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #e6f9f6 0%, #f7f3df 100%);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.passport-avatar-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.passport-meta h3 {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: 1.05rem;
+  font-weight: 800;
+  margin: 0 0 6px;
+  color: var(--animal-text, #794f27);
+}
+
+.passport-meta p {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+  line-height: 1.4;
+}
+
+.passport-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.passport-mini-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 50px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #f59e0b;
+}
+
+.passport-footer-ribbon {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Scalloped Island Wave Bottom Divider */
+.island-wave-divider {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  line-height: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.island-wave-divider svg {
+  display: block;
+  width: 100%;
+  height: 64px;
+}
+
+/* ============================================================
+   SECTIONS & TYPOGRAPHY
+   ============================================================ */
+.home-section {
+  position: relative;
+  padding: 84px 0;
+}
+
+.home-section-alt {
+  background-color: var(--animal-bg-content, #f7f3df);
+  border-top: 3px dashed rgba(196, 184, 158, 0.7);
+  border-bottom: 3px dashed rgba(196, 184, 158, 0.7);
+}
+
+.home-section-header {
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto 44px;
+}
+
+.home-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 16px;
+  border-radius: 50px;
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+  border: 2px solid var(--animal-primary, #19c8b9);
+  font-weight: 900;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+
+.home-section-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.18;
+  color: var(--animal-text, #794f27);
+  margin: 0 0 12px;
+}
+
+.home-section-subtitle {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+  margin: 0;
+}
+
+/* ============================================================
+   INTERACTIVE GAMEPLAY SHOWCASE (Crystal of Atlan + Sea of Remnants)
+   ============================================================ */
+.gameplay-stage-shell {
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-border-wood, #7a583e);
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 10px 0 0 #7a583e, 0 22px 44px rgba(80, 55, 30, 0.14);
+}
+
+.gameplay-stage-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.gameplay-video-stage {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid var(--animal-primary-dark, #0f8e83);
+  background: #1b3a37;
+  aspect-ratio: 16 / 9;
+  box-shadow: 0 10px 24px rgba(15, 142, 131, 0.18);
+}
+
+.gameplay-stage-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.24s ease;
+}
+
+.gameplay-stage-video.is-switching {
+  opacity: 0.25;
+}
+
+.gameplay-live-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 50px;
+  background: rgba(253, 251, 247, 0.94);
+  color: var(--animal-text, #794f27);
+  font-size: 0.76rem;
+  font-weight: 900;
+  border: 2px solid var(--animal-primary, #19c8b9);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+  animation: pulseDot 1.8s infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+.gameplay-slide-counter {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-weight: 700;
+  font-size: 1.15rem;
+  padding: 5px 14px;
+  border-radius: 50px;
+  background: rgba(121, 79, 39, 0.92);
+  color: #fdfbf7;
+  border: 2px solid #f59e0b;
+}
+
+.gameplay-info-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--animal-bg, #f8f8f0);
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  border-radius: 20px;
+  padding: 22px;
+}
+
+.gameplay-info-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 50px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #f59e0b;
+  font-weight: 900;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  width: fit-content;
+  margin-bottom: 10px;
+}
+
+.gameplay-info-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: 1.42rem;
+  font-weight: 800;
+  margin: 0 0 10px;
+  color: var(--animal-text, #794f27);
+}
+
+.gameplay-info-desc {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+}
+
+.gameplay-keycaps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.game-keycap {
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: #fdfbf7;
+  color: var(--animal-text, #794f27);
+  border: 2px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 3px 0 0 #7a583e;
+}
+
+.gameplay-stage-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 2px dashed var(--animal-border, #c4b89e);
+}
+
+.stage-arrow-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2.5px solid var(--animal-border-wood, #7a583e);
+  background: #fdfbf7;
+  color: var(--animal-text, #794f27);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 0 #7a583e;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+.stage-arrow-btn:hover {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border-color: var(--animal-primary-dark, #0f8e83);
+  color: var(--animal-primary-dark, #0f8e83);
+}
+.stage-arrow-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #7a583e;
+}
+
+/* Horizon-Line Interactive Tabs (Sea of Remnants inspired) */
+.gameplay-horizon-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 2.5px dashed var(--animal-border, #c4b89e);
+}
+
+.gameplay-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg, #f8f8f0);
+  color: var(--animal-text-body, #725d42);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.82rem;
+  text-align: center;
+  box-shadow: 0 3px 0 0 #c4b89e;
+  transition: all 0.16s ease;
+}
+
+.gameplay-tab-btn:hover {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border-color: var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+  transform: translateY(-2px);
+}
+
+.gameplay-tab-btn.active {
+  background: var(--animal-primary, #19c8b9);
+  border-color: var(--animal-primary-dark, #0f8e83);
+  color: #ffffff;
+  box-shadow: 0 4px 0 0 #0f8e83;
+  transform: translateY(-2px);
+}
+
+.gameplay-tab-num {
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+/* ============================================================
+   INTERACTIVE CHARACTER & DRAGON GALLERY (Crystal of Atlan + Sea of Remnants)
+   ============================================================ */
+.roster-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 92px;
+  gap: 24px;
+  align-items: center;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-border-wood, #7a583e);
+  border-radius: 28px;
+  padding: 28px;
+  overflow: hidden;
+  box-shadow: 0 10px 0 0 #7a583e, 0 22px 44px rgba(80, 55, 30, 0.14);
+}
+
+.roster-watermark {
+  position: absolute;
+  top: 12px;
+  left: 24px;
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(3.2rem, 8vw, 6.2rem);
+  font-weight: 800;
+  color: rgba(25, 200, 185, 0.08);
+  letter-spacing: 0.08em;
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+.roster-bio-col {
+  position: relative;
+  z-index: 2;
+}
+
+.roster-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 50px;
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+  border: 2px solid var(--animal-primary, #19c8b9);
+  font-weight: 900;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.roster-name {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(1.6rem, 2.8vw, 2.25rem);
+  font-weight: 800;
+  margin: 0 0 10px;
+  color: var(--animal-text, #794f27);
+}
+
+.roster-quote {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--animal-primary, #19c8b9);
+  background: var(--animal-bg, #f8f8f0);
+  border-radius: 0 14px 14px 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+}
+
+.roster-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.roster-stat-row {
+  display: grid;
+  grid-template-columns: 112px 1fr 42px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+}
+
+.roster-stat-track {
+  height: 12px;
+  border-radius: 50px;
+  background: #ebe4d0;
+  border: 1.5px solid var(--animal-border, #c4b89e);
+  overflow: hidden;
+}
+
+.roster-stat-fill {
+  height: 100%;
+  border-radius: 50px;
+  background: linear-gradient(90deg, var(--animal-primary, #19c8b9), var(--animal-accent-gold, #f59e0b));
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.roster-visual-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.roster-media-frame {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 3px solid var(--animal-primary, #19c8b9);
+  background: #1b3a37;
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 12px 26px rgba(15, 142, 131, 0.18);
+}
+
+.roster-media-frame video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.home-hero-media-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 6px 4px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--animal-text, #794f27);
-}
-
-/* ==========================================================================
-   Generic Section Rhythm & Cards
-   ========================================================================== */
-.home-section {
-  padding: 72px 0;
-}
-
-.home-section-alt {
-  background: var(--animal-bg-content, #f7f3df);
-  border-top: 2px solid var(--animal-border, #c4b89e);
-  border-bottom: 2px solid var(--animal-border, #c4b89e);
-}
-
-.home-section-header {
-  text-align: center;
-  max-width: 720px;
-  margin: 0 auto 42px;
-}
-
-.home-section-title {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: clamp(1.7rem, 3vw, 2.35rem);
-  font-weight: 800;
-  color: var(--animal-text, #794f27);
-  margin: 10px 0 12px;
-  line-height: 1.2;
-}
-
-.home-section-subtitle {
-  font-size: 1.02rem;
-  font-weight: 600;
-  color: var(--animal-text-body, #725d42);
-  margin: 0;
-}
-
-.ac-panel-card {
-  background: var(--animal-bg-card, #fdfbf7);
-  border: 3px solid var(--animal-border, #c4b89e);
-  border-radius: 22px;
-  padding: 26px;
-  box-shadow: 0 6px 0 0 rgba(196, 184, 158, 0.55), 0 12px 26px rgba(80, 55, 30, 0.08);
-  transition: transform 0.18s ease, border-color 0.18s ease;
-}
-
-.ac-panel-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--animal-primary, #19c8b9);
-}
-
-/* ==========================================================================
-   Explainer Theater Section
-   ========================================================================== */
-.home-theater-card {
-  max-width: 920px;
-  margin: 0 auto;
-  background: var(--animal-bg-card, #fdfbf7);
-  border: 3.5px solid var(--animal-accent-wood, #7a583e);
-  border-radius: 24px;
-  padding: 16px;
-  box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.2), 0 20px 40px rgba(80, 55, 30, 0.14);
-}
-
-.home-theater-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 8px 4px;
-  flex-wrap: wrap;
-}
-
-/* ==========================================================================
-   Purpose Grid
-   ========================================================================== */
-.home-purpose-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-}
-
-.home-icon-circle {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--animal-primary-bg, #e6f9f6);
-  border: 2.5px solid var(--animal-primary, #19c8b9);
-  color: var(--animal-primary-dark, #0f8e83);
+.roster-sprite-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  width: 82px;
+  height: 82px;
+  border-radius: 18px;
+  background: rgba(253, 251, 247, 0.96);
+  border: 3px solid var(--animal-accent-gold, #f59e0b);
+  box-shadow: 0 4px 0 0 #d97706;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  padding: 4px;
+}
+
+.roster-sprite-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Right-edge Vertical Circular Avatar Rail (Sea of Remnants inspired) */
+.roster-rail {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.roster-rail-btn {
+  width: 68px;
+  height: 68px;
+  padding: 3px;
+  border-radius: 50%;
+  border: 3px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg, #f8f8f0);
+  overflow: hidden;
+  box-shadow: 0 4px 0 0 #c4b89e;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.roster-rail-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.roster-rail-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--animal-primary, #19c8b9);
+}
+
+.roster-rail-btn.active {
+  border-color: var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 0 0 4px rgba(25, 200, 185, 0.3), 0 4px 0 0 #0f8e83;
+  transform: scale(1.1);
+}
+
+/* ============================================================
+   SCRAPBOOK / POLAROID JOURNEY CARDS (Animal Crossing inspired)
+   ============================================================ */
+.polaroid-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.polaroid-card {
+  position: relative;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3px solid var(--animal-border-wood, #7a583e);
+  border-radius: 22px;
+  padding: 16px 16px 22px;
+  box-shadow: 0 8px 0 0 #c4b89e, 0 16px 28px rgba(80, 55, 30, 0.1);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.polaroid-card:nth-child(1) { transform: rotate(-1.2deg); }
+.polaroid-card:nth-child(2) { transform: rotate(0.8deg); }
+.polaroid-card:nth-child(3) { transform: rotate(-0.9deg); }
+
+.polaroid-card:hover {
+  transform: rotate(0deg) translateY(-6px);
+  box-shadow: 0 10px 0 0 var(--animal-primary-dark, #0f8e83), 0 22px 36px rgba(15, 142, 131, 0.18);
+  border-color: var(--animal-primary-dark, #0f8e83);
+}
+
+.polaroid-photo {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  aspect-ratio: 16 / 10;
+  margin-bottom: 14px;
+  background: #e6f9f6;
+}
+
+.polaroid-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-step-badge {
+  position: absolute;
+  top: -14px;
+  right: 18px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--animal-accent-gold, #f59e0b);
+  color: #ffffff;
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-weight: 800;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #fdfbf7;
+  box-shadow: 0 3px 0 0 #b45309;
 }
 
 .home-card-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
   font-size: 1.18rem;
   font-weight: 800;
   color: var(--animal-text, #794f27);
@@ -398,99 +1106,39 @@ a, button, summary, input[type="checkbox"], label {
 }
 
 .home-card-text {
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: 0.93rem;
+  font-weight: 700;
   color: var(--animal-text-body, #725d42);
   margin: 0;
 }
 
-/* ==========================================================================
-   Features Showcase Grid (Animated MP4 Loops / GIF-style)
-   ========================================================================== */
-.home-features-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 26px;
-}
-
-.home-feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.home-feature-video {
-  border-radius: 16px;
-  overflow: hidden;
-  border: 2.5px solid var(--animal-border, #c4b89e);
-  background: var(--animal-bg-content, #f7f3df);
-  aspect-ratio: 16 / 9;
-}
-
-.home-feature-video video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.home-feature-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--animal-primary-dark, #0f8e83);
-  background: var(--animal-primary-bg, #e6f9f6);
-  border: 1.5px solid var(--animal-primary, #19c8b9);
-  padding: 4px 12px;
-  border-radius: 50px;
-  width: fit-content;
-}
-
-/* ==========================================================================
-   How It Works (3 Steps)
-   ========================================================================== */
-.home-steps-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-.home-step-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--animal-primary, #19c8b9);
-  color: #ffffff;
-  font-weight: 900;
-  font-size: 1.15rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83);
-  margin-bottom: 16px;
-}
-
-/* ==========================================================================
-   Parents & Educators Banner
-   ========================================================================== */
-.home-parents-box {
+/* ============================================================
+   PARENTS / ECA, PLANS & FAQ (Polished Animal Island UI)
+   ============================================================ */
+.ac-panel-card {
   background: var(--animal-bg-card, #fdfbf7);
-  border: 3.5px solid var(--animal-accent-wood, #7a583e);
-  border-radius: 26px;
-  padding: 36px 40px;
-  box-shadow: 0 8px 0 0 rgba(122, 88, 62, 0.22), 0 18px 34px rgba(80, 55, 30, 0.1);
+  border: 3px solid var(--animal-border, #c4b89e);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: 0 6px 0 0 #c4b89e, 0 14px 28px rgba(80, 55, 30, 0.08);
+}
+
+.home-parents-box {
   display: grid;
-  grid-template-columns: 1.25fr 0.75fr;
-  gap: 32px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 28px;
   align-items: center;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-primary, #19c8b9);
+  border-radius: 28px;
+  padding: 36px;
+  box-shadow: 0 10px 0 0 #0f8e83, 0 22px 44px rgba(15, 142, 131, 0.14);
 }
 
 .home-parents-list {
   list-style: none;
   padding: 0;
-  margin: 18px 0 26px;
+  margin: 20px 0 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -498,68 +1146,70 @@ a, button, summary, input[type="checkbox"], label {
 
 .home-parents-list li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  font-weight: 700;
+  font-weight: 800;
+  font-size: 0.94rem;
   color: var(--animal-text, #794f27);
-  font-size: 0.96rem;
 }
 
 .home-parents-list svg {
   color: var(--animal-primary-dark, #0f8e83);
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .home-parents-highlight {
   background: var(--animal-primary-bg, #e6f9f6);
   border: 2.5px solid var(--animal-primary, #19c8b9);
-  border-radius: 20px;
-  padding: 24px;
+  border-radius: 22px;
+  padding: 26px;
   text-align: center;
 }
 
-/* ==========================================================================
-   Pricing / Plans
-   ========================================================================== */
+.home-icon-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #fdfbf7;
+  color: var(--animal-primary-dark, #0f8e83);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  box-shadow: 0 4px 0 0 #0f8e83;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+
 .home-pricing-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 28px;
   max-width: 520px;
   margin: 0 auto;
 }
 
-.home-plan-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 22px;
-}
-
 .home-plan-featured {
-  border-color: var(--animal-primary, #19c8b9);
-  box-shadow: 0 8px 0 0 var(--animal-primary-dark, #0f8e83), 0 18px 36px rgba(17, 168, 155, 0.18);
+  border: 3.5px solid var(--animal-primary, #19c8b9);
+  box-shadow: 0 10px 0 0 #0f8e83, 0 22px 40px rgba(15, 142, 131, 0.16);
 }
 
 .home-plan-price {
   font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: 2.3rem;
+  font-size: 2.2rem;
   font-weight: 800;
-  color: var(--animal-text, #794f27);
-  margin: 8px 0;
+  color: var(--animal-primary-dark, #0f8e83);
+  margin: 8px 0 12px;
 }
 
 .home-plan-price small {
   font-family: var(--animal-font, 'Nunito', sans-serif);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--animal-text-muted, #8a7b66);
 }
 
 .home-plan-features {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 0 0 22px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -568,10 +1218,10 @@ a, button, summary, input[type="checkbox"], label {
 .home-plan-features li {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 0.94rem;
-  font-weight: 700;
-  color: var(--animal-text-body, #725d42);
+  gap: 10px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--animal-text, #794f27);
 }
 
 .home-plan-features svg {
@@ -579,9 +1229,7 @@ a, button, summary, input[type="checkbox"], label {
   flex-shrink: 0;
 }
 
-/* ==========================================================================
-   FAQ Accordion
-   ========================================================================== */
+/* FAQ Accordion */
 .home-faq-list {
   max-width: 820px;
   margin: 0 auto;
@@ -593,13 +1241,15 @@ a, button, summary, input[type="checkbox"], label {
 .home-faq-item {
   background: var(--animal-bg-card, #fdfbf7);
   border: 2.5px solid var(--animal-border, #c4b89e);
-  border-radius: 18px;
-  padding: 18px 22px;
-  box-shadow: 0 4px 0 0 rgba(196, 184, 158, 0.45);
+  border-radius: 20px;
+  padding: 16px 22px;
+  box-shadow: 0 4px 0 0 #c4b89e;
+  transition: border-color 0.16s ease;
 }
 
 .home-faq-item[open] {
   border-color: var(--animal-primary, #19c8b9);
+  box-shadow: 0 4px 0 0 #0f8e83;
 }
 
 .home-faq-item summary {
@@ -607,9 +1257,9 @@ a, button, summary, input[type="checkbox"], label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  font-size: 1.02rem;
-  font-weight: 800;
+  gap: 12px;
+  font-weight: 900;
+  font-size: 1rem;
   color: var(--animal-text, #794f27);
 }
 
@@ -617,33 +1267,44 @@ a, button, summary, input[type="checkbox"], label {
   display: none;
 }
 
-.home-faq-item p {
-  margin: 12px 0 0;
-  font-size: 0.94rem;
-  font-weight: 600;
-  color: var(--animal-text-body, #725d42);
-  line-height: 1.6;
+.home-faq-item[open] summary svg {
+  transform: rotate(180deg);
 }
 
-/* ==========================================================================
-   Footer
-   ========================================================================== */
+.home-faq-item summary svg {
+  transition: transform 0.2s ease;
+  color: var(--animal-primary-dark, #0f8e83);
+  flex-shrink: 0;
+}
+
+.home-faq-item p {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 2px dashed var(--animal-border, #c4b89e);
+  font-weight: 700;
+  font-size: 0.93rem;
+  color: var(--animal-text-body, #725d42);
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
 .home-footer {
-  background: var(--animal-bg-card, #fdfbf7);
-  border-top: 3.5px solid var(--animal-accent-wood, #7a583e);
-  padding: 46px 0 32px;
+  background: var(--animal-bg-content, #f7f3df);
+  border-top: 3.5px solid var(--animal-border-wood, #7a583e);
+  padding: 54px 0 32px;
 }
 
 .home-footer-grid {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
   gap: 32px;
-  padding-bottom: 28px;
-  border-bottom: 2px dashed var(--animal-border, #c4b89e);
+  margin-bottom: 32px;
 }
 
 .home-footer-heading {
-  font-size: 0.96rem;
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: 1rem;
   font-weight: 800;
   color: var(--animal-text, #794f27);
   margin: 0 0 12px;
@@ -660,11 +1321,10 @@ a, button, summary, input[type="checkbox"], label {
 
 .home-footer-links a {
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.9rem;
   color: var(--animal-text-body, #725d42);
 }
-
 .home-footer-links a:hover {
   color: var(--animal-primary-dark, #0f8e83);
 }
@@ -672,10 +1332,11 @@ a, button, summary, input[type="checkbox"], label {
 .home-footer-bottom {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding-top: 22px;
+  align-items: center;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 2px dashed var(--animal-border, #c4b89e);
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--animal-text-muted, #8a7b66);
@@ -684,56 +1345,125 @@ a, button, summary, input[type="checkbox"], label {
 .home-footer-legal {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 16px;
 }
 
 .home-footer-legal a {
   color: var(--animal-primary-dark, #0f8e83);
-  text-decoration: none;
   font-weight: 800;
 }
 
-.home-footer-legal a:hover {
-  text-decoration: underline;
-}
-
-/* ==========================================================================
-   Auth Modal Backdrop Blur (Explicitly Requested for Home Page)
-   ========================================================================== */
-#auth-modal.home-auth-modal {
+/* ============================================================
+   EXPLAINER VIDEO CINEMA MODAL (No backdrop-filter blur per GEMINI.md)
+   ============================================================ */
+.explainer-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10000 !important;
+  z-index: 950;
+  background: rgba(30, 20, 10, 0.78);
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  background: rgba(42, 28, 14, 0.52) !important;
-  background-image: none !important;
-  animation: none !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  padding: 20px;
 }
 
-/* Toast feedback on Home Page */
+.explainer-modal-backdrop.is-open {
+  display: flex;
+}
+
+.explainer-modal-card {
+  width: 100%;
+  max-width: 920px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 4px solid var(--animal-border-wood, #7a583e);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 12px 0 0 #5c3c26, 0 28px 64px rgba(20, 12, 6, 0.55);
+}
+
+.explainer-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  border-bottom: 3px solid var(--animal-primary-dark, #0f8e83);
+}
+
+.explainer-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.explainer-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: rgba(15, 142, 131, 0.85);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.explainer-modal-body {
+  padding: 18px;
+}
+
+.explainer-modal-video-wrap {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid var(--animal-border-wood, #7a583e);
+  background: #1c2d2a;
+  aspect-ratio: 16 / 9;
+}
+
+.explainer-modal-video-wrap video {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.explainer-modal-note {
+  margin: 12px 0 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: var(--animal-text-body, #725d42);
+}
+
+/* ============================================================
+   TOAST & AUTH MODAL OVERRIDES (No blur per GEMINI.md)
+   ============================================================ */
+.home-auth-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(30, 20, 10, 0.72) !important;
+}
+
 .home-toast {
   position: fixed;
   bottom: 24px;
   left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  z-index: 12000;
-  background: var(--animal-bg-card, #fdfbf7);
-  color: var(--animal-text, #794f27);
-  border: 2.5px solid var(--animal-primary, #19c8b9);
+  transform: translateX(-50%) translateY(18px);
+  z-index: 1200;
+  background: var(--animal-text, #794f27);
+  color: #fdfbf7;
+  padding: 12px 22px;
   border-radius: 50px;
-  padding: 12px 24px;
+  border: 2.5px solid var(--animal-accent-gold, #f59e0b);
   font-weight: 800;
   font-size: 0.9rem;
-  box-shadow: 0 6px 0 0 var(--animal-primary-dark, #0f8e83), 0 14px 28px rgba(80, 55, 30, 0.22);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 6px 20px rgba(42, 31, 20, 0.35);
 }
 
 .home-toast.visible {
@@ -741,38 +1471,107 @@ a, button, summary, input[type="checkbox"], label {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ==========================================================================
-   Responsive
-   ========================================================================== */
-@media (max-width: 960px) {
+/* ============================================================
+   SCROLL REVEAL & REDUCED MOTION
+   ============================================================ */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+body.reduce-motion .reveal-on-scroll {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+@media (max-width: 1024px) {
   .home-nav {
     display: none;
   }
-  .home-hero-grid,
-  .home-parents-box {
+  .hero-content-grid {
     grid-template-columns: 1fr;
   }
-  .home-purpose-grid,
-  .home-steps-grid,
-  .home-features-grid,
-  .home-pricing-grid,
+  .hero-passport-card {
+    max-width: 440px;
+    transform: none;
+  }
+  .gameplay-stage-top {
+    grid-template-columns: 1fr;
+  }
+  .gameplay-horizon-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .roster-stage {
+    grid-template-columns: 1fr;
+  }
+  .roster-rail {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .polaroid-grid {
+    grid-template-columns: 1fr;
+  }
+  .polaroid-card:nth-child(n) {
+    transform: none;
+  }
+  .home-parents-box {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
   .home-footer-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .home-header-inner {
-    min-height: 68px;
+    flex-wrap: wrap;
   }
-  .home-brand-name {
-    font-size: 1.08rem;
+  .motion-toggle-btn span {
+    display: none;
   }
-  .ac-btn {
-    padding: 9px 15px;
-    font-size: 0.86rem;
+  .home-header-actions .ac-btn span {
+    font-size: 0.8rem;
   }
-  .home-parents-box {
-    padding: 24px 20px;
+  .home-hero-cinema {
+    padding: 36px 0 88px;
+  }
+  .hero-dragon-storm {
+    width: 96px;
+    height: 96px;
+    top: 4%;
+    right: 4%;
+  }
+  .hero-dragon-zephyr {
+    display: none;
+  }
+  .gameplay-horizon-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .passport-body {
+    grid-template-columns: 88px 1fr;
+  }
+  .passport-avatar-frame {
+    width: 88px;
+    height: 108px;
   }
 }
