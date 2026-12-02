@@ -210,18 +210,13 @@ a, button, summary, input[type="checkbox"], label {
   align-items: center;
 }
 
-.home-eyebrow-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--animal-primary-bg, #e6f9f6);
-  border: 2px solid var(--animal-primary, #19c8b9);
+.home-eyebrow-text {
+  margin: 0 0 10px;
   color: var(--animal-primary-dark, #0f8e83);
   font-weight: 800;
-  font-size: 0.84rem;
-  padding: 6px 16px;
-  border-radius: 50px;
-  margin-bottom: 18px;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .home-hero-title {
@@ -528,9 +523,9 @@ a, button, summary, input[type="checkbox"], label {
    ========================================================================== */
 .home-pricing-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: 28px;
-  max-width: 880px;
+  max-width: 520px;
   margin: 0 auto;
 }
 
