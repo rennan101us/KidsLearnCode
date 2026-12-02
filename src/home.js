@@ -1,0 +1,633 @@
+/**
+ * KidsLearnCode — Home Page Controller
+ * - Reutiliza o FirebaseClient e o modal "Passaporte da Ilha Lua"
+ * - Se o jogador já estiver autenticado e liberado, redireciona automaticamente para /play
+ * - Suporta Login, Cadastro (com ECA + AnimalIslandDatePicker), Confirmação de E-mail,
+ *   Recuperação de Senha e Ativação via Pix (AbacatePay) / Cupom
+ */
+
+import { FirebaseClient } from './engine/FirebaseClient.js';
+import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
+
+function redirectToGame() {
+  const query = window.location.search || '';
+  window.location.replace(`/play${query}`);
+}
+
+class HomePageController {
+  constructor() {
+    this.firebaseClient = new FirebaseClient();
+    this.mode = 'login';
+    this.calculatedAge = null;
+    this.calculatedDateStr = '';
+    this.appliedCouponState = null;
+    this.resendCooldownUntil = 0;
+    this.toastTimer = null;
+  }
+
+  showToast(message, durationMs = 4500) {
+    const el = document.getElementById('home-toast');
+    if (!el || !message) return;
+    el.innerText = message;
+    el.classList.add('visible');
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      el.classList.remove('visible');
+    }, durationMs);
+  }
+
+  async init() {
+    this.cacheDom();
+    this.bindTriggers();
+    this.bindAuthModalEvents();
+
+    // Inicia Firebase e escuta sessão ativa
+    this.firebaseClient.onAuthChange(async (user, profile, event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        this.showNewPasswordView();
+        this.showToast('Digite sua nova senha de acesso à Ilha Lua.', 5000);
+        return;
+      }
+
+      if (user && !user.isGuest) {
+        // Se voltou do pagamento Pix para /?payment=success, encaminha para /play com os parâmetros
+        if (window.location.search.includes('payment=success')) {
+          redirectToGame();
+          return;
+        }
+
+        const isAdmin = this.firebaseClient.isAdminUser(user, profile);
+        if (!isAdmin && !user.emailVerified) {
+          this.showConfirmationView({
+            targetEmail: user.email,
+            isMinor: Boolean(profile?.isMinor),
+            parentEmail: profile?.parentEmail || null
+          });
+          return;
+        }
+
+        if (this.firebaseClient.needsPaymentActivation(user, profile)) {
+          this.showPaymentView();
+          return;
+        }
+
+        // Usuário já logado e ativo: redireciona automaticamente para /play
+        redirectToGame();
+      }
+    });
+
+    try {
+      await this.firebaseClient.init();
+    } catch (err) {
+      console.warn('[HomePage] Firebase init warning:', err);
+    }
+  }
+
+  cacheDom() {
+    this.modal = document.getElementById('auth-modal');
+    this.closeBtn = document.getElementById('btn-close-auth');
+    this.formContainer = document.getElementById('auth-form-container');
+    this.confirmationNotice = document.getElementById('auth-confirmation-notice');
+    this.paymentContainer = document.getElementById('auth-payment-container');
+    this.resetContainer = document.getElementById('auth-reset-container');
+    this.newPasswordContainer = document.getElementById('auth-new-password-container');
+
+    this.tabLogin = document.getElementById('auth-tab-login');
+    this.tabSignup = document.getElementById('auth-tab-signup');
+    this.nicknameInput = document.getElementById('auth-nickname');
+    this.emailInput = document.getElementById('auth-email');
+    this.passwordInput = document.getElementById('auth-password');
+    this.confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
+    this.confirmPasswordInput = document.getElementById('auth-confirm-password');
+    this.passwordMatchMsg = document.getElementById('auth-password-match-msg');
+    this.authFormError = document.getElementById('auth-form-error');
+    this.ageContainer = document.getElementById('auth-age-verification-container');
+    this.birthdateInput = document.getElementById('auth-birthdate-input');
+    this.btnOpenDatePicker = document.getElementById('btn-open-datepicker');
+    this.ageCalcBadge = document.getElementById('auth-age-calc-badge');
+    this.parentEmailContainer = document.getElementById('auth-parent-email-container');
+    this.parentEmailInput = document.getElementById('auth-parent-email');
+    this.parentConsentCheckbox = document.getElementById('auth-parent-consent-checkbox');
+    this.submitBtn = document.getElementById('btn-submit-auth');
+    this.submitBtnLabel = document.getElementById('btn-submit-auth-label');
+  }
+
+  bindTriggers() {
+    document.querySelectorAll('[data-open-auth]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetMode = btn.getAttribute('data-open-auth') || 'login';
+        this.openAuthModal(targetMode);
+      });
+    });
+
+    // Botão de rolar até o vídeo explicativo e iniciar reprodução com som
+    const btnWatchExplainer = document.getElementById('btn-watch-explainer');
+    const explainerVideo = document.getElementById('explainer-video');
+    btnWatchExplainer?.addEventListener('click', (e) => {
+      e.preventDefault();
+      const section = document.getElementById('video-explicativo');
+      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (explainerVideo) {
+        explainerVideo.play().catch(() => {});
+      }
+    });
+  }
+
+  openAuthModal(targetMode = 'login') {
+    if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+    if (this.paymentContainer) this.paymentContainer.style.display = 'none';
+    if (this.resetContainer) this.resetContainer.style.display = 'none';
+    if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
+    if (this.formContainer) this.formContainer.style.display = 'flex';
+
+    if (targetMode === 'signup') {
+      this.setMode('signup');
+    } else {
+      this.setMode('login');
+    }
+
+    if (this.passwordInput) this.passwordInput.value = '';
+    if (this.confirmPasswordInput) this.confirmPasswordInput.value = '';
+    if (this.birthdateInput) this.birthdateInput.value = '';
+    if (this.ageCalcBadge) this.ageCalcBadge.style.display = 'none';
+    this.calculatedAge = null;
+    this.calculatedDateStr = '';
+    this.showAuthFormError('');
+
+    if (this.modal) {
+      this.modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+    this.emailInput?.focus();
+  }
+
+  closeAuthModal() {
+    if (this.modal) {
+      this.modal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    const forgotExtra = document.getElementById('auth-login-extras');
+    if (mode === 'signup') {
+      this.tabSignup?.classList.add('active');
+      this.tabLogin?.classList.remove('active');
+      if (this.nicknameInput) this.nicknameInput.style.display = 'none';
+      if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'flex';
+      if (this.ageContainer) this.ageContainer.style.display = 'flex';
+      if (forgotExtra) forgotExtra.style.display = 'none';
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Criar Conta';
+      this.updateAgeVisibility();
+      this.updatePasswordMatchFeedback();
+    } else {
+      this.tabLogin?.classList.add('active');
+      this.tabSignup?.classList.remove('active');
+      if (this.nicknameInput) this.nicknameInput.style.display = 'none';
+      if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'none';
+      if (this.confirmPasswordInput) this.confirmPasswordInput.value = '';
+      if (this.passwordMatchMsg) this.passwordMatchMsg.style.display = 'none';
+      if (this.ageContainer) this.ageContainer.style.display = 'none';
+      if (forgotExtra) forgotExtra.style.display = 'flex';
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Entrar na Ilha';
+    }
+    this.showAuthFormError('');
+  }
+
+  updateAgeVisibility() {
+    const isMinor = this.calculatedAge === null || this.calculatedAge < 18;
+    if (this.parentEmailContainer) {
+      this.parentEmailContainer.style.display = isMinor ? 'flex' : 'none';
+    }
+  }
+
+  showAuthFormError(msg) {
+    if (this.authFormError) {
+      if (msg) {
+        this.authFormError.innerText = msg;
+        this.authFormError.style.display = 'block';
+      } else {
+        this.authFormError.innerText = '';
+        this.authFormError.style.display = 'none';
+      }
+    }
+    if (msg) this.showToast(msg);
+  }
+
+  updatePasswordMatchFeedback() {
+    if (this.mode !== 'signup' || !this.passwordMatchMsg || !this.confirmPasswordInput) {
+      if (this.passwordMatchMsg) this.passwordMatchMsg.style.display = 'none';
+      return;
+    }
+    const pass = this.passwordInput?.value || '';
+    const confirm = this.confirmPasswordInput.value || '';
+    if (!confirm) {
+      this.passwordMatchMsg.style.display = 'none';
+      this.confirmPasswordInput.style.borderColor = 'var(--animal-border, #c4b89e)';
+      return;
+    }
+    if (pass !== confirm) {
+      this.passwordMatchMsg.style.display = 'block';
+      this.passwordMatchMsg.style.background = '#fee2e2';
+      this.passwordMatchMsg.style.color = '#991b1b';
+      this.passwordMatchMsg.style.border = '1.5px solid #f87171';
+      this.passwordMatchMsg.innerText = 'As senhas digitadas não coincidem.';
+      this.confirmPasswordInput.style.borderColor = '#ef4444';
+    } else {
+      this.passwordMatchMsg.style.display = 'block';
+      this.passwordMatchMsg.style.background = '#e6f9f6';
+      this.passwordMatchMsg.style.color = '#0f8e83';
+      this.passwordMatchMsg.style.border = '1.5px solid #19c8b9';
+      this.passwordMatchMsg.innerText = 'As senhas coincidem!';
+      this.confirmPasswordInput.style.borderColor = '#19c8b9';
+    }
+  }
+
+  showConfirmationView({ targetEmail = '', isMinor = false, parentEmail = null } = {}) {
+    if (this.formContainer) this.formContainer.style.display = 'none';
+    if (this.resetContainer) this.resetContainer.style.display = 'none';
+    if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
+    if (this.paymentContainer) this.paymentContainer.style.display = 'none';
+    if (this.confirmationNotice) this.confirmationNotice.style.display = 'flex';
+
+    const cleanParent = parentEmail ? String(parentEmail).trim().toLowerCase() : null;
+    const routedToParent = Boolean(cleanParent && (isMinor || cleanParent));
+    const displayTarget = routedToParent ? cleanParent : (targetEmail || 'seu e-mail');
+
+    const titleEl = document.getElementById('auth-confirm-title');
+    const badgeEl = document.getElementById('auth-confirm-target-badge');
+    const targetTextEl = document.getElementById('auth-confirm-target-text');
+    const msgEl = document.getElementById('auth-confirm-message');
+    const instEl = document.getElementById('auth-confirm-instruction');
+    const labelCheck = document.getElementById('label-confirm-check');
+    const btnResend = document.getElementById('btn-confirm-resend');
+    const parentBox = document.getElementById('auth-parent-invite-box');
+    const parentText = document.getElementById('auth-parent-invite-text');
+
+    if (titleEl) titleEl.innerText = routedToParent ? 'Autorização do Responsável' : 'Confirmação de E-mail';
+    if (badgeEl && targetTextEl) {
+      badgeEl.style.display = 'inline-flex';
+      targetTextEl.innerText = routedToParent ? `${displayTarget} (responsável)` : displayTarget;
+    }
+    if (msgEl) {
+      msgEl.innerText = routedToParent
+        ? 'Peça ao responsável para abrir o link enviado e concluir a autorização no Portal dos Pais.'
+        : 'Abra sua caixa de entrada e clique no link enviado para ativar sua conta.';
+    }
+    if (instEl) {
+      instEl.innerText = 'Depois de confirmar, clique no botão abaixo para entrar na Ilha Lua.';
+    }
+    if (labelCheck) {
+      labelCheck.innerText = routedToParent ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';
+    }
+    if (btnResend) {
+      btnResend.innerText = routedToParent ? 'Reenviar para o responsável' : 'Reenviar link de confirmação';
+    }
+    if (parentBox && parentText) {
+      if (routedToParent) {
+        parentBox.style.display = 'block';
+        parentText.innerText = 'ECA (Lei 8.069/90): Para menores de 18 anos, a autorização é enviada ao e-mail do responsável.';
+      } else {
+        parentBox.style.display = 'none';
+      }
+    }
+
+    if (this.modal) {
+      this.modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  showPaymentView() {
+    if (this.formContainer) this.formContainer.style.display = 'none';
+    if (this.resetContainer) this.resetContainer.style.display = 'none';
+    if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
+    if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+    if (this.paymentContainer) this.paymentContainer.style.display = 'flex';
+    if (this.modal) {
+      this.modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  showNewPasswordView() {
+    if (this.formContainer) this.formContainer.style.display = 'none';
+    if (this.resetContainer) this.resetContainer.style.display = 'none';
+    if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+    if (this.paymentContainer) this.paymentContainer.style.display = 'none';
+    if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'flex';
+    if (this.modal) {
+      this.modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  bindAuthModalEvents() {
+    this.closeBtn?.addEventListener('click', () => this.closeAuthModal());
+    this.modal?.addEventListener('click', (e) => {
+      if (e.target === this.modal) this.closeAuthModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.modal?.style.display === 'flex') {
+        this.closeAuthModal();
+      }
+    });
+
+    this.tabLogin?.addEventListener('click', () => this.setMode('login'));
+    this.tabSignup?.addEventListener('click', () => this.setMode('signup'));
+
+    this.passwordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
+    this.confirmPasswordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
+
+    // Toggle password visibility
+    const togglePass = document.getElementById('btn-toggle-auth-password');
+    const eyeOpen = document.getElementById('icon-eye-open-password');
+    const eyeOff = document.getElementById('icon-eye-off-password');
+    togglePass?.addEventListener('click', () => {
+      if (!this.passwordInput) return;
+      const hidden = this.passwordInput.type === 'password';
+      this.passwordInput.type = hidden ? 'text' : 'password';
+      if (eyeOpen) eyeOpen.style.display = hidden ? 'none' : 'block';
+      if (eyeOff) eyeOff.style.display = hidden ? 'block' : 'none';
+    });
+
+    const toggleConfirm = document.getElementById('btn-toggle-auth-confirm-password');
+    const eyeOpenC = document.getElementById('icon-eye-open-confirm');
+    const eyeOffC = document.getElementById('icon-eye-off-confirm');
+    toggleConfirm?.addEventListener('click', () => {
+      if (!this.confirmPasswordInput) return;
+      const hidden = this.confirmPasswordInput.type === 'password';
+      this.confirmPasswordInput.type = hidden ? 'text' : 'password';
+      if (eyeOpenC) eyeOpenC.style.display = hidden ? 'none' : 'block';
+      if (eyeOffC) eyeOffC.style.display = hidden ? 'block' : 'none';
+    });
+
+    // DatePicker ECA
+    if (this.birthdateInput && this.btnOpenDatePicker) {
+      new AnimalIslandDatePicker({
+        inputElement: this.birthdateInput,
+        triggerButton: this.btnOpenDatePicker,
+        onDateChange: ({ isValid, age, dateStr }) => {
+          if (isValid && age !== null && age >= 0 && age <= 120) {
+            this.calculatedAge = age;
+            this.calculatedDateStr = dateStr;
+            if (this.ageCalcBadge) {
+              this.ageCalcBadge.innerText = `${age} ${age === 1 ? 'ano' : 'anos'}`;
+              this.ageCalcBadge.style.display = 'inline-block';
+            }
+          } else {
+            this.calculatedAge = null;
+            this.calculatedDateStr = '';
+            if (this.ageCalcBadge) this.ageCalcBadge.style.display = 'none';
+          }
+          this.updateAgeVisibility();
+        }
+      });
+    }
+
+    // Submit Login / Signup
+    this.submitBtn?.addEventListener('click', async () => {
+      this.showAuthFormError('');
+      const email = this.emailInput?.value.trim() || '';
+      const password = this.passwordInput?.value || '';
+      const confirmPass = this.confirmPasswordInput?.value || '';
+      const nickname = this.nicknameInput?.value.trim() || 'Aventureiro';
+
+      if (!email || !password) {
+        this.showAuthFormError('Preencha e-mail e senha.');
+        return;
+      }
+
+      let extraData = {};
+      if (this.mode === 'signup') {
+        if (password.length < 6) {
+          this.showAuthFormError('A senha deve ter no mínimo 6 caracteres.');
+          return;
+        }
+        if (password !== confirmPass) {
+          this.updatePasswordMatchFeedback();
+          this.showAuthFormError('As senhas digitadas não coincidem.');
+          return;
+        }
+        if (this.calculatedAge === null || this.calculatedAge < 4 || this.calculatedAge > 120) {
+          this.showAuthFormError('Informe uma data de nascimento válida (DD/MM/AAAA).');
+          return;
+        }
+        const isMinor = this.calculatedAge < 18;
+        let parentEmail = '';
+        let parentConsent = false;
+        if (isMinor) {
+          parentEmail = this.parentEmailInput?.value.trim() || '';
+          if (parentEmail.length < 6 || !parentEmail.includes('@') || !parentEmail.includes('.')) {
+            this.showAuthFormError('Informe um e-mail válido do responsável legal (ECA).');
+            return;
+          }
+          parentConsent = Boolean(this.parentConsentCheckbox?.checked);
+          if (!parentConsent) {
+            this.showAuthFormError('Marque a autorização do responsável para criar a conta.');
+            return;
+          }
+        }
+        extraData = {
+          age: this.calculatedAge,
+          birthDate: this.calculatedDateStr,
+          isOver18: !isMinor,
+          parentEmail: isMinor ? parentEmail : null,
+          parentConsent
+        };
+      }
+
+      this.submitBtn.disabled = true;
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Conectando...';
+
+      const res = this.mode === 'signup'
+        ? await this.firebaseClient.signUp(email, password, nickname, extraData)
+        : await this.firebaseClient.signIn(email, password);
+
+      this.submitBtn.disabled = false;
+      if (this.submitBtnLabel) {
+        this.submitBtnLabel.innerText = this.mode === 'signup' ? 'Criar Conta' : 'Entrar na Ilha';
+      }
+
+      if (res.success) {
+        if (res.requiresConfirmation) {
+          this.showConfirmationView({
+            targetEmail: res.confirmTarget || email,
+            isMinor: Boolean(res.isMinor),
+            parentEmail: res.parentEmail || null
+          });
+          this.showToast(res.message || 'Confirme seu e-mail para continuar.', 5500);
+        } else if (res.requiresPayment) {
+          this.showPaymentView();
+        } else {
+          redirectToGame();
+        }
+      } else {
+        this.showAuthFormError(res.error || 'Falha ao autenticar.');
+      }
+    });
+
+    // Confirmation check & resend
+    const btnConfirmCheck = document.getElementById('btn-confirm-check');
+    const labelConfirmCheck = document.getElementById('label-confirm-check');
+    btnConfirmCheck?.addEventListener('click', async () => {
+      const isParentRouted = Boolean(this.firebaseClient?.profile?.parentEmail);
+      btnConfirmCheck.disabled = true;
+      if (labelConfirmCheck) labelConfirmCheck.innerText = 'Verificando...';
+      const check = await this.firebaseClient.checkEmailVerification();
+      btnConfirmCheck.disabled = false;
+      if (labelConfirmCheck) {
+        labelConfirmCheck.innerText = isParentRouted ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';
+      }
+      if (check.verified) {
+        if (check.requiresPayment) {
+          this.showToast('E-mail confirmado! Ative seu Passaporte.', 4500);
+          this.showPaymentView();
+        } else {
+          redirectToGame();
+        }
+      } else {
+        this.showToast(check.error || 'Confirmação ainda não detectada. Verifique sua caixa de entrada.', 5000);
+      }
+    });
+
+    const btnConfirmResend = document.getElementById('btn-confirm-resend');
+    btnConfirmResend?.addEventListener('click', async () => {
+      const now = Date.now();
+      if (now < this.resendCooldownUntil) {
+        this.showToast(`Aguarde ${Math.ceil((this.resendCooldownUntil - now) / 1000)}s para reenviar.`);
+        return;
+      }
+      btnConfirmResend.disabled = true;
+      const res = await this.firebaseClient.resendVerificationEmail();
+      btnConfirmResend.disabled = false;
+      if (res.success) {
+        this.resendCooldownUntil = Date.now() + 30000;
+        this.showToast(res.message || 'Link reenviado com sucesso!');
+      } else {
+        this.showToast(res.error || 'Não foi possível reenviar o link.');
+      }
+    });
+
+    document.getElementById('btn-confirm-back')?.addEventListener('click', () => {
+      if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+      if (this.formContainer) this.formContainer.style.display = 'flex';
+    });
+
+    // Forgot Password
+    document.getElementById('btn-forgot-password')?.addEventListener('click', () => {
+      if (this.formContainer) this.formContainer.style.display = 'none';
+      if (this.resetContainer) {
+        this.resetContainer.style.display = 'flex';
+        const resetEmail = document.getElementById('auth-reset-email');
+        if (resetEmail && this.emailInput?.value) resetEmail.value = this.emailInput.value;
+        resetEmail?.focus();
+      }
+    });
+
+    document.getElementById('btn-back-from-reset')?.addEventListener('click', () => {
+      if (this.resetContainer) this.resetContainer.style.display = 'none';
+      if (this.formContainer) this.formContainer.style.display = 'flex';
+    });
+
+    const submitResetBtn = document.getElementById('btn-submit-reset');
+    submitResetBtn?.addEventListener('click', async () => {
+      const resetEmail = document.getElementById('auth-reset-email')?.value.trim() || '';
+      const statusBox = document.getElementById('auth-reset-status-box');
+      if (!resetEmail || !resetEmail.includes('@')) {
+        this.showToast('Informe um e-mail válido.');
+        return;
+      }
+      submitResetBtn.disabled = true;
+      const res = await this.firebaseClient.resetPassword(resetEmail);
+      submitResetBtn.disabled = false;
+      if (statusBox) {
+        statusBox.style.display = 'block';
+        statusBox.style.background = res.success ? '#e6f9f6' : '#fee2e2';
+        statusBox.style.color = res.success ? '#0f8e83' : '#991b1b';
+        statusBox.style.border = res.success ? '1px solid #19c8b9' : '1px solid #f87171';
+        statusBox.innerText = res.success
+          ? `Link de recuperação enviado para ${resetEmail}.`
+          : (res.error || 'Erro ao enviar link.');
+      }
+    });
+
+    // Payment & Coupon
+    const btnApplyCoupon = document.getElementById('btn-apply-coupon');
+    const couponInput = document.getElementById('auth-coupon-input');
+    const couponFeedback = document.getElementById('auth-coupon-feedback');
+    const paymentPriceEl = document.getElementById('auth-payment-price');
+    const btnPayPix = document.getElementById('btn-pay-pix');
+    const labelPayPix = document.getElementById('label-pay-pix');
+
+    btnApplyCoupon?.addEventListener('click', async () => {
+      const code = (couponInput?.value || '').trim();
+      if (!code) {
+        this.showToast('Digite um código de cupom.');
+        return;
+      }
+      btnApplyCoupon.disabled = true;
+      const res = await this.firebaseClient.validateCoupon(code);
+      btnApplyCoupon.disabled = false;
+      if (res.success && res.valid) {
+        this.appliedCouponState = res;
+        const formatted = res.isFree
+          ? 'GRÁTIS (100% OFF)'
+          : `R$ ${(res.finalPriceCents / 100).toFixed(2).replace('.', ',')}`;
+        if (paymentPriceEl) paymentPriceEl.innerText = formatted;
+        if (labelPayPix) {
+          labelPayPix.innerText = res.isFree ? 'Ativar Acesso Gratuito' : `Pagar ${formatted} via Pix`;
+        }
+        if (couponFeedback) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.background = '#e6f9f6';
+          couponFeedback.style.color = '#0f8e83';
+          couponFeedback.style.border = '1px solid #19c8b9';
+          couponFeedback.innerText = res.isFree
+            ? `Cupom ${res.code} aplicado! Acesso gratuito liberado.`
+            : `Cupom ${res.code} aplicado (${res.discountPercent}% OFF).`;
+        }
+      } else {
+        this.appliedCouponState = null;
+        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 29,90';
+        if (labelPayPix) labelPayPix.innerText = 'Pagar com Pix (AbacatePay)';
+        if (couponFeedback) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.background = '#fee2e2';
+          couponFeedback.style.color = '#991b1b';
+          couponFeedback.style.border = '1px solid #f87171';
+          couponFeedback.innerText = res.error || 'Cupom inválido ou expirado.';
+        }
+      }
+    });
+
+    btnPayPix?.addEventListener('click', async () => {
+      btnPayPix.disabled = true;
+      const couponCode = this.appliedCouponState?.code || (couponInput?.value || '').trim();
+      const res = await this.firebaseClient.startAbacatePayCheckout(couponCode);
+      btnPayPix.disabled = false;
+      if (res.success) {
+        if (res.isFree || res.paid) {
+          redirectToGame();
+        } else if (res.checkoutUrl) {
+          window.location.href = res.checkoutUrl;
+        }
+      } else {
+        this.showToast(res.error || 'Erro ao iniciar pagamento Pix.');
+      }
+    });
+
+    document.getElementById('btn-payment-signout')?.addEventListener('click', async () => {
+      await this.firebaseClient.signOut();
+      this.closeAuthModal();
+      this.showToast('Você saiu da conta.');
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const controller = new HomePageController();
+  controller.init();
+});

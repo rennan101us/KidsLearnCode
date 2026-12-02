@@ -660,8 +660,8 @@ export class FirebaseClient {
           name: this.user.nickname || 'Aventureiro',
           parentEmail: this.profile?.parentEmail || null,
           couponCode,
-          returnUrl: origin,
-          completionUrl: `${origin}/?payment=success`
+          returnUrl: `${origin}/play`,
+          completionUrl: `${origin}/play?payment=success`
         })
       });
       const data = await res.json().catch(() => ({}));

@@ -38,6 +38,14 @@
       "dest": "/Geralt/$1"
     },
     {
+      "src": "/play",
+      "dest": "/play.html"
+    },
+    {
+      "src": "/play/",
+      "dest": "/play.html"
+    },
+    {
       "src": "/(.*)",
       "dest": "/$1"
     }

@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universo - KidsLearnCode (Ilha Lua)</title>
+  <!-- Google Fonts for High-Fantasy Styling -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@500;600;700;800;900&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="src/ui/CharacterCreator.css">
+</head>
+<body>
+
+  <!-- Asset Preloading Screen (Animal Island UI Progress & Animated Background) -->
+  <div id="loading-screen">
+    <!-- Decorative Floating Clouds in Background -->
+    <svg class="loading-cloud loading-cloud-1" viewBox="0 0 100 45" fill="#ffffff">
+      <path d="M20,35 Q10,35 10,25 Q10,15 25,15 Q30,5 45,5 Q60,5 65,15 Q80,10 85,22 Q95,25 90,35 Z"></path>
+    </svg>
+    <svg class="loading-cloud loading-cloud-2" viewBox="0 0 100 45" fill="#ffffff">
+      <path d="M15,35 Q5,35 5,22 Q5,12 20,12 Q28,2 45,2 Q62,2 70,12 Q82,8 88,20 Q98,22 92,35 Z"></path>
+    </svg>
+    <svg class="loading-cloud loading-cloud-3" viewBox="0 0 100 45" fill="#ffffff">
+      <path d="M25,35 Q15,35 15,25 Q15,18 28,18 Q35,8 50,8 Q65,8 72,18 Q85,15 88,25 Q95,28 90,35 Z"></path>
+    </svg>
+
+    <div class="loader-card">
+      <h1>Ilha Lua</h1>
+      <p id="loading-status-text">Conectando à Ilha Lua...</p>
+      <div class="animal-progress-wrap">
+        <div class="animal-progress-track">
+          <div class="animal-progress-fill" id="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="animal-progress-badge" id="progress-text">0%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top App Navigation Bar -->
+  <header class="app-header">
+    <!-- Left Section: Character Profile, XP Progress Bar, Gold, Backpack & Logout -->
+    <div class="header-left-bar">
+      <div class="header-hero-bar" id="header-hero-bar">
+        <!-- Hero / Character Profile Button with Level & XP Progress Bar -->
+        <button id="btn-hero-profile" class="hero-profile-btn" title="Trocar Herói / Perfil do Personagem [P]">
+          <img id="header-hero-avatar" src="assets/characters/char_wolf_hunter_m/portrait.jpg" alt="Avatar do Herói" class="hero-avatar-mini">
+          <div class="hero-header-info">
+            <div class="hero-header-top">
+              <span id="header-hero-name" class="hero-header-name">Lobo Caçador</span>
+              <span id="header-hero-level" class="hero-header-level">Nv. 1</span>
+            </div>
+            <div class="hero-xp-track" title="Progresso de Nível de XP">
+              <div class="hero-xp-fill" id="header-xp-fill" style="width: 50%;"></div>
+              <span id="header-hero-xp" class="hero-xp-text">100/200 XP</span>
+            </div>
+          </div>
+        </button>
+
+        <!-- Backpack Button -->
+        <button id="btn-open-backpack" class="backpack-quick-btn" title="Bolsa de Aventuras [B]">
+          <svg class="ui-icon" width="20" height="20" viewBox="0 0 588 626" fill="none" stroke="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M285.5 78.0296C221.591 79.0366 130.171 106.859 104.153 115.193C99.8894 116.558 97.1657 120.487 97.6094 124.942C101.58 164.817 129.288 352.03 299.5 352.03C470.162 352.03 487.934 163.826 489.785 124.629C489.988 120.322 487.307 116.643 483.193 115.353C456.288 106.922 355.427 76.9277 285.5 78.0296Z" fill="currentColor" fill-opacity="0.85"/>
+            <path d="M100.652 13.3012L125.102 83.2135C126.76 87.9541 131.677 90.7296 136.592 89.6998L221.967 71.8117C227.835 70.5822 231.31 64.5008 229.389 58.8211L211.798 6.79686C210.425 2.73437 206.614 0 202.325 0H110.091C103.204 0 98.3781 6.79986 100.652 13.3012Z" fill="currentColor" fill-opacity="0.85"/>
+            <path d="M480.348 13.3012L455.898 83.2135C454.24 87.9541 449.323 90.7296 444.408 89.6998L359.033 71.8117C353.165 70.5822 349.69 64.5008 351.611 58.8211L369.202 6.79686C370.575 2.73437 374.386 0 378.675 0H470.909C477.796 0 482.622 6.79986 480.348 13.3012Z" fill="currentColor" fill-opacity="0.85"/>
+            <path d="M81.7246 168.462C98.0988 245.07 148.501 379 300.784 379C450.317 379 495.01 249.863 508.369 172.666C528.844 202.027 542.133 243.567 542.179 243.709C542.3 244.014 632.535 470.791 557.066 576.784C546.019 592.299 527.028 611.396 517.584 620.572C513.956 624.097 509.096 626 504.037 626H293.566C293.29 626 293.067 625.776 293.066 625.5C293.066 625.224 292.842 625 292.566 625H83.082C78.0312 625 73.1771 623.104 69.5508 619.588C60.108 610.432 41.1145 591.372 30.0664 575.879C-45.3152 470.17 44.787 243.863 44.9531 243.446C44.9757 243.376 59.5734 197.844 81.7246 168.462ZM293 435.639L199.4 392.6L242.439 486.199L199.4 579.799L293 536.761L386.6 579.799L343.561 486.199L386.6 392.6L293 435.639Z" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <!-- Money / Gold Pill (Clean counter next to backpack) -->
+        <div class="header-gold-pill" id="header-gold-pill" title="Moedas da Ilha">
+          <svg class="ui-icon icon-sm gold-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path>
+          </svg>
+          <span id="header-hero-gold" class="header-gold-amount">150</span>
+        </div>
+
+        <!-- Account / Login Button -->
+        <button id="btn-cloud-account" class="cloud-account-btn" title="Conta Firebase & Sincronização em Nuvem">
+          <span class="cloud-dot online"></span>
+          <span id="cloud-account-label">Entrar</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Right Section: Mode Toggle, Admin / Editor Actions & Friends Icon -->
+    <div class="header-right-bar">
+      <!-- Play Mode vs World Editor Toggle (Admin Only) -->
+      <div class="mode-toggle" id="mode-toggle" style="display: none;">
+        <button id="btn-mode-play" class="mode-btn active" title="Controlar Herói com WASD">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polygon>
+            <line x1="13" y1="19" x2="19" y2="13"></line>
+            <line x1="16" y1="16" x2="20" y2="20"></line>
+            <line x1="19" y1="21" x2="21" y2="19"></line>
+          </svg>
+          <span>Jogar</span>
+        </button>
+        <button id="btn-mode-edit" class="mode-btn" title="Pintar tiles e construir o mundo">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          <span>Editor</span>
+        </button>
+      </div>
+
+      <!-- Map Persistence, Collider Overlay & Quick Actions (Admin / Editor Only) -->
+      <div class="header-actions" id="header-admin-actions">
+        <!-- Toggle Collider Wireframe Overlay -->
+        <button id="btn-toggle-colliders" class="action-btn active" title="Colisores (Exibir/Ocultar)" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </button>
+
+        <!-- Configure Atmospheric VFX (Tall Grass & Cloud Shadows) -->
+        <button id="btn-vfx-settings" class="action-btn" title="Efeitos Visuais (VFX: Nuvens & Grama Alta)" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+        </button>
+
+        <!-- Configure Water Waves & Biome Style -->
+        <button id="btn-water-settings" class="action-btn" title="Configurar Estilo e Ondas de Água" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+            <path d="M2 18c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+            <path d="M2 6c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+          </svg>
+        </button>
+
+        <button id="btn-save-json" class="action-btn" title="Salvar Mapa (JSON)" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+        </button>
+        <button id="btn-load-json" class="action-btn" title="Carregar Mapa (JSON)" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
+        <input type="file" id="file-input-json" accept=".json" style="display: none;">
+        
+        <button id="btn-clear-map" class="action-btn danger" title="Limpar Mapa e Reiniciar Mundo" style="display: none;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only) -->
+      <button id="btn-p2p-friends" class="action-btn" title="Jogar com Amigos (1/4)" aria-label="Jogar com Amigos" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- App Main Body -->
+  <div class="app-body">
+
+    <!-- Viewport Canvas Area -->
+    <div class="canvas-wrapper" id="canvas-wrapper">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 2.5D Miniature Tilt-Shift Gaussian Blur Overlay (Top & Bottom) -->
+      <div class="tilt-shift-overlay" id="tilt-shift-overlay" aria-hidden="true">
+        <div class="tilt-shift-band tilt-shift-top"></div>
+        <div class="tilt-shift-band tilt-shift-bottom"></div>
+      </div>
+
+      <!-- Vertical Photoshop-style Toolbar Rail (Only active in Editor Mode) -->
+      <div class="canvas-controls-overlay vertical-toolbar" id="editor-tools" style="display: none;">
+        <!-- Creation & Modification Tools -->
+        <div class="tool-group">
+          <button id="tool-select" class="tool-btn" title="Selecionar / Inspecionar Tile [V]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"></path>
+              <path d="m13 13 6 6"></path>
+            </svg>
+            <span class="tool-shortcut-badge">V</span>
+          </button>
+          <button id="tool-brush" class="tool-btn active" title="Pincel / Pintar Tile [B]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"></path>
+              <path d="M7.07 14.94c-1.66 0-3 1.34-3 3 0 1.5 1.5 2.06 2.5 3.06.4.4.9.6 1.43.6 1.7 0 3.07-1.37 3.07-3.06v-1.6"></path>
+            </svg>
+            <span class="tool-shortcut-badge">B</span>
+          </button>
+          <button id="tool-fill" class="tool-btn" title="Balde de Preenchimento [G]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"></path>
+              <path d="m5 2 5 5"></path>
+              <path d="M2 13h15"></path>
+              <path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-4.5 2-4.5s2 2.9 2 4.5Z"></path>
+            </svg>
+            <span class="tool-shortcut-badge">G</span>
+          </button>
+          <button id="tool-spawn" class="tool-btn" title="Definir Ponto de Spawn do Geralt [P]">
+            <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span class="tool-shortcut-badge">P</span>
+          </button>
+          <button id="tool-collider" class="tool-btn" title="Editar Colisor / Caixas de Colisão [C]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span class="tool-shortcut-badge">C</span>
+          </button>
+          <button id="tool-eraser" class="tool-btn" title="Borracha / Apagar Tiles [E] (ou Botão Direito)">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+              <path d="M22 21H7"></path>
+              <path d="m5 11 9 9"></path>
+            </svg>
+            <span class="tool-shortcut-badge">E</span>
+          </button>
+          <button id="tool-eyedropper" class="tool-btn" title="Conta-gotas / Copiar Tile [I]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m2 22 1-1h3l9-9"></path>
+              <path d="M19 9a2.5 2.5 0 0 0 0-3.5l-2-2a2.5 2.5 0 0 0-3.5 0l-1.5 1.5 5.5 5.5Z"></path>
+            </svg>
+            <span class="tool-shortcut-badge">I</span>
+          </button>
+        </div>
+
+        <!-- Transform & Mirroring Tools -->
+        <div class="tool-group">
+          <button id="tool-rotate" class="tool-btn" title="Girar Asset 90° [R]">
+            <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+            </svg>
+            <span class="tool-shortcut-badge">R</span>
+          </button>
+          <button id="tool-flip" class="tool-btn" title="Espelhar Horizontalmente / Flip [H]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 3 4 7 8 11"></polyline>
+              <polyline points="16 3 20 7 16 11"></polyline>
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="12" y1="2" x2="12" y2="22" stroke-dasharray="3 3"></line>
+              <polyline points="8 21 4 17 8 13"></polyline>
+              <polyline points="16 21 20 17 16 13"></polyline>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+            <span class="tool-shortcut-badge">H</span>
+          </button>
+        </div>
+
+        <!-- History Undo / Redo -->
+        <div class="tool-group">
+          <button id="btn-undo" class="tool-btn" title="Desfazer Ação [Ctrl+Z]" disabled>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 14 4 9 9 4"></polyline>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+            <span class="tool-shortcut-badge">^Z</span>
+          </button>
+          <button id="btn-redo" class="tool-btn" title="Refazer Ação [Ctrl+Y / Ctrl+Shift+Z]" disabled>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 14 20 9 15 4"></polyline>
+              <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+            </svg>
+            <span class="tool-shortcut-badge">^Y</span>
+          </button>
+        </div>
+
+        <!-- Navigation & Zoom Tools -->
+        <div class="tool-group">
+          <button id="btn-focus-player" class="tool-btn" title="Centralizar Câmera no Geralt [F]">
+            <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="22" y1="12" x2="18" y2="12"></line>
+              <line x1="6" y1="12" x2="2" y2="12"></line>
+              <line x1="12" y1="6" x2="12" y2="2"></line>
+              <line x1="12" y1="22" x2="12" y2="18"></line>
+            </svg>
+            <span class="tool-shortcut-badge">F</span>
+          </button>
+          <button id="btn-zoom-in" class="tool-btn" title="Zoom In (+)">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+          <button id="btn-zoom-out" class="tool-btn" title="Zoom Out (-)">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Mount Dragon Action Button (HUD) -->
+      <div class="quick-actions-hud" id="quick-actions-hud">
+        <!-- Flight Altitude Controls (Visible ONLY when Mounted) -->
+        <div class="flight-altitude-hud" id="flight-altitude-hud" style="display: none;">
+          <button id="btn-flight-descend" class="flight-hud-btn" title="Descer Voo [Q]">
+            <span class="flight-key-badge">Q</span>
+            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <button id="btn-flight-ascend" class="flight-hud-btn" title="Subir Voo Mais Alto [E]">
+            <span class="flight-key-badge">E</span>
+            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btn-quick-mount" class="quick-mount-btn" title="Voar / Descer [Espaço]">
+          <span id="quick-mount-label">Voar [Espaço]</span>
+        </button>
+      </div>
+
+      <!-- Circular RPG Minimap (Top Right) -->
+      <div class="minimap-hud" id="minimap-hud">
+        <div class="minimap-bezel">
+          <div class="minimap-inner-mask">
+            <canvas id="minimap-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Minimap Actions & Expand Toggle -->
+        <button id="btn-minimap-expand" class="minimap-btn-expand" title="Expandir Mapa">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Expanded Tactical RPG World Map Modal Overlay -->
+      <div class="expanded-map-modal" id="expanded-map-modal">
+        <div class="expanded-map-backdrop" id="expanded-map-backdrop"></div>
+        <div class="expanded-map-card">
+          <div class="expanded-map-header">
+            <div class="expanded-map-title">
+              <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                <line x1="8" y1="2" x2="8" y2="18"></line>
+                <line x1="16" y1="6" x2="16" y2="22"></line>
+              </svg>
+              <span>Mapa</span>
+            </div>
+            <div class="expanded-map-actions">
+              <button id="btn-close-expanded-map" class="modal-close-pill-btn" title="Fechar">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="expanded-map-canvas-container">
+            <canvas id="expanded-map-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animal Island UI Bottom-Left Clock Widget (Animal Crossing Style in PT-BR) -->
+      <div class="ac-time-widget" id="ac-time-widget">
+        <div class="ac-time-top-row">
+          <div class="ac-time-date-badge" id="ac-time-date" title="Data atual">
+            <svg class="ac-time-calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span id="ac-time-date-text">21/9</span>
+          </div>
+          <div class="ac-time-weekday-badge" id="ac-time-weekday" title="Dia da semana">
+            <span id="ac-time-weekday-text">SEG.</span>
+          </div>
+          <div class="ac-time-cycle-icon" id="ac-time-cycle-icon" title="Período do Dia">
+            <svg class="ac-time-sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </div>
+        </div>
+        <div class="ac-time-bottom-row">
+          <div class="ac-time-digits-wrapper">
+            <span class="ac-time-digits" id="ac-time-digits">13:57</span>
+            <span class="ac-time-period" id="ac-time-period">PM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right-Center Dragon Quick Switch Formation HUD (4 Slots - Aniimo Style) -->
+      <div id="dragon-quick-hud" class="dragon-quick-hud" style="display: none;">
+        <!-- Filled dynamically by JavaScript with up to 4 formation slots -->
+      </div>
+
+      <!-- Dragon Combat & Field Skill Bar (Bottom Center, Keys 1 to 4) -->
+      <div id="dragon-skill-bar" class="dragon-skill-bar" style="display: none;">
+        <!-- Filled dynamically with active dragon's 4 skills -->
+      </div>
+
+      <!-- Floating Drawer Toggle Button -->
+      <button id="btn-toggle-drawer" class="toggle-drawer-btn" style="display: none;">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+        <span>Gaveta de Assets</span>
+      </button>
+    </div>
+
+    <!-- Resizable Asset Palette Drawer (Edit Mode only) -->
+    <aside class="asset-drawer collapsed" id="asset-drawer" style="display: none;">
+      <!-- Left edge mouse resize handle -->
+      <div class="drawer-resizer" id="drawer-resizer" title="Arraste para redimensionar a largura"></div>
+
+      <div class="drawer-header">
+        <h3>Assets do Mundo</h3>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button id="btn-refresh-assets" class="drawer-action-btn" title="Escanear e carregar novos assets da pasta RPG-overworld-tileset">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Atualizar</span>
+          </button>
+          <button id="btn-expand-drawer" class="drawer-action-btn" title="Expandir / Reduzir largura da gaveta" style="padding: 5px 8px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+          <button id="btn-close-drawer" class="drawer-action-btn" title="Recolher Gaveta de Assets" style="padding: 5px 8px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Target Editing Layer Segment Control -->
+      <div class="drawer-layer-selector">
+        <div class="layer-selector-header">
+          <span class="layer-label">Camada:</span>
+          <button id="btn-toggle-layer-manager" class="layer-order-toggle-btn" title="Organizar ordem visual das camadas (Reordenar Stack)">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+            <span>Ordem</span>
+          </button>
+        </div>
+        <div class="layer-btn-group" id="layer-btn-group">
+          <button class="layer-btn active" data-layer="ground" title="Camada 1: Chão / Água / Base (Atalho: 1)">
+            <span class="layer-num">1</span>
+            <span>Chão</span>
+          </button>
+          <button class="layer-btn" data-layer="decor" title="Camada 2: Decoração / Caminhos / Flora (Atalho: 2)">
+            <span class="layer-num">2</span>
+            <span>Decoração</span>
+          </button>
+          <button class="layer-btn" data-layer="solid" title="Camada 3: Estruturas / Sólido / Base de Árvores (Atalho: 3)">
+            <span class="layer-num">3</span>
+            <span>Sólido</span>
+          </button>
+          <button class="layer-btn" data-layer="characters" title="Camada 4: Personagens / Herói / NPCs (Atalho: 4)">
+            <span class="layer-num">4</span>
+            <span>Personagens</span>
+          </button>
+          <button class="layer-btn" data-layer="overhead" title="Camada 5: Topo / Copa das Árvores / Telhados / Acima do Player (Atalho: 5)">
+            <span class="layer-num">5</span>
+            <span>Topo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layer Stacking Order Manager (Collapsible) -->
+      <div class="layer-manager-panel" id="layer-manager-panel" style="display: none;">
+        <div class="layer-manager-header">
+          <span>Ordem de Renderização (Topo -&gt; Base)</span>
+          <span class="layer-manager-hint">Altere a ordem de visualização das camadas</span>
+        </div>
+        <div class="layer-manager-list" id="layer-manager-list">
+          <!-- Dynamically populated by main.js with Move Up and Move Down buttons -->
+        </div>
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="drawer-category-tabs" id="category-tabs">
+        <button class="cat-tab active" data-cat="All">Todos</button>
+        <button class="cat-tab" data-cat="Dragons">Dragões</button>
+        <button class="cat-tab" data-cat="Characters">Personagens</button>
+        <button class="cat-tab" data-cat="Colliders">Colisores</button>
+        <button class="cat-tab" data-cat="Water">Água (Animada)</button>
+        <button class="cat-tab" data-cat="Terrain">Terrenos</button>
+        <button class="cat-tab" data-cat="Nature">Natureza</button>
+        <button class="cat-tab" data-cat="Structures">Estruturas</button>
+        <button class="cat-tab" data-cat="Farming">Agricultura</button>
+      </div>
+
+      <!-- Dragon Level Placement Configurator (Shown when Dragons tab or a dragon tile is selected) -->
+      <div class="dragon-level-selector" id="dragon-level-selector" style="display: none;">
+        <div class="dragon-level-header">
+          <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 16px; height: 16px;">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span class="dragon-level-label">Nível ao Inserir:</span>
+          <span class="dragon-level-current-badge" id="dragon-level-display-badge">Nv. 1</span>
+        </div>
+        <div class="dragon-level-controls">
+          <button type="button" id="btn-dragon-lvl-dec" class="dragon-lvl-step-btn" title="Diminuir nível">-</button>
+          <input type="number" id="input-dragon-level" class="dragon-lvl-input" value="1" min="1" max="100" />
+          <button type="button" id="btn-dragon-lvl-inc" class="dragon-lvl-step-btn" title="Aumentar nível">+</button>
+          <div class="dragon-lvl-presets">
+            <button type="button" class="dragon-preset-btn active" data-lvl="1">Lv 1</button>
+            <button type="button" class="dragon-preset-btn" data-lvl="5">Lv 5</button>
+            <button type="button" class="dragon-preset-btn" data-lvl="10">Lv 10</button>
+            <button type="button" class="dragon-preset-btn" data-lvl="25">Lv 25</button>
+            <button type="button" class="dragon-preset-btn" data-lvl="50">Lv 50</button>
+            <button type="button" class="dragon-preset-btn" data-lvl="100">Lv 100</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tile Grid -->
+      <div class="drawer-grid" id="tile-drawer-grid">
+        <!-- Rendered dynamically by main.js -->
+      </div>
+
+      <!-- Interactive Tile Collider Editor Box -->
+      <div class="collider-panel" id="collider-panel">
+        <div class="collider-panel-header">
+          <h4 id="collider-tile-title">Colisor: Água Animada</h4>
+          <label class="collider-toggle-label">
+            <input type="checkbox" id="collider-enable-cb" checked>
+            <span>Ativar Colisor</span>
+          </label>
+        </div>
+
+        <!-- Dynamic Character Scale Control (Visible when character selected) -->
+        <div class="character-scale-panel" id="character-scale-panel" style="display: none;">
+          <div class="scale-panel-header">
+            <span class="scale-label">Tamanho do Personagem: <strong id="character-scale-val">1.0x</strong></span>
+            <div class="scale-preset-btns">
+              <button type="button" class="scale-btn" data-scale="0.5">0.5x</button>
+              <button type="button" class="scale-btn" data-scale="0.75">0.75x</button>
+              <button type="button" class="scale-btn active" data-scale="1.0">1.0x</button>
+              <button type="button" class="scale-btn" data-scale="1.25">1.25x</button>
+              <button type="button" class="scale-btn" data-scale="1.5">1.5x</button>
+              <button type="button" class="scale-btn" data-scale="2.0">2.0x</button>
+            </div>
+          </div>
+          <div class="scale-slider-row">
+            <input type="range" id="character-scale-slider" min="0.4" max="2.5" step="0.05" value="1.0">
+          </div>
+        </div>
+
+        <div class="collider-inputs-grid">
+          <div class="input-field">
+            <label>X (px)</label>
+            <input type="number" id="collider-input-x" value="0" min="0">
+          </div>
+          <div class="input-field">
+            <label>Y (px)</label>
+            <input type="number" id="collider-input-y" value="0" min="0">
+          </div>
+          <div class="input-field">
+            <label>W (px)</label>
+            <input type="number" id="collider-input-w" value="64" min="4">
+          </div>
+          <div class="input-field">
+            <label>H (px)</label>
+            <input type="number" id="collider-input-h" value="64" min="4">
+          </div>
+        </div>
+      </div>
+
+      <!-- Play Mode Camera Zoom (Global World Camera Proximity for All Players) -->
+      <div class="camera-settings-panel" id="camera-settings-panel">
+        <div class="camera-settings-header">
+          <div class="camera-settings-title">
+            <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Câmera do Jogo (Modo Jogo)</span>
+          </div>
+          <span class="camera-zoom-val" id="play-camera-zoom-val">1.0x</span>
+        </div>
+        <div class="camera-settings-body">
+          <!-- Zoom Section -->
+          <div class="camera-control-subgroup">
+            <div class="camera-subgroup-header">
+              <span class="camera-subgroup-label">Zoom Global:</span>
+              <span class="camera-zoom-val" id="play-camera-zoom-val">1.0x</span>
+            </div>
+            <div class="camera-zoom-presets">
+              <button type="button" class="cam-preset-btn" data-zoom="0.75">0.75x</button>
+              <button type="button" class="cam-preset-btn active" data-zoom="1.0">1.0x</button>
+              <button type="button" class="cam-preset-btn" data-zoom="1.25">1.25x</button>
+              <button type="button" class="cam-preset-btn" data-zoom="1.5">1.5x</button>
+              <button type="button" class="cam-preset-btn" data-zoom="2.0">2.0x</button>
+            </div>
+            <div class="camera-slider-row">
+              <input type="range" id="play-camera-zoom-slider" min="0.5" max="2.5" step="0.05" value="1.0">
+            </div>
+          </div>
+
+          <!-- Tilt-Shift Blur Section -->
+          <div class="camera-control-subgroup" style="margin-top: 6px; padding-top: 6px; border-top: 1.5px dashed var(--animal-border, #c4b89e);">
+            <div class="camera-subgroup-header">
+              <span class="camera-subgroup-label">Desfoque Tilt-Shift (2.5D):</span>
+              <span class="camera-zoom-val" id="tilt-shift-blur-val">5 px</span>
+            </div>
+            <div class="camera-zoom-presets" id="tilt-shift-presets">
+              <button type="button" class="cam-preset-btn tilt-preset-btn" data-blur="0">Off</button>
+              <button type="button" class="cam-preset-btn tilt-preset-btn" data-blur="3">3px</button>
+              <button type="button" class="cam-preset-btn tilt-preset-btn active" data-blur="5">5px</button>
+              <button type="button" class="cam-preset-btn tilt-preset-btn" data-blur="8">8px</button>
+              <button type="button" class="cam-preset-btn tilt-preset-btn" data-blur="12">12px</button>
+            </div>
+            <div class="camera-slider-row">
+              <input type="range" id="tilt-shift-blur-slider" min="0" max="16" step="1" value="5">
+            </div>
+          </div>
+
+          <span class="camera-settings-desc" style="margin-top: 4px;">Controles globais de proximidade e desfoque da câmera no Modo Jogo</span>
+        </div>
+      </div>
+
+      <!-- Quick Transform Toolbar (Placed Object Contextual Sub-bar: Edit / Reset / Delete - Docked below Camera Settings) -->
+      <div class="tile-inspector-panel" id="tile-inspector-panel">
+        <div class="inspector-header">
+          <div class="inspector-title">
+            <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <span id="inspector-coords-title">Inspetor de Célula (X: -, Y: -)</span>
+          </div>
+          <button id="btn-close-inspector" class="inspector-close-btn" title="Fechar inspetor"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+        <div class="inspector-layers-list" id="inspector-layers-list">
+          <!-- Dynamically populated per layer (Solid, Decor, Ground) -->
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- Bottom Status Bar -->
+  <footer class="status-bar">
+    <div class="status-shortcuts" id="status-shortcuts">
+      <span class="status-shortcut-item">Mover <span class="status-key">WASD</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Herói <span class="status-key">P</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Mochila <span class="status-key">B</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Montar <span class="status-key">Espaço</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Lanterna <span class="status-key">L</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Esquiva <span class="status-key">1</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Código Lua <span class="status-key">K</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Interagir <span class="status-key">E</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Craft <span class="status-key">C</span></span>
+      <span class="status-sep">•</span>
+      <span class="status-shortcut-item">Chat <span class="status-key">Enter</span></span>
+    </div>
+    <div class="status-fps-item" id="status-fps-item" style="display: none;"><span id="status-fps">60</span> FPS</div>
+  </footer>
+
+  <!-- In-Game Chat Input Bar (Press Enter to Chat) -->
+  <div class="game-chat-bar" id="game-chat-bar" style="display: none;">
+    <input type="text" id="game-chat-input" placeholder="Digite uma mensagem e pressione Enter..." maxlength="60" autocomplete="off">
+    <button id="btn-send-chat" class="chat-send-btn" title="Enviar Mensagem">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Animal Island UI Game Dialogue Balloon Modal (Anchored Above Speaking NPC) -->
+  <div class="ac-dialogue-modal" id="ac-dialogue-modal" style="display: none;">
+    <div class="ac-dialogue-box animal-game-modal" id="ac-dialogue-box">
+      <div class="ac-name-ribbon" id="ac-dialogue-name">Personagem</div>
+      <div class="ac-text-content animal-modal-body">
+        <div class="ac-bubble-text" id="ac-dialogue-text">Olá, pequeno aventureiro! Bem-vindo à Ilha Lua!</div>
+        <div class="ac-choices" id="ac-dialogue-choices"></div>
+      </div>
+      <div class="animal-dialogue-indicator" id="ac-dialogue-indicator" style="display: none;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="#f59e0b" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="6 9 12 15 18 9"></polygon>
+        </svg>
+      </div>
+      <div class="ac-dialogue-tail" id="ac-dialogue-tail" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div class="crafting-modal ac-crafting-modal full-screen-modal" id="crafting-modal" style="display: none;">
+    <div class="crafting-card ac-diy-card full-screen-card">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+          </svg>
+          <span>Bancada de Criação DIY da Ilha</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <!-- Persistent Wallet/XP Pills in DIY Crafting Bench -->
+          <div class="ac-wallet-pill-group header-wallet-group" id="diy-wallet-group">
+            <div class="ac-wallet-pill mini" id="diy-wallet-coins-pill">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v10M9 9h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"></path>
+              </svg>
+              <span class="ac-wallet-label">Moedas:</span>
+              <span class="ac-wallet-val" id="diy-wallet-gold">150</span>
+            </div>
+            <div class="ac-wallet-pill mini" id="diy-wallet-xp-pill">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span class="ac-wallet-label">XP:</span>
+              <span class="ac-wallet-val" id="diy-wallet-xp">100</span>
+            </div>
+          </div>
+          <button id="btn-close-crafting" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+      </div>
+      <div class="ac-diy-subbar">
+        <span>Escolha uma receita desbloqueada para fabricar e guardar na sua Bolsa</span>
+      </div>
+      <div class="crafting-body ac-diy-body">
+        <div class="crafting-recipe-list ac-recipe-grid" id="crafting-recipe-list">
+          <!-- Populated by CraftingSystem -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Animal Island Bottom Inventory Dock (3-State: Collapsed / Compact Horizontal Bar / Expanded Drawer) -->
+  <div class="ac-inventory-dock state-compact" id="backpack-modal" data-dock-state="compact">
+    <!-- Floating Tooltip for Compact Slots -->
+    <div class="ac-dock-tooltip" id="ac-dock-tooltip" aria-hidden="true">
+      <div class="ac-dock-tooltip-title" id="ac-dock-tooltip-title">Item</div>
+      <div class="ac-dock-tooltip-sub" id="ac-dock-tooltip-sub">Arraste para o mapa</div>
+    </div>
+
+    <!-- Main Dock Shell (Compact Bar + Expandable Drawer) -->
+    <div class="ac-dock-shell" id="ac-dock-shell">
+      <!-- World-to-Inventory Drop Zone Overlay -->
+      <div class="ac-dock-dropzone-banner" id="ac-dock-dropzone-banner" aria-hidden="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Solte aqui para guardar na mochila</span>
+      </div>
+
+      <!-- Compact Mode: Minimalist Horizontal Strip (Focus on Slots + Tab Arrow + Expand Arrow) -->
+      <div class="ac-dock-compact-bar" id="ac-dock-compact-bar">
+        <button type="button" class="ac-dock-tab-cycle-btn" id="btn-dock-cycle-tab" title="Trocar aba do inventário (Itens / Ferramentas / Ovos)" aria-label="Trocar aba do inventário">
+          <span class="ac-dock-tab-cycle-label" id="dock-compact-tab-label">Itens</span>
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <div class="ac-dock-horizontal-track" id="ac-dock-horizontal-track">
+          <div class="ac-dock-horizontal-slots" id="ac-dock-horizontal-slots"></div>
+        </div>
+
+        <button type="button" class="ac-dock-expand-btn" id="btn-dock-toggle-expand" title="Expandir Inventário [B]" aria-label="Expandir Inventário">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Expanded Drawer Mode: Full Tabs + 3-Row Vertical Scrollable Grid + Details -->
+      <div class="ac-dock-expanded-body" id="ac-dock-expanded-body">
+        <button type="button" id="btn-close-backpack" class="ac-dock-collapse-fab" title="Voltar para barra compacta [B]" aria-label="Recolher para barra compacta">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <!-- Backpack Tab Navigation (Pills) -->
+        <div class="backpack-tabs ac-pocket-tabs" id="backpack-tabs">
+          <button class="backpack-tab active" data-tab="items">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Itens</span>
+          </button>
+          <button class="backpack-tab" data-tab="tools">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+            <span>Ferramentas</span>
+          </button>
+          <button class="backpack-tab" data-tab="eggs">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="13" rx="7" ry="9"></ellipse>
+            </svg>
+            <span>Ovos</span>
+          </button>
+          <button class="backpack-tab" data-tab="dragons">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>Dragões</span>
+          </button>
+        </div>
+
+      <!-- Tab 1: Itens (20 Circular Pockets Grid + Detail Panel) -->
+      <div class="backpack-tab-content active" id="tab-content-items" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
+        <div class="ac-pocket-layout">
+          <div class="ac-pocket-grid-wrapper">
+            <div class="ac-pocket-grid" id="backpack-items-grid"></div>
+          </div>
+          <div class="ac-pocket-detail-card" id="pocket-detail-card">
+            <div class="ac-pocket-detail-icon" id="pocket-detail-icon">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              </svg>
+            </div>
+            <div class="ac-pocket-detail-text">
+              <h4 id="pocket-detail-name">Selecione um item</h4>
+              <p id="pocket-detail-desc">Clique em um dos bolsos para ver detalhes e opções.</p>
+            </div>
+            <div class="ac-pocket-actions" id="pocket-detail-actions" style="display: none;">
+              <button class="ac-pocket-action-btn btn-place-world" id="btn-pocket-place">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                <span>Colocar no Chão</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Ferramentas (20 Circular Pockets Grid + Detail Panel) -->
+      <div class="backpack-tab-content" id="tab-content-tools" style="display: none; flex: 1; flex-direction: column; min-height: 0;">
+        <div class="ac-pocket-layout">
+          <div class="ac-pocket-grid-wrapper">
+            <div class="ac-pocket-grid" id="backpack-tools-grid"></div>
+          </div>
+          <div class="ac-pocket-detail-card" id="pocket-tools-detail-card">
+            <div class="ac-pocket-detail-icon" id="pocket-tools-icon">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </div>
+            <div class="ac-pocket-detail-text">
+              <h4 id="pocket-tools-name">Selecione uma ferramenta</h4>
+              <p id="pocket-tools-desc">Clique em uma ferramenta para equipar e ver sua durabilidade.</p>
+              <div id="pocket-tools-stats" style="display: none; width: 100%; margin-top: 8px;"></div>
+            </div>
+            <div class="ac-pocket-actions" id="pocket-tools-actions" style="display: none;">
+              <button class="ac-pocket-action-btn" id="btn-pocket-equip-tool">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span id="btn-pocket-equip-label">Equipar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Ovos (20 Circular Pockets Grid + Detail Panel) -->
+      <div class="backpack-tab-content" id="tab-content-eggs" style="display: none; flex: 1; flex-direction: column; min-height: 0;">
+        <div class="ac-pocket-layout">
+          <div class="ac-pocket-grid-wrapper">
+            <div class="ac-pocket-grid" id="backpack-eggs-grid"></div>
+          </div>
+          <div class="ac-pocket-detail-card" id="pocket-eggs-detail-card">
+            <div class="ac-pocket-detail-icon" id="pocket-eggs-icon" style="border-color: #f59e0b; color: #f59e0b;">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <ellipse cx="12" cy="13" rx="7" ry="9"></ellipse>
+              </svg>
+            </div>
+            <div class="ac-pocket-detail-text">
+              <h4 id="pocket-eggs-name">Nenhum ovo selecionado</h4>
+              <p id="pocket-eggs-desc">Selecione um ovo para aquecer no ninho e chocar novos dragões.</p>
+              <div id="pocket-eggs-stats" style="display: none; width: 100%; margin-top: 8px;"></div>
+            </div>
+            <div class="ac-pocket-actions" id="pocket-eggs-actions" style="display: none;">
+              <button class="ac-pocket-action-btn" id="btn-pocket-warm-egg">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+                <span id="btn-pocket-warm-label">Aquecer (+25%)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Dragões (Formação Ativa 4 Slots + Reserva Drag & Drop) -->
+      <div class="backpack-tab-content" id="tab-content-dragons" style="display: none; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto;">
+        
+        <!-- Top Section: 4-Slot Battle Formation (Drag & Drop targets) -->
+        <div class="ac-dragon-formation-section">
+          <div class="ac-formation-header">
+            <div class="ac-formation-title-wrap">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span>Formação de Batalha (4 Slots Ativos)</span>
+            </div>
+            <span class="ac-formation-hint">Arraste e solte para definir seus 4 dragões rápidos no jogo</span>
+          </div>
+          <div class="ac-formation-slots-grid" id="backpack-formation-slots">
+            <!-- 4 Droppable Slots (0, 1, 2, 3) -->
+          </div>
+        </div>
+
+        <!-- Bottom Section: Reserve Dragon Grid + Details Panel -->
+        <div class="ac-pocket-layout ac-dragon-pocket-layout">
+          <div class="ac-pocket-grid-wrapper">
+            <div class="ac-formation-reserve-label">Dragões na Mochila (Arraste para a Formação):</div>
+            <div class="ac-pocket-grid" id="backpack-dragons-grid"></div>
+          </div>
+          <div class="ac-pocket-detail-card" id="pocket-dragons-detail-card">
+            <div class="ac-pocket-detail-icon" id="pocket-dragons-icon" style="border-color: #38bdf8; color: #38bdf8;">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </div>
+            <div class="ac-pocket-detail-text">
+              <h4 id="pocket-dragons-name">Selecione um dragão</h4>
+              <p id="pocket-dragons-desc">Escolha um dragão do seu grupo para montar ou acompanhar sua exploração.</p>
+              
+              <!-- 4 Skills List Preview -->
+              <div id="pocket-dragons-skills-list" class="pocket-dragons-skills-list"></div>
+
+              <div id="pocket-dragons-stats" style="display: none; width: 100%; margin-top: 8px;"></div>
+            </div>
+            <div class="ac-pocket-actions" id="pocket-dragons-actions" style="display: none;">
+              <button class="ac-pocket-action-btn" id="btn-pocket-mount-dragon">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span id="btn-pocket-mount-label">Montar [Espaço]</span>
+              </button>
+              <button class="ac-pocket-action-btn secondary" id="btn-pocket-follow-dragon">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                </svg>
+                <span id="btn-pocket-follow-label">Acompanhar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div> <!-- /.ac-dock-expanded-body -->
+    </div> <!-- /.ac-dock-shell -->
+  </div> <!-- /#backpack-modal.ac-inventory-dock -->
+
+  <!-- Hero Selection Modal (Step 3 - ACNH Style) -->
+  <div class="hero-selection-modal" id="hero-selection-modal" style="display: none;">
+    <div class="hero-selection-card ac-pocket-card">
+      <div class="hero-selection-header ac-header-mint">
+        <div class="hero-selection-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <div>
+            <h2>Escolha Seu Herói da Ilha Lua</h2>
+            <p style="font-size: 0.78rem; opacity: 0.9; font-weight: 500;">Selecione um dos heróis da ilha para iniciar sua jornada.</p>
+          </div>
+        </div>
+        <button id="btn-close-hero-selection" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="hero-selection-grid" id="hero-selection-grid">
+        <!-- Populated dynamically by main.js using PLAYABLE_HEROES -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Educational Scratch / CodeKit Visual Blocks & Lua Live Studio Modal (Full Screen) -->
+  <div class="crafting-modal ac-coding-modal full-screen-modal" id="coding-modal" style="display: none;">
+    <div class="crafting-card codekit-studio-card full-screen-card">
+      <!-- ACNH Mint Header -->
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span id="coding-studio-title">Estúdio de Códigos</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button id="btn-ask-help" class="codekit-btn-help" title="Pedir Ajuda ao Mentor">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Pedir Ajuda</span>
+          </button>
+          <button id="btn-close-coding" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+      </div>
+
+      <!-- Interactive Mentor Help Popup (Dica do Mentor) -->
+      <div id="coding-help-modal" class="coding-help-modal" style="display: none;">
+        <div class="coding-help-card">
+          <div class="coding-help-header">
+            <div class="coding-help-avatar" id="coding-help-avatar">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>
+            </div>
+            <div class="coding-help-meta">
+              <span class="coding-help-mentor-name" id="coding-help-mentor-name">Bambu, o Engenheiro</span>
+              <span class="coding-help-tag">Dica do Mestre</span>
+            </div>
+            <button id="btn-close-help" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+          </div>
+          <div class="coding-help-body">
+            <p id="coding-help-text" class="coding-help-text">Aqui está o que você precisa fazer para resolver este desafio:</p>
+            <div class="coding-help-step-box" id="coding-help-step-box">
+              <!-- Dynamically populated steps -->
+            </div>
+          </div>
+          <div class="coding-help-footer" style="display: flex; gap: 10px;">
+            <button id="btn-demonstrate-help" class="btn-craft-action" style="flex: 1; padding: 10px 14px; border-radius: 50px; font-weight: 800; font-size: 0.82rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+              <svg class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Encaixar Peça Para Mim</span>
+            </button>
+            <button id="btn-understood-help" class="btn-equip-tool" style="flex: 1; padding: 10px 14px; border-radius: 50px; font-weight: 800; font-size: 0.82rem;">
+              <span>Vou Montar Sozinho</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mentor Guided Code Walkthrough Overlay (Primeiro Desafio) -->
+      <div id="coding-tutorial-overlay" class="coding-tutorial-overlay" style="display: none;">
+        <div class="coding-tutorial-card">
+          <div class="coding-tutorial-avatar" id="coding-tutorial-avatar">
+            <img id="coding-tutorial-img" src="assets/characters/char_wolf_hunter_m/portrait.jpg" alt="Mentor do Desafio" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+          </div>
+          <div class="coding-tutorial-content">
+            <div class="coding-tutorial-tag" id="coding-tutorial-step-tag">Passo 1 de 4: Conhecendo o Estúdio</div>
+            <p class="coding-tutorial-msg" id="coding-tutorial-text">Olá, pequeno aventureiro! Bem-vindo ao Estúdio de Códigos da Ilha Lua!</p>
+            <div class="coding-tutorial-actions">
+              <button id="btn-tutorial-skip" class="codekit-mini-btn" style="background: transparent; color: var(--animal-text, #794f27); border-color: var(--animal-border-wood, #7a583e);">Pular Tutorial</button>
+              <button id="btn-tutorial-next" class="btn-equip-tool" style="padding: 6px 18px; border-radius: 50px; font-size: 0.85rem;">Próximo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Focused Challenge Mission Bar -->
+      <div class="codekit-mission-bar">
+        <div class="codekit-mission-info">
+          <div class="codekit-mentor-avatar" id="lesson-mentor-avatar">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+          </div>
+          <div class="codekit-mission-details">
+            <div class="codekit-badges-row">
+              <span id="coding-mentor-name" class="codekit-mentor-name">Bambu, o Engenheiro</span>
+              
+              <!-- Prominent Unlocked Item Highlight with Large Icon -->
+              <div id="lesson-unlock-target" class="codekit-unlock-pill" title="Item Desbloqueado">
+                <div class="codekit-unlock-icon" id="lesson-unlock-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <span class="codekit-unlock-label" id="lesson-unlock-name">Cadeira de Madeira</span>
+              </div>
+
+              <!-- Naive Icon Rewards (XP & Moedas) -->
+              <div class="codekit-reward-badges">
+                <span id="lesson-reward-xp" class="codekit-badge reward-xp">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  <span id="lesson-xp-text">+100 XP</span>
+                </span>
+                <span id="lesson-reward-gold" class="codekit-badge reward-gold">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M9 9.5h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"></path></svg>
+                  <span id="lesson-gold-text">+50 Moedas</span>
+                </span>
+              </div>
+            </div>
+            <p id="lesson-desc" class="codekit-mission-desc">Arraste a peça para a mesa de montagem e veja a transformação do código Lua em tempo real ao lado!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Column Code Kit Layout: Palette (Left) | Workspace Canvas (Center) | Live Code View (Right) -->
+      <div class="codekit-main-layout">
+        <!-- 1. Left: Blocks Palette / Toolbox -->
+        <div class="codekit-palette-col">
+          <div class="codekit-col-header">
+            <div class="codekit-col-title">
+              <svg class="ui-icon" style="width: 15px; height: 15px; color: #00a896;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Paleta de Blocos</span>
+            </div>
+          </div>
+          <div id="scratch-palette" class="codekit-palette-items">
+            <!-- Populated with blocks -->
+          </div>
+          <div class="codekit-hint-box">
+            <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>Arraste as peças para a mesa de montagem</span>
+          </div>
+        </div>
+
+        <!-- 2. Center: Large Workspace Canvas -->
+        <div class="codekit-workspace-col">
+          <div class="codekit-col-header">
+            <div class="codekit-col-title">
+              <svg class="ui-icon" style="width: 15px; height: 15px; color: #38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+              <span>Mesa de Montagem</span>
+            </div>
+            <button id="btn-clear-workspace" class="codekit-mini-btn" title="Limpar todas as peças colocadas na mesa de montagem">Limpar Mesa</button>
+          </div>
+          <div id="scratch-workspace" class="codekit-workspace-canvas">
+            <!-- Dropzone for assembling the blocks -->
+          </div>
+        </div>
+
+        <!-- 3. Right: Live Side-by-Side Code View & Output Console -->
+        <div class="codekit-code-col">
+          <!-- Code Action Buttons (Topo) -->
+          <div class="codekit-code-actions top-actions">
+            <button id="btn-reset-lua" class="codekit-btn-secondary" title="Restaurar o desafio e reiniciar a montagem de blocos">Restaurar</button>
+            <button id="btn-run-lua" class="codekit-btn-primary" title="Executar o código montado e fabricar o item da missão">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Executar &amp; Fabricar</span>
+            </button>
+          </div>
+
+          <div class="codekit-col-header">
+            <div class="codekit-col-title">
+              <svg class="ui-icon" style="width: 15px; height: 15px; color: #f59e0b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+              <span>Código Lua (Tempo Real)</span>
+            </div>
+          </div>
+
+          <!-- Code View Area (Syntax Highlighted) -->
+          <div class="codekit-code-viewer-wrap">
+            <div id="codekit-syntax-display" class="codekit-syntax-display">
+              <!-- Rendered with live syntax spans and line numbers -->
+            </div>
+            <textarea id="lua-code-editor" style="display: none;" readonly spellcheck="false"></textarea>
+          </div>
+
+          <!-- Output Terminal / Console -->
+          <div class="codekit-console-wrap">
+            <div class="codekit-console-header">
+              <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+              <span>Terminal de Execução</span>
+            </div>
+            <div id="lua-console-output" class="codekit-console-output">
+              &gt; Aguardando montagem do código...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RPG System Toast Notification -->
+  <div id="rpg-toast" class="rpg-toast"></div>
+
+  <!-- Disconnection / Internet Lost Screen Overlay -->
+  <div id="disconnection-overlay" class="disconnection-overlay" style="display: none;">
+    <div class="disconnection-card ac-pocket-card">
+      <div class="disconnection-icon-pulse">
+        <svg class="ui-icon" style="width: 48px; height: 48px;" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+          <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+          <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+        </svg>
+      </div>
+      <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 700; color: #f8fafc; margin-bottom: 6px;">Conexão Interrompida</h3>
+      <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.4; margin-bottom: 14px;">Você está no modo offline local. Seus progressos continuam salvos na máquina.</p>
+      <div class="disconnection-badge">
+        <span class="offline-dot pulse"></span>
+        <span id="disconnection-status-text">Sem sinal de rede com o servidor</span>
+      </div>
+      <button id="btn-retry-connection" class="retry-connection-btn" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>Tentar Reconectar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Clean Animal Crossing Auth & Account Modal -->
+  <div class="crafting-modal" id="auth-modal" style="display: none;">
+    <div class="crafting-card ac-pocket-card" style="width: 440px; max-width: 95vw;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span id="auth-modal-title">Passaporte da Ilha Lua</span>
+        </div>
+        <button id="btn-close-auth" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <!-- Status card (somente exibido se logado) -->
+        <div id="auth-user-info-card" style="display: none; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 18px; padding: 14px 18px; box-shadow: 0 3px 0 0 var(--animal-border, #c4b89e);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div id="auth-user-name" style="font-weight: 800; color: var(--animal-text, #794f27); font-size: 1rem;">Aventureiro</div>
+              <div id="auth-user-email" style="font-size: 0.8rem; color: var(--animal-text-secondary, #9f927d); font-family: var(--font-mono);">usuario@email.com</div>
+            </div>
+            <span id="auth-badge-status" style="background: var(--animal-primary, #19c8b9); color: #ffffff; font-size: 0.75rem; padding: 4px 12px; border-radius: 50px; font-weight: 800; box-shadow: 0 2px 0 0 var(--animal-primary-dark, #0f8e83);">Conectado</span>
+          </div>
+        </div>
+
+        <!-- Confirmation Required Notice Card (Animal Island UI) -->
+        <div id="auth-confirmation-notice" style="display: none; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 4px;">
+          <div style="width: 64px; height: 64px; background: var(--animal-primary-bg, #e6f9f6); border: 2.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(25, 200, 185, 0.25);">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+          </div>
+          <h3 id="auth-confirm-title" style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.22rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0;">Confirmação de E-mail</h3>
+          <div id="auth-confirm-target-badge" style="display: none; align-items: center; justify-content: center; gap: 6px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 50px; padding: 6px 14px; font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.8rem; font-weight: 800; color: var(--animal-primary-dark, #0f8e83); max-width: 100%; box-sizing: border-box; word-break: break-all;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span id="auth-confirm-target-text"></span>
+          </div>
+          <p id="auth-confirm-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.88rem; font-weight: 600; color: var(--animal-text-body, #725d42); line-height: 1.5; margin: 0;">
+            Enviamos um link de ativação para o seu e-mail. Por favor, acesse sua caixa de entrada e clique no link para autorizar o acesso à Ilha Lua.
+          </p>
+          <div style="background: var(--animal-bg-content, #f7f3df); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 14px; padding: 10px 14px; width: 100%; box-sizing: border-box;">
+            <span id="auth-confirm-instruction" style="font-size: 0.76rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); line-height: 1.4; display: block;">
+              Após clicar no link recebido no seu e-mail, toque no botão abaixo para liberar a próxima etapa.
+            </span>
+          </div>
+          <div id="auth-parent-invite-box" style="display: none; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 10px 14px; width: 100%; box-sizing: border-box; text-align: left;">
+            <span id="auth-parent-invite-text" style="font-size: 0.75rem; font-weight: 700; color: #92400e; line-height: 1.45; display: block;"></span>
+          </div>
+          <button type="button" id="btn-confirm-check" class="codekit-btn-primary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 0; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span id="label-confirm-check">Já confirmei meu e-mail</span>
+          </button>
+          <button type="button" id="btn-confirm-resend" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 10px 0;">
+            Reenviar link de confirmação
+          </button>
+          <button type="button" id="btn-confirm-back" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 700; padding: 8px 0; opacity: 0.85;">
+            Voltar ao Login
+          </button>
+        </div>
+
+        <!-- Payment & Coupon Activation Card (Animal Island UI) -->
+        <div id="auth-payment-container" style="display: none; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 4px;">
+          <div style="width: 64px; height: 64px; background: var(--animal-primary-bg, #e6f9f6); border: 2.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(25, 200, 185, 0.25);">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+          </div>
+          <h3 style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.2rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0;">Ativar Passaporte da Ilha Lua</h3>
+          <p style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.86rem; font-weight: 600; color: var(--animal-text-body, #725d42); line-height: 1.5; margin: 0;">
+            E-mail confirmado! Conclua a ativação via <strong>Pix (AbacatePay)</strong> ou aplique um <strong>cupom promocional</strong> para liberar o acesso completo.
+          </p>
+
+          <div style="width: 100%; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 16px; padding: 12px 16px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: var(--animal-text, #794f27);">Passaporte Completo</span>
+            <span id="auth-payment-price" style="font-size: 1.05rem; font-weight: 900; color: var(--animal-primary-dark, #0f8e83);">R$ 29,90</span>
+          </div>
+
+          <div style="width: 100%; display: flex; gap: 8px; align-items: center;">
+            <input type="text" id="auth-coupon-input" placeholder="Tem um cupom? Digite aqui" style="flex: 1; min-width: 0; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 14px; font-size: 0.86rem; font-weight: 700; text-transform: uppercase; outline: none;">
+            <button type="button" id="btn-apply-coupon" class="codekit-btn-secondary" style="border-radius: 50px; padding: 10px 16px; font-size: 0.82rem; font-weight: 800; white-space: nowrap;">
+              Aplicar
+            </button>
+          </div>
+          <div id="auth-coupon-feedback" style="display: none; width: 100%; font-size: 0.78rem; font-weight: 700; padding: 8px 12px; border-radius: 12px; box-sizing: border-box; text-align: left;"></div>
+
+          <button type="button" id="btn-pay-pix" class="codekit-btn-primary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 12l10 10 10-10L12 2z"></path></svg>
+            <span id="label-pay-pix">Pagar com Pix (AbacatePay)</span>
+          </button>
+          <button type="button" id="btn-payment-signout" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 700; padding: 8px 0; opacity: 0.85;">
+            Sair da conta
+          </button>
+        </div>
+
+        <!-- Login / Register Form Tabs (Borderless Container) -->
+        <div id="auth-form-container" style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="auth-mode-tabs" id="auth-mode-tabs">
+            <button type="button" id="auth-tab-login" class="auth-mode-tab active">Entrar</button>
+            <button type="button" id="auth-tab-signup" class="auth-mode-tab">Criar Conta</button>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <input type="text" id="auth-nickname" placeholder="Seu Apelido de Morador" style="display: none; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+            <input type="email" id="auth-email" placeholder="E-mail" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+
+            <!-- Password Input with Show/Hide Toggle -->
+            <div style="position: relative; display: flex; align-items: center; width: 100%;">
+              <input type="password" id="auth-password" placeholder="Senha" style="width: 100%; box-sizing: border-box; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+              <button type="button" id="btn-toggle-auth-password" aria-label="Mostrar ou ocultar senha" title="Mostrar/Ocultar Senha" style="position: absolute; right: 12px; background: none; border: none; padding: 4px; display: flex; align-items: center; justify-content: center; color: var(--animal-text-muted, #8a7b66); cursor: var(--animal-cursor-pointer, pointer);">
+                <svg id="icon-eye-open-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="icon-eye-off-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Confirm Password Input (Only on Signup) -->
+            <div id="auth-confirm-password-container" style="position: relative; display: none; align-items: center; width: 100%;">
+              <input type="password" id="auth-confirm-password" placeholder="Repita a Senha para Confirmar" style="width: 100%; box-sizing: border-box; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+              <button type="button" id="btn-toggle-auth-confirm-password" aria-label="Mostrar ou ocultar confirmação de senha" title="Mostrar/Ocultar Senha" style="position: absolute; right: 12px; background: none; border: none; padding: 4px; display: flex; align-items: center; justify-content: center; color: var(--animal-text-muted, #8a7b66); cursor: var(--animal-cursor-pointer, pointer);">
+                <svg id="icon-eye-open-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="icon-eye-off-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <div id="auth-password-match-msg" style="display: none; font-size: 0.78rem; font-weight: 800; padding: 6px 12px; border-radius: 12px; box-sizing: border-box;"></div>
+            <div id="auth-form-error" style="display: none; font-size: 0.8rem; font-weight: 800; padding: 8px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171; box-sizing: border-box;"></div>
+
+            <!-- Forgot Password Link (Only in Login mode) -->
+            <div id="auth-login-extras" style="display: flex; justify-content: flex-end; margin-top: -4px;">
+              <button type="button" id="btn-forgot-password" class="auth-text-link" style="background: none; border: none; font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.8rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); cursor: pointer; text-decoration: underline; padding: 2px 4px;">Esqueci minha senha</button>
+            </div>
+
+            <!-- Age Verification & Brazilian ECA Compliance (Only on Signup) -->
+            <div id="auth-age-verification-container" style="display: none; flex-direction: column; gap: 8px; margin-top: 4px;">
+              <div style="display: flex; flex-direction: column; gap: 4px; position: relative;">
+                <label for="auth-birthdate-input" style="font-size: 0.8rem; font-weight: 700; color: var(--animal-text, #794f27);">Data de Nascimento</label>
+                <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                  <input type="text" id="auth-birthdate-input" placeholder="DD/MM/AAAA (ex: 15/04/2014)" maxlength="10" inputmode="numeric" style="width: 100%; box-sizing: border-box; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+                  <button type="button" id="btn-open-datepicker" aria-label="Abrir calendário" title="Abrir Calendário" style="position: absolute; right: 8px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--animal-primary-dark, #0f8e83); cursor: pointer; box-shadow: 0 2px 0 0 #0f8e83;">
+                    <svg class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                      <line x1="16" y1="2" x2="16" y2="6"></line>
+                      <line x1="8" y1="2" x2="8" y2="6"></line>
+                      <line x1="3" y1="10" x2="21" y2="10"></line>
+                    </svg>
+                  </button>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 0;">
+                  <span style="font-size: 0.72rem; color: var(--animal-text-muted, #8a7b66);">Você também pode digitar dia/mês/ano</span>
+                  <span id="auth-age-calc-badge" style="display: none; font-size: 0.72rem; font-weight: 800; color: #0f8e83; background: #e6f9f6; padding: 2px 8px; border-radius: 50px; border: 1px solid #19c8b9;"></span>
+                </div>
+              </div>
+
+              <!-- Parent Email and Legal Consent (Conditional for Minors < 18) -->
+              <div id="auth-parent-email-container" style="display: none; flex-direction: column; gap: 8px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 16px; padding: 12px 14px;">
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <label for="auth-parent-email" style="font-size: 0.78rem; font-weight: 800; color: var(--animal-primary-dark, #0f8e83);">E-mail do Pai, Mãe ou Responsável</label>
+                  <input type="email" id="auth-parent-email" placeholder="email-dos-pais@exemplo.com" style="width: 100%; box-sizing: border-box; background: #ffffff; color: var(--animal-text, #794f27); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; outline: none;">
+                </div>
+
+                <label class="animal-checkbox-label" style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.76rem; color: var(--animal-text-body, #725d42); cursor: pointer; line-height: 1.4;">
+                  <input type="checkbox" id="auth-parent-consent-checkbox" class="animal-checkbox-input" style="margin-top: 2px;">
+                  <span class="animal-checkbox-custom" style="flex-shrink: 0;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </span>
+                  <span class="animal-checkbox-text">Autorizo meu filho(a) a realizar atividades na plataforma e estou ciente da interação entre ele e outras crianças.</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; margin-top: 4px;">
+            <button id="btn-submit-auth" class="btn-equip-tool" style="flex: 1; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px;">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                <polyline points="10 17 15 12 10 7"></polyline>
+                <line x1="15" y1="12" x2="3" y2="12"></line>
+              </svg>
+              <span id="btn-submit-auth-label">Entrar na Ilha</span>
+            </button>
+            <button id="btn-signout-auth" class="btn-equip-tool" style="display: none; background: #ea580c; border-color: #c2410c; padding: 11px 20px; font-weight: 800; border-radius: 50px; box-shadow: 0 4px 0 0 #9a3412;">
+              Sair
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset Password View -->
+        <div id="auth-reset-container" style="display: none; flex-direction: column; gap: 14px;">
+          <div style="text-align: center;">
+            <h4 style="margin: 0 0 6px 0; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.1rem; color: var(--animal-text, #794f27);">Recuperar Senha</h4>
+            <p style="margin: 0; font-size: 0.84rem; color: var(--animal-text-body, #725d42); line-height: 1.4;">
+              Informe seu e-mail cadastrado e enviaremos um link seguro para você criar uma nova senha.
+            </p>
+          </div>
+          <input type="email" id="auth-reset-email" placeholder="Seu E-mail Cadastrado" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+          <div style="display: flex; gap: 10px;">
+            <button type="button" id="btn-submit-reset" class="btn-equip-tool" style="flex: 1; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px; cursor: pointer; transition: all 0.15s ease;">
+              <svg class="ui-icon" id="icon-submit-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <span id="label-submit-reset">Enviar Link</span>
+            </button>
+            <button type="button" id="btn-back-from-reset" class="codekit-btn-secondary" style="padding: 11px 18px; font-weight: 800; border-radius: 50px; cursor: pointer;">
+              Voltar
+            </button>
+          </div>
+          <!-- Feedback visual direto dentro do modal de recuperação -->
+          <div id="auth-reset-status-box" style="display: none; padding: 10px 14px; border-radius: 14px; font-size: 0.86rem; font-weight: 700; text-align: center; line-height: 1.4;"></div>
+        </div>
+
+        <!-- Set New Password View (When redirected via email reset link) -->
+        <div id="auth-new-password-container" style="display: none; flex-direction: column; gap: 14px;">
+          <div style="text-align: center;">
+            <h4 style="margin: 0 0 6px 0; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.1rem; color: var(--animal-text, #794f27);">Definir Nova Senha</h4>
+            <p style="margin: 0; font-size: 0.84rem; color: var(--animal-text-body, #725d42); line-height: 1.4;">
+              Digite a nova senha que você deseja usar para acessar a Ilha Lua.
+            </p>
+          </div>
+          <input type="password" id="auth-new-password" placeholder="Nova Senha" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
+          <button type="button" id="btn-submit-new-password" class="btn-equip-tool" style="width: 100%; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Salvar Nova Senha</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Atalho discreto para o Dashboard Administrativo (canto inferior direito da tela de login) -->
+    <a id="btn-secret-admin-dashboard" href="admin-dashboard.html" title="Painel Administrativo" aria-label="Painel Administrativo" style="position: fixed; right: 14px; bottom: 14px; z-index: 10020; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 50px; background: rgba(253, 251, 247, 0.28); border: 1.5px solid rgba(122, 88, 62, 0.25); color: rgba(121, 79, 39, 0.45); font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.72rem; font-weight: 800; text-decoration: none; opacity: 0.35; transition: opacity 0.2s ease, background 0.2s ease, transform 0.15s ease;" onmouseover="this.style.opacity='1'; this.style.background='#fdfbf7'; this.style.color='#794f27'; this.style.borderColor='#7a583e';" onmouseout="this.style.opacity='0.35'; this.style.background='rgba(253, 251, 247, 0.28)'; this.style.color='rgba(121, 79, 39, 0.45)'; this.style.borderColor='rgba(122, 88, 62, 0.25)';">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>Admin</span>
+    </a>
+  </div>
+
+  <!-- Modal Animal Island UI: Multiplayer Peer-to-Peer com Código de Amigo (máx. 4 players/ilha) -->
+  <div class="crafting-modal" id="p2p-friends-modal" style="display: none;">
+    <div class="crafting-card ac-pocket-card" style="width: 460px; max-width: 95vw;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Portal de Amigos P2P</span>
+        </div>
+        <button id="btn-close-p2p-modal" class="modal-close-btn" title="Fechar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <!-- Status atual da sessão P2P -->
+        <div id="p2p-status-card" style="background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <div id="p2p-status-title" style="font-weight: 800; color: var(--animal-text, #794f27); font-size: 0.95rem;">Sua Ilha (Modo Solo)</div>
+            <div id="p2p-status-subtitle" style="font-size: 0.78rem; color: var(--animal-text-body, #725d42); margin-top: 2px;">Convide até 3 amigos para explorar juntos (máx. 4 jogadores).</div>
+          </div>
+          <span id="p2p-player-count-badge" style="background: #19c8b9; color: #fff; font-weight: 800; font-size: 0.78rem; padding: 5px 12px; border-radius: 50px; box-shadow: 0 3px 0 #0f8e83; white-space: nowrap;">1 / 4</span>
+        </div>
+
+        <!-- Seção 1: Abrir minha ilha (Gerar Código de Amigo) -->
+        <div id="p2p-host-section" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; color: #794f27; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Convidar Amigos para Minha Ilha</span>
+          </div>
+
+          <div id="p2p-code-display-box" style="display: none; background: #e6f9f6; border: 2px dashed #19c8b9; border-radius: 16px; padding: 12px; align-items: center; justify-content: space-between; gap: 10px;">
+            <div>
+              <div style="font-size: 0.72rem; font-weight: 800; color: #0f8e83; text-transform: uppercase;">Código de Amigo</div>
+              <div id="p2p-generated-code" style="font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 1.45rem; font-weight: 800; color: #794f27; letter-spacing: 2px;">---</div>
+            </div>
+            <button type="button" id="btn-copy-p2p-code" class="codekit-btn-secondary" style="border-radius: 50px; padding: 8px 16px; font-weight: 800; font-size: 0.8rem; cursor: pointer;">
+              Copiar
+            </button>
+          </div>
+
+          <button type="button" id="btn-host-p2p-island" class="btn-equip-tool" style="width: 100%; border-radius: 50px; padding: 10px 0; font-weight: 800; font-size: 0.88rem; cursor: pointer;">
+            Gerar Código de Amigo
+          </button>
+        </div>
+
+        <!-- Seção 2: Entrar na ilha de um amigo -->
+        <div id="p2p-join-section" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; color: #794f27; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+            <span>Visitar a Ilha de um Amigo</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="p2p-join-code-input" maxlength="7" placeholder="Ex: KLC-7M9" style="flex: 1; text-transform: uppercase; font-family: var(--font-mono, 'JetBrains Mono', monospace); background: #f8f8f0; color: #794f27; border: 2px solid #c4b89e; border-radius: 50px; padding: 10px 16px; font-size: 0.95rem; font-weight: 800; letter-spacing: 1.5px; outline: none;">
+            <button type="button" id="btn-join-p2p-island" class="btn-equip-tool" style="border-radius: 50px; padding: 10px 20px; font-weight: 800; font-size: 0.88rem; cursor: pointer; background: #f59e0b; border-color: #b45309; box-shadow: 0 4px 0 #b45309;">
+              Viajar
+            </button>
+          </div>
+        </div>
+
+        <!-- Botão para encerrar/sair da sessão P2P ativa -->
+        <button type="button" id="btn-leave-p2p-island" style="display: none; width: 100%; border-radius: 50px; padding: 10px 0; font-weight: 800; font-size: 0.88rem; cursor: pointer; background: #ea580c; color: #fff; border: 2px solid #9a3412; box-shadow: 0 4px 0 #9a3412;">
+          Voltar para Minha Ilha / Fechar Portal
+        </button>
+
+        <div id="p2p-feedback-box" style="display: none; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; font-weight: 700; text-align: center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela de Carregamento de Viagem para a Ilha do Amigo (P2P) -->
+  <div id="p2p-travel-overlay" style="display: none; position: fixed; inset: 0; z-index: 10050; background: #f7f3df; align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 24px; text-align: center;">
+    <div style="width: 76px; height: 76px; border-radius: 50%; background: #e6f9f6; border: 3px solid #19c8b9; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 #0f8e83;">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#0f8e83" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+      </svg>
+    </div>
+    <h2 id="p2p-travel-title" style="font-family: var(--animal-font-title, 'Cinzel', serif); color: #794f27; margin: 0; font-size: 1.5rem;">Viajando para a Ilha do Amigo...</h2>
+    <p id="p2p-travel-subtitle" style="font-family: var(--animal-font, 'Nunito', sans-serif); color: #725d42; margin: 0; font-weight: 700; font-size: 0.95rem;">Estabelecendo conexão Peer-to-Peer segura</p>
+    <div style="width: 320px; max-width: 85vw; height: 16px; background: #fdfbf7; border: 2px solid #7a583e; border-radius: 50px; overflow: hidden; padding: 2px;">
+      <div id="p2p-travel-progress-bar" style="width: 15%; height: 100%; background: #19c8b9; border-radius: 50px; transition: width 0.25s ease;"></div>
+    </div>
+  </div>
+
+  <!-- HUD: Aviso Prévio de 5 Minutos de Uso Diário -->
+  <div id="hud-playtime-warning" style="display: none; position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 9999; background: var(--animal-bg-card, #fdfbf7); border: 2px solid var(--animal-accent-orange, #ea580c); box-shadow: 0 4px 0 0 var(--animal-accent-orange-dark, #9a3412), 0 8px 24px rgba(0,0,0,0.25); border-radius: 50px; padding: 10px 22px; align-items: center; gap: 12px; pointer-events: auto;">
+    <svg class="ui-icon" style="color: #ea580c; width: 22px; height: 22px; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
+    <div style="display: flex; flex-direction: column;">
+      <span style="font-size: 0.86rem; font-weight: 800; color: #ea580c;">Aviso dos Pais: Restam 5 minutos de jogo hoje!</span>
+      <span style="font-size: 0.74rem; font-weight: 600; color: var(--animal-text-body, #725d42);">Aproveite para salvar sua jornada ou concluir sua lição.</span>
+    </div>
+    <button type="button" id="btn-dismiss-playtime-warning" aria-label="Fechar aviso" style="background: none; border: none; cursor: pointer; color: var(--animal-text-muted, #8a7b66); padding: 4px; display: flex; align-items: center;">
+      <svg class="ui-icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+
+  <!-- Modal: Limite Diário de Tela dos Pais Atingido -->
+  <div id="modal-playtime-limit" class="modal-backdrop" style="display: none; align-items: center; justify-content: center; z-index: 10000; position: fixed; inset: 0; background: rgba(20, 15, 10, 0.7);">
+    <div class="animal-card" style="max-width: 460px; width: 90%; text-align: center; padding: 36px 28px 28px; position: relative; border-radius: 24px; background: #fdfbf7; border: 2px solid #7a583e; box-shadow: 0 6px 0 #5c3c26;">
+      <div style="position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #ea580c; color: #fff; font-weight: 800; font-size: 0.84rem; padding: 6px 20px; border-radius: 50px; box-shadow: 0 3px 0 #9a3412; white-space: nowrap;">
+        Tempo de Brincar Concluído
+      </div>
+      <div style="width: 64px; height: 64px; border-radius: 50%; background: #fff7ed; border: 2.5px solid #ea580c; display: flex; align-items: center; justify-content: center; margin: 6px auto 16px; color: #ea580c; box-shadow: 0 4px 0 #fdba74;">
+        <svg viewBox="0 0 24 24" class="ui-icon" style="width: 32px; height: 32px;" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <h3 style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.35rem; color: var(--animal-text, #794f27); margin: 0 0 10px;">
+        Hora de Descansar os Olhos!
+      </h3>
+      <p style="font-size: 0.95rem; line-height: 1.6; color: var(--animal-text-body, #725d42); margin: 0 0 20px;">
+        Você atingiu o tempo diário configurado pelos seus pais para hoje. Seu progresso foi salvo com todo carinho no servidor. Nos vemos amanhã para mais aventuras na Ilha Lua!
+      </p>
+      <button type="button" id="btn-confirm-playtime-exit" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; cursor: pointer;">
+        <span>Salvar e Sair do Jogo</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Novo Item Desbloqueado Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="new-item-modal" style="display: none; z-index: 99999;">
+    <div class="crafting-card ac-pocket-card new-item-card" style="width: 420px; max-width: 95vw; text-align: center;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title" style="justify-content: center; width: 100%;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span id="new-item-modal-title">Novo Item Desbloqueado!</span>
+        </div>
+      </div>
+      <div class="crafting-body" style="padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+        <!-- Item Showcase Spotlight -->
+        <div class="new-item-spotlight">
+          <div class="new-item-rays"></div>
+          <div class="new-item-pedestal">
+            <div id="new-item-icon-wrap" class="new-item-icon-wrap">
+              <!-- Dynamic Item SVG Icon / Image -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Item Name & Category -->
+        <div>
+          <h3 id="new-item-name" style="margin: 0; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.35rem; font-weight: 800; color: var(--animal-text, #794f27);">Item Mágico</h3>
+          <p id="new-item-category" style="margin: 4px 0 0 0; font-size: 0.86rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83);">Mobília &bull; Adicionado à sua Bolsa</p>
+        </div>
+
+        <!-- Rewards earned pill summary -->
+        <div id="new-item-rewards" style="display: flex; gap: 10px; justify-content: center; width: 100%;">
+          <div class="header-xp-pill" style="padding: 4px 14px; font-size: 0.8rem; background: #e6f9f6; border: 1.5px solid #19c8b9; border-radius: 50px; display: flex; align-items: center; gap: 6px; font-weight: 800; color: #0f8e83;">
+            <svg class="ui-icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span id="new-item-xp">+100 XP</span>
+          </div>
+          <div class="header-gold-pill" style="padding: 4px 14px; font-size: 0.8rem;">
+            <svg class="ui-icon icon-sm gold-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path>
+            </svg>
+            <span id="new-item-gold">+50 Moedas</span>
+          </div>
+        </div>
+
+        <!-- Confirm / Collect Button -->
+        <button type="button" id="btn-close-new-item" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; margin-top: 6px;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Guardar na Mochila</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atmospheric VFX Settings Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="modal-vfx-settings" style="display: none; z-index: 99999;">
+    <div class="crafting-card ac-pocket-card" style="width: 440px; max-width: 95vw; background: #fdfbf7; border: 3px solid #c4b89e; border-radius: 24px; box-shadow: 0 16px 36px rgba(121, 79, 39, 0.28); overflow: hidden;">
+      <!-- Modal Header -->
+      <div class="crafting-header ac-header-mint" style="background: linear-gradient(135deg, #19c8b9 0%, #0f8e83 100%); color: #ffffff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0b6b63;">
+        <div class="crafting-title" style="display: flex; align-items: center; gap: 8px; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.15rem; font-weight: 800;">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+          </svg>
+          <span>Efeitos Visuais (VFX)</span>
+        </div>
+        <button id="btn-close-vfx-settings" class="modal-close-btn" title="Fechar" style="background: rgba(255,255,255,0.22); border: 2px solid #ffffff; border-radius: 50px; color: #ffffff; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; color: #794f27;">
+        
+        <!-- Cloud Shadows Section -->
+        <div style="background: #f7f3df; border: 2px solid #e2d9c0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; font-size: 0.9rem; color: #7a583e; display: flex; align-items: center; gap: 6px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+            </svg>
+            <span>Sombras de Nuvens em Movimento</span>
+          </div>
+
+          <!-- Cloud Pattern Selector -->
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 0.78rem; font-weight: 700;">Padrão de Formação das Nuvens</span>
+            <div id="vfx-cloud-pattern-options" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;">
+              <button type="button" class="vfx-cloud-pattern-btn active" data-pattern="varied" style="background: #e6f9f6; border: 2px solid #19c8b9; border-radius: 50px; padding: 5px 10px; font-family: 'Nunito', sans-serif; font-size: 0.75rem; font-weight: 800; color: #0f8e83; cursor: pointer;">Variado Natural</button>
+              <button type="button" class="vfx-cloud-pattern-btn" data-pattern="cumulus" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 5px 10px; font-family: 'Nunito', sans-serif; font-size: 0.75rem; font-weight: 800; color: #794f27; cursor: pointer;">Cúmulos de Verão</button>
+              <button type="button" class="vfx-cloud-pattern-btn" data-pattern="cirrus" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 5px 10px; font-family: 'Nunito', sans-serif; font-size: 0.75rem; font-weight: 800; color: #794f27; cursor: pointer;">Brisa Alongada</button>
+              <button type="button" class="vfx-cloud-pattern-btn" data-pattern="dappled" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 5px 10px; font-family: 'Nunito', sans-serif; font-size: 0.75rem; font-weight: 800; color: #794f27; cursor: pointer;">Nuvens Esparsas</button>
+            </div>
+          </div>
+
+          <!-- Cloud Speed -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+              <span>Velocidade das Nuvens</span>
+              <span id="label-vfx-cloud-speed" style="color: #0f8e83; font-weight: 800;">12 px/s</span>
+            </div>
+            <input type="range" id="slider-vfx-cloud-speed" min="0" max="40" step="1" value="12" style="accent-color: #19c8b9; cursor: pointer;">
+          </div>
+
+          <!-- Cloud Opacity -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+              <span>Opacidade da Sombra</span>
+              <span id="label-vfx-cloud-opacity" style="color: #0f8e83; font-weight: 800;">22%</span>
+            </div>
+            <input type="range" id="slider-vfx-cloud-opacity" min="0" max="50" step="2" value="22" style="accent-color: #19c8b9; cursor: pointer;">
+          </div>
+        </div>
+
+        <!-- Tall Grass & Wind Foliage Section -->
+        <div style="background: #f7f3df; border: 2px solid #e2d9c0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; font-size: 0.9rem; color: #7a583e; display: flex; align-items: center; gap: 6px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 20h10M10 20c0-6 4-10 4-16M14 20c0-4-3-8-6-11"></path>
+            </svg>
+            <span>Vento &amp; Vegetação (Árvores, Arbustos e Grama)</span>
+          </div>
+
+          <!-- Grass & Tree Wind Sway Intensity -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+              <span>Intensidade do Vento &amp; Balanço</span>
+              <span id="label-vfx-grass-sway" style="color: #0f8e83; font-weight: 800;">100%</span>
+            </div>
+            <input type="range" id="slider-vfx-grass-sway" min="0" max="200" step="10" value="100" style="accent-color: #19c8b9; cursor: pointer;">
+          </div>
+
+          <!-- Friction/Speed Reduction -->
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700;">
+              <span>Resistência ao Andar (Fricção)</span>
+              <span id="label-vfx-grass-friction" style="color: #0f8e83; font-weight: 800;">20%</span>
+            </div>
+            <input type="range" id="slider-vfx-grass-friction" min="0" max="50" step="5" value="20" style="accent-color: #19c8b9; cursor: pointer;">
+          </div>
+
+          <!-- Leaves Particle Toggle -->
+          <label style="display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+            <span>Efeito de Folhas se Soltando</span>
+            <input type="checkbox" id="toggle-vfx-grass-particles" checked style="width: 18px; height: 18px; accent-color: #19c8b9; cursor: pointer;">
+          </label>
+        </div>
+
+        <!-- Save Button -->
+        <button type="button" id="btn-save-vfx-settings" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; margin-top: 4px; background: linear-gradient(135deg, #19c8b9 0%, #0f8e83 100%); color: #ffffff; border: 2px solid #0b6b63; box-shadow: 0 4px 0 0 #0b6b63; cursor: pointer;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Salvar & Aplicar Efeitos</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Water Waves & Biome Style Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="modal-water-settings" style="display: none; z-index: 99999;">
+    <div class="crafting-card ac-pocket-card" style="width: 460px; max-width: 95vw; background: #fdfbf7; border: 3px solid #c4b89e; border-radius: 24px; box-shadow: 0 16px 36px rgba(121, 79, 39, 0.28); overflow: hidden;">
+      <!-- Modal Header -->
+      <div class="crafting-header ac-header-mint" style="background: linear-gradient(135deg, #19c8b9 0%, #0f8e83 100%); color: #ffffff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #0b6b63;">
+        <div class="crafting-title" style="display: flex; align-items: center; gap: 8px; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.15rem; font-weight: 800;">
+          <svg class="ui-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+            <path d="M2 18c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+            <path d="M2 6c2.5-3 5-3 7.5 0s5 3 7.5 0 4.5-3 7-0.5"></path>
+          </svg>
+          <span>Estilo & Ondas de Água</span>
+        </div>
+        <button id="btn-close-water-settings" class="modal-close-btn" title="Fechar" style="background: rgba(255,255,255,0.22); border: 2px solid #ffffff; border-radius: 50px; color: #ffffff; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 14px; color: #794f27;">
+        
+        <!-- Live Wave Preview Box -->
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.82rem; font-weight: 800; color: #7a583e;">
+            <span>Pré-visualização do Shader em GPU (60 FPS)</span>
+            <span id="water-preview-palette-name" style="color: #0f8e83;">Cel-Shade Estilizado</span>
+          </div>
+          <div style="width: 100%; height: 110px; border-radius: 16px; border: 2px solid #c4b89e; overflow: hidden; background: #0369a1; box-shadow: inset 0 2px 8px rgba(0,0,0,0.25); position: relative;">
+            <canvas id="water-preview-canvas" width="420" height="110" style="width: 100%; height: 100%; display: block;"></canvas>
+          </div>
+        </div>
+
+        <!-- Palette Selector -->
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 0.85rem; font-weight: 800; color: #794f27;">Paleta de Cores (Cel-Shade):</label>
+          <div id="water-palette-options" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+            <button type="button" class="water-palette-btn active" data-palette="wind-waker" style="background: #e6f9f6; border: 2px solid #19c8b9; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #0f8e83; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #00a3cc; display: inline-block; border: 1.5px solid #0369a1;"></span>
+              <span>Cel-Shade</span>
+            </button>
+            <button type="button" class="water-palette-btn" data-palette="tropical-mint" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #794f27; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #2dd4bf; display: inline-block; border: 1.5px solid #0f766e;"></span>
+              <span>Menta</span>
+            </button>
+            <button type="button" class="water-palette-btn" data-palette="deep-ocean" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #794f27; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #38bdf8; display: inline-block; border: 1.5px solid #0c4a6e;"></span>
+              <span>Oceano</span>
+            </button>
+            <button type="button" class="water-palette-btn" data-palette="golden-sunset" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #794f27; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #f59e0b; display: inline-block; border: 1.5px solid #b45309;"></span>
+              <span>Pôr do Sol</span>
+            </button>
+            <button type="button" class="water-palette-btn" data-palette="blood-moon" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #794f27; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #dc2626; display: inline-block; border: 1.5px solid #7f1d1d;"></span>
+              <span>Blood Moon</span>
+            </button>
+            <button type="button" class="water-palette-btn" data-palette="crystal-lagoon" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 50px; padding: 6px 8px; font-family: 'Nunito', sans-serif; font-size: 0.76rem; font-weight: 800; color: #794f27; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px;">
+              <span style="width: 12px; height: 12px; border-radius: 50%; background: #60a5fa; display: inline-block; border: 1.5px solid #1e3a8a;"></span>
+              <span>Cristal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Controls: Cel-Shade Parameters -->
+        <div id="water-controls-wind-waker" style="display: flex; flex-direction: column; gap: 10px; background: #f7f3df; border: 2px solid #e2d9be; border-radius: 18px; padding: 14px;">
+          <!-- Voronoi Scale -->
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800;">
+              <span>Tamanho da Malha Cáustica (Voronoi):</span>
+              <span id="label-water-voronoi" style="color: #0f8e83;">1.5x</span>
+            </div>
+            <input type="range" id="slider-water-voronoi" min="0.5" max="4.0" step="0.1" value="1.5" style="width: 100%; accent-color: #19c8b9; cursor: pointer;">
+          </div>
+
+          <!-- Distortion Speed -->
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800;">
+              <span>Velocidade de Deformação das Ondas:</span>
+              <span id="label-water-distort" style="color: #0f8e83;">1.6x</span>
+            </div>
+            <input type="range" id="slider-water-distort" min="0.5" max="4.0" step="0.1" value="1.6" style="width: 100%; accent-color: #19c8b9; cursor: pointer;">
+          </div>
+
+          <!-- Shoreline Wave Lap Reach -->
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 800;">
+              <span>Alcance da Espuma na Praia / Costa:</span>
+              <span id="label-water-shore-reach" style="color: #0f8e83;">14 px</span>
+            </div>
+            <input type="range" id="slider-water-shore-reach" min="0" max="24" step="2" value="14" style="width: 100%; accent-color: #19c8b9; cursor: pointer;">
+          </div>
+        </div>
+
+        <!-- Bulk Tile Conversion & Modal Actions -->
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px;">
+          <button type="button" id="btn-convert-all-water" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 9px 0; font-size: 0.84rem; display: flex; align-items: center; justify-content: center; gap: 6px; background: #e6f9f6; color: #0f8e83; border: 2px solid #19c8b9;">
+            <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+            </svg>
+            <span>Converter Todas as Águas do Mapa para Este Estilo</span>
+          </button>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" id="btn-save-water-settings" class="btn-equip-tool" style="flex: 1; border-radius: 50px; font-weight: 800; padding: 11px 0; font-size: 0.92rem;">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Aplicar & Fechar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Profile Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="player-profile-modal" style="display: none; z-index: 99990;">
+    <div class="crafting-card ac-pocket-card" style="width: 380px; max-width: 95vw;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Perfil do Aventureiro</span>
+        </div>
+        <button id="btn-close-profile-modal" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; align-items: center;">
+        <!-- Avatar Portrait & Basic Stats -->
+        <div style="display: flex; align-items: center; gap: 16px; width: 100%; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 18px; padding: 14px 16px; box-sizing: border-box;">
+          <div style="width: 68px; height: 68px; border-radius: 50%; border: 3px solid #19c8b9; background: #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(0,0,0,0.1); flex-shrink: 0;">
+            <img id="profile-modal-avatar" src="" alt="Avatar" style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span id="profile-modal-name" style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.1rem; font-weight: 800; color: var(--animal-text, #794f27);">Lobo Caçador</span>
+              <span id="profile-modal-level" style="background: var(--animal-gold, #f59e0b); color: #ffffff; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 50px; box-shadow: 0 2px 0 0 #d97706;">Nv. 1</span>
+            </div>
+            <div class="hero-xp-track" style="height: 14px; width: 100%; margin-top: 2px;">
+              <div class="hero-xp-fill" id="profile-modal-xp-fill" style="width: 50%;"></div>
+              <span id="profile-modal-xp-text" class="hero-xp-text" style="font-size: 0.65rem;">100/200 XP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons (Personalizar, Configurações de Desempenho & Sair) -->
+        <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+          <button type="button" id="btn-profile-customize" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span>Personalizar Personagem</span>
+          </button>
+
+          <button type="button" id="btn-profile-settings" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 0; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: #e6f9f6; color: #0f8e83; border: 2px solid #19c8b9; box-shadow: 0 3px 0 0 #0f8e83; cursor: pointer; transition: all 0.15s ease;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Configurações de Desempenho</span>
+          </button>
+
+          <button type="button" id="btn-profile-logout" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 0; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: #fee2e2; color: #b91c1c; border: 2px solid #ef4444; box-shadow: 0 3px 0 0 #dc2626;">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Sair do Jogo</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance Settings Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="settings-performance-modal" style="display: none; z-index: 99995;">
+    <div class="crafting-card ac-pocket-card" style="width: 440px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Configurações de Desempenho</span>
+        </div>
+        <button id="btn-close-perf-settings" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="crafting-body" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1;">
+        <!-- Predefinições Rápidas por Memória RAM -->
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 0.85rem; font-weight: 800; color: var(--animal-text, #794f27); display: flex; align-items: center; gap: 6px;">
+            <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+            Predefinição por Memória RAM
+          </label>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+            <button type="button" class="perf-preset-pill active" id="perf-preset-4gb" data-preset="4gb" style="padding: 8px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">4 GB (Leve)</button>
+            <button type="button" class="perf-preset-pill" id="perf-preset-8gb" data-preset="8gb" style="padding: 8px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">8 GB (Equilibrado)</button>
+            <button type="button" class="perf-preset-pill" id="perf-preset-16gb" data-preset="16gb" style="padding: 8px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">16 GB+ (Alto)</button>
+          </div>
+        </div>
+
+        <div style="height: 1px; background: #e5dec9; width: 100%;"></div>
+
+        <!-- Opção 1: Limite de Taxa de Quadros (FPS Target) -->
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 0.82rem; font-weight: 800; color: #725d42;">Taxa de Quadros Máxima (FPS):</label>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;" id="perf-target-fps-group">
+            <button type="button" class="perf-option-pill" data-key="targetFps" data-val="30" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">30 FPS</button>
+            <button type="button" class="perf-option-pill active" data-key="targetFps" data-val="60" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #0f8e83; background: #19c8b9; color: #ffffff; cursor: pointer; box-shadow: 0 2px 0 0 #0f8e83; transition: all 0.15s; text-align: center;">60 FPS</button>
+            <button type="button" class="perf-option-pill" data-key="targetFps" data-val="120" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">120 FPS</button>
+          </div>
+        </div>
+
+        <!-- Opção 2: Reflexos na Água -->
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <label style="font-size: 0.82rem; font-weight: 800; color: #725d42;">Reflexos na Água:</label>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;" id="perf-water-group">
+            <button type="button" class="perf-option-pill" data-key="waterReflections" data-val="low" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">Desligado (Low)</button>
+            <button type="button" class="perf-option-pill active" data-key="waterReflections" data-val="medium" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #0f8e83; background: #19c8b9; color: #ffffff; cursor: pointer; box-shadow: 0 2px 0 0 #0f8e83; transition: all 0.15s; text-align: center;">Médio (Herói)</button>
+            <button type="button" class="perf-option-pill" data-key="waterReflections" data-val="high" style="padding: 7px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">Alto (Completo)</button>
+          </div>
+        </div>
+
+        <!-- Opção 3: Iluminação Noturna & Contador FPS na Barra Inferior -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.80rem; font-weight: 800; color: #725d42;">Iluminação Noturna:</label>
+            <button type="button" id="perf-lighting-toggle" class="perf-toggle-btn" style="padding: 7px 10px; border-radius: 50px; font-size: 0.78rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">Gradiente Suave</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.80rem; font-weight: 800; color: #725d42;">Contador de FPS (Barra):</label>
+            <button type="button" id="perf-fps-counter-toggle" class="perf-toggle-btn" style="padding: 7px 10px; border-radius: 50px; font-size: 0.78rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">Oculto</button>
+          </div>
+        </div>
+
+        <!-- Botão Aplicar & Fechar -->
+        <button type="button" id="btn-save-perf-settings" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Salvar & Aplicar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Confirmation Modal (Animal Island UI) -->
+  <div class="crafting-modal" id="logout-confirm-modal" style="display: none; z-index: 100000;">
+    <div class="crafting-card ac-pocket-card" style="width: 360px; max-width: 92vw; text-align: center;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title" style="margin: 0 auto;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Sair da Ilha Lua</span>
+        </div>
+        <button id="btn-close-logout-modal" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="crafting-body" style="padding: 22px 20px; display: flex; flex-direction: column; gap: 18px; align-items: center;">
+        <p style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.95rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
+          Você realmente deseja sair do jogo e voltar à tela inicial?
+        </p>
+
+        <div style="display: flex; gap: 12px; width: 100%;">
+          <button type="button" id="btn-cancel-logout" class="codekit-btn-secondary" style="flex: 1; border-radius: 50px; font-weight: 800; padding: 10px 0; font-size: 0.9rem;">
+            Cancelar
+          </button>
+          <button type="button" id="btn-confirm-logout" style="flex: 1; border-radius: 50px; font-weight: 800; padding: 10px 0; font-size: 0.9rem; background: #ef4444; color: #ffffff; border: 2px solid #b91c1c; box-shadow: 0 4px 0 0 #991b1b; cursor: pointer; transition: all 0.15s ease;">
+            Sim, Sair
+          </button>
+        </div>
+      </div>
+    </div>
+
+  <!-- App Entrypoint Script -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

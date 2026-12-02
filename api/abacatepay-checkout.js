@@ -19,8 +19,8 @@ export default async function handler(req, res) {
     name = 'Aventureiro',
     parentEmail = null,
     couponCode = '',
-    returnUrl = 'https://kids-learn-code.vercel.app',
-    completionUrl = 'https://kids-learn-code.vercel.app/?payment=success'
+    returnUrl = 'https://kids-learn-code.vercel.app/play',
+    completionUrl = 'https://kids-learn-code.vercel.app/play?payment=success'
   } = req.body || {};
 
   if (!uid || !email) {

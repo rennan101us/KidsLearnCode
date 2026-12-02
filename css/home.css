@@ -1,0 +1,776 @@
+/* ==========================================================================
+   KidsLearnCode — Home Page (Animal Island UI)
+   ========================================================================== */
+
+:root {
+  --home-max-width: 1160px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body.home-body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  background: var(--animal-bg, #f8f8f0);
+  color: var(--animal-text-body, #725d42);
+  cursor: var(--animal-cursor-default, auto);
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+a, button, summary, input[type="checkbox"], label {
+  cursor: var(--animal-cursor-pointer, pointer);
+}
+
+.home-container {
+  width: 100%;
+  max-width: var(--home-max-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==========================================================================
+   Header / Top Navigation
+   ========================================================================== */
+.home-header {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  background: rgba(253, 251, 247, 0.96);
+  border-bottom: 3px solid var(--animal-border, #c4b89e);
+  box-shadow: 0 4px 16px rgba(80, 55, 30, 0.08);
+}
+
+.home-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 76px;
+}
+
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--animal-text, #794f27);
+}
+
+.home-brand-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--animal-primary, #19c8b9);
+  border: 2.5px solid var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.home-brand-name {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--animal-text, #794f27);
+}
+
+.home-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.home-nav a {
+  text-decoration: none;
+  color: var(--animal-text-body, #725d42);
+  font-weight: 800;
+  font-size: 0.92rem;
+  padding: 6px 10px;
+  border-radius: 50px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.home-nav a:hover {
+  background: var(--animal-bg-content, #f7f3df);
+  color: var(--animal-text, #794f27);
+}
+
+.home-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   3D Pill Buttons (Animal Island UI)
+   ========================================================================== */
+.ac-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 50px;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 11px 22px;
+  text-decoration: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.18s ease;
+  border: 2.5px solid transparent;
+  white-space: nowrap;
+}
+
+.ac-btn-mint {
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  border-color: var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83), 0 6px 14px rgba(17, 168, 155, 0.25);
+}
+
+.ac-btn-mint:hover {
+  background: var(--animal-primary-hover, #3dd4c6);
+}
+
+.ac-btn-mint:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--animal-primary-dark, #0f8e83);
+}
+
+.ac-btn-wood {
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  border-color: var(--animal-accent-wood, #7a583e);
+  box-shadow: 0 4px 0 0 var(--animal-accent-wood, #7a583e);
+}
+
+.ac-btn-wood:hover {
+  background: var(--animal-bg-content, #f7f3df);
+}
+
+.ac-btn-wood:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 var(--animal-accent-wood, #7a583e);
+}
+
+.ac-btn-gold {
+  background: var(--animal-accent-gold, #f59e0b);
+  color: #ffffff;
+  border-color: #b45309;
+  box-shadow: 0 4px 0 0 #b45309, 0 6px 14px rgba(245, 158, 11, 0.28);
+}
+
+.ac-btn-gold:hover {
+  background: #fbbf24;
+}
+
+.ac-btn-gold:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #b45309;
+}
+
+.ac-btn-lg {
+  padding: 14px 28px;
+  font-size: 1.02rem;
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+.home-hero {
+  position: relative;
+  padding: 58px 0 68px;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(25, 200, 185, 0.16), transparent 44%),
+    radial-gradient(circle at 12% 85%, rgba(245, 158, 11, 0.14), transparent 40%),
+    linear-gradient(180deg, #fdfbf7 0%, #f8f8f0 65%, #f7f3df 100%);
+  border-bottom: 3px solid var(--animal-border, #c4b89e);
+}
+
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.home-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 2px solid var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+  font-weight: 800;
+  font-size: 0.84rem;
+  padding: 6px 16px;
+  border-radius: 50px;
+  margin-bottom: 18px;
+}
+
+.home-hero-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(2.1rem, 3.8vw, 3.15rem);
+  line-height: 1.16;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  margin: 0 0 18px;
+}
+
+.home-hero-title span {
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.home-hero-desc {
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  margin: 0 0 26px;
+  max-width: 540px;
+}
+
+.home-hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.home-hero-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--animal-text-muted, #8a7b66);
+}
+
+.home-hero-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-hero-media-card {
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-accent-wood, #7a583e);
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.22), 0 22px 42px rgba(80, 55, 30, 0.16);
+}
+
+.home-video-frame {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #1e293b;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--animal-border, #c4b89e);
+}
+
+.home-video-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-hero-media-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 6px 4px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+}
+
+/* ==========================================================================
+   Generic Section Rhythm & Cards
+   ========================================================================== */
+.home-section {
+  padding: 72px 0;
+}
+
+.home-section-alt {
+  background: var(--animal-bg-content, #f7f3df);
+  border-top: 2px solid var(--animal-border, #c4b89e);
+  border-bottom: 2px solid var(--animal-border, #c4b89e);
+}
+
+.home-section-header {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 42px;
+}
+
+.home-section-title {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: clamp(1.7rem, 3vw, 2.35rem);
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  margin: 10px 0 12px;
+  line-height: 1.2;
+}
+
+.home-section-subtitle {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  margin: 0;
+}
+
+.ac-panel-card {
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3px solid var(--animal-border, #c4b89e);
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: 0 6px 0 0 rgba(196, 184, 158, 0.55), 0 12px 26px rgba(80, 55, 30, 0.08);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.ac-panel-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--animal-primary, #19c8b9);
+}
+
+/* ==========================================================================
+   Explainer Theater Section
+   ========================================================================== */
+.home-theater-card {
+  max-width: 920px;
+  margin: 0 auto;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-accent-wood, #7a583e);
+  border-radius: 24px;
+  padding: 16px;
+  box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.2), 0 20px 40px rgba(80, 55, 30, 0.14);
+}
+
+.home-theater-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 8px 4px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Purpose Grid
+   ========================================================================== */
+.home-purpose-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.home-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.home-card-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  margin: 0 0 8px;
+}
+
+.home-card-text {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Features Showcase Grid (Animated MP4 Loops / GIF-style)
+   ========================================================================== */
+.home-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 26px;
+}
+
+.home-feature-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.home-feature-video {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg-content, #f7f3df);
+  aspect-ratio: 16 / 9;
+}
+
+.home-feature-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-feature-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--animal-primary-dark, #0f8e83);
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 1.5px solid var(--animal-primary, #19c8b9);
+  padding: 4px 12px;
+  border-radius: 50px;
+  width: fit-content;
+}
+
+/* ==========================================================================
+   How It Works (3 Steps)
+   ========================================================================== */
+.home-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.home-step-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83);
+  margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Parents & Educators Banner
+   ========================================================================== */
+.home-parents-box {
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3.5px solid var(--animal-accent-wood, #7a583e);
+  border-radius: 26px;
+  padding: 36px 40px;
+  box-shadow: 0 8px 0 0 rgba(122, 88, 62, 0.22), 0 18px 34px rgba(80, 55, 30, 0.1);
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 32px;
+  align-items: center;
+}
+
+.home-parents-list {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-parents-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--animal-text, #794f27);
+  font-size: 0.96rem;
+}
+
+.home-parents-list svg {
+  color: var(--animal-primary-dark, #0f8e83);
+  flex-shrink: 0;
+}
+
+.home-parents-highlight {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  border-radius: 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Pricing / Plans
+   ========================================================================== */
+.home-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.home-plan-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.home-plan-featured {
+  border-color: var(--animal-primary, #19c8b9);
+  box-shadow: 0 8px 0 0 var(--animal-primary-dark, #0f8e83), 0 18px 36px rgba(17, 168, 155, 0.18);
+}
+
+.home-plan-price {
+  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-size: 2.3rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  margin: 8px 0;
+}
+
+.home-plan-price small {
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--animal-text-muted, #8a7b66);
+}
+
+.home-plan-features {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-plan-features li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+}
+
+.home-plan-features svg {
+  color: var(--animal-primary-dark, #0f8e83);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   FAQ Accordion
+   ========================================================================== */
+.home-faq-list {
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-faq-item {
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  border-radius: 18px;
+  padding: 18px 22px;
+  box-shadow: 0 4px 0 0 rgba(196, 184, 158, 0.45);
+}
+
+.home-faq-item[open] {
+  border-color: var(--animal-primary, #19c8b9);
+}
+
+.home-faq-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+}
+
+.home-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-faq-item p {
+  margin: 12px 0 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.home-footer {
+  background: var(--animal-bg-card, #fdfbf7);
+  border-top: 3.5px solid var(--animal-accent-wood, #7a583e);
+  padding: 46px 0 32px;
+}
+
+.home-footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 32px;
+  padding-bottom: 28px;
+  border-bottom: 2px dashed var(--animal-border, #c4b89e);
+}
+
+.home-footer-heading {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  margin: 0 0 12px;
+}
+
+.home-footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-footer-links a {
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--animal-text-body, #725d42);
+}
+
+.home-footer-links a:hover {
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.home-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 22px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--animal-text-muted, #8a7b66);
+}
+
+.home-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-footer-legal a {
+  color: var(--animal-primary-dark, #0f8e83);
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.home-footer-legal a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Auth Modal Backdrop Blur (Explicitly Requested for Home Page)
+   ========================================================================== */
+#auth-modal.home-auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(42, 28, 14, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Toast feedback on Home Page */
+.home-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 12000;
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  border-radius: 50px;
+  padding: 12px 24px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 0 6px 0 0 var(--animal-primary-dark, #0f8e83), 0 14px 28px rgba(80, 55, 30, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.home-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 960px) {
+  .home-nav {
+    display: none;
+  }
+  .home-hero-grid,
+  .home-parents-box {
+    grid-template-columns: 1fr;
+  }
+  .home-purpose-grid,
+  .home-steps-grid,
+  .home-features-grid,
+  .home-pricing-grid,
+  .home-footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-header-inner {
+    min-height: 68px;
+  }
+  .home-brand-name {
+    font-size: 1.08rem;
+  }
+  .ac-btn {
+    padding: 9px 15px;
+    font-size: 0.86rem;
+  }
+  .home-parents-box {
+    padding: 24px 20px;
+  }
+}
