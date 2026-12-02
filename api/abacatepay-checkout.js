@@ -5,6 +5,7 @@
  */
 
 import { evaluateCoupon } from './validate-coupon.js';
+import { recordActivePaymentInFirestore } from './_payment-store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -41,6 +42,21 @@ export default async function handler(req, res) {
     appliedCoupon = check.code;
 
     if (check.isFree) {
+      try {
+        await recordActivePaymentInFirestore({
+          uid,
+          plan: 'coupon',
+          billingId: `COUPON_${appliedCoupon}`,
+          couponCode: appliedCoupon,
+          amountCents: 0
+        });
+      } catch (err) {
+        res.status(502).json({
+          success: false,
+          error: err?.message || 'Não foi possível ativar o cupom no servidor.'
+        });
+        return;
+      }
       res.status(200).json({
         success: true,
         isFree: true,

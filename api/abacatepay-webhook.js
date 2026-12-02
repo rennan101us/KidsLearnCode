@@ -5,6 +5,7 @@
  */
 
 import { sendResendEmail } from './send-email.js';
+import { recordActivePaymentInFirestore } from './_payment-store.js';
 
 function formatBrl(cents) {
   const val = (Number(cents || 0) / 100).toFixed(2).replace('.', ',');
@@ -43,11 +44,29 @@ export default async function handler(req, res) {
   }
 
   const metadata = billing.metadata || data.metadata || {};
+  const uid = String(metadata.uid || '').trim();
   const childEmail = (metadata.email || billing.customer?.metadata?.email || '').trim().toLowerCase();
   const parentEmail = (metadata.parentEmail || '').trim().toLowerCase();
   const childName = metadata.name || 'Aventureiro';
+  const couponCode = metadata.couponCode || '';
   const billingId = billing.id || data.id || 'PIX';
   const amountCents = billing.amount || billing.paidAmount || process.env.ABACATEPAY_PRICE_CENTS || 2990;
+
+  let paymentRecorded = false;
+  if (uid) {
+    try {
+      await recordActivePaymentInFirestore({
+        uid,
+        plan: 'pix_abacatepay',
+        billingId,
+        couponCode,
+        amountCents
+      });
+      paymentRecorded = true;
+    } catch (err) {
+      console.error('[abacatepay-webhook] Erro ao registrar pagamento no Firestore:', err);
+    }
+  }
 
   const emailResults = {};
 

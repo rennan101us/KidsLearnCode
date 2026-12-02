@@ -3819,7 +3819,7 @@ class RPGApplication {
       }
       if (confirmMessage) {
         confirmMessage.innerText = routedToParent
-          ? `Enviamos o e-mail de autorização e confirmação para o responsável (${displayTarget}). Peça ao seu pai, mãe ou responsável para abrir o e-mail e confirmar o seu acesso.`
+          ? `Enviamos o e-mail de autorização para o responsável (${displayTarget}). Peça ao seu pai, mãe ou responsável para abrir o e-mail e concluir a verificação (documento + reconhecimento facial) no Portal dos Pais.`
           : `Enviamos um link de confirmação para ${displayTarget}. Acesse sua caixa de entrada e clique no botão para validar sua conta.`;
       }
       if (labelConfirmCheck) {
@@ -3884,9 +3884,15 @@ class RPGApplication {
       if (user && !user.isGuest) {
         // Verifica retorno do pagamento Pix AbacatePay (?payment=success)
         if (typeof window !== 'undefined' && window.location.search.includes('payment=success')) {
-          await this.supabaseClient.markPaymentCompletedFromReturn();
+          const urlParams = new URLSearchParams(window.location.search);
+          const billingId = urlParams.get('billingId') || '';
+          const payCheck = await this.supabaseClient.markPaymentCompletedFromReturn(billingId);
           window.history.replaceState({}, '', window.location.pathname);
-          this.showToast('Pagamento confirmado! Bem-vindo à Ilha Lua!', 6000);
+          if (payCheck?.paid) {
+            this.showToast('Pagamento confirmado! Bem-vindo à Ilha Lua!', 6000);
+          } else {
+            this.showToast(payCheck?.error || 'Pagamento Pix em processamento. Assim que compensar, seu acesso será liberado.', 6000);
+          }
         }
 
         const isAdmin = this.supabaseClient.isAdminUser(user, profile);

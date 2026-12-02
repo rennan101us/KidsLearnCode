@@ -27,6 +27,10 @@ import { ParentDocumentVerifier } from './ParentDocumentVerifier.js';
 export class ParentPortal {
   constructor() {
     this.childUidParam = null;
+    this.childEmailParam = null;
+    this.childNameParam = null;
+    this.parentEmailParam = null;
+    this.verifyTokenParam = null;
     this.childData = null;
     this.currentStep = 1;
     this.faceScanner = null;
@@ -102,20 +106,30 @@ export class ParentPortal {
   initAuthListener() {
     const params = new URLSearchParams(window.location.search);
     this.childUidParam = params.get('childUid') || null;
+    this.childEmailParam = params.get('childEmail') || null;
+    this.childNameParam = params.get('childName') || null;
+    this.parentEmailParam = params.get('parentEmail') || null;
+    this.verifyTokenParam = params.get('verifyToken') || null;
+
+    const isTokenVerificationFlow = params.get('action') === 'verify' && Boolean(this.childUidParam && this.verifyTokenParam);
+    if (isTokenVerificationFlow) {
+      this.showSection('verify');
+      this.showStep(1);
+      if (this.childNameParam) {
+        this.showAlert(
+          `Conclua as 3 etapas abaixo (Identificação, Documento e Reconhecimento Facial) para autorizar o acesso de ${this.childNameParam}.`,
+          'info'
+        );
+      }
+    }
 
     onAuthStateChanged(firebaseAuth, async (user) => {
       this.currentParentUser = user;
-      if (user) {
-        if (!user.emailVerified) {
-          this.showLoginView();
-          this.showAlert(
-            `Por segurança (ECA), confirme seu e-mail (${user.email}) pelo link enviado pelo Firebase antes de acessar o painel do seu filho.`,
-            'info'
-          );
-          await sendEmailVerification(user).catch(() => {});
-          return;
-        }
+      if (isTokenVerificationFlow && this.currentStep !== 'done') {
+        return;
+      }
 
+      if (user) {
         if (params.get('action') === 'verify' && this.childUidParam) {
           this.showSection('verify');
           this.showStep(1);
@@ -178,27 +192,68 @@ export class ParentPortal {
   }
 
   async submitVerification() {
+    if (!this.documentVerified) return alert('É necessário concluir a validação do documento primeiro.');
     if (!this.facialVerified) return alert('Aguarde o reconhecimento facial concluir.');
-    if (!this.currentParentUser || !this.childUidParam) {
-      return alert('Faça login com o e-mail do responsável verificado para concluir.');
-    }
+
+    const parentName = (this.inputName?.value || '').trim();
+    const parentPass = (this.inputPass?.value || '').trim();
+
     if (this.btnConfirm) {
       this.btnConfirm.disabled = true;
       this.btnConfirm.innerText = 'Liberando acesso...';
     }
 
     try {
-      await updateDoc(doc(firestoreDb, 'users', this.childUidParam), {
-        parentConsent: true,
-        parentConsentAt: serverTimestamp(),
-        parentLocked: false,
-        updatedAt: serverTimestamp()
-      });
+      // 1. Se veio do link assinado no e-mail do responsável, grava a verificação parental completa server-side
+      if (this.verifyTokenParam) {
+        const res = await fetch('/api/verify-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            token: this.verifyTokenParam,
+            parentVerified: true,
+            documentVerified: true,
+            facialVerified: true,
+            parentName
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.error || 'Não foi possível validar a autorização parental.');
+        }
+
+        // Cria ou autentica a conta do responsável no Firebase Auth para uso futuro do Portal dos Pais
+        if (!this.currentParentUser && this.parentEmailParam && parentPass.length >= 6) {
+          try {
+            const cred = await createUserWithEmailAndPassword(firebaseAuth, this.parentEmailParam, parentPass);
+            this.currentParentUser = cred.user;
+          } catch (authErr) {
+            if (authErr?.code === 'auth/email-already-in-use') {
+              await signInWithEmailAndPassword(firebaseAuth, this.parentEmailParam, parentPass).catch(() => {});
+            }
+          }
+        }
+      }
+
+      // 2. Se o responsável estiver autenticado com permissão direta, atualiza também users/{childUid}
+      if (this.currentParentUser && this.childUidParam) {
+        await updateDoc(doc(firestoreDb, 'users', this.childUidParam), {
+          parentConsent: true,
+          parentConsentAt: serverTimestamp(),
+          parentLocked: false,
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
+
       this.faceScanner?.stop();
       this.showStep('success');
+      if (this.alertBox) this.alertBox.style.display = 'none';
     } catch (err) {
-      alert(err?.message || 'Falha ao gravar consentimento parental no Firebase.');
-      if (this.btnConfirm) this.btnConfirm.disabled = false;
+      alert(err?.message || 'Falha ao gravar consentimento parental.');
+      if (this.btnConfirm) {
+        this.btnConfirm.disabled = false;
+        this.btnConfirm.innerText = 'Confirmar e Liberar Acesso';
+      }
     }
   }
 
@@ -209,21 +264,16 @@ export class ParentPortal {
     if (!email || !password) return;
 
     try {
-      const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
-      if (!cred.user.emailVerified) {
-        await sendEmailVerification(cred.user).catch(() => {});
-        this.showAlert('Enviamos um e-mail de verificação para confirmar sua identidade de responsável. Verifique sua caixa de entrada e clique no link.', 'info');
-        return;
-      }
+      await signInWithEmailAndPassword(firebaseAuth, email, password);
       await this.loadDashboard();
     } catch (err) {
       if (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential') {
         const wantCreate = confirm('Não encontramos essa conta de responsável. Deseja criar seu acesso parental agora com este e-mail e senha?');
         if (wantCreate) {
           try {
-            const created = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-            await sendEmailVerification(created.user).catch(() => {});
-            this.showAlert('Conta parental criada! Clique no link de verificação enviado ao seu e-mail e faça login novamente.', 'info');
+            await createUserWithEmailAndPassword(firebaseAuth, email, password);
+            this.showAlert('Conta parental criada! Carregando painel...', 'info');
+            await this.loadDashboard();
           } catch (createErr) {
             alert(createErr?.message || 'Não foi possível criar a conta parental.');
           }
@@ -236,7 +286,7 @@ export class ParentPortal {
 
   async loadDashboard() {
     const parentUser = firebaseAuth.currentUser;
-    if (!parentUser || !parentUser.emailVerified) {
+    if (!parentUser) {
       return this.showLoginView();
     }
 

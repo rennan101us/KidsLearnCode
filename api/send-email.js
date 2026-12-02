@@ -1,15 +1,20 @@
 /**
  * Vercel Serverless Function: /api/send-email
- * Dispara e-mails transacionais via Resend com identidade visual completa da Ilha Lua (Animal Island UI),
+ * Dispara e-mails transacionais com identidade visual completa da Ilha Lua (Animal Island UI),
  * versão plain-text anti-spam e tokens HMAC-SHA256 de confirmação com validade de 24 horas.
  *
- * Env vars necessárias no Vercel:
- *  - RESEND_API_KEY
- *  - RESEND_FROM_EMAIL (ex: "Kids Learn Code <no-reply@seudominio.com.br>")
- *  - EMAIL_VERIFY_SECRET (opcional; faz fallback seguro para RESEND_API_KEY)
+ * Provedores suportados em cascata (produção sem restrição de destinatário):
+ *  1. Resend: RESEND_API_KEY + RESEND_FROM_EMAIL (domínio verificado)
+ *  2. Brevo (Sendinblue): BREVO_API_KEY + BREVO_FROM_EMAIL (300/dia grátis sem domínio próprio)
+ *  3. SMTP (Gmail App Password, Brevo SMTP, Zoho, etc.): SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
+ *
+ * Opcional:
+ *  - EMAIL_VERIFY_SECRET (assinatura HMAC-SHA256; fallback automático seguro)
+ *  - APP_URL (ex: https://kids-learn-code.vercel.app)
  */
 
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 
 export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
@@ -25,6 +30,8 @@ export function getVerificationSecret() {
   return (
     process.env.EMAIL_VERIFY_SECRET ||
     process.env.RESEND_API_KEY ||
+    process.env.BREVO_API_KEY ||
+    process.env.SMTP_PASS ||
     'kidslearncode-ilha-lua-verify-fallback-secret'
   );
 }
@@ -137,10 +144,7 @@ function buildEmailTemplate(type, payload = {}) {
     const childName = escapeHtml(payload.childName || 'Aventureiro(a)');
     const childEmail = escapeHtml(payload.childEmail || '');
     const verifyUrl = escapeHtml(payload.verifyUrl || appOrigin);
-    const portalUrl = escapeHtml(
-      payload.portalUrl ||
-      `${appOrigin}/parent-portal.html?childEmail=${encodeURIComponent(payload.childEmail || '')}&childName=${encodeURIComponent(payload.childName || '')}`
-    );
+    const portalUrl = escapeHtml(payload.portalUrl || `${appOrigin}/parent-portal.html`);
 
     if (isMinor) {
       return {
@@ -154,13 +158,13 @@ function buildEmailTemplate(type, payload = {}) {
               Um cadastro foi iniciado para <strong>${childName}</strong> (${childEmail}) jogar o <strong>Kids Learn Code</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
             </p>
             <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
-              Em cumprimento ao <strong>Estatuto da Criança e do Adolescente (ECA - Lei Federal 8.069/90)</strong> e à <strong>LGPD</strong>, solicitamos a sua confirmação explícita para ativar o perfil da criança.
+              Em cumprimento ao <strong>Estatuto da Criança e do Adolescente (ECA - Lei Federal 8.069/90)</strong> e à <strong>LGPD</strong>, clique no botão abaixo para confirmar seu e-mail e realizar a verificação segura de responsável (conferência privada de documento + reconhecimento facial):
             </p>
             <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
               <tr>
                 <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
                   <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px; letter-spacing: 0.4px;">
-                    Autorizar e Confirmar Acesso
+                    Autorizar e Verificar Identidade
                   </a>
                 </td>
               </tr>
@@ -169,10 +173,10 @@ function buildEmailTemplate(type, payload = {}) {
               <tr>
                 <td style="padding: 14px 18px;">
                   <p style="margin: 0 0 8px 0; font-size: 13px; line-height: 1.5; color: #794f27; font-weight: 700;">
-                    <strong>Portal dos Pais (Controle de Tempo e Progresso):</strong> Você também pode acompanhar o aprendizado e definir limites diários de uso (30min, 1h, 2h, 4h ou ilimitado) acessando o Portal dos Pais:
+                    <strong>Privacidade Garantida:</strong> A foto do documento e o reconhecimento facial acontecem 100% no seu navegador e nunca são armazenados em nossos servidores.
                   </p>
                   <p style="margin: 0; font-size: 13px;">
-                    <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 800; text-decoration: underline;">Acessar Portal dos Pais</a>
+                    <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 800; text-decoration: underline;">Ir direto para o Portal dos Pais</a>
                   </p>
                 </td>
               </tr>
@@ -187,13 +191,13 @@ function buildEmailTemplate(type, payload = {}) {
           'Kids Learn Code — Ilha Lua',
           'Autorização de Acesso de Menor de Idade (ECA - Lei 8.069/90)',
           '',
-          `Olá, Pai, Mãe ou Responsável Legal!`,
+          'Olá, Pai, Mãe ou Responsável Legal!',
           `Um cadastro foi iniciado para ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) na plataforma educacional Kids Learn Code (Ilha Lua).`,
           '',
-          'Para autorizar e confirmar o acesso ao jogo, abra o link abaixo (válido por 24 horas):',
+          'Para confirmar seu e-mail e concluir a verificação parental (documento + reconhecimento facial), abra o link abaixo (válido por 24 horas):',
           payload.verifyUrl || appOrigin,
           '',
-          'Portal dos Pais (acompanhamento pedagógico e limite diário de uso):',
+          'Portal dos Pais:',
           payload.portalUrl || `${appOrigin}/parent-portal.html`,
           '',
           'Se você não solicitou este cadastro, pode ignorar este e-mail.'
@@ -263,7 +267,7 @@ function buildEmailTemplate(type, payload = {}) {
             Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>Kids Learn Code (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
           </p>
           <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Conforme o ECA (Lei 8.069/90), acesse o Portal dos Pais abaixo para concluir a aprovação, acompanhar o progresso pedagógico e configurar o limite diário de uso (30min, 1h, 2h, 4h ou ilimitado):
+            Conforme o ECA (Lei 8.069/90), acesse o Portal dos Pais abaixo para concluir a aprovação (documento com foto e reconhecimento facial), acompanhar o progresso pedagógico e configurar o limite diário de uso:
           </p>
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
             <tr>
@@ -320,7 +324,6 @@ function buildEmailTemplate(type, payload = {}) {
   }
 
   if (type === 'child_authorized') {
-    const childName = escapeHtml(payload.childName || 'Aventureiro');
     const gameUrl = escapeHtml(payload.gameUrl || appOrigin);
     return {
       subject: 'Seu Passaporte da Ilha Lua foi Autorizado!',
@@ -350,51 +353,33 @@ function buildEmailTemplate(type, payload = {}) {
   return null;
 }
 
-export async function sendResendEmail({ to, type, payload }) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) {
-    return {
-      ok: false,
-      skipped: true,
-      error: 'RESEND_API_KEY não configurada nas variáveis de ambiente do Vercel.'
-    };
+function parseFromHeader(rawFrom) {
+  const str = String(rawFrom || '').trim();
+  const match = str.match(/^(.*)<([^>]+)>$/);
+  if (match) {
+    return { name: match[1].trim().replace(/^"|"$/g, '') || 'Kids Learn Code', email: match[2].trim() };
   }
+  return { name: 'Kids Learn Code', email: str };
+}
 
-  const from = process.env.RESEND_FROM_EMAIL || 'Kids Learn Code <no-reply@kidslearncode.com.br>';
-  const replyTo = process.env.RESEND_REPLY_TO || undefined;
+async function sendViaResend({ to, subject, html, text }) {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const from = (process.env.RESEND_FROM_EMAIL || '').trim();
+  if (!apiKey || !from) return { attempted: false };
 
-  let enrichedPayload = { ...(payload || {}) };
-  if (type === 'verify_email') {
-    const appOrigin = String(enrichedPayload.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
-    const { token } = createVerificationToken({
-      uid: enrichedPayload.uid,
-      childEmail: enrichedPayload.childEmail,
-      targetEmail: to,
-      isMinor: Boolean(enrichedPayload.isMinor),
-      childName: enrichedPayload.childName || ''
-    });
-    enrichedPayload.verifyUrl = `${appOrigin}/api/verify-email?token=${encodeURIComponent(token)}`;
-  }
-
-  const template = buildEmailTemplate(type, enrichedPayload);
-  if (!template) {
-    return { ok: false, error: 'Tipo de e-mail inválido.' };
-  }
-
+  const replyTo = (process.env.RESEND_REPLY_TO || '').trim() || undefined;
   const emailBody = {
     from,
     to: [to],
-    subject: template.subject,
-    html: template.html,
-    text: template.text,
+    subject,
+    html,
+    text,
     headers: {
       'X-Entity-Ref-ID': crypto.randomUUID(),
       'Auto-Submitted': 'auto-generated'
     }
   };
-  if (replyTo) {
-    emailBody.reply_to = replyTo;
-  }
+  if (replyTo) emailBody.reply_to = replyTo;
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -407,10 +392,158 @@ export async function sendResendEmail({ to, type, payload }) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    return { ok: false, error: data?.message || 'Erro ao enviar e-mail via Resend.' };
+    const msg = String(data?.message || 'Erro ao enviar e-mail via Resend.');
+    const isSandboxRestriction =
+      response.status === 403 &&
+      (msg.toLowerCase().includes('only send testing emails') || msg.toLowerCase().includes('domain is not verified'));
+    return {
+      attempted: true,
+      ok: false,
+      isSandboxRestriction,
+      provider: 'resend',
+      error: msg
+    };
   }
 
-  return { ok: true, id: data?.id || null };
+  return { attempted: true, ok: true, provider: 'resend', id: data?.id || null };
+}
+
+async function sendViaBrevo({ to, subject, html, text }) {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  if (!apiKey) return { attempted: false };
+
+  const sender = parseFromHeader(
+    process.env.BREVO_FROM_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER || 'Kids Learn Code <no-reply@kidslearncode.com.br>'
+  );
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+      headers: {
+        'X-Entity-Ref-ID': crypto.randomUUID(),
+        'Auto-Submitted': 'auto-generated'
+      }
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    return {
+      attempted: true,
+      ok: false,
+      provider: 'brevo',
+      error: data?.message || 'Erro ao enviar e-mail via Brevo.'
+    };
+  }
+
+  return { attempted: true, ok: true, provider: 'brevo', id: data?.messageId || null };
+}
+
+async function sendViaSmtp({ to, subject, html, text }) {
+  const host = (process.env.SMTP_HOST || '').trim();
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = (process.env.SMTP_PASS || '').trim();
+  if (!host || !user || !pass) return { attempted: false };
+
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+  const from = (process.env.SMTP_FROM || `Kids Learn Code <${user}>`).trim();
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass }
+  });
+
+  const info = await transporter.sendMail({
+    from,
+    to,
+    subject,
+    html,
+    text,
+    headers: {
+      'X-Entity-Ref-ID': crypto.randomUUID(),
+      'Auto-Submitted': 'auto-generated'
+    }
+  });
+
+  return { attempted: true, ok: true, provider: 'smtp', id: info?.messageId || null };
+}
+
+export async function sendResendEmail({ to, type, payload }) {
+  const appOrigin = String(payload?.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+  const enrichedPayload = { ...(payload || {}), origin: appOrigin };
+
+  if (type === 'verify_email') {
+    const { token } = createVerificationToken({
+      uid: enrichedPayload.uid,
+      childEmail: enrichedPayload.childEmail,
+      targetEmail: to,
+      isMinor: Boolean(enrichedPayload.isMinor),
+      childName: enrichedPayload.childName || ''
+    });
+    enrichedPayload.verifyToken = token;
+    enrichedPayload.verifyUrl = `${appOrigin}/api/verify-email?token=${encodeURIComponent(token)}`;
+    if (enrichedPayload.isMinor) {
+      enrichedPayload.portalUrl = `${appOrigin}/parent-portal.html?action=verify&childUid=${encodeURIComponent(enrichedPayload.uid || '')}&childEmail=${encodeURIComponent(enrichedPayload.childEmail || '')}&childName=${encodeURIComponent(enrichedPayload.childName || '')}&verifyToken=${encodeURIComponent(token)}`;
+    }
+  }
+
+  const template = buildEmailTemplate(type, enrichedPayload);
+  if (!template) {
+    return { ok: false, error: 'Tipo de e-mail inválido.' };
+  }
+
+  const errors = [];
+
+  // 1. Tenta SMTP se configurado (prioridade máxima quando configurado para produção sem domínio no Resend)
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const brevoConfigured = Boolean(process.env.BREVO_API_KEY);
+  const resendFrom = (process.env.RESEND_FROM_EMAIL || '').toLowerCase();
+  const resendIsSandbox = !resendFrom || resendFrom.includes('onboarding@resend.dev');
+
+  const providers = [];
+  if (!resendIsSandbox) providers.push(sendViaResend);
+  if (brevoConfigured) providers.push(sendViaBrevo);
+  if (smtpConfigured) providers.push(sendViaSmtp);
+  if (resendIsSandbox) providers.push(sendViaResend);
+
+  for (const sendFn of providers) {
+    try {
+      const result = await sendFn({ to, subject: template.subject, html: template.html, text: template.text });
+      if (!result.attempted) continue;
+      if (result.ok) return result;
+      errors.push(result);
+    } catch (err) {
+      errors.push({ provider: sendFn.name, error: err?.message || 'Erro de conexão com provedor de e-mail.' });
+    }
+  }
+
+  const sandboxError = errors.find((e) => e.isSandboxRestriction);
+  if (sandboxError) {
+    return {
+      ok: false,
+      error:
+        'O remetente atual do Resend está em modo de teste (onboarding@resend.dev), que só envia para o e-mail da conta. Configure um domínio verificado em RESEND_FROM_EMAIL ou adicione SMTP_HOST/SMTP_USER/SMTP_PASS (ex.: Gmail App Password) ou BREVO_API_KEY nas variáveis do Vercel.'
+    };
+  }
+
+  return {
+    ok: false,
+    skipped: errors.length === 0,
+    error: errors[0]?.error || 'Nenhum provedor de e-mail configurado nas variáveis de ambiente do Vercel.'
+  };
 }
 
 export default async function handler(req, res) {
@@ -442,7 +575,7 @@ export default async function handler(req, res) {
       res.status(result.skipped ? 503 : 502).json({ success: false, error: result.error });
       return;
     }
-    res.status(200).json({ success: true, id: result.id });
+    res.status(200).json({ success: true, id: result.id, provider: result.provider });
   } catch (err) {
     res.status(500).json({ success: false, error: err?.message || 'Erro interno ao enviar e-mail.' });
   }

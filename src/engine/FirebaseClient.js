@@ -140,13 +140,17 @@ export class FirebaseClient {
               return;
             }
 
-            const fsVerified = await this._checkFirestoreEmailVerification(fbUser.uid);
+            const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, Boolean(profile?.isMinor), profile);
+            const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid);
+            if (paymentRec?.active && profile) {
+              profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+            }
             this.profile = profile;
             this.user = {
               id: fbUser.uid,
               uid: fbUser.uid,
               email: fbUser.email,
-              emailVerified: Boolean(fbUser.emailVerified || fsVerified),
+              emailVerified: Boolean((!profile?.isMinor && fbUser.emailVerified) || fsVerify.fullyVerified),
               role: profile?.role || 'player',
               nickname: profile?.nickname || fbUser.displayName || 'Aventureiro',
               isGuest: false
@@ -269,13 +273,30 @@ export class FirebaseClient {
     return profile?.subscription?.status === 'pending';
   }
 
-  async _checkFirestoreEmailVerification(uid) {
-    if (!uid || !this.db) return false;
+  async _checkFirestoreEmailVerification(uid, isMinor = false, profile = null) {
+    if (!uid || !this.db) return { emailConfirmed: false, parentVerified: false, fullyVerified: false };
     try {
       const snap = await getDoc(doc(this.db, 'email_verifications', uid));
-      return Boolean(snap.exists() && snap.data()?.verified === true);
+      const data = snap.exists() ? snap.data() : null;
+      const emailConfirmed = Boolean(data?.verified === true);
+      const parentVerified = !isMinor || Boolean(data?.parentVerified === true || profile?.parentConsent === true);
+      const fullyVerified = emailConfirmed && parentVerified;
+      return { emailConfirmed, parentVerified, fullyVerified };
     } catch {
-      return false;
+      return { emailConfirmed: false, parentVerified: false, fullyVerified: false };
+    }
+  }
+
+  async _checkFirestorePaymentActive(uid) {
+    if (!uid || !this.db) return { active: false, data: null };
+    try {
+      const snap = await getDoc(doc(this.db, 'payments', uid));
+      if (snap.exists() && snap.data()?.status === 'active') {
+        return { active: true, data: snap.data() };
+      }
+      return { active: false, data: null };
+    } catch {
+      return { active: false, data: null };
     }
   }
 
@@ -414,9 +435,14 @@ export class FirebaseClient {
         };
       }
 
-      const fsVerified = await this._checkFirestoreEmailVerification(fbUser.uid);
+      const isMinor = Boolean(profile?.isMinor);
+      const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
+      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid);
+      if (paymentRec?.active && profile) {
+        profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      }
       const isAdmin = this.isAdminUser(fbUser, profile);
-      const emailVerified = Boolean(fbUser.emailVerified || fsVerified || isAdmin);
+      const emailVerified = Boolean((!isMinor && fbUser.emailVerified) || fsVerify.fullyVerified || isAdmin);
 
       this.profile = profile;
       this.user = {
@@ -429,7 +455,6 @@ export class FirebaseClient {
         isGuest: false
       };
 
-      const isMinor = Boolean(profile?.isMinor);
       const parentEmail = profile?.parentEmail || null;
       const confirmTarget = (isMinor && parentEmail) ? parentEmail : cleanEmail;
       const requiresConfirmation = !isAdmin && !emailVerified;
@@ -506,11 +531,23 @@ export class FirebaseClient {
       const current = this.auth?.currentUser;
       if (!current) return { verified: false, error: 'Usuário não autenticado.' };
       await current.reload().catch(() => {});
-      const fsVerified = await this._checkFirestoreEmailVerification(current.uid);
-      const verified = Boolean(current.emailVerified || fsVerified) || this.isAdminUser(current, this.profile);
+      const isMinor = Boolean(this.profile?.isMinor);
+      const fsVerify = await this._checkFirestoreEmailVerification(current.uid, isMinor, this.profile);
+      const paymentRec = await this._checkFirestorePaymentActive(current.uid);
+      if (paymentRec?.active && this.profile) {
+        this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      }
+      const verified = Boolean((!isMinor && current.emailVerified) || fsVerify.fullyVerified) || this.isAdminUser(current, this.profile);
       if (this.user) this.user.emailVerified = verified;
+
+      let pendingReason = null;
+      if (!verified && isMinor && fsVerify.emailConfirmed && !fsVerify.parentVerified) {
+        pendingReason = 'O responsável já confirmou o e-mail, mas ainda precisa concluir a conferência de documento e reconhecimento facial no Portal dos Pais.';
+      }
+
       return {
         verified,
+        error: pendingReason,
         requiresPayment: verified && this.needsPaymentActivation(current, this.profile),
         user: this.user,
         profile: this.profile
@@ -562,14 +599,12 @@ export class FirebaseClient {
       }
 
       if (data.isFree) {
-        const userRef = doc(this.db, 'users', current.uid);
         const nextSub = {
           status: 'active',
           plan: 'coupon',
           couponCode: data.couponCode || couponCode.toUpperCase(),
           activatedAt: new Date().toISOString()
         };
-        await updateDoc(userRef, { subscription: nextSub, updatedAt: serverTimestamp() });
         if (this.profile) this.profile.subscription = nextSub;
         return { success: true, isFree: true, couponCode: nextSub.couponCode };
       }
@@ -586,21 +621,37 @@ export class FirebaseClient {
     }
   }
 
-  async markPaymentCompletedFromReturn() {
+  async markPaymentCompletedFromReturn(billingId = '') {
     const current = this.auth?.currentUser;
     if (!current) return { success: false };
     try {
-      const userRef = doc(this.db, 'users', current.uid);
-      const nextSub = {
-        status: 'active',
-        plan: 'pix_abacatepay',
-        activatedAt: new Date().toISOString()
-      };
-      await updateDoc(userRef, { subscription: nextSub, updatedAt: serverTimestamp() });
-      if (this.profile) this.profile.subscription = nextSub;
-      return { success: true };
+      const res = await fetch('/api/payment-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ uid: current.uid, billingId })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.paid) {
+        const nextSub = data.subscription || {
+          status: 'active',
+          plan: 'pix_abacatepay',
+          billingId: data.billingId || billingId || 'PIX',
+          activatedAt: new Date().toISOString()
+        };
+        if (this.profile) this.profile.subscription = nextSub;
+        return { success: true, paid: true };
+      }
+
+      // Fallback: verifica se o webhook já gravou em payments/{uid}
+      const paymentRec = await this._checkFirestorePaymentActive(current.uid);
+      if (paymentRec.active) {
+        if (this.profile) this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
+        return { success: true, paid: true };
+      }
+
+      return { success: false, paid: false, error: 'Pagamento Pix ainda aguardando confirmação bancária.' };
     } catch (err) {
-      return { success: false, error: err?.message };
+      return { success: false, paid: false, error: err?.message };
     }
   }
 

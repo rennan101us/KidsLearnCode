@@ -25,7 +25,6 @@ service cloud.firestore {
 
     function isVerifiedParentOf(childData) {
       return isSignedIn()
-        && request.auth.token.email_verified == true
         && childData.parentEmail != null
         && request.auth.token.email == childData.parentEmail;
     }
@@ -47,7 +46,7 @@ service cloud.firestore {
         && request.resource.data.role == 'player'
         && request.resource.data.banned == false
         && (!('subscription' in request.resource.data)
-            || request.resource.data.subscription.status in ['free', 'trial']);
+            || request.resource.data.subscription.status in ['free', 'trial', 'pending']);
 
       // Atualização pelo próprio jogador: apenas campos não-sensíveis de gameplay
       allow update: if (
@@ -191,7 +190,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 6. Confirmação de E-mail via Link Assinado (/email_verifications/{uid})
+    // 6. Confirmação de E-mail & Verificação Parental (/email_verifications/{uid})
     // =========================================================================
     match /email_verifications/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -200,6 +199,10 @@ service cloud.firestore {
           'verified',
           'verifiedEmail',
           'isMinor',
+          'parentVerified',
+          'documentVerified',
+          'facialVerified',
+          'parentName',
           'verifiedAt',
           'tokenSig'
         ])
@@ -207,6 +210,28 @@ service cloud.firestore {
         && request.resource.data.verified == true
         && request.resource.data.tokenSig is string
         && request.resource.data.tokenSig.size() == 64;
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 7. Pagamentos & Cupons Confirmados Server-Side (/payments/{uid})
+    // =========================================================================
+    match /payments/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'uid',
+          'status',
+          'plan',
+          'billingId',
+          'couponCode',
+          'amountCents',
+          'activatedAt',
+          'paymentSig'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.paymentSig is string
+        && request.resource.data.paymentSig.size() == 64;
       allow delete: if isAdmin();
     }
   }

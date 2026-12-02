@@ -6,12 +6,16 @@
  *   NÃO consome o token (proteção contra scanners anti-spam como Outlook Safe Links / prefetch).
  *   Exibe uma página no padrão visual Animal Island UI com botão de confirmação explícita.
  *
- * - POST /api/verify-email (form ou JSON com { token })
- *   Valida o token e grava o registro de confirmação em Firestore: email_verifications/{uid}.
- *   Idempotente: clicar novamente dentro de 24h continua retornando sucesso.
+ * - POST /api/verify-email (form ou JSON com { token, parentVerified?, documentVerified?, facialVerified?, parentName? })
+ *   - Para adultos: grava email_verifications/{uid} com verified: true e exibe sucesso.
+ *   - Para menores (clique inicial): confirma e-mail do responsável e redireciona direto para o
+ *     Portal dos Pais (/parent-portal.html?action=verify&childUid=...&verifyToken=...) para
+ *     conferência de documento + reconhecimento facial.
+ *   - Para menores (conclusão do Portal dos Pais com parentVerified: true): grava
+ *     parentVerified: true, documentVerified: true, facialVerified: true em email_verifications/{uid}.
  */
 
-import { verifyVerificationToken } from './send-email.js';
+import { verifyVerificationToken, sendResendEmail } from './send-email.js';
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'kidslearncode-f3a53';
 
@@ -37,7 +41,16 @@ function parseBody(req) {
   return {};
 }
 
-async function markEmailVerifiedInFirestore({ uid, verifiedEmail, isMinor, tokenSig }) {
+async function markEmailVerifiedInFirestore({
+  uid,
+  verifiedEmail,
+  isMinor,
+  tokenSig,
+  parentVerified = false,
+  documentVerified = false,
+  facialVerified = false,
+  parentName = ''
+}) {
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/email_verifications/${encodeURIComponent(uid)}`;
   const body = {
     fields: {
@@ -45,6 +58,10 @@ async function markEmailVerifiedInFirestore({ uid, verifiedEmail, isMinor, token
       verified: { booleanValue: true },
       verifiedEmail: { stringValue: String(verifiedEmail || '') },
       isMinor: { booleanValue: Boolean(isMinor) },
+      parentVerified: { booleanValue: Boolean(parentVerified) },
+      documentVerified: { booleanValue: Boolean(documentVerified) },
+      facialVerified: { booleanValue: Boolean(facialVerified) },
+      parentName: { stringValue: String(parentName || '').slice(0, 80) },
       verifiedAt: { stringValue: new Date().toISOString() },
       tokenSig: { stringValue: String(tokenSig) }
     }
@@ -271,12 +288,12 @@ export default async function handler(req, res) {
         iconSvg: MAIL_ICON,
         contentHtml: `
           <p>${isMinor
-            ? `Confirme abaixo como responsável legal (${targetEmail}) para autorizar e ativar a conta de <strong>${childName}</strong> no Kids Learn Code.`
+            ? `Confirme abaixo como responsável legal (${targetEmail}) para iniciar a verificação segura (documento + reconhecimento facial) e autorizar a conta de <strong>${childName}</strong>.`
             : `Clique no botão abaixo para confirmar o e-mail <strong>${targetEmail}</strong> e liberar seu passaporte na Ilha Lua.`}</p>
           <form method="POST" action="/api/verify-email">
             <input type="hidden" name="token" value="${escapeHtml(token)}" />
             <button type="submit" class="btn btn-primary">
-              ${isMinor ? 'Autorizar e Confirmar Acesso' : 'Confirmar meu E-mail Agora'}
+              ${isMinor ? 'Continuar para Verificação Parental' : 'Confirmar meu E-mail Agora'}
             </button>
           </form>
         `
@@ -289,7 +306,9 @@ export default async function handler(req, res) {
     const body = parseBody(req);
     const token = String(body.token || req.query?.token || '');
     const check = verifyVerificationToken(token);
-    const wantsJson = String(req.headers.accept || '').includes('application/json');
+    const wantsJson =
+      String(req.headers.accept || '').includes('application/json') ||
+      String(req.headers['content-type'] || '').includes('application/json');
 
     if (!check.valid) {
       if (wantsJson) {
@@ -312,13 +331,34 @@ export default async function handler(req, res) {
     }
 
     const { payload, sig } = check;
+    const isMinor = Boolean(payload.isMinor);
+    const parentVerified = !isMinor || Boolean(body.parentVerified === true || body.parentVerified === 'true');
+    const documentVerified = Boolean(body.documentVerified === true || body.documentVerified === 'true');
+    const facialVerified = Boolean(body.facialVerified === true || body.facialVerified === 'true');
+    const parentName = String(body.parentName || '').trim();
+
     try {
       await markEmailVerifiedInFirestore({
         uid: payload.uid,
         verifiedEmail: payload.targetEmail,
-        isMinor: Boolean(payload.isMinor),
-        tokenSig: sig
+        isMinor,
+        tokenSig: sig,
+        parentVerified,
+        documentVerified,
+        facialVerified,
+        parentName
       });
+
+      if (isMinor && parentVerified && payload.childEmail) {
+        await sendResendEmail({
+          to: payload.childEmail,
+          type: 'child_authorized',
+          payload: {
+            childName: payload.childName || 'Aventureiro',
+            gameUrl: appOrigin
+          }
+        }).catch(() => {});
+      }
     } catch (err) {
       console.error('[verify-email] Erro ao gravar verificação no Firestore:', err);
       if (wantsJson) {
@@ -344,30 +384,42 @@ export default async function handler(req, res) {
     }
 
     if (wantsJson) {
-      res.status(200).json({ success: true, uid: payload.uid, isMinor: Boolean(payload.isMinor) });
+      res.status(200).json({
+        success: true,
+        uid: payload.uid,
+        isMinor,
+        parentVerified
+      });
       return;
     }
 
-    const isMinor = Boolean(payload.isMinor);
-    const portalUrl = `${appOrigin}/parent-portal.html?childEmail=${encodeURIComponent(payload.childEmail || '')}&childName=${encodeURIComponent(payload.childName || '')}`;
+    // Se for menor de idade e ainda falta a etapa de documento + reconhecimento facial no Portal dos Pais,
+    // redireciona diretamente para a jornada de 3 etapas do Portal dos Pais!
+    if (isMinor && !parentVerified) {
+      const portalVerifyUrl =
+        `${appOrigin}/parent-portal.html?action=verify` +
+        `&childUid=${encodeURIComponent(payload.uid)}` +
+        `&childEmail=${encodeURIComponent(payload.childEmail || '')}` +
+        `&childName=${encodeURIComponent(payload.childName || '')}` +
+        `&parentEmail=${encodeURIComponent(payload.targetEmail || '')}` +
+        `&verifyToken=${encodeURIComponent(token)}`;
+      res.writeHead(302, { Location: portalVerifyUrl });
+      res.end();
+      return;
+    }
 
     res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(
       renderAnimalIslandPage({
-        title: isMinor ? 'Acesso Autorizado!' : 'E-mail Confirmado!',
-        subtitle: isMinor ? 'Autorização Parental Concluída' : 'Passaporte da Ilha Lua Ativado',
-        heading: isMinor ? 'Acesso Autorizado com Sucesso!' : 'E-mail Confirmado com Sucesso!',
+        title: 'E-mail Confirmado!',
+        subtitle: 'Passaporte da Ilha Lua Ativado',
+        heading: 'E-mail Confirmado com Sucesso!',
         iconSvg: CHECK_ICON,
         contentHtml: `
-          <p>${isMinor
-            ? `A conta de <strong>${escapeHtml(payload.childName || 'seu filho(a)')}</strong> foi confirmada! Agora a criança já pode voltar à tela do jogo e clicar em "O responsável já confirmou".`
-            : 'Seu e-mail foi validado! Volte para a aba do jogo e clique em "Já confirmei meu e-mail" ou entre diretamente abaixo.'}</p>
+          <p>Seu e-mail foi validado! Volte para a aba do jogo e clique em "Já confirmei meu e-mail" ou entre diretamente abaixo.</p>
           <div class="info-box">
-            ${isMinor
-              ? 'Dica para os pais: No Portal dos Pais você pode acompanhar o progresso pedagógico e ajustar o limite diário de tempo de tela.'
-              : 'Tudo pronto! Sua aventura na Ilha Lua está liberada.'}
+            Tudo pronto! Sua aventura na Ilha Lua está liberada para a próxima etapa.
           </div>
           <a href="${escapeHtml(appOrigin)}/?emailVerified=1" class="btn btn-primary">Abrir a Ilha Lua</a>
-          ${isMinor ? `<a href="${escapeHtml(portalUrl)}" class="btn btn-secondary">Acessar Portal dos Pais</a>` : ''}
         `
       })
     );
