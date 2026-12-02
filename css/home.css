@@ -610,6 +610,16 @@ a, button, summary, [role="tab"] {
   margin-bottom: 12px;
 }
 
+.home-eyebrow-text {
+  display: inline-block;
+  color: var(--animal-primary-dark, #0f8e83);
+  font-weight: 900;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+
 .home-section-title {
   font-family: var(--animal-font-title, 'Cinzel', serif);
   font-size: clamp(1.75rem, 3.2vw, 2.55rem);
@@ -641,11 +651,12 @@ a, button, summary, [role="tab"] {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr);
   gap: 24px;
-  align-items: stretch;
+  align-items: center;
 }
 
 .gameplay-video-stage {
   position: relative;
+  width: 100%;
   border-radius: 20px;
   overflow: hidden;
   border: 3px solid var(--animal-primary-dark, #0f8e83);
@@ -655,9 +666,12 @@ a, button, summary, [role="tab"] {
 }
 
 .gameplay-stage-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   display: block;
   transition: opacity 0.24s ease;
 }

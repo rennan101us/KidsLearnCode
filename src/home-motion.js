@@ -202,8 +202,6 @@ function initGameplayShowcase() {
   const tagEl = document.getElementById('gameplay-info-tag');
   const titleEl = document.getElementById('gameplay-info-title');
   const descEl = document.getElementById('gameplay-info-desc');
-  const keysEl = document.getElementById('gameplay-keycaps');
-  const counterEl = document.getElementById('gameplay-slide-counter');
   const prevBtn = document.getElementById('btn-gameplay-prev');
   const nextBtn = document.getElementById('btn-gameplay-next');
   const tabBtns = Array.from(document.querySelectorAll('[data-gameplay-index]'));
@@ -219,10 +217,6 @@ function initGameplayShowcase() {
     if (tagEl) tagEl.textContent = scene.tag;
     if (titleEl) titleEl.textContent = scene.title;
     if (descEl) descEl.textContent = scene.desc;
-    if (counterEl) counterEl.textContent = `${scene.num} / 0${GAMEPLAY_SCENES.length}`;
-    if (keysEl) {
-      keysEl.innerHTML = scene.keys.map((k) => `<span class="game-keycap">${k}</span>`).join('');
-    }
     tabBtns.forEach((btn, idx) => {
       const isAct = idx === activeIdx;
       btn.classList.toggle('active', isAct);
