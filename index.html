@@ -83,24 +83,13 @@
           <span id="cloud-account-label">Entrar</span>
         </button>
 
-        <!-- Multiplayer P2P Friend Code Button (Max 4 players/ilha) -->
-        <button id="btn-p2p-friends" class="cloud-account-btn" title="Jogar com Amigos (Código de Amigo P2P — máx. 4 por ilha)" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83); display: inline-flex; align-items: center; gap: 6px;">
-          <svg class="ui-icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-          <span id="p2p-hud-label">Amigos (1/4)</span>
-        </button>
-
       </div>
     </div>
 
-    <!-- Right Section: Mode Toggle & Admin / Editor Actions -->
+    <!-- Right Section: Mode Toggle, Admin / Editor Actions & Friends Icon -->
     <div class="header-right-bar">
-      <!-- Play Mode vs World Editor Toggle -->
-      <div class="mode-toggle">
+      <!-- Play Mode vs World Editor Toggle (Admin Only) -->
+      <div class="mode-toggle" id="mode-toggle" style="display: none;">
         <button id="btn-mode-play" class="mode-btn active" title="Controlar Herói com WASD">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polygon>
@@ -166,6 +155,16 @@
           </svg>
         </button>
       </div>
+
+      <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only) -->
+      <button id="btn-p2p-friends" class="action-btn" title="Jogar com Amigos (1/4)" aria-label="Jogar com Amigos" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+      </button>
     </div>
   </header>
 

@@ -2605,7 +2605,11 @@ class RPGApplication {
       if (statusMode) statusMode.innerText = 'PLAY';
     }
 
-    // 0. Botão de Alternar para Editor: Visível APENAS para administradores
+    // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores
+    const modeToggle = document.getElementById('mode-toggle') || document.querySelector('.mode-toggle');
+    if (modeToggle) {
+      modeToggle.style.display = isAdmin ? 'flex' : 'none';
+    }
     const btnModeEdit = document.getElementById('btn-mode-edit');
     if (btnModeEdit) {
       btnModeEdit.style.display = isAdmin ? 'inline-flex' : 'none';
@@ -7318,6 +7322,7 @@ class RPGApplication {
       const count = status?.playerCount || 1;
       const max = status?.maxPlayers || 4;
       if (hudLabel) hudLabel.textContent = `Amigos (${count}/${max})`;
+      if (btnOpen) btnOpen.title = `Jogar com Amigos (${count}/${max})`;
       if (countBadge) countBadge.textContent = `${count} / ${max}`;
 
       if (status?.mode === 'host') {
