@@ -2612,7 +2612,7 @@ class RPGApplication {
   isAdminUser() {
     if (this.supabaseClient?.user?.role === 'admin') return true;
     const email = this.supabaseClient?.user?.email?.toLowerCase().trim();
-    const adminEmails = ['rennancr93@gmail.com', 'rennan@gmail.com', 'eduardasa@gmail.com', 'duda@gmail.com', 'eduardasa@proton.me'];
+    const adminEmails = ['rennancr93@gmail.com', 'breno25@gmail.com', 'rennan@gmail.com', 'eduardasa@gmail.com', 'duda@gmail.com', 'eduardasa@proton.me'];
     return Boolean(email && adminEmails.includes(email));
   }
 

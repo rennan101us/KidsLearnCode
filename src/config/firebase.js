@@ -55,6 +55,7 @@ export const MAX_PLAYERS_PER_ISLAND = 4;
 // Contas administrativas iniciais (bootstrap de segurança - o role oficial fica no Firestore)
 export const BOOTSTRAP_ADMIN_EMAILS = [
   'rennancr93@gmail.com',
+  'breno25@gmail.com',
   'eduardasa@gmail.com'
 ];
 
