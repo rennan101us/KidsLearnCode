@@ -174,8 +174,19 @@ class RPGApplication {
       }
     };
 
-    // Failsafe: hide loader após 10s em caso de timeout extremo de rede
-    forceHideTimer = setTimeout(hideLoader, 10000);
+    const updateLoadingProgress = (pct, statusText = null) => {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      const fill = document.getElementById('progress-fill');
+      const text = document.getElementById('progress-text');
+      const status = document.getElementById('loading-status-text');
+      if (fill) fill.style.width = `${clamped}%`;
+      if (text) text.innerText = `${clamped}%`;
+      if (status && statusText) status.innerText = statusText;
+    };
+
+    // Failsafe generoso apenas para timeout extremo de rede (45s)
+    forceHideTimer = setTimeout(hideLoader, 45000);
+    updateLoadingProgress(5, 'Conectando à Ilha Lua...');
 
     try {
       const safeCall = (fn, name) => {
@@ -286,18 +297,14 @@ class RPGApplication {
 
       await this.assetLoader.syncWithStorage(this.storageManager).catch(e => console.warn('AssetLoader sync:', e));
 
-      // Preload sprites and tiles
-      const progressFill = document.getElementById('progress-fill');
-      const progressText = document.getElementById('progress-text');
+      updateLoadingProgress(12, 'Carregando sprites e cenários...');
 
       await this.assetLoader.loadAll((progress) => {
-        const pct = Math.min(92, Math.round(progress * 92));
-        if (progressFill) progressFill.style.width = `${pct}%`;
-        if (progressText) progressText.innerText = `${pct}%`;
+        const pct = 12 + Math.round(progress * 68);
+        updateLoadingProgress(pct, 'Carregando sprites e cenários...');
       }).catch(e => console.warn('AssetLoader loadAll:', e));
 
-      if (progressFill) progressFill.style.width = '95%';
-      if (progressText) progressText.innerText = '95%';
+      updateLoadingProgress(82, 'Carregando mapa da ilha...');
     } catch (err) {
       console.error('Error during init/asset preloading:', err);
     }
@@ -305,10 +312,7 @@ class RPGApplication {
     // Load saved map & game state from IndexedDB + Servidor Dedicado antes de exibir o canvas
     await this.loadGameFromStorage().catch(e => console.warn('loadGameFromStorage error:', e));
 
-    const progressFillDone = document.getElementById('progress-fill');
-    const progressTextDone = document.getElementById('progress-text');
-    if (progressFillDone) progressFillDone.style.width = '100%';
-    if (progressTextDone) progressTextDone.innerText = '100%';
+    updateLoadingProgress(94, 'Renderizando a Ilha Lua...');
 
     // Ativa e sincroniza imediatamente as inteligências autônomas dos NPCs e Heróis no mundo vivo
     if (this.npcManager) {
@@ -366,16 +370,23 @@ class RPGApplication {
       if (this.player) this.player.resetKeys();
     });
 
-    // Start game loop
+    // Start game loop and wait for first real map frame before hiding loader
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.gameLoop(t));
+
+    // Aguarda 2 frames de animação para garantir que o 1º frame real do TileMap foi desenhado no canvas
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+
+    updateLoadingProgress(100, 'Ilha pronta!');
 
     // Se já estiver autenticado na abertura, verifica se deve exibir o onboarding de 1ª vez ou o tutorial
     if (isAuthenticated) {
       this.checkAndRunOnboardingOrTutorial(false);
     }
 
-    // Garante que a tela de carregamento seja fechada
+    // Fecha a tela de carregamento apenas após o mapa estar renderizado
     hideLoader();
   }
 
@@ -5224,6 +5235,47 @@ class RPGApplication {
     });
   }
 
+  getInventoryItemVisual(item) {
+    if (!item) return this.getItemSvgIcon('package');
+    const id = (item.assetId || item.tileId || item.id || '').toString();
+    const iconKey = item.iconKey || this.inventorySystem?.inferIconKey?.(id) || 'package';
+
+    // 1. Tenta resolver diretamente pelo AssetLoader (qualquer objeto real da plataforma)
+    const candidateIds = [id, this.inferTileIdFromItem?.(id)].filter(Boolean);
+    for (const cid of candidateIds) {
+      const meta = this.assetLoader?.getTileMetadata?.(cid);
+      const src = meta?.src || meta?.image?.src;
+      if (src) {
+        return `<img class="ac-item-sprite-img" src="${src}" alt="${item.name || cid}" draggable="false" />`;
+      }
+    }
+
+    // 2. Mapeamento direto para sprites reais da plataforma (flor, baú/caixa, pedra, madeira, sementes, etc.)
+    const platformSpriteMap = {
+      wood: 'RPG-overworld-tileset/stump.png',
+      stone: 'RPG-overworld-tileset/rock_2.png',
+      iron_ore: 'RPG-overworld-tileset/rock_1.png',
+      pumpkin_seed: 'RPG-overworld-tileset/seedbag-pumpkin.png',
+      seed: 'RPG-overworld-tileset/seedbag-pumpkin.png',
+      magic_flower: 'RPG-overworld-tileset/flower-blue.png',
+      flower: 'RPG-overworld-tileset/flower-red.png',
+      chest: 'RPG-overworld-tileset/crate.png',
+      crate: 'RPG-overworld-tileset/crate.png',
+      gold_coin: 'RPG-overworld-tileset/crate.png',
+      furniture: 'RPG-overworld-tileset/house_1.png',
+      structure: 'RPG-overworld-tileset/sign.png',
+      package: 'RPG-overworld-tileset/crate.png'
+    };
+
+    const spriteSrc = platformSpriteMap[id] || platformSpriteMap[iconKey];
+    if (spriteSrc) {
+      return `<img class="ac-item-sprite-img" src="${spriteSrc}" alt="${item.name || id}" draggable="false" />`;
+    }
+
+    // 3. Fallback limpo em SVG (ferramentas, ovos, peixe, etc.)
+    return this.getItemSvgIcon(iconKey);
+  }
+
   getItemSvgIcon(iconKey) {
     const iconMap = {
       wood: `<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3v12c0 1.66-3.58 3-8 3s-8-1.34-8-3V6z"/><ellipse cx="12" cy="6" rx="8" ry="3"/></svg>`,
@@ -6117,8 +6169,8 @@ class RPGApplication {
         return;
       }
 
-      const iconSvg = this.getItemSvgIcon(item.iconKey || this.inventorySystem.inferIconKey(item.id));
-      if (itemDetailIcon) itemDetailIcon.innerHTML = iconSvg;
+      const iconHtml = this.getInventoryItemVisual(item);
+      if (itemDetailIcon) itemDetailIcon.innerHTML = iconHtml;
       if (itemDetailName) itemDetailName.innerText = `${item.name} (x${item.count})`;
       if (itemDetailDesc) itemDetailDesc.innerText = item.desc || 'Item coletado ou fabricado na ilha.';
       if (itemDetailActions) itemDetailActions.style.display = 'flex';
@@ -6126,6 +6178,7 @@ class RPGApplication {
 
     const renderItemsTab = () => {
       if (!itemsGrid) return;
+      this.inventorySystem.consolidateStacks?.();
       itemsGrid.innerHTML = '';
       const slots = this.inventorySystem.getPocketSlots(20);
 
@@ -6135,9 +6188,9 @@ class RPGApplication {
         slotEl.dataset.slot = slotIndex;
 
         if (item) {
-          const iconSvg = this.getItemSvgIcon(item.iconKey || this.inventorySystem.inferIconKey(item.id));
+          const iconHtml = this.getInventoryItemVisual(item);
           slotEl.innerHTML = `
-            <div class="ac-pocket-slot-icon">${iconSvg}</div>
+            <div class="ac-pocket-slot-icon">${iconHtml}</div>
             ${item.count > 1 ? `<span class="ac-pocket-slot-badge">x${item.count}</span>` : ''}
           `;
           slotEl.title = `${item.name} (x${item.count})`;
@@ -6881,18 +6934,25 @@ class RPGApplication {
     const horizontalSlots = document.getElementById('ac-dock-horizontal-slots');
     const btnScrollLeft = document.getElementById('btn-dock-scroll-left');
     const btnScrollRight = document.getElementById('btn-dock-scroll-right');
-    const collapsedPill = document.getElementById('ac-dock-collapsed-pill');
+    const btnCycleTab = document.getElementById('btn-dock-cycle-tab');
+    const compactTabLabel = document.getElementById('dock-compact-tab-label');
+    const btnToggleExpand = document.getElementById('btn-dock-toggle-expand');
     const tooltipEl = document.getElementById('ac-dock-tooltip');
     const tooltipTitle = document.getElementById('ac-dock-tooltip-title');
     const tooltipSub = document.getElementById('ac-dock-tooltip-sub');
-    const stateButtons = modal?.querySelectorAll('[data-set-dock-state]') || [];
 
-    const showDockTooltip = (slotEl, item) => {
+    const compactTabs = [
+      { id: 'items', label: 'Itens' },
+      { id: 'tools', label: 'Ferram.' },
+      { id: 'eggs', label: 'Ovos' }
+    ];
+
+    const showDockTooltip = (slotEl, item, subOverride = null) => {
       if (!tooltipEl || !item) return;
       const rect = slotEl.getBoundingClientRect();
       const placeable = this.isInventoryItemPlaceable(item);
       if (tooltipTitle) tooltipTitle.innerText = `${item.name}${item.count > 1 ? ` (x${item.count})` : ''}`;
-      if (tooltipSub) tooltipSub.innerText = placeable ? 'Arraste para o mapa' : 'Item de bolso (não posicionável)';
+      if (tooltipSub) tooltipSub.innerText = subOverride || (placeable ? 'Arraste para o mapa' : 'Item de bolso');
       tooltipEl.style.left = `${rect.left + rect.width / 2}px`;
       tooltipEl.style.top = `${rect.top - 6}px`;
       tooltipEl.classList.add('visible');
@@ -6948,18 +7008,87 @@ class RPGApplication {
 
     const renderCompactBar = () => {
       if (!horizontalSlots) return;
+      this.inventorySystem.consolidateStacks?.();
       horizontalSlots.innerHTML = '';
-      const slots = this.inventorySystem.getPocketSlots(12);
 
+      const activeTabMeta = compactTabs.find(t => t.id === currentTab) || compactTabs[0];
+      if (compactTabLabel) compactTabLabel.innerText = activeTabMeta.label;
+
+      if (activeTabMeta.id === 'tools') {
+        const tools = this.inventorySystem.getTools();
+        const equipped = this.inventorySystem.getEquippedTool();
+        const slotsCount = Math.max(8, tools.length);
+        for (let i = 0; i < slotsCount; i++) {
+          const tool = tools[i] || null;
+          const isEquipped = tool && equipped?.id === tool.id;
+          const slotEl = document.createElement('div');
+          slotEl.className = `ac-dock-slot ${tool ? 'filled' : 'empty'} ${isEquipped ? 'selected' : ''}`;
+          if (tool) {
+            slotEl.innerHTML = `
+              <div class="ac-dock-slot-icon">${this.getItemSvgIcon(tool.iconKey || tool.id)}</div>
+              ${isEquipped ? `<span class="ac-dock-slot-badge">Ativo</span>` : ''}
+            `;
+            slotEl.addEventListener('click', () => {
+              this.inventorySystem.equipTool(tool.id);
+              selectedTool = tool;
+              renderCompactBar();
+              soundFX.playPop(1.1);
+            });
+            slotEl.addEventListener('mouseenter', () => {
+              soundFX.playPop(0.95 + (i % 6) * 0.035);
+              showDockTooltip(slotEl, tool, isEquipped ? 'Ferramenta equipada' : 'Clique para equipar');
+            });
+            slotEl.addEventListener('mouseleave', hideDockTooltip);
+          } else {
+            slotEl.title = `Espaço Vazio ${i + 1}`;
+          }
+          horizontalSlots.appendChild(slotEl);
+        }
+        updateWalletBar();
+        return;
+      }
+
+      if (activeTabMeta.id === 'eggs') {
+        const eggs = this.inventorySystem.getEggs();
+        const slotsCount = Math.max(8, eggs.length);
+        for (let i = 0; i < slotsCount; i++) {
+          const egg = eggs[i] || null;
+          const slotEl = document.createElement('div');
+          slotEl.className = `ac-dock-slot ${egg ? 'filled' : 'empty'} ${selectedEgg?.id === egg?.id && egg ? 'selected' : ''}`;
+          if (egg) {
+            slotEl.innerHTML = `
+              <div class="ac-dock-slot-icon">${this.getItemSvgIcon(egg.iconKey || 'egg_solar')}</div>
+              <span class="ac-dock-slot-badge">${egg.warmth || 0}%</span>
+            `;
+            slotEl.addEventListener('click', () => {
+              selectedEgg = egg;
+              this.setInventoryDockState('expanded', true);
+              switchTab('eggs');
+            });
+            slotEl.addEventListener('mouseenter', () => {
+              soundFX.playPop(0.95 + (i % 6) * 0.035);
+              showDockTooltip(slotEl, egg, `Calor: ${egg.warmth || 0}% • Clique para chocar`);
+            });
+            slotEl.addEventListener('mouseleave', hideDockTooltip);
+          } else {
+            slotEl.title = `Ninho Vazio ${i + 1}`;
+          }
+          horizontalSlots.appendChild(slotEl);
+        }
+        updateWalletBar();
+        return;
+      }
+
+      const slots = this.inventorySystem.getPocketSlots(10);
       slots.forEach((item, slotIndex) => {
         const slotEl = document.createElement('div');
         slotEl.className = `ac-dock-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;
         slotEl.dataset.slot = slotIndex;
 
         if (item) {
-          const iconSvg = this.getItemSvgIcon(item.iconKey || this.inventorySystem.inferIconKey(item.id));
+          const iconHtml = this.getInventoryItemVisual(item);
           slotEl.innerHTML = `
-            <div class="ac-dock-slot-icon">${iconSvg}</div>
+            <div class="ac-dock-slot-icon">${iconHtml}</div>
             ${item.count > 1 ? `<span class="ac-dock-slot-badge">x${item.count}</span>` : ''}
           `;
 
@@ -6988,6 +7117,20 @@ class RPGApplication {
       updateWalletBar();
     };
 
+    // Seta para trocar a aba diretamente na barra compacta (Itens -> Ferram. -> Ovos)
+    btnCycleTab?.addEventListener('click', () => {
+      const idx = compactTabs.findIndex(t => t.id === currentTab);
+      const next = compactTabs[(idx + 1) % compactTabs.length];
+      currentTab = next.id;
+      renderCompactBar();
+      soundFX.playPop(1.12);
+    });
+
+    // Seta para expandir a mochila completa
+    btnToggleExpand?.addEventListener('click', () => {
+      this.setInventoryDockState('expanded', true);
+    });
+
     // Horizontal scroll arrows + wheel support in Compact Mode
     btnScrollLeft?.addEventListener('click', () => {
       horizontalTrack?.scrollBy({ left: -220, behavior: 'smooth' });
@@ -7008,43 +7151,27 @@ class RPGApplication {
 
     this.setInventoryDockState = (newState = 'compact', playAudio = true) => {
       if (!modal) return;
+      const targetState = newState === 'expanded' ? 'expanded' : 'compact';
       const prevState = modal.dataset.dockState || 'compact';
-      if (newState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
+      if (targetState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
 
       hideDockTooltip();
       modal.classList.remove('state-collapsed', 'state-compact', 'state-expanded');
-      modal.classList.add(`state-${newState}`);
-      modal.dataset.dockState = newState;
+      modal.classList.add(`state-${targetState}`);
+      modal.dataset.dockState = targetState;
 
-      stateButtons.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.setDockState === newState);
-      });
-
-      if (playAudio && prevState !== newState) {
-        const order = { collapsed: 0, compact: 1, expanded: 2 };
-        soundFX.playDrawerToggle(order[newState] > order[prevState]);
+      if (playAudio && prevState !== targetState) {
+        soundFX.playDrawerToggle(targetState === 'expanded');
       }
 
-      if (newState === 'expanded') {
+      if (targetState === 'expanded') {
         switchTab(currentTab || 'items');
         this.tutorialManager?.onBackpackOpened();
       } else {
         stopDragonDetailAnimation();
-        if (newState === 'compact') {
-          renderCompactBar();
-        }
+        renderCompactBar();
       }
     };
-
-    stateButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.setInventoryDockState(btn.dataset.setDockState, true);
-      });
-    });
-
-    collapsedPill?.addEventListener('click', () => {
-      this.setInventoryDockState('compact', true);
-    });
 
     this.openBackpackModal = (initialTab = 'items') => {
       if (!modal) return;
@@ -7053,8 +7180,7 @@ class RPGApplication {
     };
 
     closeBtn?.addEventListener('click', () => {
-      const curr = modal?.dataset.dockState || 'compact';
-      this.setInventoryDockState(curr === 'expanded' ? 'compact' : 'collapsed', true);
+      this.setInventoryDockState('compact', true);
     });
 
     quickBackpackBtn?.addEventListener('click', () => {

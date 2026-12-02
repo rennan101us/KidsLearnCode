@@ -72,16 +72,46 @@ export class InventorySystem {
     return { success: false, reason: 'Ferramenta não encontrada.' };
   }
 
+  getStackKey(itemId, metadata = {}) {
+    const raw = (metadata.assetId || metadata.tileId || itemId || '').toString().trim().toLowerCase();
+    // Remove sufixos numéricos/timestamps de instância (ex: crate_1733142000 -> crate)
+    return raw.replace(/[_-]\d{10,}$/, '');
+  }
+
+  consolidateStacks() {
+    const merged = [];
+    const byKey = new Map();
+    for (const item of this.items) {
+      if (!item) continue;
+      const key = this.getStackKey(item.id, item);
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count = (existing.count || 1) + (item.count || 1);
+      } else {
+        const clone = { ...item, count: item.count || 1 };
+        byKey.set(key, clone);
+        merged.push(clone);
+      }
+    }
+    this.items = merged;
+  }
+
   addItem(itemId, count = 1, metadata = {}) {
-    let item = this.items.find(i => i.id === itemId);
+    const stackKey = this.getStackKey(itemId, metadata);
+    let item = this.items.find(i =>
+      i.id === itemId ||
+      this.getStackKey(i.id, i) === stackKey ||
+      (metadata.name && i.name === metadata.name && i.category === (metadata.category || i.category))
+    );
     if (item) {
-      item.count += count;
+      item.count = (item.count || 1) + count;
     } else {
       if (this.items.length >= this.maxSlots) {
         return { success: false, reason: 'Sua bolsa está cheia!' };
       }
       this.items.push({
         id: itemId,
+        assetId: metadata.assetId || metadata.tileId || itemId,
         name: metadata.name || itemId,
         iconKey: metadata.iconKey || this.inferIconKey(itemId),
         count,
@@ -90,7 +120,7 @@ export class InventorySystem {
       });
     }
     this.notify();
-    return { success: true, item: this.items.find(i => i.id === itemId) };
+    return { success: true, item: this.items.find(i => i.id === itemId || this.getStackKey(i.id, i) === stackKey) };
   }
 
   inferIconKey(itemId) {

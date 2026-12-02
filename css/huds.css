@@ -761,7 +761,7 @@ header.app-header {
 .ac-inventory-dock {
   position: fixed;
   left: 50%;
-  bottom: 14px;
+  bottom: 48px;
   transform: translateX(-50%);
   z-index: 950;
   display: flex;
@@ -839,12 +839,13 @@ header.app-header {
 }
 
 .ac-inventory-dock.state-compact .ac-dock-shell {
-  width: min(740px, 92vw);
+  width: min(660px, 92vw);
+  border-radius: 22px;
 }
 
 .ac-inventory-dock.state-expanded .ac-dock-shell {
   width: min(860px, 95vw);
-  max-height: 76vh;
+  max-height: 74vh;
 }
 
 /* Drop Zone Glow (World -> Inventory) */
@@ -982,8 +983,8 @@ header.app-header {
 .ac-dock-compact-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 10px 8px 10px;
+  gap: 6px;
+  padding: 6px 10px 4px 10px;
   background: var(--animal-bg-content, #f7f3df);
 }
 
@@ -991,10 +992,109 @@ header.app-header {
   display: none;
 }
 
-.ac-dock-scroll-btn {
+.ac-dock-tab-cycle-btn {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%);
+  color: #ffffff;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.76rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 0 #0b6b63;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+}
+
+.ac-dock-tab-cycle-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ac-dock-tab-cycle-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0b6b63;
+}
+
+.ac-dock-tab-cycle-btn .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.ac-dock-expand-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 0 #0f8e83;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+
+.ac-dock-expand-btn:hover {
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+}
+
+.ac-dock-expand-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0f8e83;
+}
+
+.ac-dock-expand-btn .ui-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.ac-dock-collapse-fab {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 15;
   width: 34px;
   height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--animal-border-wood, #7a583e);
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 0 #5c3c26;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+}
+
+.ac-dock-collapse-fab:hover {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border-color: var(--animal-primary-dark, #0f8e83);
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.ac-dock-collapse-fab:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #5c3c26;
+}
+
+.ac-dock-collapse-fab .ui-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.ac-dock-scroll-btn {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 2px solid var(--animal-border-wood, #7a583e);
   background: var(--animal-bg-card, #fdfbf7);
@@ -1019,22 +1119,22 @@ header.app-header {
 }
 
 .ac-dock-scroll-btn .ui-icon {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .ac-dock-horizontal-track {
   flex: 1 1 auto;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 6px;
+  padding: 2px 2px 6px 2px;
   scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: var(--animal-primary, #19c8b9) #e8dfc8;
 }
 
 .ac-dock-horizontal-track::-webkit-scrollbar {
-  height: 8px;
+  height: 7px;
 }
 
 .ac-dock-horizontal-track::-webkit-scrollbar-track {
@@ -1057,7 +1157,22 @@ header.app-header {
   align-items: center;
   gap: 8px;
   width: max-content;
-  padding: 2px 4px;
+  padding: 8px 10px 6px 10px;
+}
+
+/* Real Platform Sprite Thumbnails in Inventory Slots */
+.ac-item-sprite-img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(92, 60, 38, 0.22));
+}
+
+.ac-pocket-detail-icon .ac-item-sprite-img {
+  width: 48px;
+  height: 48px;
 }
 
 /* Compact Slot (Circular/Rounded Tactile Pocket) */
