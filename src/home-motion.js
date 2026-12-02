@@ -327,22 +327,6 @@ function initExplainerModal() {
 }
 
 function initMotionControlsAndReveal() {
-  const toggleBtn = document.getElementById('btn-toggle-motion');
-  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) {
-    document.body.classList.add('reduce-motion');
-    toggleBtn?.setAttribute('aria-pressed', 'true');
-  }
-
-  toggleBtn?.addEventListener('click', () => {
-    const reduced = document.body.classList.toggle('reduce-motion');
-    toggleBtn.setAttribute('aria-pressed', reduced ? 'true' : 'false');
-    document.querySelectorAll('video[autoplay]').forEach((v) => {
-      if (reduced) v.pause();
-      else v.play().catch(() => {});
-    });
-  });
-
   const revealEls = document.querySelectorAll('.reveal-on-scroll');
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver((entries) => {

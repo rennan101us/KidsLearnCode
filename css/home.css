@@ -9,12 +9,21 @@
 }
 
 html {
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
   scroll-behavior: smooth;
 }
 
 body.home-body {
   margin: 0;
   padding: 0;
+  height: auto !important;
+  min-height: 100vh;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
   color: var(--animal-text, #794f27);
   background-color: var(--animal-bg, #f8f8f0);
@@ -24,7 +33,6 @@ body.home-body {
     radial-gradient(rgba(122, 88, 62, 0.05) 1.5px, transparent 1.5px);
   background-size: 28px 28px;
   background-position: 0 0, 14px 14px;
-  overflow-x: hidden;
   line-height: 1.6;
   cursor: var(--animal-cursor-default, auto);
 }
