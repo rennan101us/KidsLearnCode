@@ -17,11 +17,16 @@ html {
 body.home-body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  display: block;
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
   background: var(--animal-bg, #f8f8f0);
   color: var(--animal-text-body, #725d42);
   cursor: var(--animal-cursor-default, auto);
   overflow-x: hidden;
+  overflow-y: auto;
   line-height: 1.6;
 }
 
