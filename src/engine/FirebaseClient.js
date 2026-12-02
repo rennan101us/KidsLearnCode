@@ -140,12 +140,13 @@ export class FirebaseClient {
               return;
             }
 
+            const fsVerified = await this._checkFirestoreEmailVerification(fbUser.uid);
             this.profile = profile;
             this.user = {
               id: fbUser.uid,
               uid: fbUser.uid,
               email: fbUser.email,
-              emailVerified: fbUser.emailVerified,
+              emailVerified: Boolean(fbUser.emailVerified || fsVerified),
               role: profile?.role || 'player',
               nickname: profile?.nickname || fbUser.displayName || 'Aventureiro',
               isGuest: false
@@ -268,6 +269,46 @@ export class FirebaseClient {
     return profile?.subscription?.status === 'pending';
   }
 
+  async _checkFirestoreEmailVerification(uid) {
+    if (!uid || !this.db) return false;
+    try {
+      const snap = await getDoc(doc(this.db, 'email_verifications', uid));
+      return Boolean(snap.exists() && snap.data()?.verified === true);
+    } catch {
+      return false;
+    }
+  }
+
+  async _sendVerificationEmail({ uid, childEmail, targetEmail, isMinor = false, childName = 'Aventureiro' }) {
+    if (!targetEmail || !uid) return { sent: false, error: 'Dados incompletos para envio de confirmação.' };
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://kids-learn-code.vercel.app';
+      const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail || '')}&childName=${encodeURIComponent(childName || '')}`;
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: targetEmail,
+          type: 'verify_email',
+          payload: {
+            uid,
+            childEmail,
+            childName,
+            isMinor: Boolean(isMinor),
+            origin,
+            portalUrl
+          }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      return { sent: Boolean(res.ok && data?.success), error: data?.error || null };
+    } catch (err) {
+      return { sent: false, error: err?.message || 'Erro ao enviar e-mail de confirmação.' };
+    }
+  }
+
   async _sendParentInviteEmail({ parentEmail, childName, childEmail }) {
     if (!parentEmail) return { sent: false };
     try {
@@ -300,7 +341,6 @@ export class FirebaseClient {
       const fbUser = cred.user;
 
       await updateProfile(fbUser, { displayName: cleanNick }).catch(() => {});
-      await sendEmailVerification(fbUser).catch(() => {});
 
       const profile = await this._loadOrEnsureUserProfile(fbUser, {
         ...extraData,
@@ -309,28 +349,31 @@ export class FirebaseClient {
 
       const isMinor = Boolean(profile?.isMinor);
       const parentEmail = profile?.parentEmail || null;
-      let parentInvite = { sent: false };
-      if (isMinor && parentEmail) {
-        parentInvite = await this._sendParentInviteEmail({
-          parentEmail,
-          childName: cleanNick,
-          childEmail: cleanEmail
-        });
-      }
+      const confirmTarget = (isMinor && parentEmail) ? parentEmail : cleanEmail;
+
+      // Envia e-mail personalizado via Resend (para os pais quando menor de idade, ou para o usuário quando maior)
+      const verifyDispatch = await this._sendVerificationEmail({
+        uid: fbUser.uid,
+        childEmail: cleanEmail,
+        targetEmail: confirmTarget,
+        isMinor: Boolean(isMinor && parentEmail),
+        childName: cleanNick
+      });
+
+      const isAdmin = this.isAdminUser(fbUser, profile);
+      const emailVerified = Boolean(fbUser.emailVerified || isAdmin);
+      const requiresConfirmation = !isAdmin && !emailVerified;
 
       this.profile = profile;
       this.user = {
         id: fbUser.uid,
         uid: fbUser.uid,
         email: fbUser.email,
-        emailVerified: fbUser.emailVerified,
+        emailVerified,
         role: profile.role || 'player',
         nickname: cleanNick,
         isGuest: false
       };
-
-      const isAdmin = this.isAdminUser(fbUser, profile);
-      const requiresConfirmation = !isAdmin && !fbUser.emailVerified;
 
       this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
       return {
@@ -339,12 +382,13 @@ export class FirebaseClient {
         profile: this.profile,
         requiresConfirmation,
         requiresPayment: !requiresConfirmation && this.needsPaymentActivation(fbUser, profile),
-        confirmTarget: cleanEmail,
+        confirmTarget,
         isMinor,
         parentEmail,
-        parentInviteSent: parentInvite.sent,
+        parentInviteSent: Boolean(isMinor && parentEmail && verifyDispatch.sent),
+        verificationEmailSent: verifyDispatch.sent,
         message: isMinor && parentEmail
-          ? `Enviamos o link de confirmação para ${cleanEmail} e o convite do Portal dos Pais para ${parentEmail}.`
+          ? `Enviamos o e-mail de autorização e confirmação para o responsável (${parentEmail}).`
           : `Enviamos um link de confirmação para ${cleanEmail}. Confirme seu e-mail para continuar!`
       };
     } catch (err) {
@@ -370,19 +414,25 @@ export class FirebaseClient {
         };
       }
 
+      const fsVerified = await this._checkFirestoreEmailVerification(fbUser.uid);
+      const isAdmin = this.isAdminUser(fbUser, profile);
+      const emailVerified = Boolean(fbUser.emailVerified || fsVerified || isAdmin);
+
       this.profile = profile;
       this.user = {
         id: fbUser.uid,
         uid: fbUser.uid,
         email: fbUser.email,
-        emailVerified: fbUser.emailVerified,
+        emailVerified,
         role: profile.role || 'player',
         nickname: profile.nickname || fbUser.displayName || 'Aventureiro',
         isGuest: false
       };
 
-      const isAdmin = this.isAdminUser(fbUser, profile);
-      const requiresConfirmation = !isAdmin && !fbUser.emailVerified;
+      const isMinor = Boolean(profile?.isMinor);
+      const parentEmail = profile?.parentEmail || null;
+      const confirmTarget = (isMinor && parentEmail) ? parentEmail : cleanEmail;
+      const requiresConfirmation = !isAdmin && !emailVerified;
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
       this._touchOnlinePresence(true).catch(() => {});
@@ -400,11 +450,13 @@ export class FirebaseClient {
         playtimeStatus,
         requiresConfirmation,
         requiresPayment,
-        confirmTarget: cleanEmail,
-        isMinor: Boolean(profile?.isMinor),
-        parentEmail: profile?.parentEmail || null,
+        confirmTarget,
+        isMinor,
+        parentEmail,
         message: requiresConfirmation
-          ? `Confirme seu e-mail (${cleanEmail}) antes de entrar na Ilha Lua.`
+          ? (isMinor && parentEmail
+              ? `Aguardando a confirmação do responsável (${parentEmail}) antes de entrar na Ilha Lua.`
+              : `Confirme seu e-mail (${cleanEmail}) antes de entrar na Ilha Lua.`)
           : undefined
       };
     } catch (err) {
@@ -421,10 +473,28 @@ export class FirebaseClient {
       if (!current) {
         return { success: false, error: 'Faça login primeiro para reenviar o link de confirmação.' };
       }
-      await sendEmailVerification(current);
+      const isMinor = Boolean(this.profile?.isMinor);
+      const parentEmail = this.profile?.parentEmail || null;
+      const targetEmail = (isMinor && parentEmail) ? parentEmail : current.email;
+      const childName = this.profile?.nickname || current.displayName || 'Aventureiro';
+
+      const dispatch = await this._sendVerificationEmail({
+        uid: current.uid,
+        childEmail: current.email,
+        targetEmail,
+        isMinor: Boolean(isMinor && parentEmail),
+        childName
+      });
+
+      if (!dispatch.sent) {
+        return { success: false, error: dispatch.error || 'Não foi possível reenviar o e-mail de confirmação.' };
+      }
+
       return {
         success: true,
-        message: `Novo link de confirmação enviado para ${current.email}. Verifique sua caixa de entrada e spam.`
+        message: isMinor && parentEmail
+          ? `Novo link de autorização enviado para o responsável (${parentEmail}).`
+          : `Novo link de confirmação enviado para ${targetEmail}.`
       };
     } catch (err) {
       return { success: false, error: translateFirebaseAuthError(err) };
@@ -435,9 +505,10 @@ export class FirebaseClient {
     try {
       const current = this.auth?.currentUser;
       if (!current) return { verified: false, error: 'Usuário não autenticado.' };
-      await current.reload();
-      const verified = Boolean(current.emailVerified) || this.isAdminUser(current, this.profile);
-      if (this.user) this.user.emailVerified = Boolean(current.emailVerified);
+      await current.reload().catch(() => {});
+      const fsVerified = await this._checkFirestoreEmailVerification(current.uid);
+      const verified = Boolean(current.emailVerified || fsVerified) || this.isAdminUser(current, this.profile);
+      if (this.user) this.user.emailVerified = verified;
       return {
         verified,
         requiresPayment: verified && this.needsPaymentActivation(current, this.profile),

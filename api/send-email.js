@@ -1,10 +1,17 @@
 /**
  * Vercel Serverless Function: /api/send-email
- * Dispara e-mails transacionais com remetente no-reply via Resend.
+ * Dispara e-mails transacionais via Resend com identidade visual completa da Ilha Lua (Animal Island UI),
+ * versão plain-text anti-spam e tokens HMAC-SHA256 de confirmação com validade de 24 horas.
+ *
  * Env vars necessárias no Vercel:
  *  - RESEND_API_KEY
- *  - RESEND_FROM_EMAIL (ex: "Ilha Lua - KidsLearnCode <no-reply@seudominio.com.br>")
+ *  - RESEND_FROM_EMAIL (ex: "Kids Learn Code <no-reply@seudominio.com.br>")
+ *  - EMAIL_VERIFY_SECRET (opcional; faz fallback seguro para RESEND_API_KEY)
  */
+
+import crypto from 'node:crypto';
+
+export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
 function escapeHtml(str = '') {
   return String(str)
@@ -14,50 +21,269 @@ function escapeHtml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
+export function getVerificationSecret() {
+  return (
+    process.env.EMAIL_VERIFY_SECRET ||
+    process.env.RESEND_API_KEY ||
+    'kidslearncode-ilha-lua-verify-fallback-secret'
+  );
+}
+
+export function createVerificationToken({ uid, childEmail, targetEmail, isMinor = false, childName = '' }) {
+  const payloadObj = {
+    uid: String(uid || ''),
+    childEmail: String(childEmail || '').trim().toLowerCase(),
+    targetEmail: String(targetEmail || '').trim().toLowerCase(),
+    isMinor: Boolean(isMinor),
+    childName: String(childName || '').slice(0, 60),
+    iat: Date.now(),
+    exp: Date.now() + EMAIL_VERIFY_TTL_MS
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getVerificationSecret())
+    .update(payloadB64)
+    .digest('hex');
+  return { token: `${payloadB64}.${sig}`, sig, payload: payloadObj };
+}
+
+export function verifyVerificationToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) {
+    return { valid: false, reason: 'invalid_format' };
+  }
+  const [payloadB64, providedSig] = token.split('.');
+  if (!payloadB64 || !providedSig || providedSig.length !== 64) {
+    return { valid: false, reason: 'invalid_format' };
+  }
+  const expectedSig = crypto
+    .createHmac('sha256', getVerificationSecret())
+    .update(payloadB64)
+    .digest('hex');
+
+  const a = Buffer.from(providedSig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { valid: false, reason: 'invalid_signature' };
+  }
+
+  try {
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (!payload?.uid || !payload?.exp) {
+      return { valid: false, reason: 'invalid_payload' };
+    }
+    if (Date.now() > Number(payload.exp)) {
+      return { valid: false, reason: 'expired', payload };
+    }
+    return { valid: true, payload, sig: expectedSig };
+  } catch {
+    return { valid: false, reason: 'invalid_payload' };
+  }
+}
+
+function buildAnimalIslandWrapper({ pageTitle, headerSubtitle, heading, bodyHtml, footerNote }) {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(pageTitle)}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #794f27;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 36px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #fdfbf7; border: 3.5px solid #7a583e; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 35px rgba(80, 50, 20, 0.14);">
+          <tr>
+            <td align="center" style="background-color: #19c8b9; background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
+              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.8px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);">
+                Kids Learn Code
+              </h1>
+              <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6; letter-spacing: 0.4px;">
+                ${escapeHtml(headerSubtitle)}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 32px 28px;">
+              <h2 style="margin: 0 0 16px 0; font-size: 20px; font-weight: 800; color: #794f27;">
+                ${escapeHtml(heading)}
+              </h2>
+              ${bodyHtml}
+              <p style="margin: 24px 0 0 0; font-size: 12px; color: #8a7b66; line-height: 1.5;">
+                ${escapeHtml(footerNote || 'Se você não solicitou esta ação no Kids Learn Code, pode desconsiderar esta mensagem com segurança.')}
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
+              <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
+                Kids Learn Code &bull; Plataforma Educacional de Programação em Jogos 2D
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 function buildEmailTemplate(type, payload = {}) {
-  const baseWrapper = (title, bodyHtml) => `
-    <div style="font-family: 'Nunito', Arial, sans-serif; background: #f8f8f0; padding: 28px 16px; color: #725d42;">
-      <div style="max-width: 560px; margin: 0 auto; background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 20px; overflow: hidden;">
-        <div style="background: #19c8b9; padding: 20px 24px; text-align: center;">
-          <h1 style="margin: 0; color: #ffffff; font-size: 20px; letter-spacing: 0.5px;">Ilha Lua • KidsLearnCode</h1>
-        </div>
-        <div style="padding: 24px;">
-          <h2 style="margin: 0 0 12px 0; color: #794f27; font-size: 18px;">${title}</h2>
-          ${bodyHtml}
-          <hr style="border: none; border-top: 1px solid #e5dcc5; margin: 24px 0 14px 0;" />
-          <p style="margin: 0; font-size: 12px; color: #8a7b66;">
-            Este é um e-mail automático enviado por um endereço no-reply. Por favor, não responda esta mensagem.
+  const appOrigin = String(payload.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+
+  if (type === 'verify_email') {
+    const isMinor = Boolean(payload.isMinor);
+    const childName = escapeHtml(payload.childName || 'Aventureiro(a)');
+    const childEmail = escapeHtml(payload.childEmail || '');
+    const verifyUrl = escapeHtml(payload.verifyUrl || appOrigin);
+    const portalUrl = escapeHtml(
+      payload.portalUrl ||
+      `${appOrigin}/parent-portal.html?childEmail=${encodeURIComponent(payload.childEmail || '')}&childName=${encodeURIComponent(payload.childName || '')}`
+    );
+
+    if (isMinor) {
+      return {
+        subject: `Autorização de Acesso — ${payload.childName || 'Menor de Idade'} no Kids Learn Code (ECA)`,
+        html: buildAnimalIslandWrapper({
+          pageTitle: 'Kids Learn Code - Autorização do Responsável Legal',
+          headerSubtitle: 'Autorização de Acesso de Menor de Idade',
+          heading: 'Olá, Pai, Mãe ou Responsável Legal!',
+          bodyHtml: `
+            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
+              Um cadastro foi iniciado para <strong>${childName}</strong> (${childEmail}) jogar o <strong>Kids Learn Code</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
+            </p>
+            <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
+              Em cumprimento ao <strong>Estatuto da Criança e do Adolescente (ECA - Lei Federal 8.069/90)</strong> e à <strong>LGPD</strong>, solicitamos a sua confirmação explícita para ativar o perfil da criança.
+            </p>
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
+              <tr>
+                <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
+                  <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px; letter-spacing: 0.4px;">
+                    Autorizar e Confirmar Acesso
+                  </a>
+                </td>
+              </tr>
+            </table>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin-top: 20px;">
+              <tr>
+                <td style="padding: 14px 18px;">
+                  <p style="margin: 0 0 8px 0; font-size: 13px; line-height: 1.5; color: #794f27; font-weight: 700;">
+                    <strong>Portal dos Pais (Controle de Tempo e Progresso):</strong> Você também pode acompanhar o aprendizado e definir limites diários de uso (30min, 1h, 2h, 4h ou ilimitado) acessando o Portal dos Pais:
+                  </p>
+                  <p style="margin: 0; font-size: 13px;">
+                    <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 800; text-decoration: underline;">Acessar Portal dos Pais</a>
+                  </p>
+                </td>
+              </tr>
+            </table>
+            <p style="margin: 18px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
+              Este link é válido por 24 horas. Caso o botão não funcione, copie e cole no navegador:<br />
+              ${verifyUrl}
+            </p>
+          `
+        }),
+        text: [
+          'Kids Learn Code — Ilha Lua',
+          'Autorização de Acesso de Menor de Idade (ECA - Lei 8.069/90)',
+          '',
+          `Olá, Pai, Mãe ou Responsável Legal!`,
+          `Um cadastro foi iniciado para ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) na plataforma educacional Kids Learn Code (Ilha Lua).`,
+          '',
+          'Para autorizar e confirmar o acesso ao jogo, abra o link abaixo (válido por 24 horas):',
+          payload.verifyUrl || appOrigin,
+          '',
+          'Portal dos Pais (acompanhamento pedagógico e limite diário de uso):',
+          payload.portalUrl || `${appOrigin}/parent-portal.html`,
+          '',
+          'Se você não solicitou este cadastro, pode ignorar este e-mail.'
+        ].join('\n')
+      };
+    }
+
+    return {
+      subject: 'Ative seu Passaporte da Ilha Lua — Kids Learn Code',
+      html: buildAnimalIslandWrapper({
+        pageTitle: 'Kids Learn Code - Confirmação de E-mail',
+        headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
+        heading: 'Bem-vindo(a) à Ilha, Aventureiro(a)!',
+        bodyHtml: `
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
+            Seu cadastro no jogo <strong>Kids Learn Code</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso à <strong>Ilha Lua</strong>, confirme o seu endereço de e-mail clicando no botão abaixo:
           </p>
-        </div>
-      </div>
-    </div>
-  `;
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
+            <tr>
+              <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
+                <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px; letter-spacing: 0.4px;">
+                  Confirmar e Entrar no Jogo
+                </a>
+              </td>
+            </tr>
+          </table>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin-top: 20px;">
+            <tr>
+              <td style="padding: 14px 18px;">
+                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #794f27; font-weight: 700;">
+                  <strong>Dica da Ilha:</strong> Assim que você confirmar, volte à aba do jogo e toque em "Já confirmei meu e-mail" para começar sua aventura com seus itens, companheiro dragão e missões de código!
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 18px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
+            Este link é válido por 24 horas. Caso o botão não funcione, copie e cole no navegador:<br />
+            ${verifyUrl}
+          </p>
+        `
+      }),
+      text: [
+        'Kids Learn Code — Ilha Lua',
+        'Ative seu Passaporte da Ilha Lua',
+        '',
+        'Bem-vindo(a) à Ilha, Aventureiro(a)!',
+        'Seu cadastro no Kids Learn Code foi recebido com sucesso. Para confirmar seu e-mail e ativar sua conta, acesse o link abaixo (válido por 24 horas):',
+        payload.verifyUrl || appOrigin,
+        '',
+        'Se você não solicitou a criação desta conta, pode desconsiderar esta mensagem.'
+      ].join('\n')
+    };
+  }
 
   if (type === 'parent_invite') {
     const childName = escapeHtml(payload.childName || 'seu filho(a)');
     const childEmail = escapeHtml(payload.childEmail || '');
-    const portalUrl = escapeHtml(payload.portalUrl || 'https://kids-learn-code.vercel.app/parent-portal.html');
+    const portalUrl = escapeHtml(payload.portalUrl || `${appOrigin}/parent-portal.html`);
     return {
-      subject: `Autorização do Responsável (ECA) — Acesso de ${childName} à Ilha Lua`,
-      html: baseWrapper(
-        'Autorização Parental Necessária',
-        `
-          <p style="line-height: 1.6; margin: 0 0 12px 0;">
-            Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>KidsLearnCode (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
+      subject: `Portal dos Pais — Acesso de ${payload.childName || 'seu filho(a)'} na Ilha Lua`,
+      html: buildAnimalIslandWrapper({
+        pageTitle: 'Kids Learn Code - Portal dos Pais',
+        headerSubtitle: 'Portal dos Pais • ECA (Lei 8.069/90)',
+        heading: 'Autorização Parental Necessária',
+        bodyHtml: `
+          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
+            Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>Kids Learn Code (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
           </p>
-          <p style="line-height: 1.6; margin: 0 0 16px 0;">
-            Conforme o ECA (Lei 8.069/90), para concluir a aprovação e acompanhar o progresso pedagógico e o limite diário de uso (30min, 1h, 2h, 4h ou ilimitado), acesse o Portal dos Pais abaixo para fazer seu cadastro, enviar um documento com foto e realizar a verificação facial:
+          <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
+            Conforme o ECA (Lei 8.069/90), acesse o Portal dos Pais abaixo para concluir a aprovação, acompanhar o progresso pedagógico e configurar o limite diário de uso (30min, 1h, 2h, 4h ou ilimitado):
           </p>
-          <div style="text-align: center; margin: 22px 0;">
-            <a href="${portalUrl}" style="display: inline-block; background: #19c8b9; color: #ffffff; text-decoration: none; font-weight: 800; padding: 12px 26px; border-radius: 50px; border-bottom: 4px solid #0f8e83;">
-              Acessar Portal dos Pais
-            </a>
-          </div>
-          <p style="font-size: 13px; color: #8a7b66; word-break: break-all;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
+            <tr>
+              <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
+                <a href="${portalUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                  Acessar Portal dos Pais
+                </a>
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 16px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
             Ou copie e cole o link no navegador:<br />${portalUrl}
           </p>
         `
-      )
+      }),
+      text: [
+        'Kids Learn Code — Portal dos Pais',
+        `Olá! ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) informou seu e-mail como responsável legal.`,
+        `Acesse o Portal dos Pais: ${payload.portalUrl || `${appOrigin}/parent-portal.html`}`
+      ].join('\n')
     };
   }
 
@@ -66,44 +292,58 @@ function buildEmailTemplate(type, payload = {}) {
     const childEmail = escapeHtml(payload.childEmail || '');
     const billingId = escapeHtml(payload.billingId || 'PIX');
     return {
-      subject: 'Recibo de Pagamento — KidsLearnCode (Ilha Lua)',
-      html: baseWrapper(
-        'Pagamento Confirmado!',
-        `
-          <p style="line-height: 1.6; margin: 0 0 12px 0;">
+      subject: 'Recibo de Pagamento — Kids Learn Code (Ilha Lua)',
+      html: buildAnimalIslandWrapper({
+        pageTitle: 'Kids Learn Code - Recibo de Pagamento',
+        headerSubtitle: 'Ilha Lua • Confirmação de Pagamento',
+        heading: 'Pagamento Confirmado!',
+        bodyHtml: `
+          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
             Recebemos a confirmação do seu pagamento via <strong>Pix (AbacatePay)</strong>.
           </p>
-          <div style="background: #f7f3df; border: 1.5px solid #c4b89e; border-radius: 14px; padding: 14px; margin: 16px 0;">
-            <p style="margin: 4px 0;"><strong>Conta liberada:</strong> ${childEmail}</p>
-            <p style="margin: 4px 0;"><strong>Valor pago:</strong> ${amountFormatted}</p>
-            <p style="margin: 4px 0;"><strong>Referência:</strong> ${billingId}</p>
-          </div>
-          <p style="line-height: 1.6; margin: 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin: 18px 0;">
+            <tr>
+              <td style="padding: 16px 18px; font-size: 14px; color: #794f27; line-height: 1.6;">
+                <p style="margin: 4px 0;"><strong>Conta liberada:</strong> ${childEmail}</p>
+                <p style="margin: 4px 0;"><strong>Valor pago:</strong> ${amountFormatted}</p>
+                <p style="margin: 4px 0;"><strong>Referência:</strong> ${billingId}</p>
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
             O acesso completo à Ilha Lua já está ativo!
           </p>
         `
-      )
+      }),
+      text: `Pagamento confirmado no Kids Learn Code.\nConta: ${payload.childEmail || ''}\nValor: ${payload.amountFormatted || 'R$ 29,90'}\nReferência: ${payload.billingId || 'PIX'}`
     };
   }
 
   if (type === 'child_authorized') {
     const childName = escapeHtml(payload.childName || 'Aventureiro');
-    const gameUrl = escapeHtml(payload.gameUrl || 'https://kids-learn-code.vercel.app');
+    const gameUrl = escapeHtml(payload.gameUrl || appOrigin);
     return {
       subject: 'Seu Passaporte da Ilha Lua foi Autorizado!',
-      html: baseWrapper(
-        `Tudo pronto, ${childName}!`,
-        `
-          <p style="line-height: 1.6; margin: 0 0 16px 0;">
-            Sua conta na <strong>Ilha Lua (KidsLearnCode)</strong> foi autorizada e ativada! Agora você já pode entrar na ilha, explorar e completar os desafios de programação.
+      html: buildAnimalIslandWrapper({
+        pageTitle: 'Kids Learn Code - Passaporte Autorizado',
+        headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
+        heading: `Tudo pronto, ${payload.childName || 'Aventureiro'}!`,
+        bodyHtml: `
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
+            Sua conta na <strong>Ilha Lua (Kids Learn Code)</strong> foi autorizada e ativada! Agora você já pode entrar na ilha, explorar e completar os desafios de programação.
           </p>
-          <div style="text-align: center; margin: 22px 0;">
-            <a href="${gameUrl}" style="display: inline-block; background: #19c8b9; color: #ffffff; text-decoration: none; font-weight: 800; padding: 12px 26px; border-radius: 50px; border-bottom: 4px solid #0f8e83;">
-              Entrar na Ilha Lua
-            </a>
-          </div>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
+            <tr>
+              <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
+                <a href="${gameUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                  Entrar na Ilha Lua
+                </a>
+              </td>
+            </tr>
+          </table>
         `
-      )
+      }),
+      text: `Tudo pronto, ${payload.childName || 'Aventureiro'}! Sua conta no Kids Learn Code foi autorizada. Acesse: ${payload.gameUrl || appOrigin}`
     };
   }
 
@@ -120,10 +360,40 @@ export async function sendResendEmail({ to, type, payload }) {
     };
   }
 
-  const from = process.env.RESEND_FROM_EMAIL || 'KidsLearnCode <no-reply@kidslearncode.com.br>';
-  const template = buildEmailTemplate(type, payload);
+  const from = process.env.RESEND_FROM_EMAIL || 'Kids Learn Code <no-reply@kidslearncode.com.br>';
+  const replyTo = process.env.RESEND_REPLY_TO || undefined;
+
+  let enrichedPayload = { ...(payload || {}) };
+  if (type === 'verify_email') {
+    const appOrigin = String(enrichedPayload.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+    const { token } = createVerificationToken({
+      uid: enrichedPayload.uid,
+      childEmail: enrichedPayload.childEmail,
+      targetEmail: to,
+      isMinor: Boolean(enrichedPayload.isMinor),
+      childName: enrichedPayload.childName || ''
+    });
+    enrichedPayload.verifyUrl = `${appOrigin}/api/verify-email?token=${encodeURIComponent(token)}`;
+  }
+
+  const template = buildEmailTemplate(type, enrichedPayload);
   if (!template) {
     return { ok: false, error: 'Tipo de e-mail inválido.' };
+  }
+
+  const emailBody = {
+    from,
+    to: [to],
+    subject: template.subject,
+    html: template.html,
+    text: template.text,
+    headers: {
+      'X-Entity-Ref-ID': crypto.randomUUID(),
+      'Auto-Submitted': 'auto-generated'
+    }
+  };
+  if (replyTo) {
+    emailBody.reply_to = replyTo;
   }
 
   const response = await fetch('https://api.resend.com/emails', {
@@ -132,12 +402,7 @@ export async function sendResendEmail({ to, type, payload }) {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject: template.subject,
-      html: template.html
-    })
+    body: JSON.stringify(emailBody)
   });
 
   const data = await response.json().catch(() => ({}));
@@ -160,9 +425,14 @@ export default async function handler(req, res) {
     return;
   }
 
-  const allowedPublicTypes = ['parent_invite'];
+  const allowedPublicTypes = ['parent_invite', 'verify_email'];
   if (!allowedPublicTypes.includes(type)) {
     res.status(403).json({ error: 'Tipo de e-mail não permitido neste endpoint.' });
+    return;
+  }
+
+  if (type === 'verify_email' && !payload?.uid) {
+    res.status(400).json({ error: 'Parâmetro "payload.uid" é obrigatório para verificação de e-mail.' });
     return;
   }
 

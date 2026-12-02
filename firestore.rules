@@ -189,5 +189,25 @@ service cloud.firestore {
         }
       }
     }
+
+    // =========================================================================
+    // 6. Confirmação de E-mail via Link Assinado (/email_verifications/{uid})
+    // =========================================================================
+    match /email_verifications/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'uid',
+          'verified',
+          'verifiedEmail',
+          'isMinor',
+          'verifiedAt',
+          'tokenSig'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.verified == true
+        && request.resource.data.tokenSig is string
+        && request.resource.data.tokenSig.size() == 64;
+      allow delete: if isAdmin();
+    }
   }
 }

@@ -3811,14 +3811,24 @@ class RPGApplication {
       if (newPasswordContainer) newPasswordContainer.style.display = 'none';
       if (paymentContainer) paymentContainer.style.display = 'none';
       if (confirmationNotice) confirmationNotice.style.display = 'flex';
-      if (confirmTitle) confirmTitle.innerText = 'Confirmação de E-mail';
+      const routedToParent = Boolean(isMinor && parentEmail);
+      const displayTarget = routedToParent ? parentEmail : (targetEmail || 'seu e-mail');
+
+      if (confirmTitle) {
+        confirmTitle.innerText = routedToParent ? 'Autorização do Responsável' : 'Confirmação de E-mail';
+      }
       if (confirmMessage) {
-        confirmMessage.innerText = `Enviamos um link de confirmação para ${targetEmail || 'seu e-mail'}. Acesse sua caixa de entrada (ou spam) e clique no link para validar sua conta.`;
+        confirmMessage.innerText = routedToParent
+          ? `Enviamos o e-mail de autorização e confirmação para o responsável (${displayTarget}). Peça ao seu pai, mãe ou responsável para abrir o e-mail e confirmar o seu acesso.`
+          : `Enviamos um link de confirmação para ${displayTarget}. Acesse sua caixa de entrada e clique no botão para validar sua conta.`;
+      }
+      if (labelConfirmCheck) {
+        labelConfirmCheck.innerText = routedToParent ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';
       }
       if (parentInviteBox && parentInviteText) {
-        if (isMinor && parentEmail) {
+        if (routedToParent) {
           parentInviteBox.style.display = 'block';
-          parentInviteText.innerText = `ECA: Também enviamos um e-mail no-reply para o responsável (${parentEmail}) com o link do Portal dos Pais (documento, reconhecimento facial e controle de tempo diário).`;
+          parentInviteText.innerText = `ECA (Lei 8.069/90): Por ser menor de idade, a confirmação foi enviada exclusivamente ao responsável (${parentEmail}), junto com o acesso ao Portal dos Pais.`;
         } else {
           parentInviteBox.style.display = 'none';
         }
