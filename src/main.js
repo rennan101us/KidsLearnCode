@@ -130,13 +130,22 @@ class RPGApplication {
 
     // Active NPC dialogue tracking & camera zoom
     this.activeDialogueNPC = null;
+    this.dialogueSystem.setCameraRef?.(this.camera);
     this.dialogueSystem.onDialogueOpen = (npc) => {
       this.player.isDialogueActive = true;
       this.player.resetKeys();
       this.activeDialogueNPC = npc;
+
+      // Recolhe o inventário caso esteja expandido para nunca haver sobreposição com falas
+      const dockEl = document.getElementById('backpack-modal');
+      if (dockEl && (dockEl.dataset.dockState === 'expanded' || dockEl.classList.contains('state-expanded'))) {
+        this.setInventoryDockState?.('compact', false);
+      }
+
       if (npc?.id) {
         this.npcManager?.startDialogue(npc.id, this.player.x, this.player.y);
       }
+      this.dialogueSystem.setCameraRef?.(this.camera);
       this.tutorialManager?.onNPCDialogueOpened(npc?.id);
     };
     this.dialogueSystem.onDialogueClose = () => {
@@ -4612,7 +4621,7 @@ class RPGApplication {
 
       // NPC Dialogue Camera Zoom and Live Dynamic Anchor Positioning
       if (this.player.isDialogueActive && this.activeDialogueNPC) {
-        const targetZoom = 1.55;
+        const targetZoom = 1.48;
         this.camera.zoom += (targetZoom - this.camera.zoom) * 0.08;
         
         // Localiza a entidade viva mais atualizada no mundo
@@ -4620,9 +4629,11 @@ class RPGApplication {
         const targetWorldX = liveNpc ? liveNpc.x : (this.activeDialogueNPC.worldX ?? (this.activeDialogueNPC.tx ? this.activeDialogueNPC.tx * 64 : this.player.x));
         const targetWorldY = liveNpc ? liveNpc.y : (this.activeDialogueNPC.worldY ?? (this.activeDialogueNPC.ty ? this.activeDialogueNPC.ty * 64 : this.player.y));
         const midX = ((this.player.x + targetWorldX) / 2) + 32;
-        const midY = ((this.player.y + targetWorldY) / 2) + 32;
+        // Desloca levemente a câmera para cima para deixar espaço confortável acima da cabeça do NPC
+        // para o balão de fala Animal Island UI, mantendo o NPC bem acima do inventário dock
+        const midY = ((this.player.y + targetWorldY) / 2) - 18;
         this.camera.follow(midX, midY, 0.08);
-        this.dialogueSystem.updateDialoguePosition(this.camera);
+        this.dialogueSystem.updateDialoguePosition(this.camera, { x: targetWorldX, y: targetWorldY });
       } else {
         const baseZoom = this.tileMap.playCameraZoom || 1.0;
         if (Math.abs(this.camera.zoom - baseZoom) > 0.005) {

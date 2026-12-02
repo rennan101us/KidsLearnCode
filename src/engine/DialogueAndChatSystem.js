@@ -21,9 +21,76 @@ export class DialogueAndChatSystem {
     this.typewriterIndex = 0;
     this.typewriterTimer = null;
     this.audioContext = null;
+    this.cameraRef = null;
+    this.activeNpc = null;
 
     this.initAudio();
     this.setupGlobalControls();
+  }
+
+  setCameraRef(camera) {
+    this.cameraRef = camera;
+  }
+
+  getInventorySafeBounds() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return {
+        canvasRect: { left: 0, top: 0, width: 1280, height: 720 },
+        safeLeft: 16,
+        safeRight: 1264,
+        safeTop: 72,
+        safeBottom: 700,
+        dockRect: null,
+        dockState: 'none'
+      };
+    }
+
+    const canvasEl = document.getElementById('game-canvas');
+    const canvasRect = canvasEl
+      ? canvasEl.getBoundingClientRect()
+      : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+
+    let safeTop = Math.max(canvasRect.top + 22, 72);
+    const tutorialCard = document.getElementById('tutorial-card');
+    const tutorialHud = document.getElementById('tutorial-hud-container');
+    if (
+      tutorialHud &&
+      tutorialHud.style.display !== 'none' &&
+      tutorialCard &&
+      tutorialCard.style.display !== 'none'
+    ) {
+      const tutRect = tutorialCard.getBoundingClientRect();
+      if (tutRect.height > 0) {
+        safeTop = Math.max(safeTop, tutRect.bottom + 14);
+      }
+    }
+
+    let safeBottom = window.innerHeight - 20;
+    let dockRect = null;
+    let dockState = 'none';
+
+    const dockEl = document.getElementById('backpack-modal');
+    if (dockEl && !dockEl.classList.contains('is-hidden')) {
+      const computed = window.getComputedStyle(dockEl);
+      if (computed.display !== 'none' && computed.visibility !== 'hidden') {
+        const rect = dockEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          dockRect = rect;
+          dockState = dockEl.dataset.dockState || (dockEl.classList.contains('state-expanded') ? 'expanded' : 'compact');
+          safeBottom = Math.min(safeBottom, rect.top - 18);
+        }
+      }
+    }
+
+    return {
+      canvasRect,
+      safeLeft: 16,
+      safeRight: window.innerWidth - 16,
+      safeTop,
+      safeBottom: Math.max(safeTop + 80, safeBottom),
+      dockRect,
+      dockState
+    };
   }
 
   setupGlobalControls() {
@@ -146,20 +213,58 @@ export class DialogueAndChatSystem {
     }
   }
 
-  // Render floating speech bubbles in screen space directly above characters (ACNH Style)
+  // Render floating speech bubbles in screen space directly above characters (Animal Island UI Style)
   render(ctx, camera) {
+    if (this.speechBubbles.size === 0) return;
+
     const now = Date.now();
+    const bounds = this.getInventorySafeBounds();
+    const { canvasRect, dockRect, dockState } = bounds;
+    const dockCanvasLeft = dockRect ? (dockRect.left - canvasRect.left) : 0;
+    const dockCanvasRight = dockRect ? (dockRect.right - canvasRect.left) : 0;
+    const dockCanvasTop = dockRect ? (dockRect.top - canvasRect.top) : canvasRect.height;
 
     for (const [, queue] of this.speechBubbles.entries()) {
       const bubbleCount = queue.length;
       queue.forEach((bubble, index) => {
-        // Calculate screen coordinate
+        // Calculate screen coordinate (canvas space)
         const screenPos = camera.worldToScreen(bubble.worldPos.x + 32, bubble.worldPos.y);
 
         // Stacking calculation: index 0 is oldest (higher), index 1 is newest (just above head)
         const stackOffset = (bubbleCount - 1 - index) * 42; // 42px per stack level
-        const bubbleY = screenPos.y - 84 - stackOffset;
-        const bubbleX = screenPos.x;
+        let bubbleY = screenPos.y - 84 - stackOffset;
+        let bubbleX = screenPos.x;
+
+        // Measure text first so we can check inventory intersection accurately
+        ctx.save();
+        ctx.font = '800 13px "Nunito", "Outfit", sans-serif';
+        const metrics = ctx.measureText(bubble.text);
+        const paddingX = 16;
+        const boxWidth = Math.max(56, metrics.width + paddingX * 2);
+        const boxHeight = 32;
+        const tailHeight = (index === bubbleCount - 1) ? 10 : 0;
+        const boxHalfW = boxWidth / 2;
+        const boxHalfH = boxHeight / 2;
+
+        // Clamp horizontally inside canvas
+        bubbleX = Math.max(boxHalfW + 12, Math.min(canvasRect.width - boxHalfW - 12, bubbleX));
+
+        // Prevent floating speech bubbles from ever rendering behind or over the inventory dock
+        if (dockRect) {
+          const overlapsHorizontally = (bubbleX + boxHalfW > dockCanvasLeft - 8) && (bubbleX - boxHalfW < dockCanvasRight + 8);
+          const bubbleBottom = bubbleY + boxHalfH + tailHeight;
+          if (overlapsHorizontally && bubbleBottom > dockCanvasTop - 12) {
+            if (dockState === 'expanded') {
+              // Do not draw speech bubbles behind expanded inventory panel
+              ctx.restore();
+              return;
+            }
+            bubbleY = dockCanvasTop - boxHalfH - tailHeight - 14 - stackOffset;
+          }
+        }
+
+        // Keep below top edge of canvas
+        bubbleY = Math.max(boxHalfH + 14, bubbleY);
 
         // Pop-in animation scale in the first 160ms
         const age = now - bubble.createdAt;
@@ -176,28 +281,20 @@ export class DialogueAndChatSystem {
           opacity = Math.max(0, remainingTime / 600);
         }
 
-        ctx.save();
         ctx.globalAlpha = opacity;
         ctx.translate(bubbleX, bubbleY);
         ctx.scale(scale, scale);
 
-        // Measure text
-        ctx.font = 'bold 13px "Outfit", sans-serif';
-        const metrics = ctx.measureText(bubble.text);
-        const paddingX = 16;
-        const paddingY = 8;
-        const boxWidth = Math.max(56, metrics.width + paddingX * 2);
-        const boxHeight = 32;
         const boxX = -boxWidth / 2;
         const boxY = -boxHeight / 2;
         const radius = 16;
 
-        // 1. Draw ACNH soft warm drop shadow
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+        // 1. Draw Animal Island soft warm drop shadow
+        ctx.shadowColor = 'rgba(80, 55, 30, 0.24)';
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 3;
 
-        // 2. Main Bubble Body - Warm Cream Fill (#fdfbf7)
+        // 2. Main Bubble Body - Warm Parchment Fill (#fdfbf7)
         ctx.fillStyle = '#fdfbf7';
         ctx.beginPath();
         ctx.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
@@ -213,7 +310,7 @@ export class DialogueAndChatSystem {
           ctx.fill();
         }
 
-        // 4. ACNH Characteristic Warm Chocolate Outline (#7a583e)
+        // 4. Animal Island Warm Wood Outline (#7a583e)
         ctx.shadowColor = 'transparent';
         ctx.strokeStyle = '#7a583e';
         ctx.lineWidth = 2.5;
@@ -233,8 +330,8 @@ export class DialogueAndChatSystem {
           ctx.fillRect(-6, boxHeight / 2 - 2, 12, 3);
         }
 
-        // 5. Draw High-Contrast Dark Warm Text
-        ctx.fillStyle = '#3b281c';
+        // 5. Draw High-Contrast Earth-Brown Text (#794f27 - never pure black)
+        ctx.fillStyle = '#794f27';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(bubble.text, 0, 0);
@@ -258,14 +355,14 @@ export class DialogueAndChatSystem {
     const pages = [];
 
     paragraphs.forEach(para => {
-      // If a single paragraph is too long, split by sentence boundary
-      if (para.length > 175) {
+      // If a single paragraph is too long for an overhead speech balloon, split by sentence boundary
+      if (para.length > 135) {
         const sentences = para.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [para];
         let currentChunk = '';
 
         sentences.forEach(sent => {
           const trimmedSent = sent.trim();
-          if ((currentChunk + ' ' + trimmedSent).trim().length <= 165) {
+          if ((currentChunk + ' ' + trimmedSent).trim().length <= 130) {
             currentChunk = (currentChunk ? currentChunk + ' ' : '') + trimmedSent;
           } else {
             if (currentChunk) pages.push(currentChunk);
@@ -327,6 +424,7 @@ export class DialogueAndChatSystem {
     }
 
     this.displayCurrentPage();
+    this.updateDialoguePosition(this.cameraRef);
   }
 
   displayCurrentPage() {
@@ -414,6 +512,9 @@ export class DialogueAndChatSystem {
       // Final page: render actual interactive decision choices
       this.renderChoices(choicesEl, this.dialogueChoices, this.dialogueOnComplete);
     }
+
+    // Re-anchor balloon immediately because choices change box height
+    this.updateDialoguePosition(this.cameraRef);
   }
 
   // Advance dialogue page or skip typewriter
@@ -443,10 +544,71 @@ export class DialogueAndChatSystem {
     }
   }
 
-  // Update floating dialogue box position above the NPC on screen
-  updateDialoguePosition(camera) {
-    // In Animal Crossing, the main dialogue balloon is anchored at the bottom-center of the screen
-    // Camera smoothly zooms in on the speaking NPC while balloon stays comfortably positioned at bottom.
+  // Anchor floating Animal Island UI speech balloon directly above the speaking NPC's head
+  // while strictly avoiding overlap with the inventory dock and screen edges.
+  updateDialoguePosition(camera = this.cameraRef, anchorWorldPos = null) {
+    if (camera) this.cameraRef = camera;
+    const cam = camera || this.cameraRef;
+    const modalEl = document.getElementById('ac-dialogue-modal');
+    const boxEl = modalEl?.querySelector('.ac-dialogue-box');
+    if (!modalEl || modalEl.style.display === 'none' || !boxEl) return;
+
+    const bounds = this.getInventorySafeBounds();
+    const { canvasRect, safeLeft, safeRight, safeTop, safeBottom } = bounds;
+
+    const boxWidth = boxEl.offsetWidth || 380;
+    const boxHeight = boxEl.offsetHeight || 110;
+    const tailGap = 18;
+
+    // Resolve speaking NPC head screen coordinates
+    let headScreenX = canvasRect.left + canvasRect.width / 2;
+    let headScreenY = Math.min(safeBottom - 36, canvasRect.top + canvasRect.height * 0.54);
+
+    if (cam && (anchorWorldPos || this.activeNpc)) {
+      const worldX = anchorWorldPos
+        ? anchorWorldPos.x
+        : (this.activeNpc.worldX ?? (this.activeNpc.tx ? this.activeNpc.tx * 64 : 0));
+      const worldY = anchorWorldPos
+        ? anchorWorldPos.y
+        : (this.activeNpc.worldY ?? (this.activeNpc.ty ? this.activeNpc.ty * 64 : 0));
+
+      // Head anchor in world coordinates: center horizontally (+32), above head (-46)
+      const projected = cam.worldToScreen(worldX + 32, worldY - 46);
+      headScreenX = canvasRect.left + projected.x;
+      headScreenY = canvasRect.top + projected.y;
+    }
+
+    // Desired balloon placement: centered above NPC head
+    let left = headScreenX - boxWidth / 2;
+    let top = headScreenY - boxHeight - tailGap;
+    let flippedBelow = false;
+
+    // If NPC head is too close to the top HUD and there is room below the NPC *above* the inventory dock, flip below
+    if (top < safeTop) {
+      const belowTop = headScreenY + 95;
+      if (belowTop + boxHeight <= safeBottom) {
+        top = belowTop;
+        flippedBelow = true;
+      } else {
+        top = safeTop;
+      }
+    }
+
+    // Strict horizontal clamping inside viewport
+    const maxLeft = Math.max(safeLeft, safeRight - boxWidth);
+    left = Math.max(safeLeft, Math.min(maxLeft, left));
+
+    // Strict vertical clamping: NEVER overlap top HUD or inventory dock (neither behind nor above it)
+    const maxTop = Math.max(safeTop, safeBottom - boxHeight);
+    top = Math.max(safeTop, Math.min(maxTop, top));
+
+    // Dynamic pointer tail X so it always aims straight at the NPC's head
+    const tailX = Math.max(28, Math.min(boxWidth - 28, headScreenX - left));
+
+    boxEl.style.left = `${Math.round(left)}px`;
+    boxEl.style.top = `${Math.round(top)}px`;
+    boxEl.style.setProperty('--tail-x', `${Math.round(tailX)}px`);
+    boxEl.classList.toggle('is-flipped-below', flippedBelow);
   }
 
   renderChoices(container, choices, onComplete) {

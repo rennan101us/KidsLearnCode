@@ -133,6 +133,11 @@ export class TutorialManager {
         }
       }
     });
+
+    // Keep onboarding overlays cleanly above the inventory dock on viewport resize
+    window.addEventListener('resize', () => {
+      this.updateSafeOverlayPositions();
+    });
   }
 
   setupCodingStudioTourEvents() {
@@ -193,6 +198,7 @@ export class TutorialManager {
       keysVisualizer.style.display = 'flex';
     }
     if (arrow) arrow.style.display = 'none';
+    this.updateSafeOverlayPositions();
   }
 
   checkMovementStepCompletion() {
@@ -220,6 +226,7 @@ export class TutorialManager {
     if (counter) counter.innerText = 'Passo 2 de 4';
     if (text) text.innerText = 'Excelente! Encontre Bambu, o Engenheiro na Ilha e pressione [E] para falar com ele!';
     if (arrow) arrow.style.display = 'flex';
+    this.updateSafeOverlayPositions();
   }
 
   onNPCDialogueOpened(npcId) {
@@ -361,15 +368,63 @@ export class TutorialManager {
     }, 4500);
   }
 
-  update(camera, player) {
-    if (this.currentStep === 2 && player) {
-      const arrow = document.getElementById('tutorial-guide-arrow');
-      if (arrow) {
-        const screenX = window.innerWidth / 2;
-        const screenY = window.innerHeight - 110;
-        arrow.style.left = `${screenX - 70}px`;
-        arrow.style.top = `${screenY}px`;
+  getInventoryDockMetrics() {
+    const dockEl = document.getElementById('backpack-modal');
+    if (!dockEl || dockEl.classList.contains('is-hidden')) {
+      return { visible: false, expanded: false, top: window.innerHeight - 24 };
+    }
+    const computed = window.getComputedStyle(dockEl);
+    if (computed.display === 'none' || computed.visibility === 'hidden') {
+      return { visible: false, expanded: false, top: window.innerHeight - 24 };
+    }
+    const rect = dockEl.getBoundingClientRect();
+    const expanded = dockEl.dataset.dockState === 'expanded' || dockEl.classList.contains('state-expanded');
+    return {
+      visible: rect.width > 0 && rect.height > 0,
+      expanded,
+      top: rect.height > 0 ? rect.top : window.innerHeight - 24
+    };
+  }
+
+  updateSafeOverlayPositions() {
+    const dock = this.getInventoryDockMetrics();
+
+    // Step 1: WASD onboarding keys must never overlap the inventory dock
+    const keysVisualizer = document.getElementById('tutorial-movement-keys');
+    if (keysVisualizer && keysVisualizer.style.display !== 'none') {
+      if (dock.visible && dock.expanded) {
+        keysVisualizer.style.visibility = 'hidden';
+      } else {
+        keysVisualizer.style.visibility = 'visible';
+        const safeBottom = dock.visible
+          ? Math.max(168, Math.ceil(window.innerHeight - dock.top) + 20)
+          : 80;
+        keysVisualizer.style.bottom = `${safeBottom}px`;
       }
+    }
+
+    // Step 2: Directional guide arrow must also stay cleanly above the inventory dock
+    const arrow = document.getElementById('tutorial-guide-arrow');
+    if (arrow && arrow.style.display !== 'none') {
+      if (dock.visible && dock.expanded) {
+        arrow.style.visibility = 'hidden';
+      } else {
+        arrow.style.visibility = 'visible';
+        const arrowW = arrow.offsetWidth || 140;
+        const arrowH = arrow.offsetHeight || 72;
+        const screenX = (window.innerWidth - arrowW) / 2;
+        const safeTop = dock.visible
+          ? Math.max(148, Math.min(window.innerHeight - arrowH - 24, Math.floor(dock.top - arrowH - 20)))
+          : window.innerHeight - 110;
+        arrow.style.left = `${Math.round(screenX)}px`;
+        arrow.style.top = `${Math.round(safeTop)}px`;
+      }
+    }
+  }
+
+  update(camera, player) {
+    if ((this.currentStep === 1 || this.currentStep === 2) && player) {
+      this.updateSafeOverlayPositions();
     }
   }
 }

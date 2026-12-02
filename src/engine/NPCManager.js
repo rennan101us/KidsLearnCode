@@ -605,8 +605,8 @@ export class NPCManager {
       avatarScale
     );
 
-    // 2. Overhead NPC Name Badge & Quest Indicators (Omitido em reflexos de água)
-    if (!isReflection) {
+    // 2. Overhead NPC Name Badge & Quest Indicators (Omitido em reflexos de água e durante diálogo ativo)
+    if (!isReflection && npc.state !== 'talking') {
       ctx.save();
       const nameText = npc.name || 'Aldeão';
       ctx.font = 'bold 10.5px "Nunito", sans-serif';

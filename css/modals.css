@@ -348,17 +348,13 @@
 }
 
 /* ==========================================================================
-   Animal Crossing (ACNH) Bottom Dialogue Balloon & Floating Name Pill
+   Animal Island UI Overhead NPC Speech Balloon & Floating Name Pill
    ========================================================================== */
 
 .ac-dialogue-modal {
   position: fixed;
   inset: 0;
-  z-index: 150;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 32px;
+  z-index: 920;
   background: transparent;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -368,50 +364,104 @@
 .ac-dialogue-box.animal-game-modal,
 .ac-dialogue-box {
   position: fixed;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fffdf5;
-  border: 3.5px solid #f2e9d8;
-  border-radius: 38px;
-  width: 760px;
-  max-width: 92vw;
-  min-height: 120px;
-  padding: 26px 36px 24px 36px;
+  top: 0;
+  left: 0;
+  --tail-x: 50%;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3px solid var(--animal-border-wood, #7a583e);
+  border-radius: 24px;
+  width: min(440px, 88vw);
+  min-width: 260px;
+  max-width: 460px;
+  min-height: 92px;
+  padding: 22px 24px 20px 24px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  box-shadow: 
-    0 16px 36px rgba(45, 30, 15, 0.22),
-    0 4px 12px rgba(45, 30, 15, 0.08),
-    inset 0 2px 0 rgba(255, 255, 255, 0.9);
-  animation: acBalloonPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow:
+    0 5px 0 0 #5c3c26,
+    0 14px 28px rgba(80, 55, 30, 0.24),
+    inset 0 2px 0 rgba(255, 255, 255, 0.92);
+  animation: acBalloonPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
-  cursor: pointer;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transform-origin: var(--tail-x, 50%) bottom;
+  box-sizing: border-box;
+  will-change: left, top;
 }
 
 @keyframes acBalloonPop {
-  0% { transform: translateX(-50%) scale(0.92) translateY(16px); opacity: 0; }
-  100% { transform: translateX(-50%) scale(1) translateY(0); opacity: 1; }
+  0% { transform: scale(0.88) translateY(8px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
-/* Character Name Badge Floating Above Balloon */
+/* Pointer tail anchored directly toward the speaking NPC's head */
+.ac-dialogue-tail {
+  position: absolute;
+  bottom: -15px;
+  left: var(--tail-x, 50%);
+  transform: translateX(-50%);
+  width: 22px;
+  height: 15px;
+  pointer-events: none;
+}
+
+.ac-dialogue-tail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-top: 15px solid var(--animal-border-wood, #7a583e);
+}
+
+.ac-dialogue-tail::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 3px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 12px solid var(--animal-bg-card, #fdfbf7);
+}
+
+/* Flipped mode if NPC is near the top edge of viewport */
+.ac-dialogue-box.is-flipped-below {
+  transform-origin: var(--tail-x, 50%) top;
+}
+
+.ac-dialogue-box.is-flipped-below .ac-dialogue-tail {
+  bottom: auto;
+  top: -15px;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+/* Character Name Badge Floating Above Balloon (Animal Island Mint Pill) */
 .ac-name-ribbon {
   position: absolute;
-  top: -18px;
-  left: 36px;
-  background: linear-gradient(180deg, #5b71ea 0%, #4355c7 100%);
+  top: -17px;
+  left: 20px;
+  max-width: calc(100% - 40px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--animal-primary, #19c8b9) 0%, var(--animal-primary-dark, #0f8e83) 100%);
   color: #ffffff;
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
   font-weight: 800;
-  font-size: 1.05rem;
-  padding: 5px 24px;
+  font-size: 0.9rem;
+  padding: 4px 18px;
   border-radius: 50px;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 4px 0 0 #2f3b92, 0 6px 14px rgba(47, 59, 146, 0.25);
+  border: 2.5px solid var(--animal-bg-card, #fdfbf7);
+  box-shadow: 0 3px 0 0 #0b6b63, 0 6px 12px rgba(15, 142, 131, 0.25);
   z-index: 11;
-  letter-spacing: 0.5px;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.3px;
+  text-shadow: 0 1px 1px rgba(15, 100, 90, 0.35);
   pointer-events: none;
   user-select: none;
 }
@@ -434,60 +484,78 @@
 
 .ac-bubble-text {
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
-  font-size: 1.22rem;
+  font-size: 1.02rem;
   font-weight: 800;
-  color: #5a422e;
-  line-height: 1.55;
-  min-height: 48px;
+  color: var(--animal-text, #794f27);
+  line-height: 1.48;
+  min-height: 36px;
   word-break: break-word;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.15px;
+  white-space: pre-line;
 }
 
 .ac-choices {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .ac-choice-btn {
-  background: #ffffff !important;
+  background: var(--animal-bg, #f8f8f0) !important;
   border: 2.5px solid var(--animal-border-wood, #7a583e) !important;
   border-radius: var(--animal-radius-pill, 50px);
   color: var(--animal-text, #794f27) !important;
   font-family: var(--animal-font, 'Nunito', sans-serif);
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   font-weight: 800;
-  padding: 7px 20px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 4px 0 0 var(--animal-border-wood, #7a583e) !important;
+  padding: 6px 16px;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  box-shadow: 0 4px 0 0 #5c3c26 !important;
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
 .ac-choice-btn:hover {
-  background: #fdfbf7 !important;
-  color: #5c3c26 !important;
-  border-color: #5c3c26 !important;
+  background: var(--animal-primary-bg, #e6f9f6) !important;
+  color: var(--animal-primary-dark, #0f8e83) !important;
+  border-color: var(--animal-primary-dark, #0f8e83) !important;
   transform: translateY(-2px);
-  box-shadow: 0 6px 0 0 #5c3c26 !important;
+  box-shadow: 0 6px 0 0 #0b6b63 !important;
 }
 
 .ac-choice-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 var(--animal-border-wood, #7a583e) !important;
+  box-shadow: 0 1px 0 0 #5c3c26 !important;
 }
 
-/* Centered Downward Bobbing Triangle Indicator */
+.ac-choice-btn.ac-continue-btn {
+  background: var(--animal-primary, #19c8b9) !important;
+  border-color: var(--animal-primary-dark, #0f8e83) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 0 0 #0b6b63 !important;
+}
+
+.ac-choice-btn.ac-continue-btn:hover {
+  background: var(--animal-primary-hover, #3dd4c6) !important;
+  color: #ffffff !important;
+  border-color: var(--animal-primary-dark, #0f8e83) !important;
+}
+
+.ac-choice-btn.ac-continue-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #0b6b63 !important;
+}
+
+/* Downward Bobbing Triangle Indicator */
 .animal-dialogue-indicator {
   position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #f59e0b;
+  bottom: 6px;
+  right: 16px;
+  color: var(--animal-accent-gold, #f59e0b);
   animation: acIndicatorBounce 0.65s infinite alternate ease-in-out;
   display: flex;
   align-items: center;
@@ -496,25 +564,26 @@
 }
 
 @keyframes acIndicatorBounce {
-  0% { transform: translateX(-50%) translateY(0); }
-  100% { transform: translateX(-50%) translateY(4px); }
+  0% { transform: translateY(0); }
+  100% { transform: translateY(4px); }
 }
 
 @media (max-width: 768px) {
   .ac-dialogue-box.animal-game-modal,
   .ac-dialogue-box {
-    bottom: 20px;
-    padding: 22px 20px 20px 20px;
-    border-radius: 28px;
+    width: min(360px, 90vw);
+    min-width: 240px;
+    padding: 18px 18px 16px 18px;
+    border-radius: 20px;
   }
   .ac-name-ribbon {
-    top: -16px;
-    left: 20px;
-    font-size: 0.95rem;
-    padding: 4px 18px;
+    top: -15px;
+    left: 16px;
+    font-size: 0.84rem;
+    padding: 3px 14px;
   }
   .ac-bubble-text {
-    font-size: 1.05rem;
+    font-size: 0.94rem;
   }
 }
 
@@ -3975,10 +4044,10 @@
   line-height: 1.35;
 }
 
-/* Step 1: Visual WASD Keys on Screen */
+/* Step 1: Visual WASD Keys on Screen (Safely positioned above Inventory Dock) */
 .tutorial-movement-keys {
   position: fixed;
-  bottom: 80px;
+  bottom: 168px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -3987,6 +4056,7 @@
   gap: 8px;
   pointer-events: none;
   animation: tutFadeIn 0.5s ease;
+  transition: bottom 0.2s ease, opacity 0.25s ease;
 }
 
 @keyframes tutFadeIn {
