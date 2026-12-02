@@ -4091,6 +4091,56 @@ class RPGApplication {
       });
     }
 
+    const passwordMatchMsg = document.getElementById('auth-password-match-msg');
+    const authFormError = document.getElementById('auth-form-error');
+
+    const showAuthFormError = (msg) => {
+      if (authFormError) {
+        if (msg) {
+          authFormError.innerText = msg;
+          authFormError.style.display = 'block';
+        } else {
+          authFormError.innerText = '';
+          authFormError.style.display = 'none';
+        }
+      }
+      if (msg) this.showToast(msg);
+    };
+
+    const updatePasswordMatchFeedback = () => {
+      if (mode !== 'signup' || !passwordMatchMsg || !confirmPasswordInput) {
+        if (passwordMatchMsg) passwordMatchMsg.style.display = 'none';
+        if (confirmPasswordInput) confirmPasswordInput.style.borderColor = 'var(--animal-border, #c4b89e)';
+        return;
+      }
+      const pass = passwordInput?.value || '';
+      const confirm = confirmPasswordInput.value || '';
+      if (!confirm) {
+        passwordMatchMsg.style.display = 'none';
+        confirmPasswordInput.style.borderColor = 'var(--animal-border, #c4b89e)';
+        return;
+      }
+      if (pass !== confirm) {
+        passwordMatchMsg.style.display = 'block';
+        passwordMatchMsg.style.background = '#fee2e2';
+        passwordMatchMsg.style.color = '#991b1b';
+        passwordMatchMsg.style.border = '1.5px solid #f87171';
+        passwordMatchMsg.innerText = 'As senhas digitadas não coincidem.';
+        confirmPasswordInput.style.borderColor = '#ef4444';
+      } else {
+        passwordMatchMsg.style.display = 'block';
+        passwordMatchMsg.style.background = '#e6f9f6';
+        passwordMatchMsg.style.color = '#0f8e83';
+        passwordMatchMsg.style.border = '1.5px solid #19c8b9';
+        passwordMatchMsg.innerText = 'As senhas coincidem!';
+        confirmPasswordInput.style.borderColor = '#19c8b9';
+        showAuthFormError('');
+      }
+    };
+
+    passwordInput?.addEventListener('input', updatePasswordMatchFeedback);
+    confirmPasswordInput?.addEventListener('input', updatePasswordMatchFeedback);
+
     tabLogin?.addEventListener('click', () => {
       mode = 'login';
       tabLogin.classList.add('active');
@@ -4098,6 +4148,8 @@ class RPGApplication {
       if (nicknameInput) nicknameInput.style.display = 'none';
       if (confirmPasswordContainer) confirmPasswordContainer.style.display = 'none';
       if (confirmPasswordInput) confirmPasswordInput.value = '';
+      if (passwordMatchMsg) passwordMatchMsg.style.display = 'none';
+      showAuthFormError('');
       if (ageContainer) ageContainer.style.display = 'none';
       const forgotExtra = document.getElementById('auth-login-extras');
       if (forgotExtra) forgotExtra.style.display = 'flex';
@@ -4112,6 +4164,8 @@ class RPGApplication {
       if (nicknameInput) nicknameInput.style.display = 'none';
       if (confirmPasswordContainer) confirmPasswordContainer.style.display = 'flex';
       if (ageContainer) ageContainer.style.display = 'flex';
+      showAuthFormError('');
+      updatePasswordMatchFeedback();
       const forgotExtra = document.getElementById('auth-login-extras');
       if (forgotExtra) forgotExtra.style.display = 'none';
       updateAgeVisibility();
@@ -4119,30 +4173,32 @@ class RPGApplication {
     });
 
     submitBtn?.addEventListener('click', async () => {
+      showAuthFormError('');
       const email = emailInput.value.trim();
-      const password = passwordInput.value.trim();
-      const confirmPass = confirmPasswordInput ? confirmPasswordInput.value.trim() : '';
+      const password = passwordInput.value;
+      const confirmPass = confirmPasswordInput ? confirmPasswordInput.value : '';
       const nickname = (nicknameInput && nicknameInput.value.trim()) ? nicknameInput.value.trim() : 'Aventureiro';
 
       if (!email || !password) {
-        this.showToast('Preencha e-mail e senha.');
+        showAuthFormError('Preencha e-mail e senha.');
         return;
       }
 
       let extraData = {};
       if (mode === 'signup') {
         if (password.length < 6) {
-          this.showToast('A senha deve ter no mínimo 6 caracteres.');
+          showAuthFormError('A senha deve ter no mínimo 6 caracteres.');
           return;
         }
         if (password !== confirmPass) {
-          this.showToast('As senhas digitadas não coincidem. Repita a mesma senha para confirmar.');
+          updatePasswordMatchFeedback();
+          showAuthFormError('As senhas digitadas não coincidem. Repita a mesma senha para confirmar.');
           if (confirmPasswordInput) confirmPasswordInput.focus();
           return;
         }
 
         if (calculatedAge === null || calculatedAge < 4 || calculatedAge > 120) {
-          this.showToast('Por favor, informe uma data de nascimento válida no calendário ou digite dia/mês/ano.');
+          showAuthFormError('Por favor, informe uma data de nascimento válida no calendário ou digite dia/mês/ano.');
           if (birthdateInput) birthdateInput.focus();
           return;
         }
@@ -4154,13 +4210,13 @@ class RPGApplication {
           parentEmail = parentEmailInput ? parentEmailInput.value.trim() : '';
           const isValidEmail = parentEmail.length > 5 && parentEmail.includes('@') && parentEmail.includes('.');
           if (!isValidEmail) {
-            this.showToast('Conforme o ECA, informe um e-mail válido do responsável legal para criar a conta.');
+            showAuthFormError('Conforme o ECA, informe um e-mail válido do responsável legal para criar a conta.');
             if (parentEmailInput) parentEmailInput.focus();
             return;
           }
           parentConsent = parentConsentCheckbox ? parentConsentCheckbox.checked : false;
           if (!parentConsent) {
-            this.showToast('É necessário marcar a autorização do responsável para realizar atividades na plataforma.');
+            showAuthFormError('É necessário marcar a autorização do responsável para realizar atividades na plataforma.');
             return;
           }
         }
