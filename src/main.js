@@ -3688,7 +3688,10 @@ class RPGApplication {
     const formContainer = document.getElementById('auth-form-container');
     const confirmationNotice = document.getElementById('auth-confirmation-notice');
     const confirmTitle = document.getElementById('auth-confirm-title');
+    const confirmTargetBadge = document.getElementById('auth-confirm-target-badge');
+    const confirmTargetText = document.getElementById('auth-confirm-target-text');
     const confirmMessage = document.getElementById('auth-confirm-message');
+    const confirmInstruction = document.getElementById('auth-confirm-instruction');
     const confirmBackBtn = document.getElementById('btn-confirm-back');
 
     const tabLogin = document.getElementById('auth-tab-login');
@@ -3811,24 +3814,41 @@ class RPGApplication {
       if (newPasswordContainer) newPasswordContainer.style.display = 'none';
       if (paymentContainer) paymentContainer.style.display = 'none';
       if (confirmationNotice) confirmationNotice.style.display = 'flex';
-      const routedToParent = Boolean(isMinor && parentEmail);
-      const displayTarget = routedToParent ? parentEmail : (targetEmail || 'seu e-mail');
+      const cleanParent = parentEmail ? String(parentEmail).trim().toLowerCase() : null;
+      const routedToParent = Boolean(cleanParent && (isMinor || cleanParent));
+      const displayTarget = routedToParent ? cleanParent : (targetEmail || 'seu e-mail');
 
       if (confirmTitle) {
         confirmTitle.innerText = routedToParent ? 'Autorização do Responsável' : 'Confirmação de E-mail';
       }
+      if (confirmTargetBadge && confirmTargetText) {
+        confirmTargetBadge.style.display = 'inline-flex';
+        confirmTargetText.innerText = routedToParent
+          ? `Enviado para: ${displayTarget} (e-mail dos pais)`
+          : `Enviado para: ${displayTarget}`;
+      }
       if (confirmMessage) {
         confirmMessage.innerText = routedToParent
-          ? `Enviamos o e-mail de autorização para o responsável (${displayTarget}). Peça ao seu pai, mãe ou responsável para abrir o e-mail e concluir a verificação (documento + reconhecimento facial) no Portal dos Pais.`
+          ? `O e-mail de confirmação foi enviado para ${displayTarget} (e-mail dos pais). Peça ao seu pai, mãe ou responsável para abrir esse e-mail e concluir a verificação (documento + reconhecimento facial) no Portal dos Pais.`
           : `Enviamos um link de confirmação para ${displayTarget}. Acesse sua caixa de entrada e clique no botão para validar sua conta.`;
+      }
+      if (confirmInstruction) {
+        confirmInstruction.innerText = routedToParent
+          ? `Após o responsável clicar no link enviado para ${displayTarget} (e-mail dos pais) e concluir a autorização, toque no botão abaixo para liberar a próxima etapa.`
+          : `Após clicar no link recebido em ${displayTarget}, toque no botão abaixo para liberar a próxima etapa.`;
       }
       if (labelConfirmCheck) {
         labelConfirmCheck.innerText = routedToParent ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';
       }
+      if (btnConfirmResend) {
+        btnConfirmResend.innerText = routedToParent
+          ? 'Reenviar link para o e-mail dos pais'
+          : 'Reenviar link de confirmação';
+      }
       if (parentInviteBox && parentInviteText) {
         if (routedToParent) {
           parentInviteBox.style.display = 'block';
-          parentInviteText.innerText = `ECA (Lei 8.069/90): Por ser menor de idade, a confirmação foi enviada exclusivamente ao responsável (${parentEmail}), junto com o acesso ao Portal dos Pais.`;
+          parentInviteText.innerText = `ECA (Lei 8.069/90): Por ser menor de idade, a confirmação foi enviada exclusivamente para ${cleanParent} (e-mail dos pais), e não para o e-mail da criança.`;
         } else {
           parentInviteBox.style.display = 'none';
         }
@@ -4280,11 +4300,15 @@ class RPGApplication {
     });
 
     btnConfirmCheck?.addEventListener('click', async () => {
+      const currentParentEmail = this.supabaseClient?.profile?.parentEmail || null;
+      const isParentRouted = Boolean(currentParentEmail);
       btnConfirmCheck.disabled = true;
       if (labelConfirmCheck) labelConfirmCheck.innerText = 'Verificando...';
       const check = await this.supabaseClient.checkEmailVerification();
       btnConfirmCheck.disabled = false;
-      if (labelConfirmCheck) labelConfirmCheck.innerText = 'Já confirmei meu e-mail';
+      if (labelConfirmCheck) {
+        labelConfirmCheck.innerText = isParentRouted ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';
+      }
 
       if (check.verified) {
         soundFX?.playPop(1.3);
@@ -4303,7 +4327,10 @@ class RPGApplication {
         }
       } else {
         soundFX?.playPop(0.7);
-        this.showToast(check.error || 'Ainda não detectamos a confirmação. Clique no link enviado ao seu e-mail e tente novamente.', 5000);
+        const fallbackMsg = isParentRouted
+          ? `Ainda não detectamos a confirmação. Peça ao responsável para clicar no link enviado para ${currentParentEmail} (e-mail dos pais) e tente novamente.`
+          : 'Ainda não detectamos a confirmação. Clique no link enviado ao seu e-mail e tente novamente.';
+        this.showToast(check.error || fallbackMsg, 5500);
       }
     });
 
@@ -4315,11 +4342,14 @@ class RPGApplication {
         this.showToast(`Aguarde ${secs}s para reenviar o link.`);
         return;
       }
+      const isParentRouted = Boolean(this.supabaseClient?.profile?.parentEmail);
       btnConfirmResend.disabled = true;
       btnConfirmResend.innerText = 'Reenviando...';
       const res = await this.supabaseClient.resendVerificationEmail();
       btnConfirmResend.disabled = false;
-      btnConfirmResend.innerText = 'Reenviar link de confirmação';
+      btnConfirmResend.innerText = isParentRouted
+        ? 'Reenviar link para o e-mail dos pais'
+        : 'Reenviar link de confirmação';
       if (res.success) {
         resendCooldownUntil = Date.now() + 30000;
         soundFX?.playPop(1.2);

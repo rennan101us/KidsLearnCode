@@ -1275,11 +1275,18 @@
             </svg>
           </div>
           <h3 id="auth-confirm-title" style="font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.22rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0;">Confirmação de E-mail</h3>
+          <div id="auth-confirm-target-badge" style="display: none; align-items: center; justify-content: center; gap: 6px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 50px; padding: 6px 14px; font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.8rem; font-weight: 800; color: var(--animal-primary-dark, #0f8e83); max-width: 100%; box-sizing: border-box; word-break: break-all;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span id="auth-confirm-target-text"></span>
+          </div>
           <p id="auth-confirm-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.88rem; font-weight: 600; color: var(--animal-text-body, #725d42); line-height: 1.5; margin: 0;">
             Enviamos um link de ativação para o seu e-mail. Por favor, acesse sua caixa de entrada e clique no link para autorizar o acesso à Ilha Lua.
           </p>
           <div style="background: var(--animal-bg-content, #f7f3df); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 14px; padding: 10px 14px; width: 100%; box-sizing: border-box;">
-            <span style="font-size: 0.76rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); line-height: 1.4; display: block;">
+            <span id="auth-confirm-instruction" style="font-size: 0.76rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); line-height: 1.4; display: block;">
               Após clicar no link recebido no seu e-mail, toque no botão abaixo para liberar a próxima etapa.
             </span>
           </div>

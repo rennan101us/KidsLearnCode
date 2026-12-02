@@ -485,18 +485,29 @@ export async function sendResendEmail({ to, type, payload }) {
   const appOrigin = String(payload?.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
   const enrichedPayload = { ...(payload || {}), origin: appOrigin };
 
+  let effectiveTo = String(to || '').trim().toLowerCase();
+
   if (type === 'verify_email') {
+    const cleanParentEmail = enrichedPayload.parentEmail && String(enrichedPayload.parentEmail).includes('@')
+      ? String(enrichedPayload.parentEmail).trim().toLowerCase()
+      : null;
+    if (cleanParentEmail) {
+      effectiveTo = cleanParentEmail;
+      enrichedPayload.isMinor = true;
+      enrichedPayload.parentEmail = cleanParentEmail;
+    }
+
     const { token } = createVerificationToken({
       uid: enrichedPayload.uid,
       childEmail: enrichedPayload.childEmail,
-      targetEmail: to,
+      targetEmail: effectiveTo,
       isMinor: Boolean(enrichedPayload.isMinor),
       childName: enrichedPayload.childName || ''
     });
     enrichedPayload.verifyToken = token;
     enrichedPayload.verifyUrl = `${appOrigin}/api/verify-email?token=${encodeURIComponent(token)}`;
     if (enrichedPayload.isMinor) {
-      enrichedPayload.portalUrl = `${appOrigin}/parent-portal.html?action=verify&childUid=${encodeURIComponent(enrichedPayload.uid || '')}&childEmail=${encodeURIComponent(enrichedPayload.childEmail || '')}&childName=${encodeURIComponent(enrichedPayload.childName || '')}&verifyToken=${encodeURIComponent(token)}`;
+      enrichedPayload.portalUrl = `${appOrigin}/parent-portal.html?action=verify&childUid=${encodeURIComponent(enrichedPayload.uid || '')}&childEmail=${encodeURIComponent(enrichedPayload.childEmail || '')}&childName=${encodeURIComponent(enrichedPayload.childName || '')}&parentEmail=${encodeURIComponent(effectiveTo)}&verifyToken=${encodeURIComponent(token)}`;
     }
   }
 
@@ -521,7 +532,7 @@ export async function sendResendEmail({ to, type, payload }) {
 
   for (const sendFn of providers) {
     try {
-      const result = await sendFn({ to, subject: template.subject, html: template.html, text: template.text });
+      const result = await sendFn({ to: effectiveTo, subject: template.subject, html: template.html, text: template.text });
       if (!result.attempted) continue;
       if (result.ok) return result;
       errors.push(result);
