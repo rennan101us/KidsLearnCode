@@ -227,14 +227,19 @@ class RPGApplication {
             if (this.npcManager) {
               this.npcManager.syncFromTileMap(this.tileMap);
             }
-            // Atualiza o IndexedDB local com a versão mais recente recebida em tempo real
-            this.storageManager.loadGame().then(saved => {
-              if (saved) {
-                saved.map = mapObj;
-                saved.savedAt = payload?.timestamp || Date.now();
-                this.storageManager.saveGame(saved);
+            // Persiste alterações de mapa APENAS no mundo do Host (convidados aplicam apenas em memória)
+            if (!this.firebaseClient?.isVisitingFriendIsland) {
+              this.storageManager.loadGame().then(saved => {
+                if (saved) {
+                  saved.map = mapObj;
+                  saved.savedAt = payload?.timestamp || Date.now();
+                  this.storageManager.saveGame(saved);
+                }
+              }).catch(e => console.warn('Falha ao armazenar atualização de mapa recebida:', e));
+              if (payload?.persistOnHost && typeof this.triggerAutoSave === 'function') {
+                this.triggerAutoSave();
               }
-            }).catch(e => console.warn('Falha ao armazenar atualização de mapa recebida:', e));
+            }
             this.showToast(`Mapa atualizado online por ${payload?.updatedBy || 'outro jogador'}!`, 4000);
           }
         };
@@ -1616,32 +1621,42 @@ class RPGApplication {
     window.addEventListener('mousemove', (e) => {
       if (this.mode === 'play' && this.playModeInteraction.activeMode) {
         handleMouseMovePlayMode(e);
+        this.updateInventoryDockDropZoneState?.(e.clientX, e.clientY);
       }
     });
 
-    window.addEventListener('mouseup', () => {
+    window.addEventListener('mouseup', (e) => {
       if (this.mode === 'edit') {
         this.editorController.handleMouseUp();
       } else if (this.mode === 'play') {
         if (this.playModeInteraction.activeMode) {
+          const isOverDock = this.isPointOverInventoryDock?.(e.clientX, e.clientY);
           if (this.playModeInteraction.activeMode === 'move_object') {
-            // Drag and Drop direto: ao soltar o botão do mouse, descola da seta e fixa na nova posição se válida
-            if (this.playModeInteraction.isValidPlacement) {
+            if (isOverDock) {
+              this.stashHeldWorldObjectInInventory?.(e.clientX, e.clientY);
+            } else if (this.playModeInteraction.isValidPlacement) {
               this.confirmPlayModePlacement();
+              this.spawnDockSparkles?.(e.clientX, e.clientY, '#19c8b9');
             } else {
               this.cancelPlayModeInteraction();
             }
           } else if (this.playModeInteraction.isDragging) {
-            if (this.playModeInteraction.hasDragged) {
+            if (isOverDock) {
+              this.cancelPlayModeInteraction();
+            } else if (this.playModeInteraction.hasDragged) {
               if (this.playModeInteraction.isValidPlacement) {
                 this.confirmPlayModePlacement();
+                soundFX.playPlaceObject();
+                this.spawnDockSparkles?.(e.clientX, e.clientY, '#f59e0b');
               } else {
+                soundFX.playErrorBuzz();
                 this.cancelPlayModeInteraction();
               }
             } else {
               this.playModeInteraction.isDragging = false;
             }
           }
+          this.clearInventoryDockDropZoneState?.();
         }
       }
     });
@@ -3097,10 +3112,103 @@ class RPGApplication {
     soundFX.playPop(1.15);
   }
 
-  startPlacingItemFromInventory(inventoryItem, tileId, tileMeta) {
+  isInventoryItemPlaceable(item) {
+    if (!item) return false;
+    if (item.category === 'currency' || item.id === 'gold_coin') return false;
+    if (item.category === 'tool' || (item.id && item.id.startsWith('tool_'))) return false;
+    return true;
+  }
+
+  isPointOverInventoryDock(clientX, clientY) {
+    const dock = document.getElementById('backpack-modal');
+    if (!dock || dock.classList.contains('is-hidden')) return false;
+    const target = dock.dataset.dockState === 'collapsed'
+      ? document.getElementById('ac-dock-collapsed-pill')
+      : document.getElementById('ac-dock-shell');
+    if (!target) return false;
+    const rect = target.getBoundingClientRect();
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    );
+  }
+
+  updateInventoryDockDropZoneState(clientX, clientY) {
+    const dock = document.getElementById('backpack-modal');
+    if (!dock) return;
+    if (this.playModeInteraction.activeMode === 'move_object') {
+      dock.classList.add('dropzone-ready');
+      const isOver = this.isPointOverInventoryDock(clientX, clientY);
+      dock.classList.toggle('dropzone-active', isOver);
+    } else {
+      dock.classList.remove('dropzone-ready', 'dropzone-active');
+    }
+  }
+
+  clearInventoryDockDropZoneState() {
+    const dock = document.getElementById('backpack-modal');
+    if (!dock) return;
+    dock.classList.remove('dropzone-ready', 'dropzone-active');
+  }
+
+  stashHeldWorldObjectInInventory(clientX, clientY) {
+    if (this.playModeInteraction.activeMode !== 'move_object' || !this.playModeInteraction.heldObject) return;
+    const { originTx, originTy, cellData } = this.playModeInteraction.heldObject;
+    const tileId = cellData?.tileId || 'prop_crate';
+    const tileMeta = this.assetLoader?.getTileMetadata(tileId);
+    const displayName = tileMeta?.name || tileId.replace(/^(prop_|struct_|tile_)/, '').replace(/_/g, ' ');
+    const res = this.inventorySystem.addItem(tileId, 1, {
+      name: displayName,
+      iconKey: this.inventorySystem.inferIconKey(tileId),
+      category: tileId.startsWith('struct_') ? 'structure' : 'furniture',
+      desc: 'Objeto recolhido diretamente do mundo da ilha.'
+    });
+
+    if (!res.success) {
+      soundFX.playErrorBuzz();
+      this.showToast(res.reason || 'Sua mochila está cheia!');
+      this.cancelPlayModeInteraction();
+      return;
+    }
+
+    this.unlockObject(originTx, originTy);
+    this.playModeInteraction.activeMode = null;
+    this.playModeInteraction.heldObject = null;
+    this.playModeInteraction.placingItem = null;
+    this.playModeInteraction.hoverTx = null;
+    this.playModeInteraction.hoverTy = null;
+    this.canvas.style.cursor = 'var(--animal-cursor-default), default';
+
+    soundFX.playStashInBag();
+    this.spawnDockSparkles(clientX, clientY, '#19c8b9');
+    this.showToast(`${displayName} guardado na mochila!`);
+  }
+
+  spawnDockSparkles(clientX, clientY, primaryColor = '#19c8b9') {
+    const colors = [primaryColor, '#f59e0b', '#3dd4c6', '#fdfbf7'];
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'ac-dock-sparkle';
+      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.4 - 0.2);
+      const dist = 24 + Math.random() * 26;
+      p.style.left = `${clientX}px`;
+      p.style.top = `${clientY}px`;
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+      p.style.setProperty('--dy', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 500);
+    }
+  }
+
+  startPlacingItemFromInventory(inventoryItem, tileId, tileMeta, fromDrag = false) {
     this.playModeInteraction.activeMode = 'place_inventory';
-    this.playModeInteraction.isDragging = false;
-    this.playModeInteraction.hasDragged = false;
+    this.playModeInteraction.isDragging = Boolean(fromDrag);
+    this.playModeInteraction.hasDragged = Boolean(fromDrag);
     this.playModeInteraction.startScreenX = 0;
     this.playModeInteraction.startScreenY = 0;
     this.playModeInteraction.offsetX = 0;
@@ -6039,6 +6147,7 @@ class RPGApplication {
             renderItemsTab();
             updateItemDetailPanel(item);
           });
+          this._bindInventorySlotDrag?.(slotEl, item);
         } else {
           slotEl.title = `Bolso Vazio ${slotIndex + 1}`;
           slotEl.addEventListener('click', () => {
@@ -6060,14 +6169,19 @@ class RPGApplication {
 
     btnPlaceItem?.addEventListener('click', () => {
       if (!selectedItem) return;
+      if (!this.isInventoryItemPlaceable(selectedItem)) {
+        soundFX.playErrorBuzz();
+        this.showToast(`${selectedItem.name} não pode ser colocado no chão.`);
+        return;
+      }
 
-      // Fecha o modal da bolsa
-      if (modal) modal.style.display = 'none';
+      // Recolhe a gaveta para barra compacta ao posicionar
+      this.setInventoryDockState?.('compact', false);
 
       const tileId = this.inferTileIdFromItem(selectedItem.id);
       const tileMeta = this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 };
 
-      this.startPlacingItemFromInventory(selectedItem, tileId, tileMeta);
+      this.startPlacingItemFromInventory(selectedItem, tileId, tileMeta, false);
     });
 
     // ==========================================
@@ -6760,33 +6874,218 @@ class RPGApplication {
       });
     });
 
+    // ==========================================
+    // BOTTOM HORIZONTAL DOCK (3-STATE + DRAG & DROP)
+    // ==========================================
+    const horizontalTrack = document.getElementById('ac-dock-horizontal-track');
+    const horizontalSlots = document.getElementById('ac-dock-horizontal-slots');
+    const btnScrollLeft = document.getElementById('btn-dock-scroll-left');
+    const btnScrollRight = document.getElementById('btn-dock-scroll-right');
+    const collapsedPill = document.getElementById('ac-dock-collapsed-pill');
+    const tooltipEl = document.getElementById('ac-dock-tooltip');
+    const tooltipTitle = document.getElementById('ac-dock-tooltip-title');
+    const tooltipSub = document.getElementById('ac-dock-tooltip-sub');
+    const stateButtons = modal?.querySelectorAll('[data-set-dock-state]') || [];
+
+    const showDockTooltip = (slotEl, item) => {
+      if (!tooltipEl || !item) return;
+      const rect = slotEl.getBoundingClientRect();
+      const placeable = this.isInventoryItemPlaceable(item);
+      if (tooltipTitle) tooltipTitle.innerText = `${item.name}${item.count > 1 ? ` (x${item.count})` : ''}`;
+      if (tooltipSub) tooltipSub.innerText = placeable ? 'Arraste para o mapa' : 'Item de bolso (não posicionável)';
+      tooltipEl.style.left = `${rect.left + rect.width / 2}px`;
+      tooltipEl.style.top = `${rect.top - 6}px`;
+      tooltipEl.classList.add('visible');
+    };
+
+    const hideDockTooltip = () => {
+      tooltipEl?.classList.remove('visible');
+    };
+
+    // Drag-from-slot-to-world (pointer down + move > 6px activates world placement preview)
+    const bindSlotDragToWorld = (slotEl, item) => {
+      if (!item) return;
+      slotEl.addEventListener('mousedown', (downEvent) => {
+        if (downEvent.button !== 0 || this.mode !== 'play') return;
+        const startX = downEvent.clientX;
+        const startY = downEvent.clientY;
+        let dragStarted = false;
+
+        const onMove = (moveEvent) => {
+          const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+          if (!dragStarted && dist > 6) {
+            dragStarted = true;
+            hideDockTooltip();
+            cleanup();
+
+            if (!this.isInventoryItemPlaceable(item)) {
+              soundFX.playErrorBuzz();
+              this.showToast(`${item.name} não pode ser colocado no mapa.`);
+              return;
+            }
+
+            if (modal?.dataset.dockState === 'expanded') {
+              this.setInventoryDockState('compact', false);
+            }
+
+            const tileId = this.inferTileIdFromItem(item.id);
+            const tileMeta = this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 };
+            soundFX.playPickUp();
+            this.startPlacingItemFromInventory(item, tileId, tileMeta, true);
+          }
+        };
+
+        const cleanup = () => {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', cleanup);
+        };
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', cleanup);
+      });
+    };
+    this._bindInventorySlotDrag = bindSlotDragToWorld;
+
+    const renderCompactBar = () => {
+      if (!horizontalSlots) return;
+      horizontalSlots.innerHTML = '';
+      const slots = this.inventorySystem.getPocketSlots(12);
+
+      slots.forEach((item, slotIndex) => {
+        const slotEl = document.createElement('div');
+        slotEl.className = `ac-dock-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;
+        slotEl.dataset.slot = slotIndex;
+
+        if (item) {
+          const iconSvg = this.getItemSvgIcon(item.iconKey || this.inventorySystem.inferIconKey(item.id));
+          slotEl.innerHTML = `
+            <div class="ac-dock-slot-icon">${iconSvg}</div>
+            ${item.count > 1 ? `<span class="ac-dock-slot-badge">x${item.count}</span>` : ''}
+          `;
+
+          slotEl.addEventListener('click', () => {
+            selectedItem = item;
+            renderCompactBar();
+            updateItemDetailPanel(item);
+            soundFX.playPop(1.08);
+          });
+
+          slotEl.addEventListener('mouseenter', () => {
+            soundFX.playPop(0.95 + (slotIndex % 6) * 0.035);
+            showDockTooltip(slotEl, item);
+          });
+          slotEl.addEventListener('mouseleave', hideDockTooltip);
+
+          bindSlotDragToWorld(slotEl, item);
+        } else {
+          slotEl.title = `Bolso Vazio ${slotIndex + 1}`;
+          slotEl.addEventListener('mouseenter', hideDockTooltip);
+        }
+
+        horizontalSlots.appendChild(slotEl);
+      });
+
+      updateWalletBar();
+    };
+
+    // Horizontal scroll arrows + wheel support in Compact Mode
+    btnScrollLeft?.addEventListener('click', () => {
+      horizontalTrack?.scrollBy({ left: -220, behavior: 'smooth' });
+      soundFX.playPop(0.92);
+    });
+
+    btnScrollRight?.addEventListener('click', () => {
+      horizontalTrack?.scrollBy({ left: 220, behavior: 'smooth' });
+      soundFX.playPop(1.05);
+    });
+
+    horizontalTrack?.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        horizontalTrack.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    this.setInventoryDockState = (newState = 'compact', playAudio = true) => {
+      if (!modal) return;
+      const prevState = modal.dataset.dockState || 'compact';
+      if (newState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
+
+      hideDockTooltip();
+      modal.classList.remove('state-collapsed', 'state-compact', 'state-expanded');
+      modal.classList.add(`state-${newState}`);
+      modal.dataset.dockState = newState;
+
+      stateButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.setDockState === newState);
+      });
+
+      if (playAudio && prevState !== newState) {
+        const order = { collapsed: 0, compact: 1, expanded: 2 };
+        soundFX.playDrawerToggle(order[newState] > order[prevState]);
+      }
+
+      if (newState === 'expanded') {
+        switchTab(currentTab || 'items');
+        this.tutorialManager?.onBackpackOpened();
+      } else {
+        stopDragonDetailAnimation();
+        if (newState === 'compact') {
+          renderCompactBar();
+        }
+      }
+    };
+
+    stateButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setInventoryDockState(btn.dataset.setDockState, true);
+      });
+    });
+
+    collapsedPill?.addEventListener('click', () => {
+      this.setInventoryDockState('compact', true);
+    });
+
     this.openBackpackModal = (initialTab = 'items') => {
       if (!modal) return;
-      if (this.isAnyModalOpen()) return;
-      modal.style.display = 'flex';
-      switchTab(initialTab);
-      this.tutorialManager?.onBackpackOpened();
+      currentTab = initialTab;
+      this.setInventoryDockState('expanded', true);
     };
 
     closeBtn?.addEventListener('click', () => {
-      stopDragonDetailAnimation();
-      modal.style.display = 'none';
+      const curr = modal?.dataset.dockState || 'compact';
+      this.setInventoryDockState(curr === 'expanded' ? 'compact' : 'collapsed', true);
     });
 
     quickBackpackBtn?.addEventListener('click', () => {
-      this.openBackpackModal('items');
+      const curr = modal?.dataset.dockState || 'compact';
+      this.setInventoryDockState(curr === 'expanded' ? 'compact' : 'expanded', true);
     });
 
-    // Shortcut 'B' and 'I' in Play Mode to toggle Backpack
+    // Auto-refresh compact bar and expanded tab whenever inventory changes
+    this.inventorySystem.subscribe(() => {
+      renderCompactBar();
+      if (modal?.dataset.dockState === 'expanded') {
+        if (currentTab === 'items') renderItemsTab();
+        else if (currentTab === 'tools') renderToolsTab();
+        else if (currentTab === 'eggs') renderEggsTab();
+        else if (currentTab === 'dragons') renderDragonsTab();
+      }
+    });
+
+    // Initial render in compact state
+    this.setInventoryDockState('compact', false);
+
+    // Shortcut 'B' and 'I' in Play Mode to toggle Expanded Drawer / Compact Bar
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (this.mode === 'play' && (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I')) {
-        const isVisible = modal.style.display !== 'none';
-        if (isVisible) {
-          modal.style.display = 'none';
+        const curr = modal?.dataset.dockState || 'compact';
+        if (curr === 'expanded') {
+          this.setInventoryDockState('compact', true);
         } else {
           if (this.isAnyModalOpen()) return;
-          this.openBackpackModal('items');
+          this.setInventoryDockState('expanded', true);
         }
       }
     });
@@ -7264,7 +7563,7 @@ class RPGApplication {
     const p2pModal = document.getElementById('p2p-friends-modal');
 
     const isCraftingOpen = Boolean(craftingModal && (craftingModal.style.display === 'flex' || craftingModal.style.display === 'block'));
-    const isBackpackOpen = Boolean(backpackModal && (backpackModal.style.display === 'flex' || backpackModal.style.display === 'block'));
+    const isBackpackOpen = Boolean(backpackModal && backpackModal.dataset.dockState === 'expanded');
     const isProfileOpen = Boolean(profileModal && (profileModal.style.display === 'flex' || profileModal.style.display === 'block'));
     const isChatOpen = Boolean(chatBar && chatBar.style.display !== 'none' && chatBar.style.display !== '');
     const isCodingOpen = Boolean(codingModal && (codingModal.style.display === 'flex' || codingModal.style.display === 'block'));

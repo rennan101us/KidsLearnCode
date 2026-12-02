@@ -776,51 +776,129 @@
     </div>
   </div>
 
-  <!-- Unified Animal Crossing Pocket Backpack Modal (20 Circular Pockets & Wallet) -->
-  <div class="crafting-modal backpack-modal" id="backpack-modal" style="display: none;">
-    <div class="crafting-card ac-pocket-card" style="width: 860px; max-width: 96vw; height: 86vh; max-height: 88vh; display: flex; flex-direction: column;">
-      <!-- ACNH Mint Header -->
-      <div class="crafting-header ac-header-mint">
-        <div class="crafting-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Unified Animal Island Bottom Inventory Dock (3-State: Collapsed / Compact Horizontal Bar / Expanded Drawer) -->
+  <div class="ac-inventory-dock state-compact" id="backpack-modal" data-dock-state="compact">
+    <!-- Floating Tooltip for Compact Slots -->
+    <div class="ac-dock-tooltip" id="ac-dock-tooltip" aria-hidden="true">
+      <div class="ac-dock-tooltip-title" id="ac-dock-tooltip-title">Item</div>
+      <div class="ac-dock-tooltip-sub" id="ac-dock-tooltip-sub">Arraste para o mapa</div>
+    </div>
+
+    <!-- Collapsed State Pill -->
+    <button type="button" class="ac-dock-collapsed-pill" id="ac-dock-collapsed-pill" title="Abrir Barra do Inventário [B]">
+      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 20h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"></path>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        <path d="M10 12h4"></path>
+      </svg>
+      <span>Mochila</span>
+      <svg class="ui-icon ac-dock-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="18 15 12 9 6 15"></polyline>
+      </svg>
+    </button>
+
+    <!-- Main Dock Shell (Compact Bar + Expandable Drawer) -->
+    <div class="ac-dock-shell" id="ac-dock-shell">
+      <!-- World-to-Inventory Drop Zone Overlay -->
+      <div class="ac-dock-dropzone-banner" id="ac-dock-dropzone-banner" aria-hidden="true">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span>Solte aqui para guardar na mochila</span>
+      </div>
+
+      <!-- Top Expansion Selector & Header Ribbon -->
+      <div class="ac-dock-header" id="ac-dock-header">
+        <div class="ac-dock-brand">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 20h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"></path>
             <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
             <path d="M10 12h4"></path>
           </svg>
-          <span>Bolsa de Aventuras da Ilha</span>
+          <span>Bolsa da Ilha</span>
         </div>
-        <button id="btn-close-backpack" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+
+        <!-- 3-State Expansion Selector (Recolher / Compacta / Expandir) -->
+        <div class="ac-dock-state-selector" role="group" aria-label="Modo do Inventário">
+          <button type="button" class="ac-dock-state-btn" data-set-dock-state="collapsed" title="Recolher barra">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <span>Recolher</span>
+          </button>
+          <button type="button" class="ac-dock-state-btn active" data-set-dock-state="compact" title="Barra Horizontal Compacta">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="9" width="18" height="6" rx="3"></rect>
+            </svg>
+            <span>Barra</span>
+          </button>
+          <button type="button" class="ac-dock-state-btn" data-set-dock-state="expanded" title="Expandir Mochila Completa [B]">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span>Expandir</span>
+          </button>
+        </div>
+
+        <button id="btn-close-backpack" class="ac-dock-close-btn" title="Recolher para Barra">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
       </div>
 
-      <!-- Backpack Tab Navigation (Pills) -->
-      <div class="backpack-tabs ac-pocket-tabs" id="backpack-tabs">
-        <button class="backpack-tab active" data-tab="items">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+      <!-- Compact Mode: Single-Row Horizontal Scrollbar Strip -->
+      <div class="ac-dock-compact-bar" id="ac-dock-compact-bar">
+        <button type="button" class="ac-dock-scroll-btn" id="btn-dock-scroll-left" title="Rolar para esquerda" aria-label="Rolar para esquerda">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>Itens</span>
         </button>
-        <button class="backpack-tab" data-tab="tools">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+
+        <div class="ac-dock-horizontal-track" id="ac-dock-horizontal-track">
+          <div class="ac-dock-horizontal-slots" id="ac-dock-horizontal-slots"></div>
+        </div>
+
+        <button type="button" class="ac-dock-scroll-btn" id="btn-dock-scroll-right" title="Rolar para direita" aria-label="Rolar para direita">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
-          <span>Ferramentas</span>
-        </button>
-        <button class="backpack-tab" data-tab="eggs">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <ellipse cx="12" cy="13" rx="7" ry="9"></ellipse>
-          </svg>
-          <span>Ovos</span>
-        </button>
-        <button class="backpack-tab" data-tab="dragons">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          <span>Dragões</span>
         </button>
       </div>
+
+      <!-- Expanded Drawer Mode: Full Tabs + 3-Row Vertical Scrollable Grid + Details -->
+      <div class="ac-dock-expanded-body" id="ac-dock-expanded-body">
+        <!-- Backpack Tab Navigation (Pills) -->
+        <div class="backpack-tabs ac-pocket-tabs" id="backpack-tabs">
+          <button class="backpack-tab active" data-tab="items">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Itens</span>
+          </button>
+          <button class="backpack-tab" data-tab="tools">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+            <span>Ferramentas</span>
+          </button>
+          <button class="backpack-tab" data-tab="eggs">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="13" rx="7" ry="9"></ellipse>
+            </svg>
+            <span>Ovos</span>
+          </button>
+          <button class="backpack-tab" data-tab="dragons">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>Dragões</span>
+          </button>
+        </div>
 
       <!-- Tab 1: Itens (20 Circular Pockets Grid + Detail Panel) -->
       <div class="backpack-tab-content active" id="tab-content-items" style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
@@ -966,8 +1044,9 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
+      </div> <!-- /.ac-dock-expanded-body -->
+    </div> <!-- /.ac-dock-shell -->
+  </div> <!-- /#backpack-modal.ac-inventory-dock -->
 
   <!-- Hero Selection Modal (Step 3 - ACNH Style) -->
   <div class="hero-selection-modal" id="hero-selection-modal" style="display: none;">
