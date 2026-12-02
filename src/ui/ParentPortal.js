@@ -1,27 +1,45 @@
 /**
- * ParentPortal.js — Controlador do Portal da Família (Animal Island UI Standard)
- * Gerencia rotas, verificação parental com documento e reconhecimento facial gratuito.
+ * ParentPortal.js — Controlador do Portal da Família (100% Google Firebase)
+ * - Autenticação do responsável via Firebase Auth (Email/Senha + verificação de e-mail obrigatória)
+ * - Leitura e controle de tempo diário / consentimento ECA direto no Cloud Firestore
  */
 
+import {
+  firebaseAuth,
+  firestoreDb,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  fbSignOut,
+  onAuthStateChanged,
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  updateDoc,
+  serverTimestamp
+} from '../config/firebase.js';
 import { ParentFaceScanner } from './ParentFaceScanner.js';
 import { ParentDashboardView } from './ParentDashboardView.js';
 import { ParentDocumentVerifier } from './ParentDocumentVerifier.js';
 
 export class ParentPortal {
   constructor() {
-    this.token = null;
+    this.childUidParam = null;
     this.childData = null;
     this.currentStep = 1;
     this.faceScanner = null;
-    this.documentVerified = this.facialVerified = false;
+    this.documentVerified = false;
+    this.facialVerified = false;
     this.estimatedAge = null;
-    this.parentToken = localStorage.getItem('kidslearn_parent_token') || null;
+    this.currentParentUser = null;
     this.dashboardView = new ParentDashboardView(this);
     this.docVerifier = new ParentDocumentVerifier();
 
     this.initElements();
     this.bindEvents();
-    this.detectRoute();
+    this.initAuthListener();
   }
 
   initElements() {
@@ -67,47 +85,47 @@ export class ParentPortal {
     this.btnOpenDash?.addEventListener('click', () => this.loadDashboard());
 
     this.docFileInput?.addEventListener('change', (e) => this.handleDocFile(e));
-
     document.getElementById('parent-login-form')?.addEventListener('submit', (e) => this.handleParentLogin(e));
 
     document.getElementById('time-limit-selector')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.btn-time-pill');
       if (!btn) return;
-      document.querySelectorAll('.btn-time-pill').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.btn-time-pill').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
     });
 
     document.getElementById('btn-save-time-limit')?.addEventListener('click', () => {
-      this.dashboardView.saveTimeLimit(this.parentToken, () => this.loadDashboard());
+      this.dashboardView.saveTimeLimit(() => this.loadDashboard());
     });
   }
 
-  detectRoute() {
+  initAuthListener() {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('action') === 'verify' && params.get('token')) {
-      this.token = params.get('token');
-      this.startVerificationFlow();
-    } else if (this.parentToken) {
-      this.loadDashboard();
-    } else {
-      this.showLoginView();
-    }
-  }
+    this.childUidParam = params.get('childUid') || null;
 
-  async startVerificationFlow() {
-    this.showSection('verify');
-    this.showStep(1);
+    onAuthStateChanged(firebaseAuth, async (user) => {
+      this.currentParentUser = user;
+      if (user) {
+        if (!user.emailVerified) {
+          this.showLoginView();
+          this.showAlert(
+            `Por segurança (ECA), confirme seu e-mail (${user.email}) pelo link enviado pelo Firebase antes de acessar o painel do seu filho.`,
+            'info'
+          );
+          await sendEmailVerification(user).catch(() => {});
+          return;
+        }
 
-    try {
-      const res = await fetch(`/api/parent/verify-token?token=${encodeURIComponent(this.token)}`);
-      const data = await res.json();
-      if (!res.ok || !data.valid) return this.showAlert(data.error || 'Link expirado ou inválido.', 'error');
-      this.childData = data;
-      const childNameEl = document.getElementById('verify-child-name');
-      if (childNameEl) childNameEl.innerText = data.childNickname;
-    } catch (_) {
-      this.showAlert('Não foi possível validar o link com o servidor.', 'error');
-    }
+        if (params.get('action') === 'verify' && this.childUidParam) {
+          this.showSection('verify');
+          this.showStep(1);
+        } else {
+          await this.loadDashboard();
+        }
+      } else {
+        this.showLoginView();
+      }
+    });
   }
 
   handleStep1Submit() {
@@ -161,87 +179,103 @@ export class ParentPortal {
 
   async submitVerification() {
     if (!this.facialVerified) return alert('Aguarde o reconhecimento facial concluir.');
+    if (!this.currentParentUser || !this.childUidParam) {
+      return alert('Faça login com o e-mail do responsável verificado para concluir.');
+    }
     if (this.btnConfirm) {
       this.btnConfirm.disabled = true;
       this.btnConfirm.innerText = 'Liberando acesso...';
     }
 
     try {
-      const payload = {
-        token: this.token,
-        parentName: this.inputName.value.trim(),
-        password: this.inputPass.value.trim(),
-        docType: this.inputDocType.value,
-        estimatedAge: this.estimatedAge
-      };
-
-      const res = await fetch('/api/parent/complete-verification', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+      await updateDoc(doc(firestoreDb, 'users', this.childUidParam), {
+        parentConsent: true,
+        parentConsentAt: serverTimestamp(),
+        parentLocked: false,
+        updatedAt: serverTimestamp()
       });
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        this.faceScanner?.stop();
-        if (data.parentToken) {
-          localStorage.setItem('kidslearn_parent_token', data.parentToken);
-          this.parentToken = data.parentToken;
-        }
-        const successName = document.getElementById('success-child-name');
-        if (successName) successName.innerText = data.child?.nickname || 'Aventureiro';
-        this.showStep('success');
-      } else {
-        alert(data.error || 'Falha ao concluir verificação.');
-        if (this.btnConfirm) this.btnConfirm.disabled = false;
-      }
-    } catch (_) {
-      alert('Erro de conexão ao enviar a confirmação.');
+      this.faceScanner?.stop();
+      this.showStep('success');
+    } catch (err) {
+      alert(err?.message || 'Falha ao gravar consentimento parental no Firebase.');
       if (this.btnConfirm) this.btnConfirm.disabled = false;
     }
   }
 
   async handleParentLogin(e) {
     e.preventDefault();
-    const email = document.getElementById('login-parent-email')?.value.trim();
+    const email = document.getElementById('login-parent-email')?.value.trim().toLowerCase();
     const password = document.getElementById('login-parent-password')?.value.trim();
+    if (!email || !password) return;
 
     try {
-      const res = await fetch('/api/parent/signin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
-      if (res.ok && data.success && data.token) {
-        localStorage.setItem('kidslearn_parent_token', data.token);
-        this.parentToken = data.token;
-        this.loadDashboard();
-      } else {
-        alert(data.error || 'Credenciais inválidas.');
+      const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
+      if (!cred.user.emailVerified) {
+        await sendEmailVerification(cred.user).catch(() => {});
+        this.showAlert('Enviamos um e-mail de verificação para confirmar sua identidade de responsável. Verifique sua caixa de entrada e clique no link.', 'info');
+        return;
       }
-    } catch (_) {
-      alert('Falha ao conectar com o servidor.');
+      await this.loadDashboard();
+    } catch (err) {
+      if (err?.code === 'auth/user-not-found' || err?.code === 'auth/invalid-credential') {
+        const wantCreate = confirm('Não encontramos essa conta de responsável. Deseja criar seu acesso parental agora com este e-mail e senha?');
+        if (wantCreate) {
+          try {
+            const created = await createUserWithEmailAndPassword(firebaseAuth, email, password);
+            await sendEmailVerification(created.user).catch(() => {});
+            this.showAlert('Conta parental criada! Clique no link de verificação enviado ao seu e-mail e faça login novamente.', 'info');
+          } catch (createErr) {
+            alert(createErr?.message || 'Não foi possível criar a conta parental.');
+          }
+        }
+      } else {
+        alert(err?.message || 'Credenciais inválidas.');
+      }
     }
   }
 
   async loadDashboard() {
+    const parentUser = firebaseAuth.currentUser;
+    if (!parentUser || !parentUser.emailVerified) {
+      return this.showLoginView();
+    }
+
     this.showSection('dashboard');
     this.renderHeaderUser();
+    if (this.alertBox) this.alertBox.style.display = 'none';
 
     try {
-      const res = await fetch('/api/parent/dashboard', {
-        headers: { 'Authorization': `Bearer ${this.parentToken}` }
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        localStorage.removeItem('kidslearn_parent_token');
-        return this.showLoginView();
+      const parentEmail = (parentUser.email || '').toLowerCase().trim();
+      const q = query(collection(firestoreDb, 'users'), where('parentEmail', '==', parentEmail));
+      const snap = await getDocs(q);
+
+      if (snap.empty) {
+        this.showAlert(`Nenhuma conta de criança vinculada ao e-mail responsável ${parentEmail} foi encontrada ainda.`, 'info');
+        return;
       }
-      const child = data.children?.[0] || null;
-      if (child) this.dashboardView.renderChildProgress(child);
-    } catch (_) {
-      this.showAlert('Erro ao carregar dados do dashboard.', 'error');
+
+      const firstDoc = snap.docs[0];
+      const data = firstDoc.data();
+      const child = {
+        id: firstDoc.id,
+        nickname: data.nickname || 'Aventureiro',
+        email: data.email || '',
+        level: data.level || 1,
+        xp: data.xp || 0,
+        gold: data.gold || 0,
+        dailyTimeLimitMinutes: data.dailyLimitMinutes ? Number(data.dailyLimitMinutes) : null,
+        minutesPlayedToday: Number(data.playtimeTodayMinutes || 0),
+        codingProgress: {
+          completedLessons: Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`),
+          unlockedAssets: []
+        },
+        dragons: []
+      };
+
+      this.dashboardView.renderChildProgress(child);
+    } catch (err) {
+      console.error('[ParentPortal] Erro Firestore:', err);
+      this.showAlert('Erro ao carregar dados do painel parental no Firebase.', 'error');
     }
   }
 
@@ -250,7 +284,12 @@ export class ParentPortal {
     [this.step1, this.step2, this.step3, this.stepSuccess].forEach((el, idx) => {
       if (el) el.style.display = (step === (idx === 3 ? 'success' : idx + 1)) ? 'block' : 'none';
     });
-    const titles = { 1: 'Etapa 1 de 3: Identificação do Responsável', 2: 'Etapa 2 de 3: Conferência Privada de Documento', 3: 'Etapa 3 de 3: Reconhecimento Facial', success: 'Verificação Concluída' };
+    const titles = {
+      1: 'Etapa 1 de 3: Identificação do Responsável',
+      2: 'Etapa 2 de 3: Conferência Privada de Documento',
+      3: 'Etapa 3 de 3: Reconhecimento Facial',
+      success: 'Verificação Concluída'
+    };
     if (this.stepIndicator) this.stepIndicator.innerText = titles[step] || '';
   }
 
@@ -268,9 +307,8 @@ export class ParentPortal {
   renderHeaderUser() {
     if (!this.headerActions) return;
     this.headerActions.innerHTML = `<button type="button" id="btn-parent-logout" class="portal-btn portal-btn-wood" style="padding: 8px 20px; font-size: 0.82rem;">Sair</button>`;
-    document.getElementById('btn-parent-logout')?.addEventListener('click', () => {
-      localStorage.removeItem('kidslearn_parent_token');
-      this.parentToken = null;
+    document.getElementById('btn-parent-logout')?.addEventListener('click', async () => {
+      await fbSignOut(firebaseAuth).catch(() => {});
       this.showLoginView();
     });
   }

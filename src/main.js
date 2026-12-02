@@ -13,7 +13,7 @@ import { MultiplayerClient } from './engine/MultiplayerClient.js';
 import { CharacterRegistry, PLAYABLE_HEROES, hasAvailableQuestForNpc } from './engine/CharacterRegistry.js';
 import { InventorySystem } from './engine/InventorySystem.js';
 import { StorageManager } from './engine/StorageManager.js';
-import { SupabaseClient } from './engine/SupabaseClient.js';
+import { FirebaseClient } from './engine/FirebaseClient.js';
 import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
@@ -34,9 +34,10 @@ class RPGApplication {
     this.ctx = this.canvas.getContext('2d');
     this.canvasWrapper = document.getElementById('canvas-wrapper');
 
-    // Persistence & Storage Engine (IndexedDB & Supabase Cloud)
+    // Persistence & Storage Engine (IndexedDB & Google Firebase)
     this.storageManager = new StorageManager();
-    this.supabaseClient = new SupabaseClient();
+    this.firebaseClient = new FirebaseClient();
+    this.supabaseClient = this.firebaseClient;
 
     // Subsystems
     this.dayNightSystem = new DayNightSystem();
@@ -261,6 +262,21 @@ class RPGApplication {
             }
           }
         };
+
+        this.setupP2PFriendCodeUI();
+      }
+
+      // Escuta atualizações da Ilha Oficial publicadas pela conta de Admin em tempo real
+      if (this.firebaseClient && typeof this.firebaseClient.subscribeGlobalWorldMap === 'function') {
+        this.firebaseClient.subscribeGlobalWorldMap((loaded) => {
+          if (loaded?.map && loaded.map.layers && !this.firebaseClient.isVisitingFriendIsland) {
+            this.tileMap.fromJSON(loaded.map);
+            if (this.minimap) this.minimap.tileMap = this.tileMap;
+            if (this.editorController) this.editorController.tileMap = this.tileMap;
+            if (this.npcManager) this.npcManager.syncFromTileMap(this.tileMap);
+            this.showToast(`Ilha Oficial atualizada por ${loaded.updatedBy || 'Admin'}!`, 4000);
+          }
+        });
       }
 
       await this.assetLoader.syncWithStorage(this.storageManager).catch(e => console.warn('AssetLoader sync:', e));
@@ -2293,20 +2309,27 @@ class RPGApplication {
         savedAt: Date.now()
       };
 
+      // Proteção P2P: quando visitando a ilha de um amigo, não sobrescreve o save local/nuvem com o mapa do Host
+      if (this.firebaseClient?.isVisitingFriendIsland) {
+        return;
+      }
+
       const res = await this.storageManager.saveGame(payload);
       if (res && res.success) {
         const isCloudActive = this.supabaseClient && !this.supabaseClient.user?.isGuest;
-        const engineLabel = isCloudActive ? 'Nuvem + DB' : (res.storage || 'IndexedDB');
+        const engineLabel = isCloudActive ? 'Firebase Cloud' : (res.storage || 'IndexedDB');
         this.updateSaveIndicator('saved', engineLabel);
       } else {
         this.updateSaveIndicator('error');
       }
 
-      // Propaga o mapa global atualizado via Realtime quando houver alteração
+      // Apenas a conta de Admin publica alterações na Ilha Oficial (ilha inicial para todos os jogadores)
       if ((broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
         this.hasUnsavedMapChanges = false;
         this.supabaseClient.broadcastMapUpdate(mapData);
-        this.supabaseClient.saveGlobalWorldMap(mapData);
+        if (this.isAdminUser?.()) {
+          this.supabaseClient.saveGlobalWorldMap(mapData);
+        }
       }
 
       // Sincroniza com o Banco de Dados Dedicado (Sem limite de cota)
@@ -7234,18 +7257,207 @@ class RPGApplication {
     const chatBar = document.getElementById('game-chat-bar');
     const codingModal = document.getElementById('coding-modal') || document.getElementById('coding-studio-modal');
     const characterCreatorModal = document.getElementById('character-creator-modal');
+    const p2pModal = document.getElementById('p2p-friends-modal');
 
     const isCraftingOpen = Boolean(craftingModal && (craftingModal.style.display === 'flex' || craftingModal.style.display === 'block'));
     const isBackpackOpen = Boolean(backpackModal && (backpackModal.style.display === 'flex' || backpackModal.style.display === 'block'));
     const isProfileOpen = Boolean(profileModal && (profileModal.style.display === 'flex' || profileModal.style.display === 'block'));
     const isChatOpen = Boolean(chatBar && chatBar.style.display !== 'none' && chatBar.style.display !== '');
     const isCodingOpen = Boolean(codingModal && (codingModal.style.display === 'flex' || codingModal.style.display === 'block'));
+    const isP2POpen = Boolean(p2pModal && (p2pModal.style.display === 'flex' || p2pModal.style.display === 'block'));
     const isCreatorOpen = Boolean(
       (this.characterCreator && this.characterCreator.isOpen) ||
       (characterCreatorModal && (characterCreatorModal.style.display === 'flex' || characterCreatorModal.style.display === 'block'))
     );
 
-    return isCraftingOpen || isBackpackOpen || isProfileOpen || isChatOpen || isCodingOpen || isCreatorOpen;
+    return isCraftingOpen || isBackpackOpen || isProfileOpen || isChatOpen || isCodingOpen || isP2POpen || isCreatorOpen;
+  }
+
+  setupP2PFriendCodeUI() {
+    if (this._p2pUIBound) return;
+    this._p2pUIBound = true;
+
+    const btnOpen = document.getElementById('btn-p2p-friends');
+    const hudLabel = document.getElementById('p2p-hud-label');
+    const modal = document.getElementById('p2p-friends-modal');
+    const btnClose = document.getElementById('btn-close-p2p-modal');
+    const statusTitle = document.getElementById('p2p-status-title');
+    const statusSubtitle = document.getElementById('p2p-status-subtitle');
+    const countBadge = document.getElementById('p2p-player-count-badge');
+    const codeBox = document.getElementById('p2p-code-display-box');
+    const codeText = document.getElementById('p2p-generated-code');
+    const btnCopy = document.getElementById('btn-copy-p2p-code');
+    const btnHost = document.getElementById('btn-host-p2p-island');
+    const joinInput = document.getElementById('p2p-join-code-input');
+    const btnJoin = document.getElementById('btn-join-p2p-island');
+    const btnLeave = document.getElementById('btn-leave-p2p-island');
+    const feedbackBox = document.getElementById('p2p-feedback-box');
+
+    const travelOverlay = document.getElementById('p2p-travel-overlay');
+    const travelTitle = document.getElementById('p2p-travel-title');
+    const travelSubtitle = document.getElementById('p2p-travel-subtitle');
+    const travelBar = document.getElementById('p2p-travel-progress-bar');
+
+    const showFeedback = (msg, isError = false) => {
+      if (!feedbackBox) return;
+      feedbackBox.style.display = 'block';
+      feedbackBox.style.background = isError ? '#fff1f2' : '#e6f9f6';
+      feedbackBox.style.color = isError ? '#b91c1c' : '#0f8e83';
+      feedbackBox.style.border = isError ? '1.5px solid #fca5a5' : '1.5px solid #19c8b9';
+      feedbackBox.textContent = msg;
+    };
+
+    const showTravelOverlay = (visible, percent = 15, subtitle = 'Conectando...') => {
+      if (!travelOverlay) return;
+      travelOverlay.style.display = visible ? 'flex' : 'none';
+      if (travelBar) travelBar.style.width = `${Math.max(5, Math.min(100, percent))}%`;
+      if (travelSubtitle && subtitle) travelSubtitle.textContent = subtitle;
+    };
+
+    const updateStatusUI = (status) => {
+      const count = status?.playerCount || 1;
+      const max = status?.maxPlayers || 4;
+      if (hudLabel) hudLabel.textContent = `Amigos (${count}/${max})`;
+      if (countBadge) countBadge.textContent = `${count} / ${max}`;
+
+      if (status?.mode === 'host') {
+        if (statusTitle) statusTitle.textContent = 'Sua Ilha está Aberta!';
+        if (statusSubtitle) statusSubtitle.textContent = `Compartilhe o código abaixo (até ${max} jogadores na ilha).`;
+        if (codeBox) codeBox.style.display = 'flex';
+        if (codeText) codeText.textContent = status.roomCode || '---';
+        if (btnHost) btnHost.style.display = 'none';
+        if (btnLeave) {
+          btnLeave.style.display = 'block';
+          btnLeave.textContent = 'Fechar Portal da Minha Ilha';
+        }
+      } else if (status?.mode === 'guest') {
+        if (statusTitle) statusTitle.textContent = `Visitando a Ilha de ${status.hostName || 'Amigo'}`;
+        if (statusSubtitle) statusSubtitle.textContent = `Código ${status.roomCode || ''} — seu progresso pessoal está protegido.`;
+        if (codeBox) codeBox.style.display = 'none';
+        if (btnHost) btnHost.style.display = 'none';
+        if (btnLeave) {
+          btnLeave.style.display = 'block';
+          btnLeave.textContent = 'Voltar para Minha Ilha';
+        }
+      } else {
+        if (statusTitle) statusTitle.textContent = 'Sua Ilha (Modo Solo)';
+        if (statusSubtitle) statusSubtitle.textContent = `Convide até ${max - 1} amigos para explorar juntos (máx. ${max} jogadores).`;
+        if (codeBox) codeBox.style.display = 'none';
+        if (btnHost) btnHost.style.display = 'block';
+        if (btnLeave) btnLeave.style.display = 'none';
+      }
+    };
+
+    if (this.multiplayerClient) {
+      this.multiplayerClient.onP2PStatusChange = updateStatusUI;
+
+      this.multiplayerClient.onWorldProgress = ({ percent, message }) => {
+        showTravelOverlay(true, percent, message);
+      };
+
+      this.multiplayerClient.onWorldReceived = (mapData, hostInfo) => {
+        if (mapData && mapData.layers) {
+          this.tileMap.fromJSON(mapData);
+          if (this.minimap) this.minimap.tileMap = this.tileMap;
+          if (this.editorController) this.editorController.tileMap = this.tileMap;
+          if (this.npcManager) this.npcManager.syncFromTileMap(this.tileMap);
+          if (this.tileMap.spawnPoint && this.player) {
+            this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
+            this.camera?.follow?.(this.player.x + 32, this.player.y + 32, 1.0);
+          }
+        }
+        setTimeout(() => {
+          showTravelOverlay(false);
+          if (modal) modal.style.display = 'none';
+          this.showToast(`Você chegou à ilha de ${hostInfo?.hostName || 'seu amigo'}!`, 4500);
+        }, 450);
+      };
+
+      this.multiplayerClient.onHostDisconnected = async (reason) => {
+        this.showToast(reason || 'Conexão com a ilha do amigo encerrada. Voltando para sua ilha...', 5000);
+        await this.loadGameFromStorage();
+      };
+    }
+
+    btnOpen?.addEventListener('click', () => {
+      if (!this.firebaseClient?.user) {
+        this.showToast('Faça login primeiro para jogar com amigos!');
+        return;
+      }
+      if (feedbackBox) feedbackBox.style.display = 'none';
+      if (modal) modal.style.display = 'flex';
+    });
+
+    btnClose?.addEventListener('click', () => {
+      if (modal) modal.style.display = 'none';
+    });
+
+    btnCopy?.addEventListener('click', async () => {
+      const code = codeText?.textContent?.trim();
+      if (!code || code === '---') return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showFeedback(`Código ${code} copiado! Envie para seus amigos.`);
+      } catch (_) {
+        showFeedback(`Compartilhe este código: ${code}`);
+      }
+    });
+
+    btnHost?.addEventListener('click', async () => {
+      if (!this.multiplayerClient) return;
+      btnHost.disabled = true;
+      btnHost.textContent = 'Abrindo Portal...';
+      try {
+        const res = await this.multiplayerClient.hostIsland(() => this.tileMap.toJSON());
+        if (res.success) {
+          showFeedback(`Ilha aberta! Envie o código ${res.roomCode} para até 3 amigos.`);
+        } else {
+          showFeedback(res.error || 'Não foi possível abrir sua ilha.', true);
+        }
+      } catch (err) {
+        showFeedback(err?.message || 'Erro ao abrir ilha P2P.', true);
+      } finally {
+        btnHost.disabled = false;
+        btnHost.textContent = 'Gerar Código de Amigo';
+      }
+    });
+
+    btnJoin?.addEventListener('click', async () => {
+      const rawCode = joinInput?.value?.trim();
+      if (!rawCode) {
+        showFeedback('Digite o código de amigo antes de viajar.', true);
+        return;
+      }
+      if (travelTitle) travelTitle.textContent = 'Viajando para a Ilha do Amigo...';
+      showTravelOverlay(true, 10, 'Localizando código de amigo...');
+      btnJoin.disabled = true;
+      try {
+        const res = await this.multiplayerClient.joinIslandByCode(rawCode);
+        if (!res.success) {
+          showTravelOverlay(false);
+          showFeedback(res.error || 'Não foi possível conectar à ilha do amigo.', true);
+        }
+      } catch (err) {
+        showTravelOverlay(false);
+        showFeedback(err?.message || 'Erro ao viajar para a ilha.', true);
+      } finally {
+        btnJoin.disabled = false;
+      }
+    });
+
+    btnLeave?.addEventListener('click', async () => {
+      const wasGuest = this.multiplayerClient?.p2p?.mode === 'guest';
+      await this.multiplayerClient?.leaveIslandSession();
+      if (wasGuest) {
+        showTravelOverlay(true, 50, 'Voltando para sua própria ilha...');
+        await this.loadGameFromStorage();
+        showTravelOverlay(false);
+        this.showToast('Você voltou para a sua ilha!');
+      } else {
+        this.showToast('Portal da sua ilha fechado.');
+      }
+      if (modal) modal.style.display = 'none';
+    });
   }
 }
 

@@ -8,12 +8,14 @@ import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 import { DRAGON_CATALOG, MOUNT_SOCKET_OFFSETS } from './DragonManager.js';
-import { getActiveServerUrl, invalidateServerUrlCache } from '../config/supabase.js';
+import { P2PManager } from './P2PManager.js';
+import { MAX_PLAYERS_PER_ISLAND } from '../config/firebase.js';
 
 export class MultiplayerClient {
   constructor(serverUrl = null) {
     this.serverUrl = serverUrl;
     this.ws = null;
+    this.p2p = null;
     this.isConnected = false;
     this.playerId = null;
     this.clientSessionId = this._getOrCreateClientSessionId();
@@ -22,11 +24,16 @@ export class MultiplayerClient {
     this.reconnectAttempts = 0;
     this.reconnectTimer = null;
     this.isDestroyed = false;
+    this.maxPlayersPerIsland = MAX_PLAYERS_PER_ISLAND;
 
     this.onMapUpdated = null;
     this.onMapUpdatedCallback = null;
     this.onCustomEvent = null;
     this.onPlayerDisconnect = null;
+    this.onP2PStatusChange = null;
+    this.onWorldProgress = null;
+    this.onWorldReceived = null;
+    this.onHostDisconnected = null;
 
     // Simulated offline bots list (empty by default - only real players and editor-placed entities exist)
     this.simulatedBots = [];
@@ -34,9 +41,9 @@ export class MultiplayerClient {
     this.supabaseClient = null;
     this.dragonManager = null;
 
-    // Taxa de broadcast fluida em tempo real (~15 Hz no Supabase, ~30 Hz em WebSockets nativos)
+    // Taxa de broadcast fluida em tempo real (~30 Hz via WebRTC P2P DataChannel)
     this.lastBroadcastTime = 0;
-    this.broadcastIntervalMs = 66; // 66ms = ~15 updates/s (fluido e dentro da cota do Supabase)
+    this.broadcastIntervalMs = 33;
     this.lastSentState = {
       x: null,
       y: null,
@@ -53,8 +60,6 @@ export class MultiplayerClient {
     // Cache de sprites animados SVG de Dragões para jogadores remotos
     this.dragonSpriteFrames = {};
     this.loadDragonSpriteFrames();
-
-    this.connect();
   }
 
   attachDragonManager(dragonManager) {
@@ -157,11 +162,18 @@ export class MultiplayerClient {
     return 'ws_sess_' + Math.random().toString(36).substring(2, 11);
   }
 
-  attachSupabase(supabaseClient) {
-    if (!supabaseClient) return;
-    this.supabaseClient = supabaseClient;
+  attachSupabase(firebaseClient) {
+    if (!firebaseClient) return;
+    this.supabaseClient = firebaseClient;
+    this.playerId = firebaseClient.user?.uid || this.playerId;
+
     if (typeof this.supabaseClient.attachMultiplayer === 'function') {
       this.supabaseClient.attachMultiplayer(this);
+    }
+
+    if (!this.p2p) {
+      this.p2p = new P2PManager(firebaseClient);
+      this._wireP2PCallbacks();
     }
 
     this.supabaseClient.setupRealtimeChannel(
@@ -179,6 +191,101 @@ export class MultiplayerClient {
         }
       }
     );
+  }
+
+  _wireP2PCallbacks() {
+    if (!this.p2p) return;
+
+    this.p2p.onStatusChange = (status) => {
+      this.isConnected = status.mode !== 'offline';
+      this.playerId = this.supabaseClient?.user?.uid || this.playerId;
+      if (this.supabaseClient) {
+        this.supabaseClient.onlineUsersCount = status.playerCount || 1;
+        this.supabaseClient.hasDetectedRemotePeers = (status.playerCount || 1) > 1;
+      }
+      if (typeof this.onP2PStatusChange === 'function') {
+        this.onP2PStatusChange(status);
+      }
+    };
+
+    this.p2p.onPeerDisconnected = (peerUid) => {
+      this.remotePlayers.delete(peerUid);
+      if (typeof this.onPlayerDisconnect === 'function') {
+        this.onPlayerDisconnect(peerUid);
+      }
+    };
+
+    this.p2p.onWorldProgress = (progress) => {
+      if (typeof this.onWorldProgress === 'function') {
+        this.onWorldProgress(progress);
+      }
+    };
+
+    this.p2p.onWorldReceived = (mapData, hostInfo) => {
+      this.remotePlayers.clear();
+      this.isConnected = true;
+      if (typeof this.onWorldReceived === 'function') {
+        this.onWorldReceived(mapData, hostInfo);
+      }
+    };
+
+    this.p2p.onHostDisconnected = (reason) => {
+      this.remotePlayers.clear();
+      this.isConnected = false;
+      if (typeof this.onHostDisconnected === 'function') {
+        this.onHostDisconnected(reason);
+      }
+    };
+
+    this.p2p.onMessage = (senderUid, packet) => {
+      if (!packet || !packet.type) return;
+      if (packet.type === 'player_update' && packet.player) {
+        this.handleRemotePlayerUpdate({
+          ...packet.player,
+          id: packet.player.id || packet.player.userId || senderUid
+        });
+      } else if (packet.type === 'chat') {
+        if (this.onChatReceived) {
+          this.onChatReceived({
+            senderName: packet.senderName || 'Amigo',
+            text: packet.text || '',
+            x: packet.x,
+            y: packet.y,
+            senderId: senderUid
+          });
+        }
+      } else if (packet.type === 'custom_event' && packet.payload) {
+        if (this.onCustomEvent) {
+          this.onCustomEvent(packet.payload);
+        }
+      }
+    };
+  }
+
+  async hostIsland(getMapSnapshotFn) {
+    if (!this.p2p && this.supabaseClient) {
+      this.p2p = new P2PManager(this.supabaseClient);
+      this._wireP2PCallbacks();
+    }
+    if (!this.p2p) return { success: false, error: 'Firebase não inicializado.' };
+    return await this.p2p.hostIsland(getMapSnapshotFn);
+  }
+
+  async joinIslandByCode(friendCode) {
+    if (!this.p2p && this.supabaseClient) {
+      this.p2p = new P2PManager(this.supabaseClient);
+      this._wireP2PCallbacks();
+    }
+    if (!this.p2p) return { success: false, error: 'Firebase não inicializado.' };
+    return await this.p2p.joinIsland(friendCode);
+  }
+
+  async leaveIslandSession() {
+    this.remotePlayers.clear();
+    this.isConnected = false;
+    if (this.p2p) {
+      await this.p2p.leaveOrClose();
+    }
   }
 
   handleRemotePlayerUpdate(p) {
@@ -272,155 +379,19 @@ export class MultiplayerClient {
   }
 
   _cleanupSocket() {
-    if (!this.ws) return;
-    const oldWs = this.ws;
     this.ws = null;
-    try {
-      oldWs.onopen = null;
-      oldWs.onmessage = null;
-      oldWs.onclose = null;
-      oldWs.onerror = null;
-      if (oldWs.readyState === WebSocket.OPEN || oldWs.readyState === WebSocket.CONNECTING) {
-        oldWs.close();
-      }
-    } catch (_) {}
   }
 
-  async connect(forceReconnect = false) {
-    if (this.isDestroyed) return;
-
-    if (!forceReconnect && this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
-      return;
-    }
-
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-
-    this._cleanupSocket();
-
-    try {
-      let targetUrl = this.serverUrl;
-      if (!targetUrl) {
-        if (forceReconnect) {
-          invalidateServerUrlCache();
-        }
-        const httpUrl = await getActiveServerUrl(forceReconnect || this.reconnectAttempts > 0);
-        const isHttps = httpUrl.startsWith('https://');
-        const cleanHost = httpUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
-        targetUrl = `${isHttps ? 'wss' : 'ws'}://${cleanHost}`;
-      }
-
-      this.currentConnectedUrl = targetUrl;
-      const socket = new WebSocket(targetUrl);
-      this.ws = socket;
-
-      socket.onopen = () => {
-        if (this.ws !== socket) return;
-        this.isConnected = true;
-        this.reconnectAttempts = 0;
-        console.log('[MultiplayerClient] Conectado ao servidor:', targetUrl);
-      };
-
-      socket.onmessage = (event) => {
-        if (this.ws !== socket) return;
-        try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'PING') {
-            if (socket.readyState === WebSocket.OPEN) {
-              socket.send(JSON.stringify({ type: 'PONG', timestamp: Date.now() }));
-            }
-            return;
-          }
-          if (data.type === 'INIT') {
-            this.playerId = data.playerId;
-          } else if (data.type === 'PLAYER_MOVED') {
-            if (data.player) {
-              this.handleRemotePlayerUpdate(data.player);
-            }
-          } else if (data.type === 'WORLD_TICK') {
-            this.handleWorldTick(data.players);
-          } else if (data.type === 'CHAT_BROADCAST') {
-            if (this.onChatReceived) {
-              this.onChatReceived(data);
-            }
-          } else if (data.type === 'MAP_BROADCAST') {
-            const myUserId = this.supabaseClient?.user?.id || null;
-            const isSelf =
-              (data.senderId && (data.senderId === this.playerId || (myUserId && data.senderId === myUserId))) ||
-              (data.clientSessionId && data.clientSessionId === this.clientSessionId);
-
-            if (!isSelf) {
-              const normalizedPayload = {
-                map: data.map || data.mapData,
-                mapData: data.mapData || data.map,
-                updatedBy: data.updatedBy || data.senderName || 'Outro aventureiro',
-                senderId: data.senderId || null,
-                timestamp: data.timestamp || Date.now()
-              };
-              if (this.onMapUpdated) {
-                this.onMapUpdated(normalizedPayload);
-              }
-              if (this.onMapUpdatedCallback) {
-                this.onMapUpdatedCallback(normalizedPayload.map);
-              }
-            }
-          } else if (data.type === 'CUSTOM_EVENT') {
-            if (this.onCustomEvent && data.payload) {
-              this.onCustomEvent(data.payload);
-            }
-          } else if (data.type === 'PLAYER_DISCONNECT') {
-            this.remotePlayers.delete(data.playerId);
-            if (this.onPlayerDisconnect) {
-              this.onPlayerDisconnect(data.playerId);
-            }
-          }
-        } catch (err) {
-          console.error('Error handling websocket message:', err);
-        }
-      };
-
-      socket.onclose = () => {
-        if (this.ws !== socket) return;
-        this.isConnected = false;
-        this.ws = null;
-        this.scheduleReconnect();
-      };
-
-      socket.onerror = () => {
-        if (this.ws !== socket) return;
-        this.isConnected = false;
-      };
-    } catch {
-      this.isConnected = false;
-      this.scheduleReconnect();
-    }
+  async connect() {
+    // Modo P2P sob demanda: conexões são abertas pelo Código de Amigo (hostIsland / joinIslandByCode)
+    return;
   }
 
-  scheduleReconnect() {
-    if (this.isDestroyed || this.reconnectTimer) return;
-    this.reconnectAttempts = (this.reconnectAttempts || 0) + 1;
-    const delay = Math.min(10000, 2000 * Math.pow(1.3, Math.min(this.reconnectAttempts, 5)));
-
-    this.reconnectTimer = setTimeout(async () => {
-      this.reconnectTimer = null;
-      if (!this.serverUrl) {
-        invalidateServerUrlCache();
-        await getActiveServerUrl(true);
-      }
-      this.connect(true);
-    }, delay);
-  }
+  scheduleReconnect() {}
 
   disconnect() {
     this.isDestroyed = true;
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    this._cleanupSocket();
-    this.isConnected = false;
+    this.leaveIslandSession().catch(() => {});
   }
 
   handleWorldTick(playerList) {
@@ -472,8 +443,8 @@ export class MultiplayerClient {
     const timeSinceLastSend = now - this.lastBroadcastTime;
     const shouldSendPeriodicIdle = (now - this.lastSentState.idleHeartbeatTime) > 30000;
 
-    // Intervalo de alta fluidez: 25ms (40Hz) em WebSockets dedicados, 50ms em fallback
-    const targetInterval = (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) ? 25 : this.broadcastIntervalMs;
+    // Intervalo de alta fluidez: 33ms (~30Hz) em WebRTC P2P direto
+    const targetInterval = this.isConnected ? 33 : this.broadcastIntervalMs;
 
     // Disparo imediato se forçado, se houve mudança de movimento/direção/estado OU se atingiu o intervalo de movimento regular
     const shouldSend = force ||
@@ -483,22 +454,13 @@ export class MultiplayerClient {
       (timeSinceLastSend >= targetInterval && (hasMoved || player.isMoving)) ||
       shouldSendPeriodicIdle;
 
-    if (!shouldSend) {
+    if (!shouldSend || !this.p2p || this.p2p.mode === 'offline') {
       return;
     }
 
     const dtSeconds = Math.max(0.016, timeSinceLastSend / 1000);
     const vx = hasMoved && this.lastSentState.x !== null ? Math.round((currentX - this.lastSentState.x) / dtSeconds) : 0;
     const vy = hasMoved && this.lastSentState.y !== null ? Math.round((currentY - this.lastSentState.y) / dtSeconds) : 0;
-
-    const fullExtraData = {
-      ...extraData,
-      avatarConfig: currentAvatarConfig,
-      vx,
-      vy,
-      dragonMode: currentDragonMode,
-      flightAltitude: currentAltitude
-    };
 
     this.lastBroadcastTime = now;
     this.lastSentState.x = currentX;
@@ -517,10 +479,12 @@ export class MultiplayerClient {
       this.lastSentState.idleHeartbeatTime = now;
     }
 
-    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'PLAYER_UPDATE',
-        userId: this.supabaseClient?.user?.id || null,
+    const uid = this.supabaseClient?.user?.uid || this.playerId || this.clientSessionId;
+    this.p2p.broadcast({
+      type: 'player_update',
+      player: {
+        id: uid,
+        userId: uid,
         clientSessionId: this.clientSessionId,
         x: currentX,
         y: currentY,
@@ -539,53 +503,35 @@ export class MultiplayerClient {
         flightAltitude: currentAltitude,
         dragonX: extraData.dragonX !== undefined ? Math.round(extraData.dragonX) : null,
         dragonY: extraData.dragonY !== undefined ? Math.round(extraData.dragonY) : null
-      }));
-    }
-
-    if (this.supabaseClient) {
-      this.supabaseClient.broadcastPlayerPosition(player, currentHeroId, currentName, activeDragonId, fullExtraData);
-    }
+      }
+    });
   }
 
   sendChatMessage(text, player, senderName = 'Aventureiro') {
-    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'CHAT_MESSAGE',
-        senderName,
-        text,
-        x: player.x,
-        y: player.y
-      }));
-    }
-
-    if (this.supabaseClient) {
-      this.supabaseClient.broadcastChatMessage(text, player, senderName);
-    }
+    if (!this.p2p || this.p2p.mode === 'offline') return;
+    this.p2p.broadcast({
+      type: 'chat',
+      senderName,
+      text,
+      x: player.x,
+      y: player.y
+    });
   }
 
   sendCustomEvent(payload) {
-    if (!payload) return;
-    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'CUSTOM_EVENT',
-        senderId: this.playerId,
-        clientSessionId: this.clientSessionId,
-        payload
-      }));
-    }
+    if (!payload || !this.p2p || this.p2p.mode === 'offline') return;
+    this.p2p.broadcast({
+      type: 'custom_event',
+      senderId: this.supabaseClient?.user?.uid || this.playerId,
+      clientSessionId: this.clientSessionId,
+      payload
+    });
   }
 
   sendMapUpdate(mapData, updatedBy = 'Aventureiro') {
-    if (!mapData) return;
-    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify({
-        type: 'MAP_UPDATE',
-        mapData,
-        updatedBy,
-        senderId: this.playerId,
-        clientSessionId: this.clientSessionId
-      }));
-    }
+    // Atualizações da Ilha Oficial são distribuídas via Firestore (world_maps/global)
+    // Em sessões P2P, novos amigos recebem o snapshot da ilha do Host automaticamente ao entrar.
+    if (!mapData || !this.p2p || this.p2p.mode !== 'host') return;
   }
 
   update(deltaTime, dialogueSystem) {

@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel Administrativo — KidsLearnCode (Ilha Lua)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f8f8f0;
+      --bg-card: #fdfbf7;
+      --bg-soft: #f7f3df;
+      --bg-mint: #e6f9f6;
+      --text-main: #794f27;
+      --text-body: #725d42;
+      --text-muted: #8a7b66;
+      --border-wood: #7a583e;
+      --border-soft: #c4b89e;
+      --wood-dark: #5c3c26;
+      --mint: #19c8b9;
+      --mint-dark: #0f8e83;
+      --gold: #f59e0b;
+      --gold-dark: #b45309;
+      --orange: #ea580c;
+      --orange-dark: #9a3412;
+      --font-sans: 'Nunito', sans-serif;
+      --font-title: 'Cinzel', serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+    }
+
+    .admin-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 60px;
+    }
+
+    .admin-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-wood);
+      border-radius: 24px;
+      padding: 18px 24px;
+      box-shadow: 0 5px 0 var(--wood-dark);
+      margin-bottom: 24px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-mint);
+      border: 2.5px solid var(--mint);
+      color: var(--mint-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 var(--mint-dark);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: var(--font-title);
+      font-size: 1.35rem;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 50px;
+      padding: 10px 20px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 800;
+      border: 2px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .pill-btn:active { transform: translateY(3px); }
+
+    .btn-mint {
+      background: var(--mint);
+      color: #ffffff;
+      border-color: var(--mint-dark);
+      box-shadow: 0 4px 0 var(--mint-dark);
+    }
+    .btn-mint:active { box-shadow: 0 1px 0 var(--mint-dark); }
+
+    .btn-wood {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border-color: var(--border-wood);
+      box-shadow: 0 4px 0 var(--wood-dark);
+    }
+    .btn-wood:active { box-shadow: 0 1px 0 var(--wood-dark); }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #ffffff;
+      border-color: var(--gold-dark);
+      box-shadow: 0 4px 0 var(--gold-dark);
+    }
+    .btn-gold:active { box-shadow: 0 1px 0 var(--gold-dark); }
+
+    .btn-orange {
+      background: var(--orange);
+      color: #ffffff;
+      border-color: var(--orange-dark);
+      box-shadow: 0 4px 0 var(--orange-dark);
+    }
+    .btn-orange:active { box-shadow: 0 1px 0 var(--orange-dark); }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-wood);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 5px 0 var(--border-soft);
+    }
+
+    /* Login Card */
+    .login-wrap {
+      max-width: 440px;
+      margin: 60px auto;
+    }
+
+    .pill-input, .pill-select {
+      width: 100%;
+      background: var(--bg-page);
+      color: var(--text-main);
+      border: 2px solid var(--border-soft);
+      border-radius: 50px;
+      padding: 11px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .pill-input:focus, .pill-select:focus { border-color: var(--mint); }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-body);
+      padding-left: 8px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 0 var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-card.kpi-revenue {
+      background: var(--bg-mint);
+      border-color: var(--mint);
+      box-shadow: 0 4px 0 var(--mint-dark);
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-body);
+    }
+
+    /* Toolbar & Table */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      max-width: 420px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 2px solid var(--border-soft);
+      background: var(--bg-page);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 920px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1.5px solid #e7decb;
+      font-size: 0.85rem;
+    }
+
+    th {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-weight: 900;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    tr:hover td { background: #fbf6e8; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge-mint { background: var(--bg-mint); color: var(--mint-dark); border: 1.5px solid var(--mint); }
+    .badge-gold { background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b; }
+    .badge-orange { background: #ffedd5; color: #9a3412; border: 1.5px solid #ea580c; }
+    .badge-soft { background: var(--bg-soft); color: var(--text-body); border: 1.5px solid var(--border-soft); }
+
+    .mono { font-family: var(--font-mono); }
+
+    .alert-box {
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alert-error { background: #fff1f2; color: #b91c1c; border: 2px solid #fca5a5; }
+    .alert-ok { background: var(--bg-mint); color: var(--mint-dark); border: 2px solid var(--mint); }
+
+    /* Modal de Detalhes do Player */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(60, 40, 22, 0.58);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 760px;
+      max-width: 96vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 2.5px solid var(--border-wood);
+      border-radius: 24px;
+      box-shadow: 0 8px 0 var(--wood-dark);
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-soft);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .detail-stat {
+      background: var(--bg-soft);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .detail-stat-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .detail-stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 4px;
+    }
+
+    .section-box {
+      background: var(--bg-page);
+      border: 2px solid var(--border-soft);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-box h4 {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="brand-group">
+        <div class="brand-badge">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Painel Administrativo — Ilha Lua</h1>
+          <p class="brand-sub">KidsLearnCode • Métricas de Jogadores, Receita Mensal &amp; Moderação (Firebase)</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="pill-btn btn-wood">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Voltar ao Jogo</span>
+        </a>
+        <button id="btn-admin-refresh" class="pill-btn btn-mint" style="display: none;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span>Atualizar</span>
+        </button>
+        <button id="btn-admin-logout" class="pill-btn btn-orange" style="display: none;">Sair</button>
+      </div>
+    </header>
+
+    <div id="admin-alert" class="alert-box"></div>
+
+    <!-- Tela de Login Admin -->
+    <section id="admin-login-section" class="card login-wrap">
+      <h2 style="font-family: var(--font-title); margin: 0 0 8px; font-size: 1.25rem;">Acesso Restrito</h2>
+      <p style="margin: 0 0 18px; font-size: 0.86rem; color: var(--text-body); font-weight: 700;">
+        Entre com sua conta Firebase de administrador para visualizar métricas, pagamentos e gerenciar jogadores.
+      </p>
+      <form id="admin-login-form">
+        <div class="form-group">
+          <label for="admin-email">E-mail de Administrador</label>
+          <input type="email" id="admin-email" class="pill-input" required placeholder="admin@exemplo.com">
+        </div>
+        <div class="form-group">
+          <label for="admin-password">Senha</label>
+          <input type="password" id="admin-password" class="pill-input" required placeholder="Sua senha">
+        </div>
+        <button type="submit" id="btn-admin-login-submit" class="pill-btn btn-mint" style="width: 100%; margin-top: 6px;">
+          Entrar no Painel
+        </button>
+      </form>
+    </section>
+
+    <!-- Conteúdo Principal do Dashboard -->
+    <main id="admin-dashboard-section" style="display: none;">
+      <!-- Seletor de Mês para KPI Financeiro -->
+      <div class="toolbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <strong style="font-size: 0.9rem;">Mês de Referência (Ganhos):</strong>
+          <input type="month" id="admin-month-picker" class="pill-input" style="width: auto; padding: 8px 14px;">
+        </div>
+        <span id="admin-last-sync" class="badge badge-soft">Carregando dados do Firebase...</span>
+      </div>
+
+      <!-- KPIs Principais -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-revenue">
+          <div class="kpi-top">
+            <span>Ganhos no Mês</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          </div>
+          <div id="kpi-monthly-revenue" class="kpi-value">R$ 0,00</div>
+          <div id="kpi-monthly-payments-count" class="kpi-sub">0 pagamentos aprovados no mês</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Total de Jogadores</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </div>
+          <div id="kpi-total-players" class="kpi-value">0</div>
+          <div id="kpi-paid-subscribers" class="kpi-sub">0 assinantes ativos</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Ativos Hoje / Semana</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          </div>
+          <div id="kpi-active-today-week" class="kpi-value">0 / 0</div>
+          <div class="kpi-sub">Hoje / Últimos 7 dias</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Online Agora</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3" fill="#19c8b9"></circle></svg>
+          </div>
+          <div id="kpi-online-now" class="kpi-value">0</div>
+          <div class="kpi-sub">Atividade nos últimos 6 min</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Tempo Jogado</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </div>
+          <div id="kpi-total-playtime" class="kpi-value">0h</div>
+          <div id="kpi-avg-playtime" class="kpi-sub">Média: 0 min/jogador</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span>Desafios de Código</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          </div>
+          <div id="kpi-challenges-total" class="kpi-value">0</div>
+          <div class="kpi-sub">Total concluído na plataforma</div>
+        </div>
+      </section>
+
+      <!-- Lista Pesquisável de Players -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="text" id="admin-search-input" class="pill-input" placeholder="Buscar por apelido, e-mail ou plano...">
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <select id="admin-filter-role" class="pill-select" style="width: auto;">
+              <option value="all">Todos os Perfis</option>
+              <option value="player">Jogadores</option>
+              <option value="admin">Admins</option>
+              <option value="banned">Suspensos</option>
+              <option value="paid">Assinantes Pagos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Jogador</th>
+                <th>Nível / XP / Ouro</th>
+                <th>Dragões &amp; Desafios</th>
+                <th>Tempo Hoje / Total</th>
+                <th>Último Login</th>
+                <th>Assinatura &amp; Parental</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="admin-players-tbody">
+              <tr><td colspan="7" style="text-align: center; padding: 28px; color: var(--text-muted);">Carregando jogadores...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal de Detalhes, Histórico de Pagamentos & Gestão do Player -->
+  <div id="player-detail-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="detail-player-title" style="margin: 0; font-family: var(--font-title); font-size: 1.2rem;">Detalhes do Jogador</h3>
+          <div id="detail-player-email" class="mono" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">---</div>
+        </div>
+        <button id="btn-close-detail-modal" class="pill-btn btn-wood" style="padding: 6px 14px;">Fechar</button>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-stat"><div class="detail-stat-label">Nível / XP</div><div id="detail-stat-level" class="detail-stat-val">-</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">Moedas</div><div id="detail-stat-gold" class="detail-stat-val">-</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">Dragões</div><div id="detail-stat-dragons" class="detail-stat-val">-</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">Desafios Código</div><div id="detail-stat-challenges" class="detail-stat-val">-</div></div>
+      </div>
+
+      <!-- Histórico de Pagamentos do Usuário + Registrar Novo Pagamento -->
+      <div class="section-box">
+        <h4>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
+          <span>Histórico de Pagamentos do Usuário</span>
+        </h4>
+        <div id="detail-payments-list" style="margin-bottom: 14px; font-size: 0.84rem; color: var(--text-body);">Carregando pagamentos...</div>
+
+        <form id="form-register-payment" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; padding-top: 12px; border-top: 1.5px dashed var(--border-soft);">
+          <div>
+            <label style="font-size: 0.72rem; font-weight: 800;">Valor (R$)</label>
+            <input type="number" id="pay-amount-brl" step="0.01" min="0.01" placeholder="29.90" class="pill-input" style="padding: 8px 12px;" required>
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; font-weight: 800;">Plano</label>
+            <select id="pay-plan" class="pill-select" style="padding: 8px 12px;">
+              <option value="mensal">Mensal</option>
+              <option value="anual">Anual</option>
+              <option value="familia">Família</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; font-weight: 800;">Método</label>
+            <select id="pay-method" class="pill-select" style="padding: 8px 12px;">
+              <option value="pix">Pix</option>
+              <option value="cartao">Cartão</option>
+              <option value="boleto">Boleto</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; font-weight: 800;">Status</label>
+            <select id="pay-status" class="pill-select" style="padding: 8px 12px;">
+              <option value="paid">Pago</option>
+              <option value="pending">Pendente</option>
+              <option value="refunded">Estornado</option>
+            </select>
+          </div>
+          <button type="submit" class="pill-btn btn-mint" style="padding: 9px 14px;">Registrar</button>
+        </form>
+      </div>
+
+      <!-- Controle Parental & Gestão -->
+      <div class="section-box">
+        <h4>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#794f27" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Moderação &amp; Controle da Conta</span>
+        </h4>
+        <div class="action-row" style="margin-bottom: 12px;">
+          <label style="font-size: 0.8rem; font-weight: 800;">Limite diário (min, 0 = ilimitado):</label>
+          <input type="number" id="detail-daily-limit" min="0" max="600" class="pill-input" style="width: 110px; padding: 7px 12px;">
+          <button type="button" id="btn-save-detail-limit" class="pill-btn btn-mint" style="padding: 8px 16px;">Salvar Limite</button>
+        </div>
+        <div class="action-row">
+          <button type="button" id="btn-toggle-role" class="pill-btn btn-gold">Promover / Rebaixar Admin</button>
+          <button type="button" id="btn-reset-save" class="pill-btn btn-wood">Resetar Progresso</button>
+          <button type="button" id="btn-toggle-ban" class="pill-btn btn-orange">Suspender / Reativar Conta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/ui/AdminDashboard.js"></script>
+</body>
+</html>

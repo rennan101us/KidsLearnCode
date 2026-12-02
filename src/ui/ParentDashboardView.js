@@ -3,6 +3,8 @@
  * Exibe evolução pedagógica (Blockly/Lua), dragões e seletor de tempo diário de tela.
  */
 
+import { firestoreDb, doc, updateDoc, serverTimestamp } from '../config/firebase.js';
+
 export class ParentDashboardView {
   constructor(portalInstance) {
     this.portal = portalInstance;
@@ -110,28 +112,21 @@ export class ParentDashboardView {
       : '<p style="font-size:0.85rem;color:var(--animal-text-muted);">Nenhum dragão recrutado ainda.</p>';
   }
 
-  async saveTimeLimit(parentToken, onSavedCallback) {
+  async saveTimeLimit(onSavedCallback) {
+    if (!this.activeChildId) return;
     const activeBtn = document.querySelector('.btn-time-pill.active');
-    const minutes = activeBtn ? activeBtn.dataset.minutes : 'unlimited';
+    const rawVal = activeBtn ? activeBtn.dataset.minutes : 'unlimited';
+    const dailyLimitMinutes = rawVal === 'unlimited' ? 0 : Math.max(0, Number(rawVal) || 0);
 
     try {
-      const res = await fetch('/api/parent/time-limit', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${parentToken}`
-        },
-        body: JSON.stringify({ childId: this.activeChildId, minutes })
+      await updateDoc(doc(firestoreDb, 'users', this.activeChildId), {
+        dailyLimitMinutes,
+        updatedAt: serverTimestamp()
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        alert('Limite diário atualizado com sucesso!');
-        if (typeof onSavedCallback === 'function') onSavedCallback();
-      } else {
-        alert(data.error || 'Falha ao salvar limite.');
-      }
-    } catch (_) {
-      alert('Erro de conexão ao atualizar limite.');
+      alert('Limite diário atualizado com sucesso no Firebase!');
+      if (typeof onSavedCallback === 'function') onSavedCallback();
+    } catch (err) {
+      alert(err?.message || 'Erro ao atualizar limite diário no Firebase.');
     }
   }
 }

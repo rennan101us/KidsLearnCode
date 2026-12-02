@@ -1,0 +1,791 @@
+/**
+ * FirebaseClient - Motor Oficial de Autenticação e Banco de Dados (Google Firebase)
+ * - 100% Firebase Auth (Email/Senha, sem modo visitante) + Cloud Firestore
+ * - Ilha Oficial criada pelo Admin salva em chunks seguros (/world_maps/global/chunks/*)
+ *   para nunca atingir o limite de 1 MB por documento do Firestore
+ * - Economia de 80% de writes no heartbeat parental (flush a cada 5 min + pagehide)
+ * - Proteção de modo visita P2P (nunca sobrescreve o save do jogador com a ilha do host)
+ */
+
+import {
+  firebaseAuth,
+  firestoreDb,
+  BOOTSTRAP_ADMIN_EMAILS,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  fbSignOut,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  fbUpdatePassword,
+  updateProfile,
+  onAuthStateChanged,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  collection,
+  getDocs,
+  onSnapshot,
+  serverTimestamp,
+  increment,
+  writeBatch
+} from '../config/firebase.js';
+
+const MAP_CHUNK_SIZE = 200_000; // 200 KB por chunk (muito abaixo do limite de 1 MB do Firestore)
+const PLAYTIME_FLUSH_MINUTES = 5;
+
+function getTodayDateKey() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function translateFirebaseAuthError(err) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/invalid-email':
+      return 'O endereço de e-mail informado é inválido.';
+    case 'auth/user-disabled':
+      return 'Esta conta foi desativada pela administração.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'E-mail ou senha incorretos.';
+    case 'auth/email-already-in-use':
+      return 'Este e-mail já está cadastrado. Tente fazer login ou recuperar a senha.';
+    case 'auth/weak-password':
+      return 'A senha deve ter pelo menos 6 caracteres.';
+    case 'auth/too-many-requests':
+      return 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+    case 'auth/network-request-failed':
+      return 'Sem conexão com a internet. Verifique sua rede e tente novamente.';
+    case 'auth/requires-recent-login':
+      return 'Por segurança, faça login novamente antes de alterar a senha.';
+    default:
+      return err?.message || 'Erro de autenticação no Firebase.';
+  }
+}
+
+export class FirebaseClient {
+  constructor() {
+    this.auth = firebaseAuth;
+    this.db = firestoreDb;
+    this.user = null;
+    this.profile = null;
+    this.isConfigured = true;
+    this.listeners = [];
+    this.initPromise = null;
+    this._authUnsubscribe = null;
+    this._globalMapUnsubscribe = null;
+
+    this.onRemotePlayerUpdateCallback = null;
+    this.onChatMessageCallback = null;
+    this.onMapUpdatedCallback = null;
+    this.multiplayerClient = null;
+    this.onlineUsersCount = 1;
+    this.hasDetectedRemotePeers = false;
+
+    // Estado de visita P2P (quando true, nunca sobrescreve o save de mapa pessoal)
+    this.isVisitingFriendIsland = false;
+
+    // Acumulador local de minutos jogados (economia de writes)
+    this._pendingPlaytimeMinutes = 0;
+    this.playtimeStatus = null;
+    this.lastSavedFingerprint = null;
+
+    this._bindLifecycleFlush();
+  }
+
+  _bindLifecycleFlush() {
+    if (typeof window === 'undefined') return;
+    const flushNow = () => {
+      if (this._pendingPlaytimeMinutes > 0 && this.user && !this.user.isGuest) {
+        this._flushPlaytimeToFirestore(this._pendingPlaytimeMinutes).catch(() => {});
+        this._pendingPlaytimeMinutes = 0;
+      }
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    });
+  }
+
+  attachMultiplayer(multiplayerClient) {
+    this.multiplayerClient = multiplayerClient;
+  }
+
+  isValidUUID(id) {
+    return Boolean(id && typeof id === 'string' && !id.startsWith('guest_'));
+  }
+
+  async init() {
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = new Promise((resolve) => {
+      let resolved = false;
+      this._authUnsubscribe = onAuthStateChanged(this.auth, async (fbUser) => {
+        if (fbUser) {
+          try {
+            const profile = await this._loadOrEnsureUserProfile(fbUser);
+            if (profile?.banned) {
+              await fbSignOut(this.auth);
+              this.user = null;
+              this.profile = null;
+              this.notifyAuthChange('SIGNED_OUT', { reason: 'banned' });
+              if (!resolved) {
+                resolved = true;
+                resolve({ success: false, user: null, isConfigured: true, error: 'Conta suspensa.' });
+              }
+              return;
+            }
+
+            this.profile = profile;
+            this.user = {
+              id: fbUser.uid,
+              uid: fbUser.uid,
+              email: fbUser.email,
+              emailVerified: fbUser.emailVerified,
+              role: profile?.role || 'player',
+              nickname: profile?.nickname || fbUser.displayName || 'Aventureiro',
+              isGuest: false
+            };
+
+            // Atualiza presença leve no login
+            this._touchOnlinePresence(true).catch(() => {});
+            this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
+
+            if (!resolved) {
+              resolved = true;
+              resolve({ success: true, user: this.user, isConfigured: true });
+            }
+          } catch (err) {
+            console.warn('[FirebaseClient] Erro ao carregar perfil:', err);
+            this.user = {
+              id: fbUser.uid,
+              uid: fbUser.uid,
+              email: fbUser.email,
+              emailVerified: fbUser.emailVerified,
+              role: BOOTSTRAP_ADMIN_EMAILS.includes((fbUser.email || '').toLowerCase()) ? 'admin' : 'player',
+              nickname: fbUser.displayName || 'Aventureiro',
+              isGuest: false
+            };
+            this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
+            if (!resolved) {
+              resolved = true;
+              resolve({ success: true, user: this.user, isConfigured: true });
+            }
+          }
+        } else {
+          this.user = null;
+          this.profile = null;
+          this.playtimeStatus = null;
+          this.notifyAuthChange('SIGNED_OUT', null);
+          if (!resolved) {
+            resolved = true;
+            resolve({ success: true, user: null, isConfigured: true });
+          }
+        }
+      });
+    });
+    return this.initPromise;
+  }
+
+  async _loadOrEnsureUserProfile(fbUser, extraSignup = null) {
+    const userRef = doc(this.db, 'users', fbUser.uid);
+    const snap = await getDoc(userRef);
+    const todayKey = getTodayDateKey();
+
+    if (snap.exists()) {
+      const data = snap.data();
+      return { id: fbUser.uid, ...data };
+    }
+
+    // Cria documento inicial do jogador (respeitando firestore.rules: role='player', banned=false)
+    const emailLower = (fbUser.email || '').toLowerCase().trim();
+    const nickname = extraSignup?.nickname || fbUser.displayName || 'Aventureiro';
+    const isMinor = extraSignup ? extraSignup.isOver18 === false : false;
+
+    const newProfile = {
+      email: emailLower,
+      nickname,
+      heroId: 'char_wolf_hunter_m',
+      role: 'player',
+      banned: false,
+      x: 320,
+      y: 320,
+      level: 1,
+      xp: 0,
+      gold: 100,
+      dragonsCount: 0,
+      challengesCompleted: 0,
+      isMinor,
+      age: extraSignup?.age ?? null,
+      birthDate: extraSignup?.birthDate ?? null,
+      parentEmail: extraSignup?.parentEmail ? String(extraSignup.parentEmail).toLowerCase().trim() : null,
+      parentConsent: Boolean(extraSignup?.parentConsent),
+      parentLocked: false,
+      dailyLimitMinutes: isMinor ? 120 : 0,
+      playtimeTodayMinutes: 0,
+      playtimeDateKey: todayKey,
+      totalPlaytimeMinutes: 0,
+      subscription: {
+        status: 'free',
+        plan: 'free',
+        currentPeriodEnd: null
+      },
+      isOnline: true,
+      lastOnline: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+
+    await setDoc(userRef, newProfile);
+    return { id: fbUser.uid, ...newProfile };
+  }
+
+  async _touchOnlinePresence(isOnline = true) {
+    if (!this.user?.uid) return;
+    const userRef = doc(this.db, 'users', this.user.uid);
+    await updateDoc(userRef, {
+      isOnline,
+      lastOnline: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  }
+
+  // ==========================================
+  // Autenticação Firebase (Apenas Email/Senha, sem Guest)
+  // ==========================================
+
+  async signUp(email, password, nickname = 'Aventureiro', extraData = {}) {
+    try {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanNick = String(nickname || 'Aventureiro').trim().slice(0, 24) || 'Aventureiro';
+
+      const cred = await createUserWithEmailAndPassword(this.auth, cleanEmail, password);
+      const fbUser = cred.user;
+
+      await updateProfile(fbUser, { displayName: cleanNick }).catch(() => {});
+      await sendEmailVerification(fbUser).catch(() => {});
+
+      const profile = await this._loadOrEnsureUserProfile(fbUser, {
+        ...extraData,
+        nickname: cleanNick
+      });
+
+      this.profile = profile;
+      this.user = {
+        id: fbUser.uid,
+        uid: fbUser.uid,
+        email: fbUser.email,
+        emailVerified: fbUser.emailVerified,
+        role: profile.role || 'player',
+        nickname: cleanNick,
+        isGuest: false
+      };
+
+      this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
+      return {
+        success: true,
+        user: this.user,
+        profile: this.profile,
+        requiresConfirmation: false
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: translateFirebaseAuthError(err)
+      };
+    }
+  }
+
+  async signIn(email, password) {
+    try {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cred = await signInWithEmailAndPassword(this.auth, cleanEmail, password);
+      const fbUser = cred.user;
+      const profile = await this._loadOrEnsureUserProfile(fbUser);
+
+      if (profile?.banned) {
+        await fbSignOut(this.auth);
+        return {
+          success: false,
+          error: 'Sua conta foi suspensa. Entre em contato com o suporte.'
+        };
+      }
+
+      this.profile = profile;
+      this.user = {
+        id: fbUser.uid,
+        uid: fbUser.uid,
+        email: fbUser.email,
+        emailVerified: fbUser.emailVerified,
+        role: profile.role || 'player',
+        nickname: profile.nickname || fbUser.displayName || 'Aventureiro',
+        isGuest: false
+      };
+
+      this._touchOnlinePresence(true).catch(() => {});
+      const playtimeStatus = await this.fetchPlaytimeStatus();
+      this.notifyAuthChange('SIGNED_IN', {
+        user: this.user,
+        profile: this.profile,
+        playtimeStatus
+      });
+
+      return {
+        success: true,
+        user: this.user,
+        profile: this.profile,
+        playtimeStatus
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: translateFirebaseAuthError(err)
+      };
+    }
+  }
+
+  async resetPassword(email) {
+    try {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      await sendPasswordResetEmail(this.auth, cleanEmail);
+      return {
+        success: true,
+        message: `Enviamos um link de recuperação de senha para ${cleanEmail}. Verifique sua caixa de entrada e spam.`
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: translateFirebaseAuthError(err)
+      };
+    }
+  }
+
+  async updatePassword(newPassword) {
+    try {
+      const current = this.auth.currentUser;
+      if (!current) {
+        return { success: false, error: 'Faça login primeiro para alterar a senha.' };
+      }
+      await fbUpdatePassword(current, newPassword);
+      return { success: true, message: 'Sua senha foi atualizada com sucesso!' };
+    } catch (err) {
+      return { success: false, error: translateFirebaseAuthError(err) };
+    }
+  }
+
+  async signOut() {
+    try {
+      if (this._pendingPlaytimeMinutes > 0 && this.user?.uid) {
+        await this._flushPlaytimeToFirestore(this._pendingPlaytimeMinutes).catch(() => {});
+        this._pendingPlaytimeMinutes = 0;
+      }
+      await this._touchOnlinePresence(false).catch(() => {});
+      if (this._globalMapUnsubscribe) {
+        this._globalMapUnsubscribe();
+        this._globalMapUnsubscribe = null;
+      }
+      await fbSignOut(this.auth);
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao sair:', err);
+    }
+    this.user = null;
+    this.profile = null;
+    this.playtimeStatus = null;
+    this.lastSavedFingerprint = null;
+    this.notifyAuthChange('SIGNED_OUT', null);
+    return { success: true };
+  }
+
+  // ==========================================
+  // Controle Parental & Tempo de Uso Diário (ECA)
+  // Economia de 80% de writes (flush a cada 5 min)
+  // ==========================================
+
+  async sendPlaytimeHeartbeat(minutesToAdd = 1) {
+    if (!this.user?.uid) return null;
+    this._pendingPlaytimeMinutes += Math.max(0, Number(minutesToAdd) || 0);
+
+    const todayKey = getTodayDateKey();
+    const baseToday = this.profile?.playtimeDateKey === todayKey
+      ? Number(this.profile?.playtimeTodayMinutes || 0)
+      : 0;
+    const projectedUsed = baseToday + this._pendingPlaytimeMinutes;
+    const limitMinutes = Number(this.profile?.dailyLimitMinutes || 0);
+    const parentLocked = Boolean(this.profile?.parentLocked);
+
+    if (this._pendingPlaytimeMinutes >= PLAYTIME_FLUSH_MINUTES || (limitMinutes > 0 && projectedUsed >= limitMinutes)) {
+      const toFlush = this._pendingPlaytimeMinutes;
+      this._pendingPlaytimeMinutes = 0;
+      await this._flushPlaytimeToFirestore(toFlush);
+    }
+
+    this.playtimeStatus = {
+      usedMinutes: projectedUsed,
+      limitMinutes,
+      remainingMinutes: limitMinutes > 0 ? Math.max(0, limitMinutes - projectedUsed) : null,
+      isLimitReached: parentLocked || (limitMinutes > 0 && projectedUsed >= limitMinutes),
+      parentLocked
+    };
+    return this.playtimeStatus;
+  }
+
+  async _flushPlaytimeToFirestore(minutes) {
+    if (!this.user?.uid || minutes <= 0) return;
+    const userRef = doc(this.db, 'users', this.user.uid);
+    const todayKey = getTodayDateKey();
+    const sameDay = this.profile?.playtimeDateKey === todayKey;
+
+    if (sameDay) {
+      await updateDoc(userRef, {
+        playtimeTodayMinutes: increment(minutes),
+        totalPlaytimeMinutes: increment(minutes),
+        lastOnline: serverTimestamp(),
+        isOnline: true,
+        updatedAt: serverTimestamp()
+      });
+      if (this.profile) {
+        this.profile.playtimeTodayMinutes = Number(this.profile.playtimeTodayMinutes || 0) + minutes;
+        this.profile.totalPlaytimeMinutes = Number(this.profile.totalPlaytimeMinutes || 0) + minutes;
+      }
+    } else {
+      await updateDoc(userRef, {
+        playtimeDateKey: todayKey,
+        playtimeTodayMinutes: minutes,
+        totalPlaytimeMinutes: increment(minutes),
+        lastOnline: serverTimestamp(),
+        isOnline: true,
+        updatedAt: serverTimestamp()
+      });
+      if (this.profile) {
+        this.profile.playtimeDateKey = todayKey;
+        this.profile.playtimeTodayMinutes = minutes;
+        this.profile.totalPlaytimeMinutes = Number(this.profile.totalPlaytimeMinutes || 0) + minutes;
+      }
+    }
+  }
+
+  async fetchPlaytimeStatus() {
+    if (!this.user?.uid) return null;
+    try {
+      const profile = await this.getUserProfile();
+      if (!profile) return null;
+      const todayKey = getTodayDateKey();
+      const usedMinutes = profile.playtimeDateKey === todayKey
+        ? Number(profile.playtimeTodayMinutes || 0)
+        : 0;
+      const limitMinutes = Number(profile.dailyLimitMinutes || 0);
+      const parentLocked = Boolean(profile.parentLocked);
+
+      this.playtimeStatus = {
+        usedMinutes,
+        limitMinutes,
+        remainingMinutes: limitMinutes > 0 ? Math.max(0, limitMinutes - usedMinutes) : null,
+        isLimitReached: parentLocked || (limitMinutes > 0 && usedMinutes >= limitMinutes),
+        parentLocked
+      };
+      return this.playtimeStatus;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // ==========================================
+  // Perfis & Saves Pessoais no Firestore
+  // ==========================================
+
+  async getUserProfile() {
+    if (!this.user?.uid && !this.auth.currentUser?.uid) return null;
+    const uid = this.user?.uid || this.auth.currentUser.uid;
+    try {
+      const snap = await getDoc(doc(this.db, 'users', uid));
+      if (snap.exists()) {
+        this.profile = { id: uid, ...snap.data() };
+        return this.profile;
+      }
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao ler perfil:', err);
+    }
+    return null;
+  }
+
+  async syncUserProfile(profileData = {}) {
+    if (!this.user?.uid) return null;
+    try {
+      const userRef = doc(this.db, 'users', this.user.uid);
+      const updates = {
+        nickname: profileData.nickname || this.profile?.nickname || this.user?.nickname || 'Aventureiro',
+        heroId: profileData.heroId || this.profile?.heroId || 'char_wolf_hunter_m',
+        x: Math.round(Number(profileData.x ?? this.profile?.x ?? 320)),
+        y: Math.round(Number(profileData.y ?? this.profile?.y ?? 320)),
+        level: Number(profileData.level ?? this.profile?.level ?? 1),
+        xp: Number(profileData.xp ?? this.profile?.xp ?? 0),
+        gold: Number(profileData.gold ?? this.profile?.gold ?? 100),
+        lastOnline: serverTimestamp(),
+        isOnline: true,
+        updatedAt: serverTimestamp()
+      };
+      if (profileData.dragonsCount !== undefined) {
+        updates.dragonsCount = Number(profileData.dragonsCount);
+      }
+      if (profileData.challengesCompleted !== undefined) {
+        updates.challengesCompleted = Number(profileData.challengesCompleted);
+      }
+
+      await updateDoc(userRef, updates);
+      this.profile = { ...(this.profile || {}), ...updates, id: this.user.uid };
+      return this.profile;
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao sincronizar perfil:', err);
+      return null;
+    }
+  }
+
+  async saveCloudGame(payload, force = false) {
+    if (!this.user?.uid) {
+      return { success: false, reason: 'not_authenticated' };
+    }
+    // Proteção P2P: nunca sobrescrever save do jogador enquanto estiver visitando a ilha de um amigo
+    if (this.isVisitingFriendIsland) {
+      return { success: true, skipped: 'visiting_friend_island' };
+    }
+
+    const saveBodyObj = {
+      player: payload.player || {},
+      inventory: payload.inventory || {},
+      dragons: payload.dragons || {},
+      codingProgress: payload.codingProgress || {},
+      customAvatar: payload.customAvatar || payload.player?.customAvatar || null,
+      activeHero: payload.activeHero || payload.player?.activeHero || 'char_wolf_hunter_m'
+    };
+
+    const fingerprint = JSON.stringify(saveBodyObj);
+    if (!force && this.lastSavedFingerprint === fingerprint) {
+      return { success: true, cached: true };
+    }
+
+    try {
+      const saveRef = doc(this.db, 'game_saves', this.user.uid);
+      await setDoc(saveRef, {
+        ...saveBodyObj,
+        userId: this.user.uid,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      // Atualiza métricas agregadas no perfil para o Dashboard Admin
+      const dragonsList = Array.isArray(saveBodyObj.dragons?.owned)
+        ? saveBodyObj.dragons.owned
+        : (Array.isArray(saveBodyObj.dragons) ? saveBodyObj.dragons : []);
+      const completedChallenges = Array.isArray(saveBodyObj.codingProgress?.completed)
+        ? saveBodyObj.codingProgress.completed.length
+        : Object.keys(saveBodyObj.codingProgress?.completed || {}).length;
+
+      await updateDoc(doc(this.db, 'users', this.user.uid), {
+        level: Number(saveBodyObj.player?.level ?? this.profile?.level ?? 1),
+        xp: Number(saveBodyObj.player?.xp ?? this.profile?.xp ?? 0),
+        gold: Number(saveBodyObj.player?.gold ?? this.profile?.gold ?? 100),
+        dragonsCount: dragonsList.length,
+        challengesCompleted: completedChallenges,
+        lastOnline: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
+
+      this.lastSavedFingerprint = fingerprint;
+      return { success: true };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao salvar jogo na nuvem:', err);
+      return { success: false, reason: err?.message || 'firestore_error' };
+    }
+  }
+
+  async loadCloudGame() {
+    if (!this.user?.uid) return null;
+    try {
+      const snap = await getDoc(doc(this.db, 'game_saves', this.user.uid));
+      if (!snap.exists()) return null;
+      const data = snap.data();
+      const pData = data.player || {};
+      return {
+        ...data,
+        customAvatar: data.customAvatar || pData.customAvatar || null,
+        activeHero: data.activeHero || pData.activeHero || pData.heroId || 'char_wolf_hunter_m'
+      };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao carregar save da nuvem:', err);
+      return null;
+    }
+  }
+
+  // ==========================================
+  // Ilha Oficial do Jogo (Criada/Editada pelo Admin)
+  // Particionada em chunks de 200 KB para nunca estourar 1 MB no Firestore
+  // ==========================================
+
+  async saveGlobalWorldMap(mapData, updatedBy = null) {
+    if (!mapData || !this.user?.uid) {
+      return { success: false, reason: 'invalid_map_or_unauthenticated' };
+    }
+    if (this.user.role !== 'admin') {
+      return { success: false, reason: 'admin_only' };
+    }
+
+    try {
+      const serialized = JSON.stringify(mapData);
+      const totalChunks = Math.max(1, Math.ceil(serialized.length / MAP_CHUNK_SIZE));
+      const version = Date.now();
+      const senderName = updatedBy || this.profile?.nickname || this.user?.nickname || 'Admin';
+
+      const batch = writeBatch(this.db);
+      for (let i = 0; i < totalChunks; i++) {
+        const chunkData = serialized.slice(i * MAP_CHUNK_SIZE, (i + 1) * MAP_CHUNK_SIZE);
+        const chunkRef = doc(this.db, 'world_maps', 'global', 'chunks', String(i).padStart(4, '0'));
+        batch.set(chunkRef, {
+          index: i,
+          version,
+          data: chunkData
+        });
+      }
+
+      const metaRef = doc(this.db, 'world_maps', 'global');
+      batch.set(metaRef, {
+        version,
+        chunkCount: totalChunks,
+        byteLength: serialized.length,
+        updatedBy: senderName,
+        updatedByUid: this.user.uid,
+        updatedAt: serverTimestamp()
+      });
+
+      await batch.commit();
+      return { success: true, version, chunkCount: totalChunks };
+    } catch (err) {
+      console.error('[FirebaseClient] Erro ao salvar Ilha Oficial:', err);
+      return { success: false, reason: err?.message || 'firestore_error' };
+    }
+  }
+
+  async loadGlobalWorldMap() {
+    if (!this.auth.currentUser) return null;
+    try {
+      const metaSnap = await getDoc(doc(this.db, 'world_maps', 'global'));
+      if (!metaSnap.exists()) return null;
+
+      const meta = metaSnap.data();
+      // Suporte retrocompatível caso map_data esteja inline em um doc pequeno
+      if (meta.map_data && !meta.chunkCount) {
+        return {
+          map: meta.map_data,
+          updatedAt: meta.version || Date.now(),
+          updatedBy: meta.updatedBy || 'Admin'
+        };
+      }
+
+      const chunkCount = Number(meta.chunkCount || 0);
+      if (chunkCount <= 0) return null;
+
+      const chunksSnap = await getDocs(collection(this.db, 'world_maps', 'global', 'chunks'));
+      const parts = [];
+      chunksSnap.forEach((cDoc) => {
+        const c = cDoc.data();
+        if (typeof c.index === 'number' && c.index < chunkCount) {
+          parts[c.index] = c.data || '';
+        }
+      });
+
+      const fullJson = parts.join('');
+      if (!fullJson) return null;
+
+      const parsedMap = JSON.parse(fullJson);
+      return {
+        map: parsedMap,
+        updatedAt: meta.version || Date.now(),
+        updatedBy: meta.updatedBy || 'Admin'
+      };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao carregar Ilha Oficial:', err);
+      return null;
+    }
+  }
+
+  /**
+   * Escuta atualizações da Ilha Oficial publicadas pelo Admin em tempo real
+   * para que todos os jogadores recebam todas as alterações do jogo.
+   */
+  subscribeGlobalWorldMap(onOfficialMapChanged) {
+    if (this._globalMapUnsubscribe) {
+      this._globalMapUnsubscribe();
+      this._globalMapUnsubscribe = null;
+    }
+    if (!this.auth.currentUser) return;
+
+    let lastSeenVersion = null;
+    this._globalMapUnsubscribe = onSnapshot(
+      doc(this.db, 'world_maps', 'global'),
+      async (snap) => {
+        if (!snap.exists()) return;
+        const meta = snap.data();
+        if (!meta?.version) return;
+        if (lastSeenVersion === null) {
+          lastSeenVersion = meta.version;
+          return;
+        }
+        if (meta.version === lastSeenVersion) return;
+        lastSeenVersion = meta.version;
+
+        // Se o próprio admin acabou de salvar ou o jogador está visitando um amigo P2P, não sobrescrever
+        if (meta.updatedByUid === this.user?.uid || this.isVisitingFriendIsland) return;
+
+        const loaded = await this.loadGlobalWorldMap();
+        if (loaded?.map && typeof onOfficialMapChanged === 'function') {
+          onOfficialMapChanged(loaded);
+        }
+      },
+      (err) => console.warn('[FirebaseClient] Listener Ilha Oficial:', err?.message)
+    );
+  }
+
+  // ==========================================
+  // Canal de Compatibilidade com MultiplayerClient P2P
+  // ==========================================
+
+  setupRealtimeChannel(onRemotePlayerUpdate = null, onChatMessage = null, onMapUpdated = null) {
+    if (onRemotePlayerUpdate) this.onRemotePlayerUpdateCallback = onRemotePlayerUpdate;
+    if (onChatMessage) this.onChatMessageCallback = onChatMessage;
+    if (onMapUpdated) this.onMapUpdatedCallback = onMapUpdated;
+  }
+
+  broadcastPlayerPosition() {}
+  broadcastChatMessage() {}
+
+  broadcastMapUpdate(mapData, updatedBy = null) {
+    if (this.multiplayerClient && typeof this.multiplayerClient.sendMapUpdate === 'function') {
+      const senderName = updatedBy || this.profile?.nickname || this.user?.nickname || 'Aventureiro';
+      this.multiplayerClient.sendMapUpdate(mapData, senderName);
+    }
+  }
+
+  broadcastCustomEvent(payload) {
+    if (this.multiplayerClient && typeof this.multiplayerClient.sendCustomEvent === 'function') {
+      this.multiplayerClient.sendCustomEvent(payload);
+    }
+  }
+
+  onAuthChange(callback) {
+    this.listeners.push(callback);
+  }
+
+  notifyAuthChange(event = 'UNKNOWN', session = null) {
+    this.listeners.forEach((fn) => {
+      try {
+        fn(this.user, this.profile, event, session);
+      } catch (e) {
+        console.warn('[FirebaseClient] Erro em listener onAuthChange:', e);
+      }
+    });
+  }
+}
+
+export default FirebaseClient;

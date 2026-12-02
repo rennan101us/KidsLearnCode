@@ -48,3 +48,5 @@ server/active_tunnel.txt
 server/live-server.json
 
 .env*
+serviceAccountKey.json
+*firebase-adminsdk*.json

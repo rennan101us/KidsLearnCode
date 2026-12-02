@@ -78,9 +78,20 @@
         </div>
 
         <!-- Account / Login Button -->
-        <button id="btn-cloud-account" class="cloud-account-btn" title="Conta Supabase & Sincronização em Nuvem MMORPG">
+        <button id="btn-cloud-account" class="cloud-account-btn" title="Conta Firebase & Sincronização em Nuvem">
           <span class="cloud-dot online"></span>
           <span id="cloud-account-label">Entrar</span>
+        </button>
+
+        <!-- Multiplayer P2P Friend Code Button (Max 4 players/ilha) -->
+        <button id="btn-p2p-friends" class="cloud-account-btn" title="Jogar com Amigos (Código de Amigo P2P — máx. 4 por ilha)" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83); display: inline-flex; align-items: center; gap: 6px;">
+          <svg class="ui-icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span id="p2p-hud-label">Amigos (1/4)</span>
         </button>
 
       </div>
@@ -1390,6 +1401,112 @@
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Atalho discreto para o Dashboard Administrativo (canto inferior direito da tela de login) -->
+    <a id="btn-secret-admin-dashboard" href="admin-dashboard.html" title="Painel Administrativo" aria-label="Painel Administrativo" style="position: fixed; right: 14px; bottom: 14px; z-index: 10020; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 50px; background: rgba(253, 251, 247, 0.28); border: 1.5px solid rgba(122, 88, 62, 0.25); color: rgba(121, 79, 39, 0.45); font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.72rem; font-weight: 800; text-decoration: none; opacity: 0.35; transition: opacity 0.2s ease, background 0.2s ease, transform 0.15s ease;" onmouseover="this.style.opacity='1'; this.style.background='#fdfbf7'; this.style.color='#794f27'; this.style.borderColor='#7a583e';" onmouseout="this.style.opacity='0.35'; this.style.background='rgba(253, 251, 247, 0.28)'; this.style.color='rgba(121, 79, 39, 0.45)'; this.style.borderColor='rgba(122, 88, 62, 0.25)';">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <span>Admin</span>
+    </a>
+  </div>
+
+  <!-- Modal Animal Island UI: Multiplayer Peer-to-Peer com Código de Amigo (máx. 4 players/ilha) -->
+  <div class="crafting-modal" id="p2p-friends-modal" style="display: none;">
+    <div class="crafting-card ac-pocket-card" style="width: 460px; max-width: 95vw;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Portal de Amigos P2P</span>
+        </div>
+        <button id="btn-close-p2p-modal" class="modal-close-btn" title="Fechar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <!-- Status atual da sessão P2P -->
+        <div id="p2p-status-card" style="background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <div id="p2p-status-title" style="font-weight: 800; color: var(--animal-text, #794f27); font-size: 0.95rem;">Sua Ilha (Modo Solo)</div>
+            <div id="p2p-status-subtitle" style="font-size: 0.78rem; color: var(--animal-text-body, #725d42); margin-top: 2px;">Convide até 3 amigos para explorar juntos (máx. 4 jogadores).</div>
+          </div>
+          <span id="p2p-player-count-badge" style="background: #19c8b9; color: #fff; font-weight: 800; font-size: 0.78rem; padding: 5px 12px; border-radius: 50px; box-shadow: 0 3px 0 #0f8e83; white-space: nowrap;">1 / 4</span>
+        </div>
+
+        <!-- Seção 1: Abrir minha ilha (Gerar Código de Amigo) -->
+        <div id="p2p-host-section" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; color: #794f27; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Convidar Amigos para Minha Ilha</span>
+          </div>
+
+          <div id="p2p-code-display-box" style="display: none; background: #e6f9f6; border: 2px dashed #19c8b9; border-radius: 16px; padding: 12px; align-items: center; justify-content: space-between; gap: 10px;">
+            <div>
+              <div style="font-size: 0.72rem; font-weight: 800; color: #0f8e83; text-transform: uppercase;">Código de Amigo</div>
+              <div id="p2p-generated-code" style="font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 1.45rem; font-weight: 800; color: #794f27; letter-spacing: 2px;">---</div>
+            </div>
+            <button type="button" id="btn-copy-p2p-code" class="codekit-btn-secondary" style="border-radius: 50px; padding: 8px 16px; font-weight: 800; font-size: 0.8rem; cursor: pointer;">
+              Copiar
+            </button>
+          </div>
+
+          <button type="button" id="btn-host-p2p-island" class="btn-equip-tool" style="width: 100%; border-radius: 50px; padding: 10px 0; font-weight: 800; font-size: 0.88rem; cursor: pointer;">
+            Gerar Código de Amigo
+          </button>
+        </div>
+
+        <!-- Seção 2: Entrar na ilha de um amigo -->
+        <div id="p2p-join-section" style="background: #fdfbf7; border: 2px solid #c4b89e; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-weight: 800; color: #794f27; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"></path>
+              <path d="m12 5 7 7-7 7"></path>
+            </svg>
+            <span>Visitar a Ilha de um Amigo</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="p2p-join-code-input" maxlength="7" placeholder="Ex: KLC-7M9" style="flex: 1; text-transform: uppercase; font-family: var(--font-mono, 'JetBrains Mono', monospace); background: #f8f8f0; color: #794f27; border: 2px solid #c4b89e; border-radius: 50px; padding: 10px 16px; font-size: 0.95rem; font-weight: 800; letter-spacing: 1.5px; outline: none;">
+            <button type="button" id="btn-join-p2p-island" class="btn-equip-tool" style="border-radius: 50px; padding: 10px 20px; font-weight: 800; font-size: 0.88rem; cursor: pointer; background: #f59e0b; border-color: #b45309; box-shadow: 0 4px 0 #b45309;">
+              Viajar
+            </button>
+          </div>
+        </div>
+
+        <!-- Botão para encerrar/sair da sessão P2P ativa -->
+        <button type="button" id="btn-leave-p2p-island" style="display: none; width: 100%; border-radius: 50px; padding: 10px 0; font-weight: 800; font-size: 0.88rem; cursor: pointer; background: #ea580c; color: #fff; border: 2px solid #9a3412; box-shadow: 0 4px 0 #9a3412;">
+          Voltar para Minha Ilha / Fechar Portal
+        </button>
+
+        <div id="p2p-feedback-box" style="display: none; padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; font-weight: 700; text-align: center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tela de Carregamento de Viagem para a Ilha do Amigo (P2P) -->
+  <div id="p2p-travel-overlay" style="display: none; position: fixed; inset: 0; z-index: 10050; background: #f7f3df; align-items: center; justify-content: center; flex-direction: column; gap: 18px; padding: 24px; text-align: center;">
+    <div style="width: 76px; height: 76px; border-radius: 50%; background: #e6f9f6; border: 3px solid #19c8b9; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 #0f8e83;">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#0f8e83" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+      </svg>
+    </div>
+    <h2 id="p2p-travel-title" style="font-family: var(--animal-font-title, 'Cinzel', serif); color: #794f27; margin: 0; font-size: 1.5rem;">Viajando para a Ilha do Amigo...</h2>
+    <p id="p2p-travel-subtitle" style="font-family: var(--animal-font, 'Nunito', sans-serif); color: #725d42; margin: 0; font-weight: 700; font-size: 0.95rem;">Estabelecendo conexão Peer-to-Peer segura</p>
+    <div style="width: 320px; max-width: 85vw; height: 16px; background: #fdfbf7; border: 2px solid #7a583e; border-radius: 50px; overflow: hidden; padding: 2px;">
+      <div id="p2p-travel-progress-bar" style="width: 15%; height: 100%; background: #19c8b9; border-radius: 50px; transition: width 0.25s ease;"></div>
     </div>
   </div>
 

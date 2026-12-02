@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helpers de Autenticação & Autorização
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc(request.auth.uid).data.role == 'admin';
+    }
+
+    function isVerifiedParentOf(childData) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && childData.parentEmail != null
+        && request.auth.token.email == childData.parentEmail;
+    }
+
+    function isNotBanned() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || userDoc(request.auth.uid).data.banned != true;
+    }
+
+    // =========================================================================
+    // 1. Perfis de Usuários (/users/{uid})
+    // =========================================================================
+    match /users/{uid} {
+      // Dono, Admin ou Responsável com e-mail verificado podem ler
+      allow read: if isOwner(uid) || isAdmin() || isVerifiedParentOf(resource.data);
+
+      // Criação da própria conta: bloqueia auto-promoção a admin, ban ou assinatura forjada
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'player'
+        && request.resource.data.banned == false
+        && (!('subscription' in request.resource.data)
+            || request.resource.data.subscription.status in ['free', 'trial']);
+
+      // Atualização pelo próprio jogador: apenas campos não-sensíveis de gameplay
+      allow update: if (
+        isOwner(uid)
+        && isNotBanned()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'nickname',
+          'heroId',
+          'x',
+          'y',
+          'level',
+          'xp',
+          'gold',
+          'dragonsCount',
+          'challengesCompleted',
+          'playtimeTodayMinutes',
+          'playtimeDateKey',
+          'totalPlaytimeMinutes',
+          'lastOnline',
+          'isOnline',
+          'updatedAt'
+        ])
+      )
+      // Atualização pelo Responsável (Portal dos Pais) com e-mail verificado
+      || (
+        isVerifiedParentOf(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'dailyLimitMinutes',
+          'parentConsent',
+          'parentConsentAt',
+          'parentLocked',
+          'updatedAt'
+        ])
+      )
+      // Admin pode atualizar qualquer campo (role, banned, subscription, limites, etc.)
+      || isAdmin();
+
+      // Apenas admin pode remover usuário
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 2. Saves Pessoais dos Jogadores (/game_saves/{uid})
+    // =========================================================================
+    match /game_saves/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if (isOwner(uid) && isNotBanned()) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. Ilha Oficial / Inicial do Jogo (/world_maps/{mapId} e chunks)
+    //    - Qualquer jogador autenticado lê a ilha oficial criada pelo Admin
+    //    - Apenas Admin pode editar/atualizar a ilha oficial
+    // =========================================================================
+    match /world_maps/{mapId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+
+      match /chunks/{chunkId} {
+        allow read: if isSignedIn();
+        allow write: if isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 4. Pagamentos & Histórico Financeiro (/payments/{paymentId})
+    //    - Dono lê apenas o próprio histórico
+    //    - Escrita exclusiva de Admin (ou backend/webhook via Admin SDK)
+    // =========================================================================
+    match /payments/{paymentId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 5. Agregadores Mensais do Dashboard (/analytics_monthly/{monthKey})
+    // =========================================================================
+    match /analytics_monthly/{monthKey} {
+      allow read, write: if isAdmin();
+    }
+
+    // =========================================================================
+    // 6. Salas Multiplayer P2P via Código de Amigo (/p2p_rooms/{roomCode})
+    //    - Limite máximo rígido de 4 players por ilha (Host + até 3 amigos)
+    // =========================================================================
+    match /p2p_rooms/{roomCode} {
+      allow read: if isSignedIn() && isNotBanned();
+
+      allow create: if isSignedIn()
+        && isNotBanned()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.maxPlayers <= 4;
+
+      allow update: if isSignedIn()
+        && isNotBanned()
+        && (
+          resource.data.hostUid == request.auth.uid
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerCount', 'updatedAt'])
+            && request.resource.data.playerCount <= 4
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && (resource.data.hostUid == request.auth.uid || isAdmin());
+
+      // Sinalização WebRTC por amigo conectado (topologia estrela)
+      match /peers/{guestUid} {
+        allow read: if isSignedIn() && (
+          request.auth.uid == guestUid
+          || get(/databases/$(database)/documents/p2p_rooms/$(roomCode)).data.hostUid == request.auth.uid
+        );
+
+        allow create, update: if isSignedIn() && isNotBanned() && (
+          request.auth.uid == guestUid
+          || get(/databases/$(database)/documents/p2p_rooms/$(roomCode)).data.hostUid == request.auth.uid
+        );
+
+        allow delete: if isSignedIn() && (
+          request.auth.uid == guestUid
+          || get(/databases/$(database)/documents/p2p_rooms/$(roomCode)).data.hostUid == request.auth.uid
+          || isAdmin()
+        );
+
+        match /hostCandidates/{candId} {
+          allow read, write: if isSignedIn() && (
+            request.auth.uid == guestUid
+            || get(/databases/$(database)/documents/p2p_rooms/$(roomCode)).data.hostUid == request.auth.uid
+          );
+        }
+
+        match /guestCandidates/{candId} {
+          allow read, write: if isSignedIn() && (
+            request.auth.uid == guestUid
+            || get(/databases/$(database)/documents/p2p_rooms/$(roomCode)).data.hostUid == request.auth.uid
+          );
+        }
+      }
+    }
+  }
+}
