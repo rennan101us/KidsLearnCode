@@ -204,12 +204,29 @@ service cloud.firestore {
           'facialVerified',
           'parentName',
           'verifiedAt',
-          'tokenSig'
+          'tokenSig',
+          'docType',
+          'estimatedAge',
+          'faceMatchScore',
+          'livenessPassed'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.verified == true
         && request.resource.data.tokenSig is string
-        && request.resource.data.tokenSig.size() == 64;
+        && request.resource.data.tokenSig.size() == 64
+        && (!('docType' in request.resource.data)
+            || (request.resource.data.docType is string
+                && request.resource.data.docType.size() <= 32))
+        && (!('estimatedAge' in request.resource.data)
+            || (request.resource.data.estimatedAge is number
+                && request.resource.data.estimatedAge >= 0
+                && request.resource.data.estimatedAge <= 120))
+        && (!('faceMatchScore' in request.resource.data)
+            || (request.resource.data.faceMatchScore is number
+                && request.resource.data.faceMatchScore >= 0
+                && request.resource.data.faceMatchScore <= 100))
+        && (!('livenessPassed' in request.resource.data)
+            || request.resource.data.livenessPassed is bool);
       allow delete: if isAdmin();
     }
 

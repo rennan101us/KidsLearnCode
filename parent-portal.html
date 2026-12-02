@@ -36,6 +36,24 @@
         <span id="verification-step-indicator">Etapa 1 de 3: Identificação do Responsável</span>
       </div>
 
+      <!-- Stepper Visual Animal Island -->
+      <nav class="portal-stepper" aria-label="Progresso da verificação parental">
+        <div class="stepper-pill active" id="stepper-pill-1">
+          <span class="stepper-num">1</span>
+          <span>Identificação</span>
+        </div>
+        <div class="stepper-connector"></div>
+        <div class="stepper-pill" id="stepper-pill-2">
+          <span class="stepper-num">2</span>
+          <span>Documento</span>
+        </div>
+        <div class="stepper-connector"></div>
+        <div class="stepper-pill" id="stepper-pill-3">
+          <span class="stepper-num">3</span>
+          <span>Reconhecimento Facial</span>
+        </div>
+      </nav>
+
       <!-- Passo 1: Identificação -->
       <div id="verify-step-1" class="verify-step">
         <h2 class="portal-step-title">Autorização de Acesso ao Jogo</h2>
@@ -72,18 +90,60 @@
         <div class="portal-privacy-notice">
           <svg viewBox="0 0 24 24" class="ui-icon notice-icon" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           <p>
-            <strong>Sua privacidade é nossa prioridade:</strong> a conferência do documento é feita de forma segura e automática diretamente no seu aparelho. Nenhuma foto do seu documento é guardada em nossos servidores.
+            <strong>Sua privacidade é nossa prioridade:</strong> a leitura OCR e a extração da foto 3x4 rodam 100% no seu navegador. Nenhuma imagem do seu documento ou CPF é enviada aos nossos servidores.
           </p>
         </div>
+
         <div class="portal-upload-box">
           <input type="file" id="doc-file-input" accept="image/*" class="portal-file-hidden">
-          <label for="doc-file-input" class="portal-upload-label" id="doc-upload-label">
-            <svg viewBox="0 0 24 24" class="ui-icon upload-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <span id="doc-upload-prompt">Clique ou toque para tirar foto ou selecionar a foto do documento</span>
-            <span class="portal-upload-subtext">Formatos suportados: JPG, PNG ou foto da câmera</span>
-          </label>
+          <input type="file" id="doc-camera-input" accept="image/*" capture="environment" class="portal-file-hidden">
+
+          <div class="doc-upload-actions">
+            <label for="doc-camera-input" class="portal-btn portal-btn-primary doc-action-btn">
+              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <span>Tirar Foto do Documento</span>
+            </label>
+            <label for="doc-file-input" class="portal-btn portal-btn-wood doc-action-btn">
+              <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span>Escolher Foto da Galeria</span>
+            </label>
+          </div>
+          <p class="portal-upload-subtext" style="text-align: center; margin: 10px 0 0;">
+            Fotografe a frente do RG, a CNH aberta ou o Passaporte em local iluminado e sem reflexo.
+          </p>
+
+          <div id="doc-ai-progress-wrap" class="ai-progress-wrap" style="display: none;">
+            <div class="ai-progress-header">
+              <span id="doc-ai-progress-label" class="ai-progress-label">Preparando análise local...</span>
+              <span id="doc-ai-progress-pct" class="ai-progress-pct">0%</span>
+            </div>
+            <div class="ai-progress-track">
+              <div id="doc-ai-progress-fill" class="ai-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
           <div id="doc-preview-wrapper" class="doc-preview-wrapper" style="display: none;">
             <canvas id="doc-preview-canvas" class="doc-preview-canvas"></canvas>
+
+            <div class="verify-checklist" id="doc-checklist">
+              <span class="check-pill pending" id="doc-check-quality">
+                <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+                <span>Qualidade e Luz</span>
+              </span>
+              <span class="check-pill pending" id="doc-check-face3x4">
+                <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+                <span>Foto 3x4 Extraída</span>
+              </span>
+              <span class="check-pill pending" id="doc-check-ocrText">
+                <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+                <span>Leitura OCR</span>
+              </span>
+              <span class="check-pill pending" id="doc-check-adultDoc">
+                <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+                <span>Maioridade no Doc</span>
+              </span>
+            </div>
+
             <div id="doc-validation-badge" class="doc-validation-badge">
               <svg id="doc-validation-icon" viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
               <span id="doc-validation-text">Documento conferido no aparelho</span>
@@ -99,17 +159,56 @@
         </div>
       </div>
 
-      <!-- Passo 3: Reconhecimento Facial Gratuito -->
+      <!-- Passo 3: Reconhecimento Facial Real + Prova de Vida + Comparação 3x4 -->
       <div id="verify-step-3" class="verify-step" style="display: none;">
         <h2 class="portal-step-title">Reconhecimento Facial do Responsável</h2>
         <p class="portal-step-desc">
-          Posicione seu rosto dentro da moldura oval da câmera para atestar a maioridade. A análise roda 100% no seu navegador de forma gratuita e privada.
+          Posicione seu rosto dentro da moldura oval. Nossa IA local verificará prova de vida, compatibilidade com a foto 3x4 do documento e maioridade — 100% no seu navegador.
         </p>
+
+        <div id="face-ai-progress-wrap" class="ai-progress-wrap" style="display: none;">
+          <div class="ai-progress-header">
+            <span id="face-ai-progress-label" class="ai-progress-label">Inicializando IA facial...</span>
+            <span id="face-ai-progress-pct" class="ai-progress-pct">0%</span>
+          </div>
+          <div class="ai-progress-track">
+            <div id="face-ai-progress-fill" class="ai-progress-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
         <div class="camera-scanner-container">
           <video id="camera-stream" autoplay playsinline muted class="camera-video"></video>
           <div class="face-oval-guide" id="face-oval-guide"><div class="scanner-pulse-ring"></div></div>
           <div id="camera-feedback-badge" class="camera-feedback-badge">Centralize seu rosto na moldura oval</div>
         </div>
+
+        <div class="verify-checklist" id="face-checklist" style="margin-top: 16px;">
+          <span class="check-pill pending" id="face-check-centered">
+            <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+            <span>Rosto Centralizado</span>
+          </span>
+          <span class="check-pill pending" id="face-check-liveness">
+            <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+            <span>Prova de Vida</span>
+          </span>
+          <span class="check-pill pending" id="face-check-faceMatch">
+            <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+            <span>Compatível com 3x4</span>
+          </span>
+          <span class="check-pill pending" id="face-check-adultAge">
+            <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
+            <span>Maioridade Confirmada</span>
+          </span>
+        </div>
+
+        <div id="face-retry-banner" class="face-retry-banner" style="display: none;">
+          <p id="face-retry-message" style="margin: 0 0 10px;"></p>
+          <button type="button" id="btn-retry-face" class="portal-btn portal-btn-wood">
+            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span>Tentar Reconhecimento Novamente</span>
+          </button>
+        </div>
+
         <div class="portal-btn-row">
           <button type="button" id="btn-back-to-step-2" class="portal-btn portal-btn-wood">Voltar</button>
           <button type="button" id="btn-confirm-verification" class="portal-btn portal-btn-primary" disabled>

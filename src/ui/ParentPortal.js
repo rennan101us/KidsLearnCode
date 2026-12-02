@@ -1,6 +1,10 @@
 /**
- * ParentPortal.js — Controlador do Portal da Família (100% Google Firebase)
- * - Autenticação do responsável via Firebase Auth (Email/Senha + verificação de e-mail obrigatória)
+ * ParentPortal.js — Controlador do Portal da Família (100% Google Firebase + IA Local Privada)
+ * - Autenticação do responsável via Firebase Auth
+ * - Fluxo de verificação parental em 3 etapas:
+ *   1. Identificação do responsável
+ *   2. Documento 100% local (Tesseract.js OCR + extração facial 3x4 via @vladmandic/human)
+ *   3. Reconhecimento facial real (@vladmandic/human: idade real, prova de vida e comparação 3x4)
  * - Leitura e controle de tempo diário / consentimento ECA direto no Cloud Firestore
  */
 
@@ -9,7 +13,6 @@ import {
   firestoreDb,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   fbSignOut,
   onAuthStateChanged,
   collection,
@@ -24,6 +27,14 @@ import { ParentFaceScanner } from './ParentFaceScanner.js';
 import { ParentDashboardView } from './ParentDashboardView.js';
 import { ParentDocumentVerifier } from './ParentDocumentVerifier.js';
 
+const CHECK_ICONS = {
+  pending: `<circle cx="12" cy="12" r="9"></circle>`,
+  loading: `<circle cx="12" cy="12" r="9" stroke-dasharray="28" stroke-dashoffset="10"></circle>`,
+  pass: `<polyline points="20 6 9 17 4 12"></polyline>`,
+  warn: `<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>`,
+  fail: `<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>`
+};
+
 export class ParentPortal {
   constructor() {
     this.childUidParam = null;
@@ -34,9 +45,17 @@ export class ParentPortal {
     this.childData = null;
     this.currentStep = 1;
     this.faceScanner = null;
+
+    // Estado da verificação biométrica e documental (apenas em memória)
     this.documentVerified = false;
+    this.docFaceEmbedding = null;
+    this.ocrConfirmedAdult = false;
+    this.docTypeSelected = 'rg';
     this.facialVerified = false;
     this.estimatedAge = null;
+    this.faceMatchScore = null;
+    this.livenessPassed = false;
+
     this.currentParentUser = null;
     this.dashboardView = new ParentDashboardView(this);
     this.docVerifier = new ParentDocumentVerifier();
@@ -59,14 +78,28 @@ export class ParentPortal {
     this.step3 = get('verify-step-3');
     this.stepSuccess = get('verify-step-success');
     this.stepIndicator = get('verification-step-indicator');
+    this.stepperPills = [get('stepper-pill-1'), get('stepper-pill-2'), get('stepper-pill-3')];
+
+    this.verifyChildNameEl = get('verify-child-name');
+    this.successChildNameEl = get('success-child-name');
 
     this.inputName = get('parent-full-name');
     this.inputDocType = get('parent-doc-type');
     this.inputPass = get('parent-new-password');
     [this.btnStep2, this.btnBackStep1, this.btnStep3, this.btnBackStep2, this.btnConfirm, this.btnOpenDash] =
       ['btn-goto-step-2', 'btn-back-to-step-1', 'btn-goto-step-3', 'btn-back-to-step-2', 'btn-confirm-verification', 'btn-open-dashboard'].map(get);
-    [this.docFileInput, this.docPreviewWrapper, this.docCanvas, this.docBadge, this.docBadgeText, this.docBadgeIcon] =
-      ['doc-file-input', 'doc-preview-wrapper', 'doc-preview-canvas', 'doc-validation-badge', 'doc-validation-text', 'doc-validation-icon'].map(get);
+
+    [this.docFileInput, this.docCameraInput, this.docPreviewWrapper, this.docCanvas, this.docBadge, this.docBadgeText, this.docBadgeIcon] =
+      ['doc-file-input', 'doc-camera-input', 'doc-preview-wrapper', 'doc-preview-canvas', 'doc-validation-badge', 'doc-validation-text', 'doc-validation-icon'].map(get);
+
+    [this.docProgressWrap, this.docProgressLabel, this.docProgressPct, this.docProgressFill] =
+      ['doc-ai-progress-wrap', 'doc-ai-progress-label', 'doc-ai-progress-pct', 'doc-ai-progress-fill'].map(get);
+
+    [this.faceProgressWrap, this.faceProgressLabel, this.faceProgressPct, this.faceProgressFill] =
+      ['face-ai-progress-wrap', 'face-ai-progress-label', 'face-ai-progress-pct', 'face-ai-progress-fill'].map(get);
+
+    [this.faceRetryBanner, this.faceRetryMessage, this.btnRetryFace] =
+      ['face-retry-banner', 'face-retry-message', 'btn-retry-face'].map(get);
 
     this.video = get('camera-stream');
     this.guide = get('face-oval-guide');
@@ -85,10 +118,12 @@ export class ParentPortal {
       this.faceScanner?.stop();
       this.showStep(2);
     });
+    this.btnRetryFace?.addEventListener('click', () => this.startFaceScan());
     this.btnConfirm?.addEventListener('click', () => this.submitVerification());
     this.btnOpenDash?.addEventListener('click', () => this.loadDashboard());
 
     this.docFileInput?.addEventListener('change', (e) => this.handleDocFile(e));
+    this.docCameraInput?.addEventListener('change', (e) => this.handleDocFile(e));
     document.getElementById('parent-login-form')?.addEventListener('submit', (e) => this.handleParentLogin(e));
 
     document.getElementById('time-limit-selector')?.addEventListener('click', (e) => {
@@ -111,8 +146,14 @@ export class ParentPortal {
     this.parentEmailParam = params.get('parentEmail') || null;
     this.verifyTokenParam = params.get('verifyToken') || null;
 
-    const isTokenVerificationFlow = params.get('action') === 'verify' && Boolean(this.childUidParam && this.verifyTokenParam);
-    if (isTokenVerificationFlow) {
+    const displayChildName = this.childNameParam || 'seu filho(a)';
+    if (this.verifyChildNameEl) this.verifyChildNameEl.innerText = displayChildName;
+    if (this.successChildNameEl) this.successChildNameEl.innerText = displayChildName;
+
+    const isVerifyAction = params.get('action') === 'verify';
+    const isTokenVerificationFlow = isVerifyAction && Boolean(this.childUidParam || this.verifyTokenParam);
+
+    if (isVerifyAction) {
       this.showSection('verify');
       this.showStep(1);
       if (this.childNameParam) {
@@ -125,28 +166,70 @@ export class ParentPortal {
 
     onAuthStateChanged(firebaseAuth, async (user) => {
       this.currentParentUser = user;
-      if (isTokenVerificationFlow && this.currentStep !== 'done') {
+      if ((isTokenVerificationFlow || isVerifyAction) && this.currentStep !== 'done') {
         return;
       }
 
       if (user) {
-        if (params.get('action') === 'verify' && this.childUidParam) {
+        if (isVerifyAction && this.childUidParam) {
           this.showSection('verify');
           this.showStep(1);
         } else {
           await this.loadDashboard();
         }
-      } else {
+      } else if (!isVerifyAction) {
         this.showLoginView();
       }
     });
   }
 
+  updateProgressBar(prefix, { percent, label }) {
+    const wrap = prefix === 'doc' ? this.docProgressWrap : this.faceProgressWrap;
+    const labelEl = prefix === 'doc' ? this.docProgressLabel : this.faceProgressLabel;
+    const pctEl = prefix === 'doc' ? this.docProgressPct : this.faceProgressPct;
+    const fillEl = prefix === 'doc' ? this.docProgressFill : this.faceProgressFill;
+
+    if (!wrap) return;
+    wrap.style.display = 'block';
+    const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
+    if (labelEl && label) labelEl.innerText = label;
+    if (pctEl) pctEl.innerText = `${clamped}%`;
+    if (fillEl) fillEl.style.width = `${clamped}%`;
+  }
+
+  updateCheckPill(prefix, key, status) {
+    const el = document.getElementById(`${prefix}-check-${key}`);
+    if (!el) return;
+    el.className = `check-pill ${status}`;
+    const svg = el.querySelector('svg');
+    if (svg && CHECK_ICONS[status]) {
+      svg.innerHTML = CHECK_ICONS[status];
+    }
+  }
+
+  resetDocChecks() {
+    ['quality', 'face3x4', 'ocrText', 'adultDoc'].forEach((k) => this.updateCheckPill('doc', k, 'pending'));
+  }
+
+  resetFaceChecks() {
+    ['centered', 'liveness', 'faceMatch', 'adultAge'].forEach((k) => this.updateCheckPill('face', k, 'pending'));
+  }
+
   handleStep1Submit() {
     const name = this.inputName?.value.trim();
     const pass = this.inputPass?.value.trim();
-    if (!name || name.length < 3) return alert('Por favor, informe seu nome completo.');
-    if (!pass || pass.length < 6) return alert('Defina uma senha de no mínimo 6 caracteres.');
+    if (!name || name.length < 3) {
+      this.showAlert('Por favor, informe seu nome completo (mínimo 3 letras).', 'error');
+      this.inputName?.focus();
+      return;
+    }
+    if (!pass || pass.length < 6) {
+      this.showAlert('Defina uma senha de no mínimo 6 caracteres para o Painel dos Pais.', 'error');
+      this.inputPass?.focus();
+      return;
+    }
+    this.docTypeSelected = this.inputDocType?.value || 'rg';
+    if (this.alertBox) this.alertBox.style.display = 'none';
     this.showStep(2);
   }
 
@@ -154,24 +237,36 @@ export class ParentPortal {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    this.documentVerified = false;
+    this.docFaceEmbedding = null;
+    this.ocrConfirmedAdult = false;
+    this.resetDocChecks();
+    this.updateProgressBar('doc', { percent: 4, label: 'Carregando imagem do documento...' });
+
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
       img.onload = async () => {
-        const scale = Math.min(1, 600 / img.width);
-        this.docCanvas.width = img.width * scale;
-        this.docCanvas.height = img.height * scale;
+        const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+        this.docCanvas.width = Math.round(img.width * scale);
+        this.docCanvas.height = Math.round(img.height * scale);
         this.docCanvas.getContext('2d').drawImage(img, 0, 0, this.docCanvas.width, this.docCanvas.height);
 
         if (this.docPreviewWrapper) this.docPreviewWrapper.style.display = 'flex';
 
-        const res = await this.docVerifier.verifyAndRender(this.docCanvas, this.inputDocType?.value || 'cnh', {
+        this.docTypeSelected = this.inputDocType?.value || 'rg';
+        const res = await this.docVerifier.verifyAndRender(this.docCanvas, this.docTypeSelected, {
           badgeEl: this.docBadge,
           textEl: this.docBadgeText,
           iconEl: this.docBadgeIcon,
-          btnProceed: this.btnStep3
+          btnProceed: this.btnStep3,
+          onProgress: (info) => this.updateProgressBar('doc', info),
+          onCheckUpdate: (key, status) => this.updateCheckPill('doc', key, status)
         });
-        this.documentVerified = res.isValid;
+
+        this.documentVerified = Boolean(res.isValid);
+        this.docFaceEmbedding = res.faceEmbedding || null;
+        this.ocrConfirmedAdult = Boolean(res.ocrConfirmedAdult);
       };
       img.src = event.target.result;
     };
@@ -179,21 +274,64 @@ export class ParentPortal {
   }
 
   handleStep2Submit() {
-    if (!this.documentVerified) return alert('É necessário que o documento seja válido para prosseguir.');
+    if (!this.documentVerified) {
+      this.showAlert('É necessário que o documento seja validado para prosseguir.', 'error');
+      return;
+    }
+    if (this.alertBox) this.alertBox.style.display = 'none';
     this.showStep(3);
-    if (!this.faceScanner) {
+    this.startFaceScan();
+  }
+
+  startFaceScan() {
+    this.facialVerified = false;
+    this.estimatedAge = null;
+    this.faceMatchScore = null;
+    this.livenessPassed = false;
+    if (this.btnConfirm) this.btnConfirm.disabled = true;
+    if (this.faceRetryBanner) this.faceRetryBanner.style.display = 'none';
+    this.resetFaceChecks();
+
+    if (!this.faceScanner && this.video) {
       this.faceScanner = new ParentFaceScanner(this.video, this.guide, this.feedback);
     }
-    this.faceScanner.startCamera((result) => {
-      this.facialVerified = result.faceDetected;
-      this.estimatedAge = result.estimatedAge;
-      if (this.btnConfirm) this.btnConfirm.disabled = false;
+
+    this.faceScanner?.startCamera({
+      docFaceEmbedding: this.docFaceEmbedding,
+      ocrConfirmedAdult: this.ocrConfirmedAdult,
+      onProgress: (info) => this.updateProgressBar('face', info),
+      onCheckUpdate: (key, status) => this.updateCheckPill('face', key, status),
+      onSuccess: (result) => {
+        this.facialVerified = Boolean(result.faceDetected);
+        this.estimatedAge = result.estimatedAge ?? null;
+        this.faceMatchScore = result.faceMatchScore ?? null;
+        this.livenessPassed = Boolean(result.livenessPassed);
+        if (this.faceRetryBanner) this.faceRetryBanner.style.display = 'none';
+        if (this.btnConfirm) {
+          this.btnConfirm.disabled = false;
+          try {
+            this.btnConfirm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } catch (_) {}
+        }
+      },
+      onFailure: (reason) => {
+        this.facialVerified = false;
+        if (this.btnConfirm) this.btnConfirm.disabled = true;
+        if (this.faceRetryMessage) this.faceRetryMessage.innerText = reason;
+        if (this.faceRetryBanner) this.faceRetryBanner.style.display = 'block';
+      }
     });
   }
 
   async submitVerification() {
-    if (!this.documentVerified) return alert('É necessário concluir a validação do documento primeiro.');
-    if (!this.facialVerified) return alert('Aguarde o reconhecimento facial concluir.');
+    if (!this.documentVerified) {
+      this.showAlert('É necessário concluir a validação do documento primeiro.', 'error');
+      return;
+    }
+    if (!this.facialVerified) {
+      this.showAlert('Aguarde o reconhecimento facial concluir.', 'error');
+      return;
+    }
 
     const parentName = (this.inputName?.value || '').trim();
     const parentPass = (this.inputPass?.value || '').trim();
@@ -204,7 +342,7 @@ export class ParentPortal {
     }
 
     try {
-      // 1. Se veio do link assinado no e-mail do responsável, grava a verificação parental completa server-side
+      // 1. Se veio do link assinado no e-mail do responsável, grava a verificação parental + metadados resumidos server-side
       if (this.verifyTokenParam) {
         const res = await fetch('/api/verify-email', {
           method: 'POST',
@@ -214,7 +352,11 @@ export class ParentPortal {
             parentVerified: true,
             documentVerified: true,
             facialVerified: true,
-            parentName
+            parentName,
+            docType: this.docTypeSelected,
+            estimatedAge: this.estimatedAge,
+            faceMatchScore: this.faceMatchScore,
+            livenessPassed: this.livenessPassed
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -246,13 +388,14 @@ export class ParentPortal {
       }
 
       this.faceScanner?.stop();
+      this.currentStep = 'done';
       this.showStep('success');
       if (this.alertBox) this.alertBox.style.display = 'none';
     } catch (err) {
-      alert(err?.message || 'Falha ao gravar consentimento parental.');
+      this.showAlert(err?.message || 'Falha ao gravar consentimento parental.', 'error');
       if (this.btnConfirm) {
         this.btnConfirm.disabled = false;
-        this.btnConfirm.innerText = 'Confirmar e Liberar Acesso';
+        this.btnConfirm.innerText = 'Concluir Verificação e Liberar Acesso';
       }
     }
   }
@@ -275,11 +418,11 @@ export class ParentPortal {
             this.showAlert('Conta parental criada! Carregando painel...', 'info');
             await this.loadDashboard();
           } catch (createErr) {
-            alert(createErr?.message || 'Não foi possível criar a conta parental.');
+            this.showAlert(createErr?.message || 'Não foi possível criar a conta parental.', 'error');
           }
         }
       } else {
-        alert(err?.message || 'Credenciais inválidas.');
+        this.showAlert(err?.message || 'Credenciais inválidas.', 'error');
       }
     }
   }
@@ -334,6 +477,17 @@ export class ParentPortal {
     [this.step1, this.step2, this.step3, this.stepSuccess].forEach((el, idx) => {
       if (el) el.style.display = (step === (idx === 3 ? 'success' : idx + 1)) ? 'block' : 'none';
     });
+
+    // Atualiza Stepper Animal Island
+    const numericStep = step === 'success' ? 4 : Number(step) || 1;
+    this.stepperPills.forEach((pill, idx) => {
+      if (!pill) return;
+      const stepNum = idx + 1;
+      pill.classList.remove('active', 'done');
+      if (stepNum < numericStep) pill.classList.add('done');
+      else if (stepNum === numericStep) pill.classList.add('active');
+    });
+
     const titles = {
       1: 'Etapa 1 de 3: Identificação do Responsável',
       2: 'Etapa 2 de 3: Conferência Privada de Documento',
@@ -372,8 +526,17 @@ export class ParentPortal {
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('DOMContentLoaded', () => {
+// Inicialização resiliente a top-level await em src/config/firebase.js
+function bootParentPortal() {
+  if (!window.parentPortal) {
     window.parentPortal = new ParentPortal();
-  });
+  }
+}
+
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootParentPortal, { once: true });
+  } else {
+    bootParentPortal();
+  }
 }

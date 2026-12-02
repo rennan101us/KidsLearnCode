@@ -49,29 +49,60 @@ async function markEmailVerifiedInFirestore({
   parentVerified = false,
   documentVerified = false,
   facialVerified = false,
-  parentName = ''
+  parentName = '',
+  docType = null,
+  estimatedAge = null,
+  faceMatchScore = null,
+  livenessPassed = null
 }) {
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/email_verifications/${encodeURIComponent(uid)}`;
-  const body = {
-    fields: {
-      uid: { stringValue: String(uid) },
-      verified: { booleanValue: true },
-      verifiedEmail: { stringValue: String(verifiedEmail || '') },
-      isMinor: { booleanValue: Boolean(isMinor) },
-      parentVerified: { booleanValue: Boolean(parentVerified) },
-      documentVerified: { booleanValue: Boolean(documentVerified) },
-      facialVerified: { booleanValue: Boolean(facialVerified) },
-      parentName: { stringValue: String(parentName || '').slice(0, 80) },
-      verifiedAt: { stringValue: new Date().toISOString() },
-      tokenSig: { stringValue: String(tokenSig) }
-    }
+  const baseFields = {
+    uid: { stringValue: String(uid) },
+    verified: { booleanValue: true },
+    verifiedEmail: { stringValue: String(verifiedEmail || '') },
+    isMinor: { booleanValue: Boolean(isMinor) },
+    parentVerified: { booleanValue: Boolean(parentVerified) },
+    documentVerified: { booleanValue: Boolean(documentVerified) },
+    facialVerified: { booleanValue: Boolean(facialVerified) },
+    parentName: { stringValue: String(parentName || '').slice(0, 80) },
+    verifiedAt: { stringValue: new Date().toISOString() },
+    tokenSig: { stringValue: String(tokenSig) }
   };
 
-  const res = await fetch(url, {
+  const auditFields = { ...baseFields };
+  let hasExtraAudit = false;
+
+  if (docType && typeof docType === 'string') {
+    auditFields.docType = { stringValue: docType.trim().slice(0, 32) };
+    hasExtraAudit = true;
+  }
+  if (typeof estimatedAge === 'number' && Number.isFinite(estimatedAge) && estimatedAge >= 0 && estimatedAge <= 120) {
+    auditFields.estimatedAge = { integerValue: String(Math.round(estimatedAge)) };
+    hasExtraAudit = true;
+  }
+  if (typeof faceMatchScore === 'number' && Number.isFinite(faceMatchScore) && faceMatchScore >= 0 && faceMatchScore <= 100) {
+    auditFields.faceMatchScore = { integerValue: String(Math.round(faceMatchScore)) };
+    hasExtraAudit = true;
+  }
+  if (typeof livenessPassed === 'boolean') {
+    auditFields.livenessPassed = { booleanValue: livenessPassed };
+    hasExtraAudit = true;
+  }
+
+  let res = await fetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    body: JSON.stringify({ fields: auditFields })
   });
+
+  // Fallback seguro caso as novas firestore.rules ainda não tenham sido publicadas
+  if (!res.ok && res.status === 403 && hasExtraAudit) {
+    res = await fetch(url, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: baseFields })
+    });
+  }
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
@@ -336,6 +367,20 @@ export default async function handler(req, res) {
     const documentVerified = Boolean(body.documentVerified === true || body.documentVerified === 'true');
     const facialVerified = Boolean(body.facialVerified === true || body.facialVerified === 'true');
     const parentName = String(body.parentName || '').trim();
+    const docType = typeof body.docType === 'string' && body.docType.trim() ? body.docType.trim() : null;
+    const estimatedAge = body.estimatedAge !== undefined && body.estimatedAge !== null && body.estimatedAge !== ''
+      ? Number(body.estimatedAge)
+      : null;
+    const faceMatchScore = body.faceMatchScore !== undefined && body.faceMatchScore !== null && body.faceMatchScore !== ''
+      ? Number(body.faceMatchScore)
+      : null;
+    const livenessPassed = typeof body.livenessPassed === 'boolean'
+      ? body.livenessPassed
+      : body.livenessPassed === 'true'
+        ? true
+        : body.livenessPassed === 'false'
+          ? false
+          : null;
 
     try {
       await markEmailVerifiedInFirestore({
@@ -346,7 +391,11 @@ export default async function handler(req, res) {
         parentVerified,
         documentVerified,
         facialVerified,
-        parentName
+        parentName,
+        docType,
+        estimatedAge,
+        faceMatchScore,
+        livenessPassed
       });
 
       if (isMinor && parentVerified && payload.childEmail) {
