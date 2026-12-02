@@ -22,11 +22,13 @@ const MAP_CHUNK_SIZE = 200_000;
 const ADMIN_EMAILS = new Set(['rennancr93@gmail.com', 'eduardasa@gmail.com']);
 
 async function main() {
-  let admin;
+  let initializeApp, cert, getAuth, getFirestore, FieldValue;
   try {
-    admin = (await import('firebase-admin')).default;
+    ({ initializeApp, cert } = await import('firebase-admin/app'));
+    ({ getAuth } = await import('firebase-admin/auth'));
+    ({ getFirestore, FieldValue } = await import('firebase-admin/firestore'));
   } catch (_) {
-    console.error('Erro: pacote "firebase-admin" não encontrado. Rode: npm install firebase-admin');
+    console.error('Erro: pacote "firebase-admin" não encontrado. Rode: npm install --no-save firebase-admin');
     process.exit(1);
   }
 
@@ -38,13 +40,13 @@ async function main() {
   }
 
   const serviceAccount = JSON.parse(fs.readFileSync(credPath, 'utf8'));
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+  initializeApp({
+    credential: cert(serviceAccount),
     projectId: 'kidslearncode-f3a53'
   });
 
-  const auth = admin.auth();
-  const db = admin.firestore();
+  const auth = getAuth();
+  const db = getFirestore();
 
   // =========================================================================
   // 1. Migração de Usuários (Firebase Auth com bcrypt) + Perfis + Saves
@@ -142,9 +144,9 @@ async function main() {
           currentPeriodEnd: null
         },
         isOnline: false,
-        lastOnline: admin.firestore.FieldValue.serverTimestamp(),
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        lastOnline: FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
       profileCount++;
 
@@ -157,7 +159,7 @@ async function main() {
           codingProgress: s.coding_progress || s.codingProgress || {},
           customAvatar: s.custom_avatar || s.customAvatar || s.player_data?.customAvatar || null,
           activeHero: s.active_hero || s.activeHero || p.hero_id || 'char_wolf_hunter_m',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
         saveCount++;
       }
@@ -195,7 +197,7 @@ async function main() {
       byteLength: serialized.length,
       updatedBy: rawMap.updated_by || 'Admin',
       updatedByUid: 'migration_script',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      updatedAt: FieldValue.serverTimestamp()
     });
 
     await batch.commit();

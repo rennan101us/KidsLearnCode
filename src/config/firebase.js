@@ -1,9 +1,9 @@
 /**
  * Firebase Configuration & SDK Bootstrap - KidsLearnCode
  * Projeto: kidslearncode-f3a53
- * Domínios autorizados: localhost, 127.0.0.1, https://kids-learn-code.vercel.app
- *
- * Usa Firebase JS SDK v11 Modular via gstatic CDN (compatível com ESM nativo sem bundler).
+ * - Em produção (Vercel), carrega a API Key via /api/firebase-config (Vercel Environment Variables)
+ * - Em desenvolvimento local sem Vercel CLI, usa fallback de ./firebase.local.js (ignorado pelo .gitignore)
+ * - Nenhuma API Key fica hardcoded no repositório Git.
  */
 
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
@@ -42,15 +42,6 @@ import {
   Timestamp
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
-export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyCi3A_7evHTkWRUL3lztzLQ7vOtauJKqI4',
-  authDomain: 'kidslearncode-f3a53.firebaseapp.com',
-  projectId: 'kidslearncode-f3a53',
-  storageBucket: 'kidslearncode-f3a53.firebasestorage.app',
-  messagingSenderId: '123006736235',
-  appId: '1:123006736235:web:cf958cd685392ad1fbde2e'
-};
-
 export const AUTHORIZED_APP_ORIGINS = [
   'https://kids-learn-code.vercel.app',
   'https://kidslearncode-f3a53.firebaseapp.com',
@@ -67,7 +58,7 @@ export const BOOTSTRAP_ADMIN_EMAILS = [
   'eduardasa@gmail.com'
 ];
 
-// Configuração ICE para WebRTC P2P (múltiplos STUN públicos + suporte opcional a TURN)
+// Configuração ICE para WebRTC P2P (múltiplos STUN públicos)
 export const P2P_ICE_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -77,6 +68,29 @@ export const P2P_ICE_CONFIG = {
   ],
   iceCandidatePoolSize: 6
 };
+
+async function resolveFirebaseConfig() {
+  // 1. Produção / Vercel: busca configuração dinâmica da Vercel Serverless Function
+  try {
+    const res = await fetch('/api/firebase-config', { cache: 'default' });
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg && cfg.apiKey) return cfg;
+    }
+  } catch (_) {}
+
+  // 2. Fallback local (apenas localhost sem `vercel dev`): importa ./firebase.local.js (gitignored)
+  try {
+    const localMod = await import('./firebase.local.js');
+    if (localMod?.FIREBASE_LOCAL_CONFIG?.apiKey) {
+      return localMod.FIREBASE_LOCAL_CONFIG;
+    }
+  } catch (_) {}
+
+  throw new Error('Configuração do Firebase indisponível. Verifique FIREBASE_API_KEY nas variáveis de ambiente do Vercel.');
+}
+
+export const FIREBASE_CONFIG = await resolveFirebaseConfig();
 
 // Inicialização singleton
 export const firebaseApp = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
