@@ -2908,10 +2908,11 @@ export class AssetLoader {
       }
     }
 
+    const uniqueUrls = Array.from(new Set(urlsToLoad.filter(Boolean)));
     let loadedCount = 0;
-    const total = Math.max(1, urlsToLoad.length);
+    const total = Math.max(1, uniqueUrls.length);
 
-    const promises = urlsToLoad.map((url) => {
+    const loadSingleImage = (url) => {
       return new Promise((resolve) => {
         if (this.images.has(url)) {
           loadedCount++;
@@ -2930,15 +2931,19 @@ export class AssetLoader {
           resolve(result);
         };
 
-        // 400ms timeout safety per image so loader never gets stuck
+        // Timeout realista de 12s por imagem para garantir que todos os tiles e personagens carreguem de verdade antes dos 100%
         const timer = setTimeout(() => {
           finish(null);
-        }, 400);
+        }, 12000);
 
         img.onload = () => {
           clearTimeout(timer);
           this.images.set(url, img);
-          finish(img);
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {}).finally(() => finish(img));
+          } else {
+            finish(img);
+          }
         };
 
         img.onerror = () => {
@@ -2948,9 +2953,20 @@ export class AssetLoader {
 
         img.src = url;
       });
-    });
+    };
 
-    await Promise.all(promises);
+    // Pool controlado de concorrência para não congestionar a fila de rede do navegador
+    const CONCURRENCY = 16;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < uniqueUrls.length) {
+        const nextUrl = uniqueUrls[cursor++];
+        await loadSingleImage(nextUrl);
+      }
+    };
+
+    const workers = Array.from({ length: Math.min(CONCURRENCY, uniqueUrls.length) }, () => worker());
+    await Promise.all(workers);
     this.loaded = true;
   }
 

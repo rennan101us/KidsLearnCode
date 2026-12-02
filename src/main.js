@@ -6932,8 +6932,6 @@ class RPGApplication {
     // ==========================================
     const horizontalTrack = document.getElementById('ac-dock-horizontal-track');
     const horizontalSlots = document.getElementById('ac-dock-horizontal-slots');
-    const btnScrollLeft = document.getElementById('btn-dock-scroll-left');
-    const btnScrollRight = document.getElementById('btn-dock-scroll-right');
     const btnCycleTab = document.getElementById('btn-dock-cycle-tab');
     const compactTabLabel = document.getElementById('dock-compact-tab-label');
     const btnToggleExpand = document.getElementById('btn-dock-toggle-expand');
@@ -7131,17 +7129,7 @@ class RPGApplication {
       this.setInventoryDockState('expanded', true);
     });
 
-    // Horizontal scroll arrows + wheel support in Compact Mode
-    btnScrollLeft?.addEventListener('click', () => {
-      horizontalTrack?.scrollBy({ left: -220, behavior: 'smooth' });
-      soundFX.playPop(0.92);
-    });
-
-    btnScrollRight?.addEventListener('click', () => {
-      horizontalTrack?.scrollBy({ left: 220, behavior: 'smooth' });
-      soundFX.playPop(1.05);
-    });
-
+    // Wheel support direto na scrollbar horizontal
     horizontalTrack?.addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         e.preventDefault();
