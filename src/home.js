@@ -627,7 +627,13 @@ class HomePageController {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function bootHomePage() {
   const controller = new HomePageController();
   controller.init();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootHomePage);
+} else {
+  bootHomePage();
+}
