@@ -3789,8 +3789,55 @@ class RPGApplication {
 
     this.refreshAuthUI = refreshAuthUI;
 
+    const paymentContainer = document.getElementById('auth-payment-container');
+    const btnConfirmCheck = document.getElementById('btn-confirm-check');
+    const labelConfirmCheck = document.getElementById('label-confirm-check');
+    const btnConfirmResend = document.getElementById('btn-confirm-resend');
+    const parentInviteBox = document.getElementById('auth-parent-invite-box');
+    const parentInviteText = document.getElementById('auth-parent-invite-text');
+    const couponInput = document.getElementById('auth-coupon-input');
+    const btnApplyCoupon = document.getElementById('btn-apply-coupon');
+    const couponFeedback = document.getElementById('auth-coupon-feedback');
+    const paymentPriceEl = document.getElementById('auth-payment-price');
+    const btnPayPix = document.getElementById('btn-pay-pix');
+    const labelPayPix = document.getElementById('label-pay-pix');
+    const btnPaymentSignout = document.getElementById('btn-payment-signout');
+
+    let appliedCouponState = null;
+
+    const showConfirmationView = ({ targetEmail = '', isMinor = false, parentEmail = null } = {}) => {
+      if (formContainer) formContainer.style.display = 'none';
+      if (resetContainer) resetContainer.style.display = 'none';
+      if (newPasswordContainer) newPasswordContainer.style.display = 'none';
+      if (paymentContainer) paymentContainer.style.display = 'none';
+      if (confirmationNotice) confirmationNotice.style.display = 'flex';
+      if (confirmTitle) confirmTitle.innerText = 'Confirmação de E-mail';
+      if (confirmMessage) {
+        confirmMessage.innerText = `Enviamos um link de confirmação para ${targetEmail || 'seu e-mail'}. Acesse sua caixa de entrada (ou spam) e clique no link para validar sua conta.`;
+      }
+      if (parentInviteBox && parentInviteText) {
+        if (isMinor && parentEmail) {
+          parentInviteBox.style.display = 'block';
+          parentInviteText.innerText = `ECA: Também enviamos um e-mail no-reply para o responsável (${parentEmail}) com o link do Portal dos Pais (documento, reconhecimento facial e controle de tempo diário).`;
+        } else {
+          parentInviteBox.style.display = 'none';
+        }
+      }
+      if (modal) modal.style.display = 'flex';
+    };
+
+    const showPaymentView = () => {
+      if (formContainer) formContainer.style.display = 'none';
+      if (resetContainer) resetContainer.style.display = 'none';
+      if (newPasswordContainer) newPasswordContainer.style.display = 'none';
+      if (confirmationNotice) confirmationNotice.style.display = 'none';
+      if (paymentContainer) paymentContainer.style.display = 'flex';
+      if (modal) modal.style.display = 'flex';
+    };
+
     this.openAuthModal = (targetMode = 'login') => {
       if (confirmationNotice) confirmationNotice.style.display = 'none';
+      if (paymentContainer) paymentContainer.style.display = 'none';
       if (resetContainer) resetContainer.style.display = 'none';
       if (newPasswordContainer) newPasswordContainer.style.display = 'none';
       if (formContainer) formContainer.style.display = 'flex';
@@ -3825,7 +3872,32 @@ class RPGApplication {
       }
 
       if (user && !user.isGuest) {
+        // Verifica retorno do pagamento Pix AbacatePay (?payment=success)
+        if (typeof window !== 'undefined' && window.location.search.includes('payment=success')) {
+          await this.supabaseClient.markPaymentCompletedFromReturn();
+          window.history.replaceState({}, '', window.location.pathname);
+          this.showToast('Pagamento confirmado! Bem-vindo à Ilha Lua!', 6000);
+        }
+
+        const isAdmin = this.supabaseClient.isAdminUser(user, profile);
+        if (!isAdmin && !user.emailVerified) {
+          refreshAuthUI();
+          showConfirmationView({
+            targetEmail: user.email,
+            isMinor: Boolean(profile?.isMinor),
+            parentEmail: profile?.parentEmail || null
+          });
+          return;
+        }
+
+        if (this.supabaseClient.needsPaymentActivation(user, profile)) {
+          refreshAuthUI();
+          showPaymentView();
+          return;
+        }
+
         if (confirmationNotice) confirmationNotice.style.display = 'none';
+        if (paymentContainer) paymentContainer.style.display = 'none';
         if (resetContainer) resetContainer.style.display = 'none';
         if (newPasswordContainer) newPasswordContainer.style.display = 'none';
         if (formContainer) formContainer.style.display = 'flex';
@@ -4112,19 +4184,15 @@ class RPGApplication {
 
       if (res.success) {
         if (res.requiresConfirmation) {
-          if (formContainer) formContainer.style.display = 'none';
-          if (confirmationNotice) {
-            confirmationNotice.style.display = 'flex';
-            if (confirmTitle) {
-              confirmTitle.innerText = res.isMinor ? 'Autorização do Responsável (ECA)' : 'Confirmação de E-mail';
-            }
-            if (confirmMessage) {
-              confirmMessage.innerText = res.isMinor
-                ? `Conforme o ECA (Lei 8.069/90), enviamos um link de autorização para o responsável em ${res.confirmTarget}. O responsável deve clicar no link para aprovar seu acesso à Ilha Lua!`
-                : `Enviamos um link de confirmação para ${res.confirmTarget}. Acesse sua caixa de entrada e clique no link para ativar seu Passaporte da Ilha Lua!`;
-            }
-          }
-          this.showToast(res.message, 6000);
+          showConfirmationView({
+            targetEmail: res.confirmTarget || email,
+            isMinor: Boolean(res.isMinor),
+            parentEmail: res.parentEmail || null
+          });
+          this.showToast(res.message || 'Confirme seu e-mail para continuar.', 6000);
+          refreshAuthUI();
+        } else if (res.requiresPayment) {
+          showPaymentView();
           refreshAuthUI();
         } else {
           refreshAuthUI();
@@ -4137,6 +4205,136 @@ class RPGApplication {
         this._justSignedUp = false;
         this.showToast(res.error || 'Falha ao autenticar.');
       }
+    });
+
+    btnConfirmCheck?.addEventListener('click', async () => {
+      btnConfirmCheck.disabled = true;
+      if (labelConfirmCheck) labelConfirmCheck.innerText = 'Verificando...';
+      const check = await this.supabaseClient.checkEmailVerification();
+      btnConfirmCheck.disabled = false;
+      if (labelConfirmCheck) labelConfirmCheck.innerText = 'Já confirmei meu e-mail';
+
+      if (check.verified) {
+        soundFX?.playPop(1.3);
+        if (check.requiresPayment) {
+          this.showToast('E-mail confirmado! Agora ative seu acesso.', 4500);
+          showPaymentView();
+        } else {
+          this.showToast('E-mail confirmado! Entrando na Ilha Lua...', 4000);
+          if (confirmationNotice) confirmationNotice.style.display = 'none';
+          if (modal) modal.style.display = 'none';
+          refreshAuthUI();
+          await this.loadGameFromStorage();
+          this.initPlaytimeController();
+          this.checkAndRunOnboardingOrTutorial(Boolean(this._justSignedUp));
+          this._justSignedUp = false;
+        }
+      } else {
+        soundFX?.playPop(0.7);
+        this.showToast(check.error || 'Ainda não detectamos a confirmação. Clique no link enviado ao seu e-mail e tente novamente.', 5000);
+      }
+    });
+
+    let resendCooldownUntil = 0;
+    btnConfirmResend?.addEventListener('click', async () => {
+      const now = Date.now();
+      if (now < resendCooldownUntil) {
+        const secs = Math.ceil((resendCooldownUntil - now) / 1000);
+        this.showToast(`Aguarde ${secs}s para reenviar o link.`);
+        return;
+      }
+      btnConfirmResend.disabled = true;
+      btnConfirmResend.innerText = 'Reenviando...';
+      const res = await this.supabaseClient.resendVerificationEmail();
+      btnConfirmResend.disabled = false;
+      btnConfirmResend.innerText = 'Reenviar link de confirmação';
+      if (res.success) {
+        resendCooldownUntil = Date.now() + 30000;
+        soundFX?.playPop(1.2);
+        this.showToast(res.message, 6000);
+      } else {
+        this.showToast(res.error || 'Erro ao reenviar link de confirmação.');
+      }
+    });
+
+    btnApplyCoupon?.addEventListener('click', async () => {
+      const code = (couponInput?.value || '').trim();
+      if (!code) {
+        this.showToast('Digite um código de cupom.');
+        return;
+      }
+      btnApplyCoupon.disabled = true;
+      btnApplyCoupon.innerText = 'Validando...';
+      const res = await this.supabaseClient.validateCoupon(code);
+      btnApplyCoupon.disabled = false;
+      btnApplyCoupon.innerText = 'Aplicar';
+
+      if (res.success && res.valid) {
+        appliedCouponState = res;
+        soundFX?.playPop(1.3);
+        const formatted = res.isFree
+          ? 'GRÁTIS (100% OFF)'
+          : `R$ ${(res.finalPriceCents / 100).toFixed(2).replace('.', ',')}`;
+        if (paymentPriceEl) paymentPriceEl.innerText = formatted;
+        if (labelPayPix) {
+          labelPayPix.innerText = res.isFree ? 'Ativar Acesso Gratuito' : `Pagar ${formatted} via Pix`;
+        }
+        if (couponFeedback) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.background = '#e6f9f6';
+          couponFeedback.style.color = '#0f8e83';
+          couponFeedback.style.border = '1px solid #19c8b9';
+          couponFeedback.innerText = res.isFree
+            ? `Cupom ${res.code} aplicado! Acesso 100% gratuito liberado.`
+            : `Cupom ${res.code} aplicado (${res.discountPercent}% de desconto).`;
+        }
+      } else {
+        appliedCouponState = null;
+        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 29,90';
+        if (labelPayPix) labelPayPix.innerText = 'Pagar com Pix (AbacatePay)';
+        if (couponFeedback) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.background = '#fee2e2';
+          couponFeedback.style.color = '#991b1b';
+          couponFeedback.style.border = '1px solid #f87171';
+          couponFeedback.innerText = res.error || 'Cupom inválido.';
+        }
+      }
+    });
+
+    btnPayPix?.addEventListener('click', async () => {
+      const couponCode = appliedCouponState?.code || (couponInput?.value || '').trim();
+      btnPayPix.disabled = true;
+      if (labelPayPix) labelPayPix.innerText = 'Processando...';
+
+      const res = await this.supabaseClient.activateAccessViaCheckout(couponCode);
+      btnPayPix.disabled = false;
+
+      if (res.success && res.isFree) {
+        soundFX?.playPop(1.4);
+        this.showToast(`Cupom ${res.couponCode} ativado! Bem-vindo à Ilha Lua!`, 5000);
+        if (paymentContainer) paymentContainer.style.display = 'none';
+        if (modal) modal.style.display = 'none';
+        refreshAuthUI();
+        await this.loadGameFromStorage();
+        this.initPlaytimeController();
+        this.checkAndRunOnboardingOrTutorial(Boolean(this._justSignedUp));
+        this._justSignedUp = false;
+      } else if (res.success && res.url) {
+        if (labelPayPix) labelPayPix.innerText = 'Abrindo Pix AbacatePay...';
+        window.location.href = res.url;
+      } else {
+        if (labelPayPix) {
+          labelPayPix.innerText = appliedCouponState?.isFree ? 'Ativar Acesso Gratuito' : 'Pagar com Pix (AbacatePay)';
+        }
+        this.showToast(res.error || 'Não foi possível iniciar o pagamento Pix.');
+      }
+    });
+
+    btnPaymentSignout?.addEventListener('click', async () => {
+      await this.supabaseClient?.signOut();
+      this.showToast('Desconectado da conta.');
+      this.openAuthModal('login');
     });
 
     signoutBtn?.addEventListener('click', async () => {

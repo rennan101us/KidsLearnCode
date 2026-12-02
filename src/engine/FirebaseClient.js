@@ -230,7 +230,7 @@ export class FirebaseClient {
       playtimeDateKey: todayKey,
       totalPlaytimeMinutes: 0,
       subscription: {
-        status: 'free',
+        status: 'pending',
         plan: 'free',
         currentPeriodEnd: null
       },
@@ -258,6 +258,39 @@ export class FirebaseClient {
   // Autenticação Firebase (Apenas Email/Senha, sem Guest)
   // ==========================================
 
+  isAdminUser(fbUser, profile) {
+    const emailLower = String(fbUser?.email || profile?.email || '').toLowerCase().trim();
+    return profile?.role === 'admin' || BOOTSTRAP_ADMIN_EMAILS.includes(emailLower);
+  }
+
+  needsPaymentActivation(fbUser, profile) {
+    if (this.isAdminUser(fbUser, profile)) return false;
+    return profile?.subscription?.status === 'pending';
+  }
+
+  async _sendParentInviteEmail({ parentEmail, childName, childEmail }) {
+    if (!parentEmail) return { sent: false };
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://kids-learn-code.vercel.app';
+      const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail)}&childName=${encodeURIComponent(childName)}`;
+      const res = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: parentEmail,
+          type: 'parent_invite',
+          payload: { childName, childEmail, portalUrl }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      return { sent: Boolean(res.ok && data?.success), error: data?.error || null };
+    } catch (err) {
+      return { sent: false, error: err?.message || 'Erro ao enviar convite parental.' };
+    }
+  }
+
   async signUp(email, password, nickname = 'Aventureiro', extraData = {}) {
     try {
       const cleanEmail = String(email || '').trim().toLowerCase();
@@ -274,6 +307,17 @@ export class FirebaseClient {
         nickname: cleanNick
       });
 
+      const isMinor = Boolean(profile?.isMinor);
+      const parentEmail = profile?.parentEmail || null;
+      let parentInvite = { sent: false };
+      if (isMinor && parentEmail) {
+        parentInvite = await this._sendParentInviteEmail({
+          parentEmail,
+          childName: cleanNick,
+          childEmail: cleanEmail
+        });
+      }
+
       this.profile = profile;
       this.user = {
         id: fbUser.uid,
@@ -285,12 +329,23 @@ export class FirebaseClient {
         isGuest: false
       };
 
+      const isAdmin = this.isAdminUser(fbUser, profile);
+      const requiresConfirmation = !isAdmin && !fbUser.emailVerified;
+
       this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
       return {
         success: true,
         user: this.user,
         profile: this.profile,
-        requiresConfirmation: false
+        requiresConfirmation,
+        requiresPayment: !requiresConfirmation && this.needsPaymentActivation(fbUser, profile),
+        confirmTarget: cleanEmail,
+        isMinor,
+        parentEmail,
+        parentInviteSent: parentInvite.sent,
+        message: isMinor && parentEmail
+          ? `Enviamos o link de confirmação para ${cleanEmail} e o convite do Portal dos Pais para ${parentEmail}.`
+          : `Enviamos um link de confirmação para ${cleanEmail}. Confirme seu e-mail para continuar!`
       };
     } catch (err) {
       return {
@@ -326,6 +381,10 @@ export class FirebaseClient {
         isGuest: false
       };
 
+      const isAdmin = this.isAdminUser(fbUser, profile);
+      const requiresConfirmation = !isAdmin && !fbUser.emailVerified;
+      const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
+
       this._touchOnlinePresence(true).catch(() => {});
       const playtimeStatus = await this.fetchPlaytimeStatus();
       this.notifyAuthChange('SIGNED_IN', {
@@ -338,13 +397,139 @@ export class FirebaseClient {
         success: true,
         user: this.user,
         profile: this.profile,
-        playtimeStatus
+        playtimeStatus,
+        requiresConfirmation,
+        requiresPayment,
+        confirmTarget: cleanEmail,
+        isMinor: Boolean(profile?.isMinor),
+        parentEmail: profile?.parentEmail || null,
+        message: requiresConfirmation
+          ? `Confirme seu e-mail (${cleanEmail}) antes de entrar na Ilha Lua.`
+          : undefined
       };
     } catch (err) {
       return {
         success: false,
         error: translateFirebaseAuthError(err)
       };
+    }
+  }
+
+  async resendVerificationEmail() {
+    try {
+      const current = this.auth?.currentUser;
+      if (!current) {
+        return { success: false, error: 'Faça login primeiro para reenviar o link de confirmação.' };
+      }
+      await sendEmailVerification(current);
+      return {
+        success: true,
+        message: `Novo link de confirmação enviado para ${current.email}. Verifique sua caixa de entrada e spam.`
+      };
+    } catch (err) {
+      return { success: false, error: translateFirebaseAuthError(err) };
+    }
+  }
+
+  async checkEmailVerification() {
+    try {
+      const current = this.auth?.currentUser;
+      if (!current) return { verified: false, error: 'Usuário não autenticado.' };
+      await current.reload();
+      const verified = Boolean(current.emailVerified) || this.isAdminUser(current, this.profile);
+      if (this.user) this.user.emailVerified = Boolean(current.emailVerified);
+      return {
+        verified,
+        requiresPayment: verified && this.needsPaymentActivation(current, this.profile),
+        user: this.user,
+        profile: this.profile
+      };
+    } catch (err) {
+      return { verified: false, error: translateFirebaseAuthError(err) };
+    }
+  }
+
+  async validateCoupon(code) {
+    try {
+      const res = await fetch('/api/validate-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code })
+      });
+      const data = await res.json().catch(() => ({}));
+      return { success: Boolean(res.ok && data?.valid), ...data };
+    } catch (err) {
+      return { success: false, error: err?.message || 'Erro ao validar cupom.' };
+    }
+  }
+
+  async activateAccessViaCheckout(couponCode = '') {
+    const current = this.auth?.currentUser;
+    if (!current || !this.user) {
+      return { success: false, error: 'Faça login primeiro para ativar o acesso.' };
+    }
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://kids-learn-code.vercel.app';
+      const res = await fetch('/api/abacatepay-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          uid: current.uid,
+          email: current.email,
+          name: this.user.nickname || 'Aventureiro',
+          parentEmail: this.profile?.parentEmail || null,
+          couponCode,
+          returnUrl: origin,
+          completionUrl: `${origin}/?payment=success`
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        return { success: false, error: data?.error || 'Erro ao iniciar pagamento Pix.' };
+      }
+
+      if (data.isFree) {
+        const userRef = doc(this.db, 'users', current.uid);
+        const nextSub = {
+          status: 'active',
+          plan: 'coupon',
+          couponCode: data.couponCode || couponCode.toUpperCase(),
+          activatedAt: new Date().toISOString()
+        };
+        await updateDoc(userRef, { subscription: nextSub, updatedAt: serverTimestamp() });
+        if (this.profile) this.profile.subscription = nextSub;
+        return { success: true, isFree: true, couponCode: nextSub.couponCode };
+      }
+
+      return {
+        success: true,
+        isFree: false,
+        url: data.url,
+        billingId: data.billingId,
+        amountCents: data.amountCents
+      };
+    } catch (err) {
+      return { success: false, error: err?.message || 'Erro de conexão com o servidor de pagamento.' };
+    }
+  }
+
+  async markPaymentCompletedFromReturn() {
+    const current = this.auth?.currentUser;
+    if (!current) return { success: false };
+    try {
+      const userRef = doc(this.db, 'users', current.uid);
+      const nextSub = {
+        status: 'active',
+        plan: 'pix_abacatepay',
+        activatedAt: new Date().toISOString()
+      };
+      await updateDoc(userRef, { subscription: nextSub, updatedAt: serverTimestamp() });
+      if (this.profile) this.profile.subscription = nextSub;
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err?.message };
     }
   }
 

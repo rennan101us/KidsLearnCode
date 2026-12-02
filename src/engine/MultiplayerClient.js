@@ -229,6 +229,12 @@ export class MultiplayerClient {
       }
     };
 
+    this.p2p.onMapUpdated = (payload) => {
+      if (typeof this.onMapUpdated === 'function') {
+        this.onMapUpdated(payload);
+      }
+    };
+
     this.p2p.onHostDisconnected = (reason) => {
       this.remotePlayers.clear();
       this.isConnected = false;
@@ -504,7 +510,7 @@ export class MultiplayerClient {
         dragonX: extraData.dragonX !== undefined ? Math.round(extraData.dragonX) : null,
         dragonY: extraData.dragonY !== undefined ? Math.round(extraData.dragonY) : null
       }
-    });
+    }, null, { unreliable: true });
   }
 
   sendChatMessage(text, player, senderName = 'Aventureiro') {
@@ -529,9 +535,10 @@ export class MultiplayerClient {
   }
 
   sendMapUpdate(mapData, updatedBy = 'Aventureiro') {
-    // Atualizações da Ilha Oficial são distribuídas via Firestore (world_maps/global)
-    // Em sessões P2P, novos amigos recebem o snapshot da ilha do Host automaticamente ao entrar.
-    if (!mapData || !this.p2p || this.p2p.mode !== 'host') return;
+    if (!mapData || !this.p2p || this.p2p.mode === 'offline') return;
+    this.p2p.broadcastMapUpdate(mapData, updatedBy).catch((err) => {
+      console.warn('[Multiplayer] Falha ao sincronizar atualização de mapa P2P:', err);
+    });
   }
 
   update(deltaTime, dialogueSystem) {

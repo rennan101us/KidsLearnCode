@@ -58,7 +58,7 @@ export const BOOTSTRAP_ADMIN_EMAILS = [
   'eduardasa@gmail.com'
 ];
 
-// Configuração ICE para WebRTC P2P (múltiplos STUN públicos)
+// Configuração ICE base para WebRTC P2P (STUN públicos — TURN é resolvido dinamicamente via /api/turn-credentials)
 export const P2P_ICE_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -68,6 +68,32 @@ export const P2P_ICE_CONFIG = {
   ],
   iceCandidatePoolSize: 6
 };
+
+let _cachedIceConfig = null;
+let _cachedIceConfigAt = 0;
+const ICE_CACHE_TTL_MS = 5 * 60 * 1000;
+
+export async function resolveP2PIceConfig() {
+  const now = Date.now();
+  if (_cachedIceConfig && (now - _cachedIceConfigAt) < ICE_CACHE_TTL_MS) {
+    return _cachedIceConfig;
+  }
+  try {
+    const res = await fetch('/api/turn-credentials', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.iceServers) && data.iceServers.length > 0) {
+        _cachedIceConfig = {
+          iceServers: data.iceServers,
+          iceCandidatePoolSize: data.iceCandidatePoolSize || 6
+        };
+        _cachedIceConfigAt = now;
+        return _cachedIceConfig;
+      }
+    }
+  } catch (_) {}
+  return P2P_ICE_CONFIG;
+}
 
 async function resolveFirebaseConfig() {
   // 1. Produção / Vercel: busca configuração dinâmica da Vercel Serverless Function

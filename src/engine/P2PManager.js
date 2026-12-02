@@ -9,7 +9,7 @@
 import {
   firestoreDb,
   MAX_PLAYERS_PER_ISLAND,
-  P2P_ICE_CONFIG,
+  resolveP2PIceConfig,
   doc,
   getDoc,
   setDoc,
@@ -25,6 +25,12 @@ import {
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CHUNK_CHAR_SIZE = 14000; // ~14 KB seguro para WebRTC DataChannels em todos os browsers
 const ROOM_TTL_MS = 4 * 60 * 60 * 1000; // 4 horas (compatível com Firestore TTL em expiresAt)
+const MAX_RECONNECT_ATTEMPTS = 3;
+const RECONNECT_BASE_DELAY_MS = 2000;
+const WORLD_SNAPSHOT_CACHE_TTL_MS = 60 * 1000;
+const MAX_CHAT_LENGTH = 240;
+const MIN_CHAT_INTERVAL_MS = 350;
+const MAX_GUEST_COORD = 50000;
 
 function generateFriendCode() {
   let code = '';
@@ -77,17 +83,27 @@ export class P2PManager {
     this.hostInfo = null;
     this.maxPlayers = MAX_PLAYERS_PER_ISLAND;
 
-    // Host: Map<guestUid, { pc, dc, unsubs: [], meta }>
+    // Host: Map<guestUid, { pc, dc, fastDc, unsubs: [], meta, lastPos, lastChatAt }>
     this.guestConnections = new Map();
-    // Guest: { pc, dc, unsubs: [] }
+    // Guest: { pc, dc, fastDc, unsubs: [] }
     this.hostConnection = null;
 
     this._roomUnsub = null;
     this._peersUnsub = null;
     this._getMapSnapshotFn = null;
 
-    // Buffer de recepção de mapa em chunks (Guest)
+    // Cache do snapshot comprimido do mundo no Host (evita recomprimir para cada amigo)
+    this._cachedWorldSnapshot = null;
+
+    // Reconexão automática para Guests em caso de queda temporária de rede
+    this._reconnectAttempts = 0;
+    this._reconnectTimer = null;
+    this._isReconnecting = false;
+    this._roomClosedByHost = false;
+
+    // Buffer de recepção de mapa em chunks (Guest / atualizações em tempo real)
     this._incomingWorldTransfer = null;
+    this._incomingMapUpdate = null;
 
     // Callbacks para MultiplayerClient e UI
     this.onMessage = null;          // (senderUid, packet)
@@ -96,6 +112,7 @@ export class P2PManager {
     this.onStatusChange = null;     // ({ mode, roomCode, playerCount, maxPlayers, hostName })
     this.onWorldProgress = null;    // ({ percent, message })
     this.onWorldReceived = null;    // (mapData, hostInfo)
+    this.onMapUpdated = null;       // ({ map, updatedBy, senderUid, persistOnHost })
     this.onHostDisconnected = null; // (reason)
 
     if (typeof window !== 'undefined') {
@@ -198,15 +215,19 @@ export class P2PManager {
       return;
     }
 
-    const pc = new RTCPeerConnection(P2P_ICE_CONFIG);
+    const iceConfig = await resolveP2PIceConfig();
+    const pc = new RTCPeerConnection(iceConfig);
     const entry = {
       pc,
       dc: null,
+      fastDc: null,
       unsubs: [],
       meta: {
         uid: guestUid,
         nickname: peerData.guestName || 'Amigo'
-      }
+      },
+      lastPos: null,
+      lastChatAt: 0
     };
     this.guestConnections.set(guestUid, entry);
 
@@ -222,8 +243,13 @@ export class P2PManager {
 
     pc.ondatachannel = (ev) => {
       const dc = ev.channel;
-      entry.dc = dc;
-      this._wireHostDataChannel(guestUid, dc);
+      if (dc.label === 'kidslearncode_fast') {
+        entry.fastDc = dc;
+        this._wireHostFastChannel(guestUid, dc);
+      } else {
+        entry.dc = dc;
+        this._wireHostDataChannel(guestUid, dc);
+      }
     };
 
     pc.onconnectionstatechange = () => {
@@ -254,6 +280,80 @@ export class P2PManager {
     entry.unsubs.push(unsubCands);
   }
 
+  _validateGuestPacket(guestUid, packet) {
+    if (!packet || typeof packet !== 'object' || !packet.type) return null;
+    const entry = this.guestConnections.get(guestUid);
+    const now = Date.now();
+
+    if (packet.type === 'player_update') {
+      const p = packet.player;
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+      if (Math.abs(p.x) > MAX_GUEST_COORD || Math.abs(p.y) > MAX_GUEST_COORD) return null;
+
+      // Validação autoritativa do Host: limita teleporte abusivo não-sinalizado e impede spoofing de UID
+      if (entry?.lastPos) {
+        const dtSec = Math.max(0.016, (now - entry.lastPos.t) / 1000);
+        const dist = Math.hypot(p.x - entry.lastPos.x, p.y - entry.lastPos.y);
+        const maxAllowedDist = Math.max(420, 2200 * dtSec);
+        if (dist > maxAllowedDist && !p.isTeleport) {
+          return null;
+        }
+      }
+      if (entry) {
+        entry.lastPos = { x: p.x, y: p.y, t: now };
+      }
+
+      return {
+        ...packet,
+        player: {
+          ...p,
+          id: guestUid,
+          userId: guestUid
+        }
+      };
+    }
+
+    if (packet.type === 'chat') {
+      if (entry && (now - (entry.lastChatAt || 0)) < MIN_CHAT_INTERVAL_MS) {
+        return null;
+      }
+      const cleanText = String(packet.text || '').trim().slice(0, MAX_CHAT_LENGTH);
+      if (!cleanText) return null;
+      if (entry) entry.lastChatAt = now;
+      return {
+        ...packet,
+        senderId: guestUid,
+        senderName: entry?.meta?.nickname || String(packet.senderName || 'Amigo').slice(0, 32),
+        text: cleanText
+      };
+    }
+
+    if (packet.type === 'custom_event' && packet.payload && typeof packet.payload === 'object') {
+      return {
+        ...packet,
+        senderId: guestUid
+      };
+    }
+
+    return null;
+  }
+
+  _wireHostFastChannel(guestUid, fastDc) {
+    fastDc.onmessage = (ev) => {
+      try {
+        const raw = JSON.parse(ev.data);
+        const validated = this._validateGuestPacket(guestUid, raw);
+        if (!validated) return;
+        if (typeof this.onMessage === 'function') {
+          this.onMessage(guestUid, validated);
+        }
+        if (validated.type === 'player_update') {
+          this.broadcast(validated, guestUid, { unreliable: true });
+        }
+      } catch (_) {}
+    };
+  }
+
   _wireHostDataChannel(guestUid, dc) {
     dc.onopen = async () => {
       await this._updateRoomPlayerCount();
@@ -275,16 +375,28 @@ export class P2PManager {
       }
     };
 
-    dc.onmessage = (ev) => {
+    dc.onmessage = async (ev) => {
       try {
-        const packet = JSON.parse(ev.data);
+        const raw = JSON.parse(ev.data);
+
+        // Recepção de atualização de mapa enviada por um amigo (aplicada e persistida apenas no mundo do Host)
+        if (raw.type === 'map_update_start' || raw.type === 'map_update_chunk' || raw.type === 'map_update_end') {
+          await this._handleIncomingMapUpdateChunk(guestUid, raw, true);
+          return;
+        }
+
+        const validated = this._validateGuestPacket(guestUid, raw);
+        if (!validated) return;
+
         // Host processa a mensagem localmente
         if (typeof this.onMessage === 'function') {
-          this.onMessage(guestUid, packet);
+          this.onMessage(guestUid, validated);
         }
-        // Topologia estrela: Host reencaminha pacotes de jogo para os outros amigos conectados
-        if (packet.type === 'player_update' || packet.type === 'chat' || packet.type === 'custom_event') {
-          this.broadcast(packet, guestUid);
+        // Topologia estrela: Host reencaminha pacotes validados para os outros amigos conectados
+        if (validated.type === 'player_update') {
+          this.broadcast(validated, guestUid, { unreliable: true });
+        } else if (validated.type === 'chat' || validated.type === 'custom_event') {
+          this.broadcast(validated, guestUid);
         }
       } catch (_) {}
     };
@@ -293,11 +405,28 @@ export class P2PManager {
     dc.onerror = () => this._cleanupGuest(guestUid);
   }
 
-  async _sendWorldSnapshotToGuest(dc, mapObj) {
-    if (!dc || dc.readyState !== 'open') return;
+  invalidateWorldSnapshotCache() {
+    this._cachedWorldSnapshot = null;
+  }
+
+  async _getCompressedWorldSnapshot(mapObj) {
+    const now = Date.now();
+    if (
+      this._cachedWorldSnapshot &&
+      (now - this._cachedWorldSnapshot.createdAt) < WORLD_SNAPSHOT_CACHE_TTL_MS
+    ) {
+      return this._cachedWorldSnapshot;
+    }
     const rawJson = JSON.stringify(mapObj || {});
     const { encoding, data } = await compressStringToBase64(rawJson);
     const totalChunks = Math.max(1, Math.ceil(data.length / CHUNK_CHAR_SIZE));
+    this._cachedWorldSnapshot = { encoding, data, totalChunks, createdAt: now };
+    return this._cachedWorldSnapshot;
+  }
+
+  async _sendWorldSnapshotToGuest(dc, mapObj) {
+    if (!dc || dc.readyState !== 'open') return;
+    const { encoding, data, totalChunks } = await this._getCompressedWorldSnapshot(mapObj);
 
     dc.send(JSON.stringify({
       type: 'world_chunk_start',
@@ -317,14 +446,102 @@ export class P2PManager {
         totalChunks,
         data: chunk
       }));
-      // Pequeno respiro para não saturar buffer SCTP em mapas grandes
-      if (dc.bufferedAmount > 256 * 1024) {
-        await new Promise((r) => setTimeout(r, 25));
+      // Controle de backpressure para não saturar buffer SCTP nem travar a CPU do Host
+      if (dc.bufferedAmount > 128 * 1024) {
+        await new Promise((r) => setTimeout(r, 20));
       }
     }
 
     if (dc.readyState === 'open') {
       dc.send(JSON.stringify({ type: 'world_chunk_end', totalChunks }));
+    }
+  }
+
+  async broadcastMapUpdate(mapObj, updatedBy = 'Host', excludeUid = null) {
+    if (!mapObj || this.mode === 'offline') return;
+    this.invalidateWorldSnapshotCache();
+
+    const rawJson = JSON.stringify(mapObj);
+    const { encoding, data } = await compressStringToBase64(rawJson);
+    const totalChunks = Math.max(1, Math.ceil(data.length / CHUNK_CHAR_SIZE));
+
+    this.broadcast({
+      type: 'map_update_start',
+      encoding,
+      totalChunks,
+      updatedBy
+    }, excludeUid);
+
+    for (let i = 0; i < totalChunks; i++) {
+      const chunk = data.slice(i * CHUNK_CHAR_SIZE, (i + 1) * CHUNK_CHAR_SIZE);
+      this.broadcast({
+        type: 'map_update_chunk',
+        index: i,
+        totalChunks,
+        data: chunk
+      }, excludeUid);
+      if (i % 4 === 3) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    }
+
+    this.broadcast({
+      type: 'map_update_end',
+      totalChunks,
+      updatedBy
+    }, excludeUid);
+  }
+
+  async _handleIncomingMapUpdateChunk(senderUid, packet, isHostReceiving) {
+    if (packet.type === 'map_update_start') {
+      this._incomingMapUpdate = {
+        senderUid,
+        encoding: packet.encoding,
+        totalChunks: packet.totalChunks,
+        updatedBy: packet.updatedBy || 'Aventureiro',
+        chunks: new Array(packet.totalChunks),
+        received: 0
+      };
+      return;
+    }
+
+    if (packet.type === 'map_update_chunk' && this._incomingMapUpdate) {
+      this._incomingMapUpdate.chunks[packet.index] = packet.data;
+      this._incomingMapUpdate.received++;
+      return;
+    }
+
+    if (packet.type === 'map_update_end' && this._incomingMapUpdate) {
+      const transfer = this._incomingMapUpdate;
+      this._incomingMapUpdate = null;
+      const joined = transfer.chunks.join('');
+      const rawJson = await decompressToString(joined, transfer.encoding);
+      const mapData = JSON.parse(rawJson);
+      if (!mapData || !mapData.layers) return;
+
+      if (isHostReceiving) {
+        // Host aplica e persiste apenas no mundo do Host, depois reencaminha aos demais convidados
+        this.invalidateWorldSnapshotCache();
+        if (typeof this.onMapUpdated === 'function') {
+          this.onMapUpdated({
+            map: mapData,
+            updatedBy: transfer.updatedBy,
+            senderUid,
+            persistOnHost: true
+          });
+        }
+        this.broadcastMapUpdate(mapData, transfer.updatedBy, senderUid).catch(() => {});
+      } else {
+        // Convidado aplica apenas em memória (nunca sobrescreve o próprio save)
+        if (typeof this.onMapUpdated === 'function') {
+          this.onMapUpdated({
+            map: mapData,
+            updatedBy: transfer.updatedBy,
+            senderUid,
+            persistOnHost: false
+          });
+        }
+      }
     }
   }
 
@@ -341,6 +558,7 @@ export class P2PManager {
     const entry = this.guestConnections.get(guestUid);
     if (!entry) return;
     entry.unsubs.forEach((u) => { try { u(); } catch (_) {} });
+    try { entry.fastDc?.close(); } catch (_) {}
     try { entry.dc?.close(); } catch (_) {}
     try { entry.pc?.close(); } catch (_) {}
     this.guestConnections.delete(guestUid);
@@ -395,6 +613,7 @@ export class P2PManager {
 
     this.mode = 'guest';
     this.roomCode = code;
+    this._roomClosedByHost = false;
     this.hostInfo = {
       hostUid: roomData.hostUid,
       hostName: roomData.hostName || 'Amigo'
@@ -402,10 +621,12 @@ export class P2PManager {
 
     this._emitWorldProgress(25, `Conectando à ilha de ${this.hostInfo.hostName}...`);
 
-    const pc = new RTCPeerConnection(P2P_ICE_CONFIG);
+    const iceConfig = await resolveP2PIceConfig();
+    const pc = new RTCPeerConnection(iceConfig);
     const dc = pc.createDataChannel('kidslearncode', { ordered: true });
+    const fastDc = pc.createDataChannel('kidslearncode_fast', { ordered: false, maxRetransmits: 0 });
     const unsubs = [];
-    this.hostConnection = { pc, dc, unsubs };
+    this.hostConnection = { pc, dc, fastDc, unsubs };
 
     const peerRef = doc(this.db, 'p2p_rooms', code, 'peers', user.uid);
     const guestCandCol = collection(this.db, 'p2p_rooms', code, 'peers', user.uid, 'guestCandidates');
@@ -431,13 +652,28 @@ export class P2PManager {
       };
 
       dc.onopen = () => {
+        this._reconnectAttempts = 0;
+        this._isReconnecting = false;
         this._emitWorldProgress(55, `Conectado! Carregando ilha de ${this.hostInfo.hostName}...`);
         this._emitStatus();
+      };
+
+      fastDc.onmessage = (ev) => {
+        try {
+          const packet = JSON.parse(ev.data);
+          if (typeof this.onMessage === 'function') {
+            this.onMessage(this.hostInfo?.hostUid || 'host', packet);
+          }
+        } catch (_) {}
       };
 
       dc.onmessage = async (ev) => {
         try {
           const packet = JSON.parse(ev.data);
+          if (packet.type === 'map_update_start' || packet.type === 'map_update_chunk' || packet.type === 'map_update_end') {
+            await this._handleIncomingMapUpdateChunk(this.hostInfo?.hostUid || 'host', packet, false);
+            return;
+          }
           if (packet.type === 'world_chunk_start') {
             this._incomingWorldTransfer = {
               encoding: packet.encoding,
@@ -493,7 +729,7 @@ export class P2PManager {
 
       dc.onclose = () => {
         if (settled && this.mode === 'guest') {
-          this._handleHostLeft('O anfitrião fechou a ilha ou perdeu a conexão.');
+          this._scheduleGuestReconnect('O anfitrião fechou a ilha ou perdeu a conexão.');
         }
       };
 
@@ -503,7 +739,7 @@ export class P2PManager {
             clearTimeout(timeout);
             failJoin('Não foi possível estabelecer conexão P2P com a ilha do amigo.');
           } else if (this.mode === 'guest') {
-            this._handleHostLeft('Conexão com a ilha do anfitrião encerrada.');
+            this._scheduleGuestReconnect('Conexão com a ilha do anfitrião encerrada.');
           }
         }
       };
@@ -551,6 +787,7 @@ export class P2PManager {
         // Escuta se o Host deletar a sala
         this._roomUnsub = onSnapshot(roomRef, (snap) => {
           if (!snap.exists() && this.mode === 'guest') {
+            this._roomClosedByHost = true;
             this._handleHostLeft('O anfitrião fechou o portal da ilha.');
           }
         });
@@ -561,7 +798,58 @@ export class P2PManager {
     });
   }
 
+  _scheduleGuestReconnect(fallbackReason) {
+    if (this._roomClosedByHost || this._isReconnecting || !this.roomCode) {
+      if (this._roomClosedByHost) {
+        this._handleHostLeft(fallbackReason);
+      }
+      return;
+    }
+
+    if (this._reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+      this._handleHostLeft(fallbackReason || 'Não foi possível reconectar à ilha do amigo.');
+      return;
+    }
+
+    const savedCode = this.roomCode;
+    const savedHostName = this.hostInfo?.hostName || 'Amigo';
+    this._isReconnecting = true;
+    this._reconnectAttempts += 1;
+    const attempt = this._reconnectAttempts;
+    const delayMs = RECONNECT_BASE_DELAY_MS * Math.pow(2, attempt - 1);
+
+    this._emitWorldProgress(
+      15,
+      `Conexão instável. Reconectando à ilha de ${savedHostName} (${attempt}/${MAX_RECONNECT_ATTEMPTS})...`
+    );
+
+    clearTimeout(this._reconnectTimer);
+    this._reconnectTimer = setTimeout(async () => {
+      try {
+        const roomSnap = await getDoc(doc(this.db, 'p2p_rooms', savedCode));
+        if (!roomSnap.exists()) {
+          this._isReconnecting = false;
+          this._roomClosedByHost = true;
+          this._handleHostLeft('O anfitrião fechou o portal da ilha.');
+          return;
+        }
+        const res = await this.joinIsland(savedCode);
+        if (!res?.success) {
+          this._isReconnecting = false;
+          this._scheduleGuestReconnect(res?.error || fallbackReason);
+        }
+      } catch (_) {
+        this._isReconnecting = false;
+        this._scheduleGuestReconnect(fallbackReason);
+      }
+    }, delayMs);
+  }
+
   _handleHostLeft(reason) {
+    clearTimeout(this._reconnectTimer);
+    this._reconnectTimer = null;
+    this._isReconnecting = false;
+    this._reconnectAttempts = 0;
     this.leaveOrClose().then(() => {
       if (typeof this.onHostDisconnected === 'function') {
         this.onHostDisconnected(reason);
@@ -579,18 +867,25 @@ export class P2PManager {
   // Envio de Pacotes via WebRTC DataChannel
   // =========================================================================
 
-  broadcast(packet, excludeUid = null) {
+  broadcast(packet, excludeUid = null, options = {}) {
     const serialized = typeof packet === 'string' ? packet : JSON.stringify(packet);
+    const useFast = Boolean(options?.unreliable);
     if (this.mode === 'host') {
       this.guestConnections.forEach((entry, uid) => {
         if (uid === excludeUid) return;
-        if (entry.dc && entry.dc.readyState === 'open') {
-          try { entry.dc.send(serialized); } catch (_) {}
+        const channel = (useFast && entry.fastDc && entry.fastDc.readyState === 'open')
+          ? entry.fastDc
+          : entry.dc;
+        if (channel && channel.readyState === 'open') {
+          try { channel.send(serialized); } catch (_) {}
         }
       });
     } else if (this.mode === 'guest') {
-      if (this.hostConnection?.dc && this.hostConnection.dc.readyState === 'open') {
-        try { this.hostConnection.dc.send(serialized); } catch (_) {}
+      const channel = (useFast && this.hostConnection?.fastDc && this.hostConnection.fastDc.readyState === 'open')
+        ? this.hostConnection.fastDc
+        : this.hostConnection?.dc;
+      if (channel && channel.readyState === 'open') {
+        try { channel.send(serialized); } catch (_) {}
       }
     }
   }
@@ -604,10 +899,16 @@ export class P2PManager {
     const prevCode = this.roomCode;
     const uid = this.firebaseClient?.user?.uid;
 
+    clearTimeout(this._reconnectTimer);
+    this._reconnectTimer = null;
+    this._isReconnecting = false;
+
     this.mode = 'offline';
     this.roomCode = null;
     this.hostInfo = null;
     this._incomingWorldTransfer = null;
+    this._incomingMapUpdate = null;
+    this._cachedWorldSnapshot = null;
 
     if (this.firebaseClient) {
       this.firebaseClient.isVisitingFriendIsland = false;
@@ -618,6 +919,7 @@ export class P2PManager {
 
     this.guestConnections.forEach((entry) => {
       entry.unsubs.forEach((u) => { try { u(); } catch (_) {} });
+      try { entry.fastDc?.close(); } catch (_) {}
       try { entry.dc?.close(); } catch (_) {}
       try { entry.pc?.close(); } catch (_) {}
     });
@@ -625,6 +927,7 @@ export class P2PManager {
 
     if (this.hostConnection) {
       this.hostConnection.unsubs.forEach((u) => { try { u(); } catch (_) {} });
+      try { this.hostConnection.fastDc?.close(); } catch (_) {}
       try { this.hostConnection.dc?.close(); } catch (_) {}
       try { this.hostConnection.pc?.close(); } catch (_) {}
       this.hostConnection = null;

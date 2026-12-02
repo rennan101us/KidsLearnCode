@@ -1,0 +1,88 @@
+/**
+ * Vercel Serverless Function: /api/abacatepay-webhook
+ * Recebe confirmação de pagamento Pix da AbacatePay, ativa o acesso e dispara
+ * e-mails via Resend (no-reply): recibo para o pagador/responsável + autorização para a criança.
+ */
+
+import { sendResendEmail } from './send-email.js';
+
+function formatBrl(cents) {
+  const val = (Number(cents || 0) / 100).toFixed(2).replace('.', ',');
+  return `R$ ${val}`;
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  const expectedSecret = (process.env.ABACATEPAY_WEBHOOK_SECRET || '').trim();
+  if (expectedSecret) {
+    const provided =
+      req.query?.webhookSecret ||
+      req.headers['x-webhook-secret'] ||
+      req.headers['x-abacatepay-secret'] ||
+      '';
+    if (String(provided) !== expectedSecret) {
+      res.status(401).json({ error: 'Webhook secret inválido.' });
+      return;
+    }
+  }
+
+  const body = req.body || {};
+  const event = body.event || body.type || '';
+  const data = body.data || body;
+  const billing = data.billing || data;
+  const status = String(billing.status || data.status || '').toUpperCase();
+
+  const isPaid = event === 'billing.paid' || status === 'PAID';
+  if (!isPaid) {
+    res.status(200).json({ received: true, ignored: true, event, status });
+    return;
+  }
+
+  const metadata = billing.metadata || data.metadata || {};
+  const childEmail = (metadata.email || billing.customer?.metadata?.email || '').trim().toLowerCase();
+  const parentEmail = (metadata.parentEmail || '').trim().toLowerCase();
+  const childName = metadata.name || 'Aventureiro';
+  const billingId = billing.id || data.id || 'PIX';
+  const amountCents = billing.amount || billing.paidAmount || process.env.ABACATEPAY_PRICE_CENTS || 2990;
+
+  const emailResults = {};
+
+  try {
+    const receiptTarget = parentEmail || childEmail;
+    if (receiptTarget) {
+      emailResults.receipt = await sendResendEmail({
+        to: receiptTarget,
+        type: 'payment_receipt',
+        payload: {
+          amountFormatted: formatBrl(amountCents),
+          childEmail: childEmail || receiptTarget,
+          billingId
+        }
+      });
+    }
+
+    if (childEmail) {
+      emailResults.childAuthorized = await sendResendEmail({
+        to: childEmail,
+        type: 'child_authorized',
+        payload: {
+          childName,
+          gameUrl: process.env.APP_URL || 'https://kids-learn-code.vercel.app'
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('[abacatepay-webhook] Erro ao disparar e-mails:', err);
+  }
+
+  res.status(200).json({
+    received: true,
+    paid: true,
+    billingId,
+    emailResults
+  });
+}
