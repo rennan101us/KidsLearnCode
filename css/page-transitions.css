@@ -1,25 +1,11 @@
 :root {
   --page-transition-phase: 450ms;
-  --page-transition-palette: linear-gradient(135deg,
-    var(--animal-primary-dark, #0f8e83),
-    var(--animal-primary, #19c8b9) 46%,
-    var(--animal-bg-content, #f7f3df) 82%,
-    var(--animal-accent-gold, #f59e0b));
-}
-
-:root[data-page-transition="vertical"],
-.page-transition-vertical {
-  --page-transition-palette: linear-gradient(155deg,
-    var(--animal-primary-dark, #0f8e83),
-    var(--animal-primary, #19c8b9) 55%,
-    var(--animal-primary-bg, #e6f9f6) 84%,
-    var(--animal-accent-gold, #f59e0b));
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .page-transition-fallback {
     position: fixed;
-    inset: 0 -8% 0 0;
+    inset: 0;
     z-index: 2147483647;
     margin: 0;
     padding: 0;
@@ -29,101 +15,48 @@
     max-width: none;
     max-height: none;
     pointer-events: none;
-    background: var(--page-transition-palette);
-    border-radius: 0 40% 60% 0 / 0 40% 60% 0;
-    animation: page-transition-reveal var(--page-transition-phase) cubic-bezier(.4, 0, .2, 1) both;
+    background: linear-gradient(145deg, var(--animal-primary-dark, #0f8e83), var(--animal-primary, #19c8b9));
+    mask-image:
+      linear-gradient(to bottom right, #000 49.5%, transparent 50%),
+      linear-gradient(to top left, #000 49.5%, transparent 50%);
+    mask-position: top left, bottom right;
+    mask-size: 34% 34%;
+    mask-repeat: no-repeat;
+    animation: page-transition-reveal var(--page-transition-phase) ease-in-out both;
   }
 
-  :where(:root[data-page-transition="vertical"]) .page-transition-fallback,
-  .page-transition-fallback.page-transition-vertical {
-    inset: 0 0 -8%;
-    border-radius: 0 0 45% 55% / 0 0 25% 22%;
-    animation-name: page-transition-reveal-vertical;
+  .page-transition-fallback[data-direction="back"] {
+    transform: scaleX(-1);
   }
 
   .page-transition-fallback[data-phase="cover"] {
     pointer-events: auto;
-    animation-direction: reverse;
+    animation-name: page-transition-cover;
   }
 
   .page-transition-fallback[data-phase="hold"] {
     pointer-events: auto;
     animation: none;
-    border-radius: 0;
+  }
+
+  @keyframes page-transition-cover {
+    from { clip-path: polygon(0 0, 0 0, -34% 100%, 0 100%); }
+    to { clip-path: polygon(0 0, 134% 0, 100% 100%, 0 100%); }
   }
 
   @keyframes page-transition-reveal {
-    from { transform: translateX(0); border-radius: 0; }
-    to { transform: translateX(-100%); }
+    from { clip-path: polygon(0 0, 100% 0, 100% 100%, -34% 100%); }
+    to { clip-path: polygon(134% 0, 100% 0, 100% 100%, 100% 100%); }
   }
 
-  @keyframes page-transition-reveal-vertical {
-    from { transform: translateY(0); border-radius: 0; }
-    to { transform: translateY(-100%); }
+  .page-transition-fallback[data-phase="arrival"] {
+    animation-name: page-transition-arrival;
+    animation-duration: calc(2 * var(--page-transition-phase));
   }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
-    @view-transition {
-      navigation: auto;
-    }
-
-    ::view-transition {
-      background: var(--page-transition-palette);
-      pointer-events: none;
-    }
-
-    ::view-transition-group(root) {
-      animation: none;
-    }
-
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      mix-blend-mode: normal;
-      animation: var(--page-wipe, page-wave) var(--page-transition-phase) cubic-bezier(.55, 0, .35, 1) both;
-    }
-
-    ::view-transition-new(root) {
-      animation-delay: var(--page-transition-phase);
-      animation-direction: reverse;
-    }
-
-    :root[data-page-transition="vertical"] {
-      --page-wipe: page-drips;
-    }
-
-    /* Reveal the next page as soon as the previous snapshot is covered. */
-    @keyframes page-wave {
-      from {
-        clip-path: shape(from 0 0, line to 145% 0,
-          curve to 123% 54% with 120% 19% / 135% 38%,
-          curve to 101% 100% with 109% 70% / 114% 93%,
-          line to 0 100%, close);
-      }
-      to {
-        clip-path: shape(from 0 0, line to -1% 0,
-          curve to -23% 54% with -26% 19% / -11% 38%,
-          curve to -45% 100% with -37% 70% / -32% 93%,
-          line to 0 100%, close);
-      }
-    }
-
-    @keyframes page-drips {
-      from {
-        clip-path: shape(from 0 0, line to 100% 0, line to 100% 106%,
-          curve to 72% 126% with 85% 106% / 86% 126%,
-          curve to 39% 112% with 57% 126% / 56% 112%,
-          curve to 15% 132% with 25% 112% / 24% 132%,
-          curve to 0 118% with 7% 132% / 7% 118%, close);
-      }
-      to {
-        clip-path: shape(from 0 0, line to 100% 0, line to 100% -29%,
-          curve to 72% -9% with 85% -29% / 86% -9%,
-          curve to 39% -23% with 57% -9% / 56% -23%,
-          curve to 15% -3% with 25% -23% / 24% -3%,
-          curve to 0 -17% with 7% -3% / 7% -17%, close);
-      }
-    }
+  @keyframes page-transition-arrival {
+    from { clip-path: polygon(0 0, 0 0, -34% 100%, -34% 100%); }
+    to { clip-path: polygon(134% 0, 134% 0, 100% 100%, 100% 100%); }
+    50% { clip-path: polygon(0 0, 134% 0, 100% 100%, -34% 100%); }
   }
 }

@@ -4551,7 +4551,7 @@ class RPGApplication {
         this.stopPlaytimeController();
         if (save) await this.saveGameToStorage(true);
         await this.supabaseClient?.signOut();
-      }, '/?login=1');
+      }, '/?login=1', 'back');
     } catch (error) {
       this.exitingToLogin = false;
       console.error('[RPGApplication] Erro ao sair:', error);
@@ -8213,7 +8213,7 @@ class RPGApplication {
           } finally {
             showTravelOverlay(false);
           }
-        });
+        }, undefined, 'back');
       };
 
       this.multiplayerClient.onHostDisconnected = async (reason) => {

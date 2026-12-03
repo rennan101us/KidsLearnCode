@@ -3,14 +3,14 @@
   const pendingNavigationKey = 'page-transition-destination';
   let navigationOverlay;
   const documentReady = new Promise((resolve) => {
-    if (document.readyState === 'complete') resolve();
+    if (document.readyState !== 'loading') resolve();
     else document.addEventListener('DOMContentLoaded', resolve, { once: true });
   });
 
-  function createOverlay(phase, vertical = false) {
+  function createOverlay(phase, direction) {
     const overlay = document.createElement('div');
     overlay.className = 'page-transition-fallback';
-    if (vertical) overlay.classList.add('page-transition-vertical');
+    overlay.dataset.direction = direction;
     overlay.dataset.phase = phase;
     overlay.setAttribute('aria-hidden', 'true');
     document.body.append(overlay);
@@ -28,8 +28,8 @@
     overlay.remove();
   }
 
-  window.pageTransition = async (change, destination) => {
-    const overlay = motion.matches ? createOverlay('cover') : null;
+  window.pageTransition = async (change, destination, direction = 'forward') => {
+    const overlay = motion.matches ? createOverlay('cover', direction) : null;
     try {
       if (overlay) {
         await waitForAnimation(overlay);
@@ -41,7 +41,7 @@
         if (overlay) {
           navigationOverlay = overlay;
           try {
-            sessionStorage.setItem(pendingNavigationKey, destination);
+            sessionStorage.setItem(pendingNavigationKey, JSON.stringify({ destination, direction }));
           } catch {
             // Same-origin navigation can still use the referrer on arrival.
           }
@@ -59,12 +59,6 @@
     }
   };
 
-  // The outgoing half already ran for a transition that covered an async change.
-  window.addEventListener('pageswap', (event) => {
-    if (navigationOverlay) event.viewTransition?.skipTransition();
-  });
-
-  // Some navigations skip the native snapshot, including restored history entries.
   let returningFromCache = false;
   window.addEventListener('pagehide', (event) => {
     returningFromCache = event.persisted;
@@ -72,36 +66,50 @@
     navigationOverlay = null;
   });
 
-  window.addEventListener('onpagereveal' in window ? 'pagereveal' : 'pageshow', async (event) => {
+  window.addEventListener('pageshow', async (event) => {
     const restored = returningFromCache || event.persisted;
     returningFromCache = false;
-    let covered = false;
+    let pending;
     try {
-      covered = sessionStorage.getItem(pendingNavigationKey) === location.pathname + location.search;
-      if (covered) sessionStorage.removeItem(pendingNavigationKey);
+      const saved = JSON.parse(sessionStorage.getItem(pendingNavigationKey));
+      if (saved?.destination === location.pathname + location.search) {
+        pending = saved;
+        sessionStorage.removeItem(pendingNavigationKey);
+      }
     } catch {
       // Storage can be unavailable in some browser contexts.
     }
-    if (covered) event.viewTransition?.skipTransition();
-    if ((!covered && event.viewTransition) || !motion.matches) return;
+    if (!motion.matches) return;
 
-    const navigation = performance.getEntriesByType('navigation')[0];
-    const sameOriginReferrer = document.referrer && new URL(document.referrer).origin === location.origin;
-    if (!covered && !restored && navigation?.type !== 'back_forward' &&
-        (navigation?.type !== 'navigate' || !sameOriginReferrer)) return;
+    const timing = performance.getEntriesByType('navigation')[0];
+    const activation = window.navigation?.activation;
+    const traversing = restored || timing?.type === 'back_forward' ||
+      activation?.navigationType === 'traverse';
+    const referrer = document.referrer && new URL(document.referrer);
+    const sameOriginReferrer = referrer?.origin === location.origin;
+    if (!pending && !traversing && (timing?.type !== 'navigate' || !sameOriginReferrer)) return;
 
-    if (!covered) {
-      await reveal(createOverlay('reveal'));
-      return;
-    }
+    const returningToLogin = location.pathname === '/' &&
+      new URLSearchParams(location.search).has('login') && /^\/play(?:\.html)?$/.test(referrer?.pathname);
+    const returningToGame = /^\/play(?:\.html)?$/.test(location.pathname) &&
+      /^\/admin-dashboard(?:\.html)?$/.test(referrer?.pathname);
+    const goingBack = traversing && (!activation?.from ||
+      activation.entry.index < activation.from.index);
+    const isReturn = traversing ? goingBack : returningToLogin || returningToGame;
+    const direction = pending?.direction ?? (isReturn ? 'back' : 'forward');
 
-    const overlay = createOverlay('hold', true);
     await documentReady;
-    // Keep the reveal above the login dialog, which is in the browser's top layer.
+    const overlay = createOverlay(pending ? 'hold' : 'arrival', direction);
+    // Keep the transition above dialogs in the browser's top layer.
     if (overlay.showPopover) {
       overlay.popover = 'manual';
       overlay.showPopover();
     }
-    await reveal(overlay);
+    if (pending) {
+      await reveal(overlay);
+    } else {
+      await waitForAnimation(overlay);
+      overlay.remove();
+    }
   });
 })();
