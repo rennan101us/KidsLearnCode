@@ -258,8 +258,7 @@ a, button, summary, [role="tab"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.03);
-  filter: saturate(1.08) contrast(1.02);
+  filter: saturate(0.88) brightness(0.94);
 }
 
 .hero-bg-scrim {
@@ -446,29 +445,41 @@ a, button, summary, [role="tab"] {
   inset: 0 0 auto;
   overflow: visible;
   pointer-events: none;
-  stroke: #52c9b6;
-  stroke-width: 7px;
-  filter: drop-shadow(1px 1px 0 #174a44);
+  filter: drop-shadow(0 2px 2px #30211880);
+}
+
+.passport-cord-edge {
+  stroke: var(--animal-border-wood, #7a583e);
+  stroke-width: 24px;
+}
+
+.passport-cord-band {
+  stroke: #83b8a4;
+  stroke-width: 20px;
+}
+
+.passport-cord-stitch {
+  stroke: #f7e7c2;
+  stroke-width: 3px;
+  stroke-dasharray: 4 6;
+  stroke-linecap: round;
 }
 
 .passport-hanging-card {
   position: relative;
-  padding-top: 18px;
+  padding-top: 35px;
   transform-origin: 50% 0;
 }
 
 .passport-clip {
   position: absolute;
   z-index: 1;
-  top: -3px;
+  top: -11px;
   left: 50%;
-  width: 19px;
-  height: 29px;
+  width: 38px;
+  height: 52px;
   transform: translateX(-50%);
-  border: 2px solid #835328;
-  border-radius: 8px 8px 6px 6px;
-  background: linear-gradient(#f4db9c 0 18%, #a8783b 19% 31%, #f1c569 32%, #bc843e);
-  box-shadow: 0 2px 3px #22170980;
+  filter: drop-shadow(0 2px 2px #22170970);
   pointer-events: none;
 }
 
