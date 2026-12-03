@@ -1364,8 +1364,10 @@ class RPGApplication {
             }
           }
 
-          // 4. Interagir com Ninhos próximos
-          const clickedNest = this.findNearbyPlacedNest(worldPos.x - 32, worldPos.y - 32, 60);
+          const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
+
+          // A tecla de interação continua disponível para ninhos instalados pelo jogador.
+          const clickedNest = !movable?.inventoryItem && this.findNearbyPlacedNest(worldPos.x - 32, worldPos.y - 32, 60);
           if (clickedNest) {
             const pDist = Math.hypot(clickedNest.worldX - this.player.x, clickedNest.worldY - this.player.y);
             if (pDist <= 140) {
@@ -1378,7 +1380,6 @@ class RPGApplication {
           }
 
           // 5. Interagir / Mover Objetos do Cenário (Caixas, Baús, Móveis, Barris, etc.)
-          const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
           if (movable) {
             const pCenterX = this.player.x + 32;
             const pCenterY = this.player.y + 32;
@@ -1631,8 +1632,10 @@ class RPGApplication {
       const worldPos = this.camera.screenToWorld(screenX, screenY);
       this.playModeInteraction.worldX = worldPos.x;
       this.playModeInteraction.worldY = worldPos.y;
-      const targetTx = Math.floor(worldPos.x / this.tileMap.tileSize);
-      const targetTy = Math.floor(worldPos.y / this.tileMap.tileSize);
+      const { tileSize } = this.tileMap;
+      const { activeMode, offsetX, offsetY } = this.playModeInteraction;
+      const targetTx = Math.floor(worldPos.x / tileSize) - (activeMode === 'move_object' ? Math.floor(offsetX / tileSize) : 0);
+      const targetTy = Math.floor(worldPos.y / tileSize) - (activeMode === 'move_object' ? Math.floor(offsetY / tileSize) : 0);
 
       if (this.playModeInteraction.activeMode) {
         if (this.playModeInteraction.isDragging && !this.playModeInteraction.hasDragged) {
@@ -3021,34 +3024,29 @@ class RPGApplication {
   findMovableObjectAt(worldX, worldY) {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
-    const key = this.tileMap.getKey(tx, ty);
 
-    // Checa camadas de objetos na ordem de sobreposição (solid -> decor)
-    const checkLayers = ['solid', 'decor'];
-    for (const layerName of checkLayers) {
-      const layer = this.tileMap.layers[layerName];
-      if (!layer) continue;
-      const cell = layer.get(key);
-      if (cell && cell.tileId) {
-        // Verifica primeiro o item do topo da pilha (permite pegar flores/objetos sobre grama/terreno)
-        const topStacked = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
-        if (topStacked && this.isTileIdMovable(topStacked.tileId, topStacked.meta)) {
-          return {
-            tx,
-            ty,
-            layerName,
-            cell: topStacked.cellData,
-            meta: topStacked.meta,
-            isStacked: topStacked.isTopStacked,
-            stackIndex: topStacked.stackIndex,
-            totalStack: topStacked.totalStack
-          };
-        }
+    for (const layerName of ['solid', 'decor', 'ground']) {
+      let top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
+      if (!top) continue;
 
-        const meta = this.assetLoader?.getTileMetadata(cell.tileId);
-        if (this.isTileIdMovable(cell.tileId, meta)) {
-          return { tx, ty, layerName, cell, meta, isStacked: false, stackIndex: 0, totalStack: 1 };
-        }
+      const rootX = top.cellData.rootX ?? tx;
+      const rootY = top.cellData.rootY ?? ty;
+      if (rootX !== tx || rootY !== ty) {
+        top = this.tileMap.getTopStackedTile(layerName, rootX, rootY, this.assetLoader);
+        if (!top || top.isTopStacked) continue;
+      }
+
+      // Saves antigos guardavam apenas o sprite. Reconhece os itens pelo catálogo e pela camada de colocação.
+      const legacyItemId = top.meta?.isIslandArt && this.inventoryPlacementLayer(top.meta) === layerName
+        ? [...this.assetLoader.islandPlacementIds].find(([, tileId]) => tileId === top.tileId)?.[0]
+        : null;
+      const inventoryItem = top.cellData.extraProps?.inventoryItem || (legacyItemId && {
+        id: legacyItemId,
+        assetId: top.tileId,
+        name: top.meta.name || legacyItemId
+      });
+      if (inventoryItem || (layerName !== 'ground' && this.isTileIdMovable(top.tileId, top.meta))) {
+        return { tx: rootX, ty: rootY, layerName, inventoryItem };
       }
     }
     return null;
@@ -3062,9 +3060,12 @@ class RPGApplication {
       (ty + 0.5) * size - (this.player.y + 32)
     );
     if (distance > this.playModeInteraction.maxInteractionDistancePx) return false;
-    const tile = this.playModeInteraction.placingItem?.tileMeta;
-    const width = tile?.gridW || 1;
-    const height = tile?.gridH || 1;
+    const held = this.playModeInteraction.heldObject;
+    const tile = held?.tileMeta || this.playModeInteraction.placingItem?.tileMeta;
+    const rotated = held?.cellData.rotation === 90 || held?.cellData.rotation === 270;
+    const width = (rotated ? tile?.gridH : tile?.gridW) || 1;
+    const height = (rotated ? tile?.gridW : tile?.gridH) || 1;
+    if (held?.originTx === tx && held.originTy === ty) return true;
     for (let dy = 0; dy < height; dy++) {
       for (let dx = 0; dx < width; dx++) {
         if (!this.isPlacementCellValid(tx + dx, ty + dy, tile)) return false;
@@ -3077,17 +3078,6 @@ class RPGApplication {
     const size = this.tileMap.tileSize;
     const targetCenterX = (tx + 0.5) * size;
     const targetCenterY = (ty + 0.5) * size;
-
-    // Se estiver movendo um objeto e o destino for exatamente a origem onde ele já estava, é sempre válido!
-    const isMovingSameOrigin = (
-      this.playModeInteraction.activeMode === 'move_object' &&
-      this.playModeInteraction.heldObject &&
-      this.playModeInteraction.heldObject.originTx === tx &&
-      this.playModeInteraction.heldObject.originTy === ty
-    );
-    if (isMovingSameOrigin) {
-      return true;
-    }
 
     // 2. Não pode ser no mesmo tile exato onde o jogador está pisando
     const playerTx = Math.floor((this.player.x + 16) / 64);
@@ -3107,7 +3097,8 @@ class RPGApplication {
     const key = this.tileMap.getKey(tx, ty);
     const groundCell = this.tileMap.layers?.ground?.get(key);
     const groundMeta = this.assetLoader.getTileMetadata(groundCell?.tileId);
-    if (tile?.layer === 'ground' && (groundMeta?.gridW > 1 || groundMeta?.gridH > 1)) return false;
+    const layer = this.playModeInteraction.heldObject?.layerName || this.inventoryPlacementLayer(tile);
+    if (layer === 'ground' && (groundMeta?.gridW > 1 || groundMeta?.gridH > 1)) return false;
     if (!groundCell) {
       const hasSupport = this.tileMap.layers?.solid?.has(key) || this.tileMap.layers?.decor?.has(key);
       if (!hasSupport) return false; // Abismo sem suporte
@@ -3120,8 +3111,11 @@ class RPGApplication {
     }
 
     // A colocação de um sprite inteiro não pode sobrescrever objetos da camada de destino.
-    const layer = this.inventoryPlacementLayer(tile);
-    if ((tile?.gridW > 1 || tile?.gridH > 1) && layer !== 'ground' && this.tileMap.layers[layer].has(key)) return false;
+    const targetCell = this.tileMap.layers[layer].get(key);
+    if (layer !== 'ground' && targetCell) {
+      if (tile?.gridW > 1 || tile?.gridH > 1 || targetCell.isRoot === false) return false;
+      if (this.tileMap.getStackCount(layer, tx, ty) >= 4) return false;
+    }
 
     // Verifica se há construções fixas, paredes, árvores, pedras na camada solid ou decor
     const solidCell = this.tileMap.layers?.solid?.get(key);
@@ -3180,13 +3174,29 @@ class RPGApplication {
   }
 
   startMovingWorldObject(movableObj, screenX = null, screenY = null, worldPos = null) {
-    const { tx, ty, layerName } = movableObj;
+    const { tx, ty, layerName, inventoryItem } = movableObj;
 
     // Trava de concorrência multiplayer: impede se outro jogador já estiver movendo
     if (this.isObjectLockedByOther(tx, ty)) {
       soundFX.playPop(0.7);
       this.showToast('Outro jogador está movendo este objeto no momento.', 'warning');
       return;
+    }
+
+    const top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
+    if (!top) return;
+    if (!top.isTopStacked) {
+      const rotated = top.cellData.rotation === 90 || top.cellData.rotation === 270;
+      const width = (rotated ? top.meta?.gridH : top.meta?.gridW) || 1;
+      const height = (rotated ? top.meta?.gridW : top.meta?.gridH) || 1;
+      for (let dy = 0; dy < height; dy++) {
+        for (let dx = 0; dx < width; dx++) {
+          if (this.tileMap.getStackCount(layerName, tx + dx, ty + dy) > 1) {
+            this.showToast('Retire os itens empilhados antes de mover este objeto.');
+            return;
+          }
+        }
+      }
     }
 
     // Trava o objeto local e remotamente
@@ -3201,6 +3211,10 @@ class RPGApplication {
 
     const cellData = popped.cellData;
     const meta = popped.meta || this.assetLoader?.getTileMetadata(popped.tileId) || { id: popped.tileId, gridW: 1, gridH: 1 };
+
+    if (inventoryItem && !cellData.extraProps?.inventoryItem) {
+      cellData.extraProps = { ...cellData.extraProps, inventoryItem };
+    }
 
     const tileSize = this.tileMap.tileSize || 64;
     const objTileX = tx * tileSize;
@@ -3280,12 +3294,14 @@ class RPGApplication {
     const { originTx, originTy, cellData } = this.playModeInteraction.heldObject;
     const tileId = cellData?.tileId || 'prop_crate';
     const tileMeta = this.assetLoader?.getTileMetadata(tileId);
-    const displayName = tileMeta?.name || tileId.replace(/^(prop_|struct_|tile_)/, '').replace(/_/g, ' ');
-    const res = this.inventorySystem.addItem(tileId, 1, {
+    const originalItem = cellData.extraProps?.inventoryItem;
+    const displayName = originalItem?.name || tileMeta?.name || tileId.replace(/^(prop_|struct_|tile_)/, '').replace(/_/g, ' ');
+    const res = this.inventorySystem.addItem(originalItem?.id || tileId, 1, {
       name: displayName,
       iconKey: this.inventorySystem.inferIconKey(tileId),
       category: tileId.startsWith('struct_') ? 'structure' : 'furniture',
-      desc: 'Objeto recolhido diretamente do mundo da ilha.'
+      desc: 'Objeto recolhido diretamente do mundo da ilha.',
+      ...originalItem
     });
 
     if (!res.success) {
@@ -3301,6 +3317,9 @@ class RPGApplication {
     this.playModeInteraction.placingItem = null;
     this.playModeInteraction.hoverTx = null;
     this.playModeInteraction.hoverTy = null;
+    this.playModeInteraction.isDragging = false;
+    this.playModeInteraction.offsetX = null;
+    this.playModeInteraction.offsetY = null;
     this.canvas.style.cursor = 'var(--animal-cursor-default), default';
 
     soundFX.playStashInBag();
@@ -3311,6 +3330,8 @@ class RPGApplication {
       gold: 0,
       alreadyAddedItems: [res]
     });
+    this.triggerAutoSave();
+    this.supabaseClient?.broadcastMapUpdate(this.tileMap.toJSON());
   }
 
   spawnDockSparkles(clientX, clientY, primaryColor) {
@@ -3356,19 +3377,8 @@ class RPGApplication {
     if (!this.playModeInteraction.activeMode) return;
 
     if (this.playModeInteraction.activeMode === 'move_object' && this.playModeInteraction.heldObject) {
-      const { originTx, originTy, layerName, cellData } = this.playModeInteraction.heldObject;
-      // Devolve o objeto exatamente para o local onde estava
-      this.tileMap.pushStackTile(
-        layerName,
-        originTx,
-        originTy,
-        cellData.tileId,
-        cellData.rotation || 0,
-        !!cellData.flipX,
-        cellData.collider || null,
-        cellData.depthOffset || null,
-        cellData.extraProps || null
-      );
+      const { originTx, originTy, layerName, tileMeta, cellData } = this.playModeInteraction.heldObject;
+      this.placeWorldObject(layerName, originTx, originTy, tileMeta, cellData);
       this.unlockObject(originTx, originTy);
       soundFX.playPop(0.85);
       this.showToast('Objeto retornado para o local de origem.');
@@ -3388,6 +3398,15 @@ class RPGApplication {
     this.canvas.style.cursor = 'var(--animal-cursor-default), default';
   }
 
+  placeWorldObject(layer, tx, ty, tile, cell) {
+    const { tileId, rotation = 0, flipX = false, collider = null, depthOffset = null, extraProps = null } = cell;
+    if (layer === 'ground' || tile.gridW > 1 || tile.gridH > 1) {
+      this.tileMap.placeMultiTile(layer, tx, ty, tile, rotation, flipX, collider, depthOffset, extraProps);
+      return true;
+    }
+    return this.tileMap.pushStackTile(layer, tx, ty, tileId, rotation, flipX, collider, depthOffset, extraProps);
+  }
+
   confirmPlayModePlacement() {
     if (!this.playModeInteraction.activeMode || !this.playModeInteraction.isValidPlacement ||
         !this.isPlacementTileValid(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy)) {
@@ -3401,23 +3420,15 @@ class RPGApplication {
 
     if (this.playModeInteraction.activeMode === 'move_object' && this.playModeInteraction.heldObject) {
       const { originTx, originTy, layerName, cellData } = this.playModeInteraction.heldObject;
-      const targetKey = this.tileMap.getKey(targetTx, targetTy);
-      const hasSolidAtTarget = this.tileMap.layers?.solid?.has(targetKey);
-      const targetLayer = (layerName === 'decor' && hasSolidAtTarget) ? 'solid' : layerName;
-      
-      // Empilha no destino garantindo que fique visível acima de terrenos na camada solid
-      this.tileMap.pushStackTile(
-        targetLayer,
-        targetTx,
-        targetTy,
-        cellData.tileId,
-        cellData.rotation || 0,
-        !!cellData.flipX,
-        cellData.collider || null,
-        cellData.depthOffset || null,
-        cellData.extraProps || null
-      );
-      
+      const { tileMeta } = this.playModeInteraction.heldObject;
+      const targetLayer = layerName === 'decor' && !cellData.extraProps?.inventoryItem &&
+        !(tileMeta.gridW > 1 || tileMeta.gridH > 1) &&
+        this.tileMap.getTile('solid', targetTx, targetTy) ? 'solid' : layerName;
+      if (!this.placeWorldObject(targetLayer, targetTx, targetTy, tileMeta, cellData)) {
+        this.cancelPlayModeInteraction();
+        return;
+      }
+
       this.unlockObject(originTx, originTy);
       this.player.spawnCraftPoof();
       soundFX.playPop(1.1);
@@ -3438,9 +3449,9 @@ class RPGApplication {
         this.cancelPlayModeInteraction();
         return;
       }
-      if (layer === 'ground' || tileMeta.gridW > 1 || tileMeta.gridH > 1) {
-        this.tileMap.placeMultiTile(layer, targetTx, targetTy, tileMeta);
-      } else if (!this.tileMap.pushStackTile(layer, targetTx, targetTy, tileId)) {
+      const { count, ...item } = inventoryItem;
+      const cellData = { tileId, extraProps: { inventoryItem: item } };
+      if (!this.placeWorldObject(layer, targetTx, targetTy, tileMeta, cellData)) {
         this.cancelPlayModeInteraction();
         return;
       }

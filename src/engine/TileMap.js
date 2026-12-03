@@ -230,6 +230,10 @@ export class TileMap {
       } else if (existing && Array.isArray(existing.stack) && existing.tileId === tileId) {
         cellData.stack = existing.stack;
       }
+      if (extraProps?.inventoryItem) {
+        cellData.extraProps = extraProps;
+        if (actualLayerName === 'ground' && existing) cellData.underlay = existing;
+      }
       layer.set(key, cellData);
     }
     this.invalidateSpatialCaches();
@@ -470,7 +474,7 @@ export class TileMap {
         const tx = startX + dx;
         const ty = startY + dy;
         const isRoot = (dx === 0 && dy === 0);
-        this.setTile(layerName, tx, ty, tileMeta.id, isRoot, startX, startY, rotation, flipX, isRoot ? collider : null, isRoot ? depthOffset : null, isRoot ? extraProps : null);
+        this.setTile(layerName, tx, ty, tileMeta.id, isRoot, startX, startY, rotation, flipX, isRoot ? collider : null, isRoot ? depthOffset : null, isRoot || (layerName === 'ground' && extraProps?.inventoryItem) ? extraProps : null);
       }
     }
   }
@@ -656,7 +660,11 @@ export class TileMap {
           for (let dx = 0; dx < gw; dx++) {
             const ox = rootX + dx;
             const oy = rootY + dy;
-            layer.delete(this.getKey(ox, oy));
+            const key = this.getKey(ox, oy);
+            const occupied = layer.get(key);
+            if (!occupied || (occupied.rootX ?? ox) !== rootX || (occupied.rootY ?? oy) !== rootY) continue;
+            if (occupied.underlay) layer.set(key, occupied.underlay);
+            else layer.delete(key);
           }
         }
         this.invalidateSpatialCaches();
