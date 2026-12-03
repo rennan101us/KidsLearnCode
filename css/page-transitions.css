@@ -1,4 +1,5 @@
 :root {
+  --page-transition-phase: 450ms;
   --page-transition-palette: linear-gradient(135deg,
     var(--animal-primary-dark, #0f8e83),
     var(--animal-primary, #19c8b9) 46%,
@@ -6,7 +7,8 @@
     var(--animal-accent-gold, #f59e0b));
 }
 
-:root[data-page-transition="vertical"] {
+:root[data-page-transition="vertical"],
+.page-transition-vertical {
   --page-transition-palette: linear-gradient(155deg,
     var(--animal-primary-dark, #0f8e83),
     var(--animal-primary, #19c8b9) 55%,
@@ -19,16 +21,35 @@
     position: fixed;
     inset: 0 -8% 0 0;
     z-index: 2147483647;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
     pointer-events: none;
     background: var(--page-transition-palette);
     border-radius: 0 40% 60% 0 / 0 40% 60% 0;
-    animation: page-transition-reveal 200ms cubic-bezier(.4, 0, .2, 1) both;
+    animation: page-transition-reveal var(--page-transition-phase) cubic-bezier(.4, 0, .2, 1) both;
   }
 
-  :root[data-page-transition="vertical"] .page-transition-fallback {
+  :where(:root[data-page-transition="vertical"]) .page-transition-fallback,
+  .page-transition-fallback.page-transition-vertical {
     inset: 0 0 -8%;
     border-radius: 0 0 45% 55% / 0 0 25% 22%;
     animation-name: page-transition-reveal-vertical;
+  }
+
+  .page-transition-fallback[data-phase="cover"] {
+    pointer-events: auto;
+    animation-direction: reverse;
+  }
+
+  .page-transition-fallback[data-phase="hold"] {
+    pointer-events: auto;
+    animation: none;
+    border-radius: 0;
   }
 
   @keyframes page-transition-reveal {
@@ -60,11 +81,11 @@
     ::view-transition-old(root),
     ::view-transition-new(root) {
       mix-blend-mode: normal;
-      animation: var(--page-wipe, page-wave) 150ms cubic-bezier(.55, 0, .35, 1) both;
+      animation: var(--page-wipe, page-wave) var(--page-transition-phase) cubic-bezier(.55, 0, .35, 1) both;
     }
 
     ::view-transition-new(root) {
-      animation-delay: 150ms;
+      animation-delay: var(--page-transition-phase);
       animation-direction: reverse;
     }
 

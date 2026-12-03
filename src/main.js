@@ -31,6 +31,12 @@ import { CloudShadowsOverlay } from './engine/CloudShadowsOverlay.js';
 import { VFXSettingsController } from './engine/VFXSettingsController.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 
+function waitForGameFrame() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+  });
+}
+
 class RPGApplication {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
@@ -186,17 +192,9 @@ class RPGApplication {
   async init() {
     let forceHideTimer = null;
     const hideLoader = () => {
-      if (forceHideTimer) {
-        clearTimeout(forceHideTimer);
-        forceHideTimer = null;
-      }
+      clearTimeout(forceHideTimer);
       const loadingScreen = document.getElementById('loading-screen');
-      if (loadingScreen && loadingScreen.style.display !== 'none') {
-        loadingScreen.style.opacity = '0';
-        setTimeout(() => {
-          if (loadingScreen) loadingScreen.style.display = 'none';
-        }, 250);
-      }
+      if (loadingScreen) loadingScreen.style.display = 'none';
     };
 
     const updateLoadingProgress = (pct, statusText = null) => {
@@ -406,9 +404,7 @@ class RPGApplication {
     requestAnimationFrame((t) => this.gameLoop(t));
 
     // Aguarda 2 frames de animação para garantir que o 1º frame real do TileMap foi desenhado no canvas
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
-    });
+    await waitForGameFrame();
 
     updateLoadingProgress(100, 'Ilha pronta!');
 
@@ -417,8 +413,11 @@ class RPGApplication {
       this.checkAndRunOnboardingOrTutorial(false);
     }
 
-    // Fecha a tela de carregamento apenas após o mapa estar renderizado
-    hideLoader();
+    const loadingScreen = document.getElementById('loading-screen');
+    if (loadingScreen && loadingScreen.style.display !== 'none') {
+      clearTimeout(forceHideTimer);
+      await window.pageTransition(hideLoader);
+    }
   }
 
   setupWindowResize() {
@@ -4052,7 +4051,7 @@ class RPGApplication {
         this.stopPlaytimeController();
         this.tutorialManager?.hideTutorial?.();
         refreshAuthUI();
-        this.openAuthModal('login');
+        if (!this.exitingToLogin) this.openAuthModal('login');
       }
     });
 
@@ -4060,14 +4059,7 @@ class RPGApplication {
       this.openAuthModal('login');
     });
 
-    headerLogoutBtn?.addEventListener('click', async () => {
-      this.stopPlaytimeController();
-      await this.saveGameToStorage(true);
-      if (this.supabaseClient) {
-        await this.supabaseClient.signOut();
-      }
-      window.location.replace('/');
-    });
+    headerLogoutBtn?.addEventListener('click', () => this.exitToLogin());
 
     // Controles de tempo de tela dos pais (dismiss de 5min e saída ao esgotar)
     document.getElementById('btn-dismiss-playtime-warning')?.addEventListener('click', () => {
@@ -4075,15 +4067,13 @@ class RPGApplication {
       if (w) w.style.display = 'none';
     });
 
-    document.getElementById('btn-confirm-playtime-exit')?.addEventListener('click', async () => {
-      const limitModal = document.getElementById('modal-playtime-limit');
-      if (limitModal) limitModal.style.display = 'none';
-      this.stopPlaytimeController();
-      await this.saveGameToStorage(true);
-      if (this.supabaseClient) {
-        await this.supabaseClient.signOut();
-      }
-      window.location.replace('/');
+    document.getElementById('btn-confirm-playtime-exit')?.addEventListener('click', () => {
+      this.exitToLogin({
+        dismiss: () => {
+          const limitModal = document.getElementById('modal-playtime-limit');
+          if (limitModal) limitModal.style.display = 'none';
+        }
+      });
     });
 
     const submitBtnLabel = document.getElementById('btn-submit-auth-label');
@@ -4536,18 +4526,25 @@ class RPGApplication {
       }
     });
 
-    btnPaymentSignout?.addEventListener('click', async () => {
-      await this.supabaseClient?.signOut();
-      window.location.replace('/');
-    });
+    btnPaymentSignout?.addEventListener('click', () => this.exitToLogin({ save: false }));
+    signoutBtn?.addEventListener('click', () => this.exitToLogin());
+  }
 
-    signoutBtn?.addEventListener('click', async () => {
-      await this.saveGameToStorage(true);
-      if (this.supabaseClient) {
-        await this.supabaseClient.signOut();
-      }
-      window.location.replace('/');
-    });
+  async exitToLogin({ save = true, dismiss } = {}) {
+    if (this.exitingToLogin) return;
+    this.exitingToLogin = true;
+    try {
+      await window.pageTransition(async () => {
+        dismiss?.();
+        this.stopPlaytimeController();
+        if (save) await this.saveGameToStorage(true);
+        await this.supabaseClient?.signOut();
+      }, '/?login=1');
+    } catch (error) {
+      this.exitingToLogin = false;
+      console.error('[RPGApplication] Erro ao sair:', error);
+      this.showToast('Não foi possível sair da ilha. Tente novamente.');
+    }
   }
 
   exportMapJSON() {
@@ -6298,13 +6295,8 @@ class RPGApplication {
       this.openLogoutConfirmModal();
     });
 
-    confirmLogoutBtn?.addEventListener('click', async () => {
-      this.closeLogoutConfirmModal();
-      await this.saveGameToStorage(true);
-      if (this.supabaseClient) {
-        await this.supabaseClient.signOut();
-      }
-      window.location.replace('/');
+    confirmLogoutBtn?.addEventListener('click', () => {
+      this.exitToLogin({ dismiss: () => this.closeLogoutConfirmModal() });
     });
 
     this.getLocalPlayerName = () => {
@@ -8173,28 +8165,74 @@ class RPGApplication {
         showTravelOverlay(true, percent, message);
       };
 
-      this.multiplayerClient.onWorldReceived = (mapData, hostInfo) => {
-        if (mapData && mapData.layers) {
-          this.tileMap.fromJSON(mapData);
-          if (this.minimap) this.minimap.tileMap = this.tileMap;
-          if (this.editorController) this.editorController.tileMap = this.tileMap;
-          if (this.npcManager) this.npcManager.syncFromTileMap(this.tileMap);
-          if (this.tileMap.spawnPoint && this.player) {
-            this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
-            this.camera?.follow?.(this.player.x + 32, this.player.y + 32, 1.0);
-          }
-        }
-        setTimeout(() => {
-          showTravelOverlay(false);
-          if (modal) modal.style.display = 'none';
+      this.multiplayerClient.onWorldReceived = async (mapData, hostInfo) => {
+        try {
+          await window.pageTransition(async () => {
+            if (mapData && mapData.layers) {
+              this.tileMap.fromJSON(mapData);
+              if (this.minimap) this.minimap.tileMap = this.tileMap;
+              if (this.editorController) this.editorController.tileMap = this.tileMap;
+              if (this.npcManager) this.npcManager.syncFromTileMap(this.tileMap);
+              if (this.tileMap.spawnPoint && this.player) {
+                this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
+                this.camera?.follow?.(this.player.x + 32, this.player.y + 32, 1.0);
+              }
+              await waitForGameFrame();
+            }
+            showTravelOverlay(false);
+            if (modal) modal.style.display = 'none';
+          });
           this.showToast(`Você chegou à ilha de ${hostInfo?.hostName || 'seu amigo'}!`, 4500);
-        }, 450);
+        } catch (error) {
+          showTravelOverlay(false);
+          console.error('[RPGApplication] Erro ao carregar a ilha do amigo:', error);
+          this.showToast('Não foi possível carregar a ilha do amigo.');
+        }
+      };
+
+      const returnToOwnIsland = async () => {
+        showTravelOverlay(true, 50, 'Voltando para sua própria ilha...');
+        await window.pageTransition(async () => {
+          try {
+            await this.loadGameFromStorage();
+            await waitForGameFrame();
+            if (modal) modal.style.display = 'none';
+          } finally {
+            showTravelOverlay(false);
+          }
+        });
       };
 
       this.multiplayerClient.onHostDisconnected = async (reason) => {
         this.showToast(reason || 'Conexão com a ilha do amigo encerrada. Voltando para sua ilha...', 5000);
-        await this.loadGameFromStorage();
+        try {
+          await returnToOwnIsland();
+        } catch (error) {
+          console.error('[RPGApplication] Erro ao retornar à própria ilha:', error);
+          this.showToast('Não foi possível carregar sua ilha.');
+        }
       };
+
+      btnLeave?.addEventListener('click', async () => {
+        const wasGuest = this.multiplayerClient.p2p?.mode === 'guest';
+        btnLeave.disabled = true;
+        try {
+          await this.multiplayerClient.leaveIslandSession();
+          if (wasGuest) {
+            await returnToOwnIsland();
+            this.showToast('Você voltou para a sua ilha!');
+          } else {
+            this.showToast('Portal da sua ilha fechado.');
+          }
+          if (modal) modal.style.display = 'none';
+        } catch (error) {
+          showTravelOverlay(false);
+          console.error('[RPGApplication] Erro ao sair da sessão:', error);
+          this.showToast('Não foi possível concluir a viagem.');
+        } finally {
+          btnLeave.disabled = false;
+        }
+      });
     }
 
     btnOpen?.addEventListener('click', () => {
@@ -8261,20 +8299,6 @@ class RPGApplication {
       } finally {
         btnJoin.disabled = false;
       }
-    });
-
-    btnLeave?.addEventListener('click', async () => {
-      const wasGuest = this.multiplayerClient?.p2p?.mode === 'guest';
-      await this.multiplayerClient?.leaveIslandSession();
-      if (wasGuest) {
-        showTravelOverlay(true, 50, 'Voltando para sua própria ilha...');
-        await this.loadGameFromStorage();
-        showTravelOverlay(false);
-        this.showToast('Você voltou para a sua ilha!');
-      } else {
-        this.showToast('Portal da sua ilha fechado.');
-      }
-      if (modal) modal.style.display = 'none';
     });
   }
 }

@@ -10,8 +10,10 @@ import { FirebaseClient } from './engine/FirebaseClient.js';
 import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
 
 function redirectToGame() {
-  const query = window.location.search || '';
-  window.location.replace(`/play${query}`);
+  const url = new URL(window.location.href);
+  url.pathname = '/play';
+  url.searchParams.delete('login');
+  window.location.replace(url.pathname + url.search);
 }
 
 class HomePageController {
@@ -130,6 +132,7 @@ class HomePageController {
     });
 
     if (history.state?.homeAuthMode) this.openAuthModal(history.state.homeAuthMode);
+    else if (new URLSearchParams(location.search).get('login') === '1') this.openAuthModal('login');
   }
 
   openAuthModal(targetMode = 'login') {
