@@ -348,6 +348,10 @@ export class TutorialManager {
     this.currentStep = 5;
     this.isCompleted = true;
     localStorage.setItem('kidslearncode_tutorial_completed', 'true');
+    if (this.game?.player) {
+      this.game.player.tutorialCompleted = true;
+      this.game.saveGameToStorage?.(true);
+    }
 
     const card = document.getElementById('tutorial-card');
     const text = document.getElementById('tutorial-text');

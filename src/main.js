@@ -1466,10 +1466,20 @@ class RPGApplication {
           return;
         }
 
+        const isInNpcDialogue = Boolean(
+          this.dialogueSystem?.activeNpc ||
+          this.dialogueSystem?.isDialogueOpen ||
+          this.activeDialogueNpc ||
+          document.getElementById('npc-dialogue-box')?.classList.contains('active')
+        );
+
         // Space: Quick Mount / Dismount on Active Dragon (Key R removed per user request)
         if (e.code === 'Space' || e.key === ' ') {
           const activeTag = document.activeElement?.tagName?.toLowerCase();
           if (activeTag === 'input' || activeTag === 'textarea' || document.activeElement?.isContentEditable) {
+            return;
+          }
+          if (isInNpcDialogue) {
             return;
           }
           e.preventDefault();
@@ -1481,6 +1491,7 @@ class RPGApplication {
 
         // Keys 1, 2, 3, 4: Cast Dragon Skills (when mounted/combat) OR Switch Active Dragon (when walking)
         if (['1', '2', '3', '4'].includes(e.key)) {
+          if (isInNpcDialogue) return;
           if (this.dragonManager) {
             const slotIndex = parseInt(e.key, 10) - 1;
             const isMountedOrCombat = (this.player.isMounted || this.dragonManager.isMounted() || this.dragonManager.state === 'combat');
@@ -1514,6 +1525,7 @@ class RPGApplication {
 
         // Key Q: Flight Descend (when mounted on flying dragon)
         if (e.key === 'q' || e.key === 'Q') {
+          if (isInNpcDialogue) return;
           if (this.dragonManager && this.dragonManager.isMounted() && this.dragonManager.canActiveDragonFly()) {
             this.dragonManager.descendFlight(25);
             this.player.handleKeyDown(e.key);
@@ -1552,6 +1564,7 @@ class RPGApplication {
 
         // Key E: Flight Ascend (when mounted on flying dragon) OR Interact with NPC / Wild Nest / Field Move
         if (e.key === 'e' || e.key === 'E') {
+          if (isInNpcDialogue) return;
           if (this.dragonManager && this.dragonManager.isMounted() && this.dragonManager.canActiveDragonFly()) {
             this.dragonManager.ascendFlight(25);
             this.player.handleKeyDown(e.key);
@@ -2353,7 +2366,8 @@ class RPGApplication {
           y: Math.round(this.player.y),
           scale: this.player.scale || 1.0,
           heroId: this.player.heroId || 'char_wolf_hunter_m',
-          onboardingCompleted: this.player.onboardingCompleted ?? true
+          onboardingCompleted: this.player.onboardingCompleted ?? true,
+          tutorialCompleted: this.player.tutorialCompleted ?? true
         },
         inventory: {
           items: this.inventorySystem.getItems(),
@@ -2552,6 +2566,11 @@ class RPGApplication {
             this.player.onboardingCompleted = Boolean(data.player.onboardingCompleted);
           } else {
             this.player.onboardingCompleted = true;
+          }
+          if (data.player.tutorialCompleted !== undefined) {
+            this.player.tutorialCompleted = Boolean(data.player.tutorialCompleted);
+          } else {
+            this.player.tutorialCompleted = true;
           }
           let localStoredAvatar = null;
           try {
@@ -5936,13 +5955,28 @@ class RPGApplication {
       const activeDragon = this.dragonManager.getActiveDragon();
       const isMountedOrCombat = this.mode === 'play' && (this.dragonManager.isMounted() || this.dragonManager.state === 'combat') && !!activeDragon;
 
+      const backpackDock = document.getElementById('backpack-modal');
       if (!isMountedOrCombat) {
         skillBar.style.display = 'none';
         lastSkillDragonId = '';
+        if (backpackDock && backpackDock.classList.contains('hidden-while-mounted')) {
+          backpackDock.classList.remove('hidden-while-mounted');
+          if (!this.dialogueSystem?.activeNpc && !this.activeDialogueNpc) {
+            backpackDock.style.display = '';
+          }
+        }
         return;
       }
 
       skillBar.style.display = 'flex';
+      // Oculta e fecha a mochila enquanto montado/em combate com skills visíveis
+      if (backpackDock && !backpackDock.classList.contains('hidden-while-mounted')) {
+        if (backpackDock.dataset.dockState && backpackDock.dataset.dockState !== 'collapsed') {
+          this.setInventoryDockState?.('collapsed', false);
+        }
+        backpackDock.classList.add('hidden-while-mounted');
+        backpackDock.style.display = 'none';
+      }
       const skills = activeDragon.skills || [];
       const cooldowns = this.dragonManager.skillCooldowns || [0, 0, 0, 0];
       const maxCooldowns = this.dragonManager.skillMaxCooldowns || [2, 3, 8, 3];
@@ -6350,6 +6384,8 @@ class RPGApplication {
       }
 
       if (wasOnboarding) {
+        this.player.tutorialCompleted = true;
+        this.saveGameToStorage(true);
         this.showToast(`Bem-vindo(a) à Ilha Lua, ${cleanName}! Siga as instruções para começar sua aventura!`, 5000);
         try {
           this.tutorialManager?.startTutorial(true);
@@ -6381,15 +6417,13 @@ class RPGApplication {
 
       if (needsOnboarding) {
         this.player.onboardingCompleted = false;
+        this.player.tutorialCompleted = false;
         this.tutorialManager?.hideTutorial?.();
         const initialNick = user.nickname || user.user_metadata?.nickname || '';
         this.firstTimeOnboarding?.open(initialNick);
       } else {
-        try {
-          this.tutorialManager?.startTutorial(false);
-        } catch (tutErr) {
-          console.warn('TutorialManager start error:', tutErr);
-        }
+        // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros
+        this.tutorialManager?.hideTutorial?.();
       }
     };
 
@@ -7493,6 +7527,8 @@ class RPGApplication {
       const validStates = ['collapsed', 'compact', 'expanded'];
       const targetState = validStates.includes(newState) ? newState : 'collapsed';
       const prevState = modal.dataset.dockState || 'collapsed';
+      const isMountedOnDragon = Boolean(this.player?.isMounted || this.dragonManager?.isMounted());
+      if (isMountedOnDragon && targetState !== 'collapsed') return;
       if (targetState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
 
       hideDockTooltip();
@@ -7523,6 +7559,7 @@ class RPGApplication {
 
     this.openBackpackModal = (initialTab = 'items') => {
       if (!modal) return;
+      if (this.player?.isMounted || this.dragonManager?.isMounted()) return;
       currentTab = initialTab;
       this.setInventoryDockState('expanded', true);
     };
@@ -7557,6 +7594,7 @@ class RPGApplication {
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (this.mode === 'play' && (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I')) {
+        if (this.player?.isMounted || this.dragonManager?.isMounted()) return;
         const curr = modal?.dataset.dockState || 'collapsed';
         if (curr === 'expanded') {
           this.setInventoryDockState('collapsed', true);
