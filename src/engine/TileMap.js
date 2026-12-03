@@ -10,6 +10,7 @@ import { drawWaterfall, isWaterfallTile, waterfallSegment } from './WaterfallRen
 import { MagmaRenderer } from './MagmaRenderer.js';
 import { WebGLMagmaShader } from './WebGLMagmaShader.js';
 import { MagmaParticleEmitter } from './MagmaParticleEmitter.js';
+import { getIslandItemImage } from './IslandArt.js';
 
 export const TILE_SIZE = 64;
 
@@ -848,46 +849,12 @@ export class TileMap {
       ctx.ellipse(item.x, item.y + 12, 14, 6, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Render 3D Stylized Item on Ground
-      if (item.itemId === 'stone') {
-        // 3D Cel-Shade Stone Pebble
-        ctx.save();
-        ctx.translate(drawX, drawY);
-
-        // Stone Base Body
-        ctx.fillStyle = '#78716c';
-        ctx.strokeStyle = '#44403c';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-10, 4);
-        ctx.lineTo(-6, -8);
-        ctx.lineTo(6, -10);
-        ctx.lineTo(12, -2);
-        ctx.lineTo(8, 8);
-        ctx.lineTo(-4, 9);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Stone Facet Highlight
-        ctx.fillStyle = '#a8a29e';
-        ctx.beginPath();
-        ctx.moveTo(-6, -8);
-        ctx.lineTo(6, -10);
-        ctx.lineTo(2, -1);
-        ctx.lineTo(-4, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        // Shiny Top Edge
-        ctx.strokeStyle = '#e7e5e4';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(-4, -7);
-        ctx.lineTo(5, -9);
-        ctx.stroke();
-
-        ctx.restore();
+      const sprite = assetLoader.getImage(getIslandItemImage(assetLoader, { id: item.itemId }));
+      if (sprite) {
+        const scale = 32 / Math.max(sprite.width, sprite.height);
+        const width = sprite.width * scale;
+        const height = sprite.height * scale;
+        ctx.drawImage(sprite, drawX - width / 2, drawY - height / 2, width, height);
       } else {
         // Generic round token
         ctx.fillStyle = '#19c8b9';

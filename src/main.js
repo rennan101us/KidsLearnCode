@@ -1,5 +1,5 @@
 import { AssetLoader } from './engine/AssetLoader.js';
-import { getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';
+import { getInventoryPlacementTile, getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';
 import { TileMap } from './engine/TileMap.js';
 import { Player } from './engine/Player.js';
 import { Camera } from './engine/Camera.js';
@@ -2812,29 +2812,8 @@ class RPGApplication {
   // Play Mode Interactive Objects & Placement
   // ==========================================
 
-  inferTileIdFromItem(itemId) {
-    const aliases = {
-      wood: 'stump',
-      stone: 'rock-2',
-      iron_ore: 'rock-1',
-      pumpkin_seed: 'seedbag-pumpkin',
-      seed_wheat_packet: 'seedbag-wheat',
-      magic_flower: 'flower-small-1'
-    };
-    const loader = this.assetLoader;
-    const id = loader.islandPlacementIds.get(itemId) || loader.islandArt[itemId]?.tileId || aliases[itemId] || itemId;
-    return loader.getTileMetadata(id)?.id || null;
-  }
-
   getInventoryPlacementTile(item) {
-    if (!item || item.category === 'currency' || item.category === 'tool') return null;
-    for (const id of [item.assetId, item.tileId, item.id]) {
-      if (!id || id.startsWith('tool_') || id === 'gold_coin') continue;
-      const tileId = this.inferTileIdFromItem(id);
-      const tile = this.assetLoader.getTileMetadata(tileId);
-      if (tile && !tile.isCharacter && !tile.isDragon && !tile.isInvisibleAsset) return tile;
-    }
-    return null;
+    return getInventoryPlacementTile(this.assetLoader, item);
   }
 
   isTileIdMovable(tileId, meta = null) {
@@ -5685,7 +5664,7 @@ class RPGApplication {
       craftingModal.style.display = 'flex';
       recipeList.innerHTML = '';
 
-      // Filtra para exibir exclusivamente receitas que o jogador desbloqueou nas missões de código
+      // A bancada exibe as receitas iniciais e as desbloqueadas nas missões de código.
       const allRecipes = this.craftingSystem.getRecipes();
       const unlockedRecipes = allRecipes.filter(rec => 
         this.craftingSystem.isRecipeUnlocked(rec.id) ||

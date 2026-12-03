@@ -333,7 +333,24 @@
       44,
       36
     ],
-    "icone": "icones/iron_ore.svg"
+    "icone": "icones/iron_ore.svg",
+    "nome": "Minério de Ferro",
+    "cenario": [
+      {
+        "variante": "iron_ore",
+        "arquivo": "icones/iron_ore.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          14,
+          44,
+          36
+        ]
+      }
+    ]
   },
   "item_dragon_egg_frost": {
     "areaVisivelIconePx": [
@@ -451,7 +468,24 @@
       36,
       40
     ],
-    "icone": "icones/magic_flower.svg"
+    "icone": "icones/magic_flower.svg",
+    "nome": "Flor Astral",
+    "cenario": [
+      {
+        "variante": "magic_flower",
+        "arquivo": "icones/magic_flower.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          14,
+          12,
+          36,
+          40
+        ]
+      }
+    ]
   },
   "magma-animated": {
     "renderizador": "WebGLMagmaShader / MagmaRenderer",
@@ -786,6 +820,9 @@
     ],
     "icone": "icones/prop_table_crafting.svg"
   },
+  "prop_wood_stump": {
+    "tileId": "stump"
+  },
   "prop_tent_adventurer": {
     "areaVisivelIconePx": [
       6,
@@ -818,7 +855,24 @@
       32,
       36
     ],
-    "icone": "icones/pumpkin_seed.svg"
+    "icone": "icones/pumpkin_seed.svg",
+    "nome": "Semente de Abóbora",
+    "cenario": [
+      {
+        "variante": "pumpkin_seed",
+        "arquivo": "icones/pumpkin_seed.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          14,
+          32,
+          36
+        ]
+      }
+    ]
   },
   "sea_bass": {
     "areaVisivelIconePx": [
@@ -872,7 +926,24 @@
       33,
       36
     ],
-    "icone": "icones/seed_wheat_packet.svg"
+    "icone": "icones/seed_wheat_packet.svg",
+    "nome": "Sementes de Trigo",
+    "cenario": [
+      {
+        "variante": "seed_wheat_packet",
+        "arquivo": "icones/seed_wheat_packet.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          14,
+          33,
+          36
+        ]
+      }
+    ]
   },
   "seedbag-cabbage": {
     "areaVisivelIconePx": [
@@ -962,7 +1033,24 @@
       37,
       30
     ],
-    "icone": "icones/stone.svg"
+    "icone": "icones/stone.svg",
+    "nome": "Pedra Polida",
+    "cenario": [
+      {
+        "variante": "stone",
+        "arquivo": "icones/stone.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          13,
+          17,
+          37,
+          30
+        ]
+      }
+    ]
   },
   "struct_bridge_wood_horiz": {
     "areaVisivelIconePx": [
@@ -1863,7 +1951,24 @@
       45,
       46
     ],
-    "icone": "icones/wood.svg"
+    "icone": "icones/wood.svg",
+    "nome": "Madeira Maciça",
+    "cenario": [
+      {
+        "variante": "wood",
+        "arquivo": "icones/wood.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          9,
+          45,
+          46
+        ]
+      }
+    ]
   },
   "wood_log": {
     "areaVisivelIconePx": [

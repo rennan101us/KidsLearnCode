@@ -57,7 +57,7 @@ export function registerIslandArt(loader, manifest, names) {
     for (const variant of entry.cenario) {
       const tileId = variant.variante;
       const previous = loader.getTileMetadata(tileId);
-      const baseName = names.get(id) || previous?.name || id.replaceAll('_', ' ');
+      const baseName = names.get(id) || entry.nome || previous?.name || id.replaceAll('_', ' ');
       const suffix = tileId === id ? '' : VARIANT_LABELS[tileId.slice(id.length + 1)];
       const animation = entry.animacao || entry.animacoes?.find(({ segmento }) => tileId === id + '_' + segmento);
       const tile = {
@@ -97,7 +97,22 @@ export function registerIslandArt(loader, manifest, names) {
   loader.islandArt = manifest;
 }
 
+export function getInventoryPlacementTile(loader, item) {
+  if (!item || item.category === 'currency' || item.category === 'tool') return null;
+  for (const id of [item.assetId, item.tileId, item.id]) {
+    if (!id || id.startsWith('tool_') || id === 'gold_coin') continue;
+    const tileId = loader.islandPlacementIds.get(id) || loader.islandArt[id]?.tileId || id;
+    const tile = loader.getTileMetadata(tileId);
+    if (tile && !tile.isCharacter && !tile.isDragon && !tile.isInvisibleAsset) return tile;
+  }
+  return null;
+}
+
 export function getIslandItemImage(loader, item) {
+  const placement = getInventoryPlacementTile(loader, item);
+  const worldArt = placement?.src || placement?.previewSrc;
+  if (worldArt && !placement.isWaterWaves && !placement.isMagma) return worldArt;
+
   const manifest = loader.islandArt;
   const ids = [item.id, item.assetId, item.tileId].filter(Boolean);
   for (const id of ids) {

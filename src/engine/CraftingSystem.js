@@ -12,10 +12,19 @@ export const CRAFTING_MATERIAL_NAMES = {
 export class CraftingSystem {
   constructor(dayNightSystem) {
     this.dayNightSystem = dayNightSystem;
-    this.unlockedRecipeIds = new Set();
+    this.unlockedRecipeIds = new Set(['prop_wood_stump']);
 
     this.recipes = [
       // 1. Mobílias & Habitação (Bambu)
+      {
+        id: 'prop_wood_stump',
+        assetId: 'prop_wood_stump',
+        name: 'Cepo de Madeira',
+        category: 'furniture',
+        apCost: 1,
+        materials: [{ item: 'wood_log', count: 2 }],
+        description: 'Cepo de madeira para decorar a ilha.'
+      },
       {
         id: 'prop_chair_wood',
         assetId: 'prop_chair_wood',
