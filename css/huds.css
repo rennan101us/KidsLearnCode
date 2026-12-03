@@ -1419,3 +1419,311 @@ header.app-header {
   font-weight: 700;
   color: var(--animal-primary-dark, #0f8e83);
 }
+
+/* ============================================================================
+   REWARD SOAP BUBBLES & JELLY HUD REACTIONS (Animal Island UI)
+   ============================================================================ */
+.reward-bubble-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10055;
+  overflow: hidden;
+}
+
+.reward-soap-bubble {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.42) 26%, rgba(230, 249, 246, 0.65) 60%, rgba(25, 200, 185, 0.28) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset -4px -6px 12px rgba(25, 200, 185, 0.25),
+    inset 4px 5px 10px rgba(255, 255, 255, 0.85),
+    0 6px 14px rgba(121, 79, 39, 0.2);
+}
+
+.reward-soap-bubble.reward-bubble-xp {
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.94) 0%, rgba(230, 249, 246, 0.72) 48%, rgba(25, 200, 185, 0.34) 100%);
+  border-color: #7eece2;
+}
+
+.reward-soap-bubble.reward-bubble-gold {
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.94) 0%, rgba(254, 243, 199, 0.78) 48%, rgba(245, 158, 11, 0.34) 100%);
+  border-color: #fcd34d;
+}
+
+.reward-soap-bubble.reward-bubble-item {
+  width: 62px;
+  height: 62px;
+  background:
+    radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.95) 0%, rgba(253, 251, 247, 0.82) 52%, rgba(61, 212, 198, 0.32) 100%);
+  border-color: #ffffff;
+}
+
+.reward-soap-sheen {
+  position: absolute;
+  top: 7px;
+  left: 11px;
+  width: 14px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
+.reward-soap-bubble.is-hovering {
+  animation: rewardBubbleAppear 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+             rewardBubbleFloat 1.8s ease-in-out 0.32s infinite;
+}
+
+.reward-soap-bubble.is-emitting {
+  animation: rewardBubbleEmit 0.16s ease-out;
+}
+
+.reward-soap-bubble.is-flying {
+  width: 46px;
+  height: 46px;
+  z-index: 10058;
+}
+
+.reward-soap-bubble.reward-bubble-item.is-flying {
+  width: 56px;
+  height: 56px;
+}
+
+.reward-bubble-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+}
+
+.reward-soap-bubble.is-flying .reward-bubble-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.reward-bubble-item-visual {
+  width: 38px;
+  height: 38px;
+}
+
+.reward-soap-bubble.is-flying .reward-bubble-item-visual {
+  width: 34px;
+  height: 34px;
+}
+
+.reward-bubble-item-visual img,
+.reward-bubble-item-visual svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.reward-bubble-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.reward-svg-xp {
+  color: #0f8e83;
+  fill: #3dd4c6;
+}
+
+.reward-svg-gold {
+  color: #b45309;
+  fill: #fbbf24;
+}
+
+.reward-bubble-label {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 50px;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  border: 1.5px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 2px 0 0 rgba(92, 60, 38, 0.35);
+}
+
+.reward-bubble-xp .reward-bubble-label {
+  color: #0f8e83;
+  border-color: #19c8b9;
+}
+
+.reward-bubble-gold .reward-bubble-label {
+  color: #b45309;
+  border-color: #f59e0b;
+}
+
+/* Anel de estouro na chegada (estilo clique/bolha) */
+.reward-bubble-pop-ring {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid #19c8b9;
+  transform: translate(-50%, -50%) scale(0.4);
+  pointer-events: none;
+  z-index: 10062;
+  animation: rewardBubblePopRing 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Prévia rápida do slot junto à mochila fechada */
+.reward-slot-preview {
+  position: fixed;
+  z-index: 10056;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px 7px;
+  border-radius: 18px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 4px 0 0 #5c3c26, 0 10px 22px rgba(92, 60, 38, 0.24);
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.reward-slot-preview.placement-above {
+  transform: translate(-50%, -90%) scale(0.86);
+}
+
+.reward-slot-preview.placement-above.visible {
+  opacity: 1;
+  transform: translate(-50%, -100%) scale(1);
+}
+
+.reward-slot-preview.placement-above.hiding {
+  opacity: 0;
+  transform: translate(-50%, -88%) scale(0.88);
+}
+
+.reward-slot-preview.placement-below {
+  transform: translate(-50%, -6px) scale(0.86);
+}
+
+.reward-slot-preview.placement-below.visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.reward-slot-preview.placement-below.hiding {
+  opacity: 0;
+  transform: translate(-50%, -6px) scale(0.88);
+}
+
+.reward-preview-slot {
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+}
+
+.reward-preview-caption {
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Reação gelatinosa nos ícones fixos do HUD e slots */
+.reward-jelly-bounce {
+  animation: rewardJellyBounce 0.44s cubic-bezier(0.28, 0.84, 0.42, 1);
+  transform-origin: center center;
+}
+
+@keyframes rewardBubbleAppear {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -54%) scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes rewardBubbleFloat {
+  0%, 100% {
+    transform: translate(-50%, -50%) translateY(0px);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-6px);
+  }
+}
+
+@keyframes rewardBubbleEmit {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  45% {
+    transform: translate(-50%, -50%) scale(1.14, 0.9);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes rewardBubblePopRing {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.35);
+    border-width: 3.5px;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+    border-width: 1px;
+  }
+}
+
+@keyframes rewardJellyBounce {
+  0% {
+    transform: scale(1, 1);
+  }
+  22% {
+    transform: scale(1.22, 0.82);
+  }
+  45% {
+    transform: scale(0.88, 1.16);
+  }
+  68% {
+    transform: scale(1.08, 0.94);
+  }
+  84% {
+    transform: scale(0.97, 1.03);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}

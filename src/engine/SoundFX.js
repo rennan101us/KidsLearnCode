@@ -261,6 +261,87 @@ export class SoundFX {
       });
     } catch (e) {}
   }
+
+  // 9. Fanfarra de conquista para comemoração no mapa (retorna duração em ms)
+  playAchievementFanfare() {
+    const durationMs = 680;
+    if (this.isMuted) return durationMs;
+    const ctx = this.ensureContext();
+    if (!ctx) return durationMs;
+
+    try {
+      const now = ctx.currentTime;
+      // Arpejo festivo C5 -> E5 -> G5 -> B5 -> C6 com brilho harmônico suave
+      const notes = [
+        { freq: 523.25, t: 0.0, dur: 0.16, vol: 0.24, type: 'triangle' },
+        { freq: 659.25, t: 0.08, dur: 0.16, vol: 0.24, type: 'triangle' },
+        { freq: 783.99, t: 0.16, dur: 0.18, vol: 0.25, type: 'triangle' },
+        { freq: 987.77, t: 0.25, dur: 0.18, vol: 0.22, type: 'sine' },
+        { freq: 1046.50, t: 0.34, dur: 0.32, vol: 0.28, type: 'sine' },
+        { freq: 1567.98, t: 0.36, dur: 0.28, vol: 0.12, type: 'sine' }
+      ];
+
+      notes.forEach(({ freq, t, dur, vol, type }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + t;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      });
+    } catch (e) {}
+
+    return durationMs;
+  }
+
+  // 10. Som de "blop" aquoso de bolha de sabão estourando ao chegar no HUD/mochila
+  playBlop(pitchMultiplier = 1.0) {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const pitch = Math.max(0.75, Math.min(1.6, pitchMultiplier));
+
+      // Corpo líquido do blop (subida rápida de frequência)
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(290 * pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(760 * pitch, now + 0.048);
+      osc.frequency.exponentialRampToValueAtTime(520 * pitch, now + 0.075);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.082);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+
+      // Estalo sutil de película de bolha
+      const popOsc = ctx.createOscillator();
+      const popGain = ctx.createGain();
+      popOsc.type = 'triangle';
+      popOsc.frequency.setValueAtTime(1180 * pitch, now + 0.012);
+      popOsc.frequency.exponentialRampToValueAtTime(1680 * pitch, now + 0.036);
+      popGain.gain.setValueAtTime(0.1, now + 0.012);
+      popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+      popOsc.connect(popGain);
+      popGain.connect(ctx.destination);
+      popOsc.start(now + 0.012);
+      popOsc.stop(now + 0.048);
+    } catch (e) {}
+  }
 }
 
 export const soundFX = new SoundFX();

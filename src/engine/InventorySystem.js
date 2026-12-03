@@ -96,31 +96,56 @@ export class InventorySystem {
     this.items = merged;
   }
 
-  addItem(itemId, count = 1, metadata = {}) {
+  getSlotIndexForItem(itemId, metadata = {}) {
     const stackKey = this.getStackKey(itemId, metadata);
-    let item = this.items.find(i =>
-      i.id === itemId ||
-      this.getStackKey(i.id, i) === stackKey ||
-      (metadata.name && i.name === metadata.name && i.category === (metadata.category || i.category))
+    return this.items.findIndex(i =>
+      i && (
+        i.id === itemId ||
+        this.getStackKey(i.id, i) === stackKey ||
+        (metadata.name && i.name === metadata.name && i.category === (metadata.category || i.category))
+      )
     );
-    if (item) {
-      item.count = (item.count || 1) + count;
+  }
+
+  addItem(itemId, count = 1, metadata = {}) {
+    const safeCount = Math.max(1, Number(count) || 1);
+    const existingIdx = this.getSlotIndexForItem(itemId, metadata);
+    let slotIndex = existingIdx;
+    let isNew = false;
+    let previousCount = 0;
+    let targetItem = null;
+
+    if (existingIdx !== -1) {
+      targetItem = this.items[existingIdx];
+      previousCount = targetItem.count || 1;
+      targetItem.count = previousCount + safeCount;
     } else {
       if (this.items.length >= this.maxSlots) {
-        return { success: false, reason: 'Sua bolsa está cheia!' };
+        return { success: false, reason: 'Sua bolsa está cheia!', slotIndex: -1, isNew: false, addedCount: 0 };
       }
-      this.items.push({
+      targetItem = {
         id: itemId,
         assetId: metadata.assetId || metadata.tileId || itemId,
         name: metadata.name || itemId,
         iconKey: metadata.iconKey || this.inferIconKey(itemId),
-        count,
+        count: safeCount,
         category: metadata.category || 'misc',
         desc: metadata.desc || 'Item fabricado ou coletado na ilha.'
-      });
+      };
+      this.items.push(targetItem);
+      slotIndex = this.items.length - 1;
+      isNew = true;
     }
+
     this.notify();
-    return { success: true, item: this.items.find(i => i.id === itemId || this.getStackKey(i.id, i) === stackKey) };
+    return {
+      success: true,
+      item: targetItem,
+      slotIndex,
+      isNew,
+      addedCount: safeCount,
+      previousCount
+    };
   }
 
   inferIconKey(itemId) {

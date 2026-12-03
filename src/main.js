@@ -19,6 +19,7 @@ import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
+import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
 import { FirstTimeOnboarding } from './ui/FirstTimeOnboarding.js';
 import { DEFAULT_AVATAR_CONFIG } from './engine/animation/AvatarConfig.js';
@@ -49,6 +50,7 @@ class RPGApplication {
     this.blocklySystem = new BlocklyLuaSystem();
     if (typeof window !== 'undefined') {
       window.gameBlocklySystem = this.blocklySystem;
+      window.grantGameReward = (reward) => this.grantReward(reward);
     }
     this.scratchEngine = new ScratchBlockEngine();
     this.multiplayerClient = new MultiplayerClient();
@@ -88,6 +90,18 @@ class RPGApplication {
     this.vfxSettingsController = new VFXSettingsController(this);
     this.camera = new Camera();
     this.minimap = new Minimap(this.tileMap, this.assetLoader, this.player, this.camera);
+    this.rewardBubbleSystem = new RewardBubbleSystem({
+      getPlayer: () => this.player,
+      getCamera: () => this.camera,
+      getCanvas: () => this.canvas,
+      getInventorySystem: () => this.inventorySystem,
+      getItemVisual: (item) => this.getInventoryItemVisual(item),
+      getConfirmedBalances: () => ({
+        xp: this.blocklySystem?.playerXP !== undefined ? this.blocklySystem.playerXP : 0,
+        gold: this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 150
+      }),
+      onDisplayUpdate: () => this.updateGlobalWalletPills()
+    });
 
     // Sequential Master NPC progression filters
     this.tileMap.isNpcVisible = (npcId) => this.isNpcUnlocked(npcId);
@@ -1415,9 +1429,21 @@ class RPGApplication {
           }
 
           // 1. Check if there is any ground drop item nearby to pickup
-          const pickupRes = this.tileMap?.pickupNearbyGroundItem(this.player.x, this.player.y, this.inventorySystem, this.soundSystem || null);
+          const pickupRes = this.tileMap?.pickupNearbyGroundItem(this.player.x, this.player.y, this.inventorySystem, null);
+          if (pickupRes && pickupRes.bagFull) {
+            soundFX.playErrorBuzz();
+            this.showToast(pickupRes.reason || 'Sua mochila está cheia!');
+            return;
+          }
           if (pickupRes && pickupRes.success) {
             this.showToast(`+${pickupRes.item.count} ${pickupRes.item.name} coletada! [Bolsa B]`);
+            if (pickupRes.inventoryResult?.success) {
+              this.grantReward({
+                xp: 0,
+                gold: 0,
+                alreadyAddedItems: [pickupRes.inventoryResult]
+              });
+            }
             this.triggerAutoSave();
             return;
           }
@@ -1740,6 +1766,7 @@ class RPGApplication {
     btnPlay.addEventListener('click', () => {
       const wasEditing = this.mode === 'edit';
       this.mode = 'play';
+      this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
       this.editorController.resetKeys();
       if (document.activeElement && document.activeElement.blur) {
@@ -1783,6 +1810,7 @@ class RPGApplication {
       }
 
       this.mode = 'edit';
+      this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
       this.editorController.resetKeys();
       if (document.activeElement && document.activeElement.blur) {
@@ -2043,8 +2071,12 @@ class RPGApplication {
   }
 
   updateGlobalWalletPills() {
-    const goldCount = this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 150;
-    const xpCount = this.blocklySystem?.playerXP !== undefined ? this.blocklySystem.playerXP : 0;
+    const confirmedGold = this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 150;
+    const confirmedXP = this.blocklySystem?.playerXP !== undefined ? this.blocklySystem.playerXP : 0;
+    const offsets = this.rewardBubbleSystem?.getPendingOffsets?.() || { pendingXP: 0, pendingGold: 0 };
+
+    const goldCount = Math.max(0, confirmedGold - offsets.pendingGold);
+    const xpCount = Math.max(0, confirmedXP - offsets.pendingXP);
     const xpPerLevel = 200;
     const playerLevel = Math.max(1, Math.floor(xpCount / xpPerLevel) + 1);
     const currentLevelXP = xpCount % xpPerLevel;
@@ -2073,86 +2105,88 @@ class RPGApplication {
     if (diyXp) diyXp.innerText = `${xpCount}`;
   }
 
-  triggerRewardFlight(xp = 100, gold = 50) {
-    if (typeof document === 'undefined') return;
+  /**
+   * Registra uma recompensa confirmada uma única vez (XP, moedas e/ou itens)
+   * e dispara a comemoração no mapa com bolhas de sabão.
+   */
+  grantReward({
+    xp = 0,
+    gold = 0,
+    items = [],
+    alreadyCreditedCurrency = false,
+    alreadyAddedItems = []
+  } = {}) {
+    const safeXP = Math.max(0, Math.floor(Number(xp) || 0));
+    const safeGold = Math.max(0, Math.floor(Number(gold) || 0));
 
-    // Origin: Center of screen / modal
-    const startX = window.innerWidth / 2;
-    const startY = window.innerHeight / 2 + 30;
-
-    // Destination: Target visible DIY wallet, backpack wallet or top-left header gold pill
-    let targetX = 140;
-    let targetY = 28;
-
-    const diyWallet = document.getElementById('diy-wallet-group');
-    const pocketWallet = document.querySelector('.ac-wallet-bar');
-    const headerGoldPill = document.getElementById('header-gold-pill');
-
-    if (diyWallet && diyWallet.offsetParent !== null) {
-      const rect = diyWallet.getBoundingClientRect();
-      targetX = rect.left + rect.width / 2;
-      targetY = rect.top + rect.height / 2;
-    } else if (pocketWallet && pocketWallet.offsetParent !== null) {
-      const rect = pocketWallet.getBoundingClientRect();
-      targetX = rect.left + rect.width / 2;
-      targetY = rect.top + rect.height / 2;
-    } else if (headerGoldPill && headerGoldPill.offsetParent !== null) {
-      const rect = headerGoldPill.getBoundingClientRect();
-      targetX = rect.left + rect.width / 2;
-      targetY = rect.top + rect.height / 2;
+    if (!alreadyCreditedCurrency && this.blocklySystem) {
+      if (safeXP > 0) this.blocklySystem.playerXP = (this.blocklySystem.playerXP || 0) + safeXP;
+      if (safeGold > 0) this.blocklySystem.playerGold = (this.blocklySystem.playerGold || 0) + safeGold;
     }
 
-    const flyDx = targetX - startX;
-    const flyDy = targetY - startY;
+    const confirmedItems = [];
+    const refusedItems = [];
 
-    // Screen rumble / shake effect on active card or viewport
-    const activeCard = document.querySelector('.crafting-modal[style*="display: flex"] .crafting-card') || document.querySelector('.expanded-map-card') || document.querySelector('.app-body');
-    if (activeCard) {
-      activeCard.classList.remove('screen-rumble');
-      void activeCard.offsetWidth; // Force reflow
-      activeCard.classList.add('screen-rumble');
-      setTimeout(() => activeCard.classList.remove('screen-rumble'), 650);
+    if (Array.isArray(alreadyAddedItems)) {
+      for (const entry of alreadyAddedItems) {
+        if (entry && entry.success && entry.item) {
+          confirmedItems.push({
+            item: entry.item,
+            slotIndex: entry.slotIndex,
+            isNew: Boolean(entry.isNew),
+            addedCount: entry.addedCount || 1,
+            previousCount: entry.previousCount || 0
+          });
+        }
+      }
     }
 
-    // 1. XP Badge
-    const xpBadge = document.createElement('div');
-    xpBadge.className = 'reward-flight-badge badge-xp';
-    xpBadge.style.left = `${startX - 90}px`;
-    xpBadge.style.top = `${startY}px`;
-    xpBadge.style.setProperty('--fly-dx', `${flyDx - 40}px`);
-    xpBadge.style.setProperty('--fly-dy', `${flyDy}px`);
-    xpBadge.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-      </svg>
-      <span>+${xp} XP</span>
-    `;
+    if (Array.isArray(items) && this.inventorySystem) {
+      for (const req of items) {
+        if (!req || !req.id) continue;
+        const addRes = this.inventorySystem.addItem(req.id, req.count || 1, req.metadata || { name: req.name || req.id });
+        if (addRes && addRes.success && addRes.item) {
+          confirmedItems.push({
+            item: addRes.item,
+            slotIndex: addRes.slotIndex,
+            isNew: Boolean(addRes.isNew),
+            addedCount: addRes.addedCount || (req.count || 1),
+            previousCount: addRes.previousCount || 0
+          });
+        } else {
+          refusedItems.push({
+            request: req,
+            reason: addRes?.reason || 'Sua bolsa está cheia!'
+          });
+        }
+      }
+    }
 
-    // 2. Gold Badge
-    const goldBadge = document.createElement('div');
-    goldBadge.className = 'reward-flight-badge badge-gold';
-    goldBadge.style.left = `${startX + 20}px`;
-    goldBadge.style.top = `${startY}px`;
-    goldBadge.style.setProperty('--fly-dx', `${flyDx + 20}px`);
-    goldBadge.style.setProperty('--fly-dy', `${flyDy}px`);
-    goldBadge.style.animationDelay = '0.15s';
-    goldBadge.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M12 7v10M15 9.5c0-.83-.67-1.5-1.5-1.5H10.5c-.83 0-1.5.67-1.5 1.5 0 2 3 1.5 3 3.5 0 .83-.67 1.5-1.5 1.5H9"></path>
-      </svg>
-      <span>+${gold} Moedas</span>
-    `;
-
-    document.body.appendChild(xpBadge);
-    document.body.appendChild(goldBadge);
-
-    setTimeout(() => {
-      soundFX.playPop(1.3);
+    if (safeXP > 0 || safeGold > 0 || confirmedItems.length > 0) {
+      this.rewardBubbleSystem?.enqueue({
+        xp: safeXP,
+        gold: safeGold,
+        items: confirmedItems
+      });
+    } else {
       this.updateGlobalWalletPills();
-      xpBadge.remove();
-      goldBadge.remove();
-    }, 2200);
+    }
+
+    return {
+      xp: safeXP,
+      gold: safeGold,
+      items: confirmedItems,
+      refusedItems
+    };
+  }
+
+  triggerRewardFlight(xp = 0, gold = 0, items = []) {
+    this.grantReward({
+      xp,
+      gold,
+      items,
+      alreadyCreditedCurrency: false
+    });
   }
 
   populateAssetDrawer() {
@@ -3207,6 +3241,11 @@ class RPGApplication {
     soundFX.playStashInBag();
     this.spawnDockSparkles(clientX, clientY, '#19c8b9');
     this.showToast(`${displayName} guardado na mochila!`);
+    this.grantReward({
+      xp: 0,
+      gold: 0,
+      alreadyAddedItems: [res]
+    });
   }
 
   spawnDockSparkles(clientX, clientY, primaryColor) {
@@ -5688,27 +5727,33 @@ class RPGApplication {
           });
         });
 
-        // "Criar Rápido"
+        // "Criar Rápido" (crédito único sem duplicação)
         item.querySelector('.ac-btn-diy-quick')?.addEventListener('click', () => {
-          const res = this.craftingSystem.craftItem(rec.id, this.player, () => {
-            this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
-            this.player.spawnCraftPoof();
-            this.showToast(`${rec.name} fabricado e guardado na sua Bolsa!`);
-            this.triggerCelebrationConfetti();
-            this.triggerRewardFlight(40, 0);
-          });
-          if (res.success) {
-            this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
-            this.player.spawnCraftPoof();
-            this.showToast(`${rec.name} guardado na sua Bolsa!`);
-            this.triggerCelebrationConfetti();
-            this.triggerRewardFlight(40, 0);
-            setTimeout(() => {
-              craftingModal.style.display = 'none';
-            }, 1200);
-          } else {
+          const res = this.craftingSystem.craftItem(rec.id, this.player);
+          if (!res.success) {
+            soundFX.playErrorBuzz();
             this.showToast(res.reason || 'Materiais insuficientes!');
+            return;
           }
+
+          const addRes = this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
+          craftingModal.style.display = 'none';
+          this.player.spawnCraftPoof();
+          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+
+          if (addRes.success) {
+            this.showToast(`${rec.name} fabricado e guardado na sua Bolsa!`);
+          } else {
+            this.showToast(addRes.reason || 'Sua mochila está cheia!');
+          }
+
+          this.grantReward({
+            xp: 40,
+            gold: 0,
+            alreadyCreditedCurrency: false,
+            alreadyAddedItems: addRes.success ? [addRes] : []
+          });
+          this.triggerAutoSave();
         });
 
         recipeList.appendChild(item);
@@ -6318,6 +6363,7 @@ class RPGApplication {
 
     this.openCharacterCreator = (config = null, options = {}) => {
       if (!this.characterCreator) return;
+      this.rewardBubbleSystem?.flushAndStop();
       const initial = config || this.player.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
       this.characterCreator.open(initial, options);
     };
@@ -6440,9 +6486,7 @@ class RPGApplication {
     let currentTab = 'items';
 
     const updateWalletBar = () => {
-      const goldItem = this.inventorySystem.items.find(i => i.id === 'gold_coin');
-      if (walletGold) walletGold.innerText = goldItem ? `${goldItem.count}` : '0';
-      if (walletXp) walletXp.innerText = `Nv. 1 (100 XP)`;
+      this.updateGlobalWalletPills();
     };
 
     // ==========================================
@@ -7751,40 +7795,46 @@ class RPGApplication {
       }
 
       if (res.success) {
-        soundFX.playSuccess();
         this.showToast(res.message, 4500);
         this.tutorialManager?.onCodingChallengeCompleted();
 
-        // Trigger celebratory confetti and floating reward badges with screen rumble
-        this.triggerCelebrationConfetti();
         const currentLesson = this.blocklySystem.getCurrentLesson();
-        const xpAmount = currentLesson?.rewardXP || 100;
-        const goldAmount = currentLesson?.rewardGold || 50;
-        this.triggerRewardFlight(xpAmount, goldAmount);
+        const xpAmount = res.rewardXP !== undefined ? res.rewardXP : (currentLesson?.rewardXP || 0);
+        const goldAmount = res.rewardGold !== undefined ? res.rewardGold : (currentLesson?.rewardGold || 0);
 
-        if (res.unlockedAssetId && this.craftingSystem) {
-          this.craftingSystem.unlockRecipe(res.unlockedAssetId);
-          // Auto add 1 item to inventory so player can immediately test/decorate
-          this.inventorySystem.addItem(res.unlockedAssetId, 1, { name: res.unlockedAssetName || res.unlockedAssetId });
+        const addedItems = [];
+        if (res.unlockedAssetId) {
+          this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
+          // Deposita 1 item no inventário e captura o slot exato (recusa com bolsa cheia não gera bolha de item)
+          const addRes = this.inventorySystem.addItem(res.unlockedAssetId, 1, {
+            name: res.unlockedAssetName || res.unlockedAssetId
+          });
+          if (addRes.success) {
+            addedItems.push(addRes);
+          } else {
+            this.showToast(addRes.reason || 'Sua mochila está cheia! XP e moedas foram creditados.', 4200);
+          }
         }
 
-        // Spawn visual craft poof on player
+        // Fecha o Estúdio de Código e celebra diretamente no mapa com bolhas de sabão (substitui o modal de recompensa)
+        if (modal.style.display !== 'none') {
+          modal.style.display = 'none';
+        }
+        this.scratchEngine?.removeGhostOverlay();
+
+        // Spawn visual craft poof on player & save authoritative progress
         this.player.spawnCraftPoof();
         this.triggerAutoSave();
 
-        // Auto close coding studio and display New Item Unlocked Spotlight Popup!
-        setTimeout(() => {
-          if (modal.style.display !== 'none') {
-            modal.style.display = 'none';
-          }
-          this.showNewItemPopup(
-            res.unlockedAssetId, 
-            res.unlockedAssetName, 
-            res.unlockedCategory, 
-            xpAmount, 
-            goldAmount
-          );
-        }, 2200);
+        // Centraliza levemente no jogador para acompanhar a comemoração no mapa
+        this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+
+        this.grantReward({
+          xp: xpAmount,
+          gold: goldAmount,
+          alreadyCreditedCurrency: true,
+          alreadyAddedItems: addedItems
+        });
       } else {
         soundFX.playPop(0.7);
         this.showToast(res.message, 4000);

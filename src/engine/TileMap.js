@@ -744,15 +744,24 @@ export class TileMap {
     }
 
     if (closestItem) {
-      this.groundItems.delete(closestItem.id);
-
+      let inventoryResult = null;
       if (inventorySystem) {
-        inventorySystem.addItem(closestItem.itemId, closestItem.count, {
+        inventoryResult = inventorySystem.addItem(closestItem.itemId, closestItem.count, {
           name: closestItem.name,
           category: 'resource',
           desc: 'Recurso mineral obtido de rochas da ilha.'
         });
+        if (!inventoryResult.success) {
+          return {
+            success: false,
+            bagFull: true,
+            reason: inventoryResult.reason || 'Sua bolsa está cheia!',
+            item: closestItem
+          };
+        }
       }
+
+      this.groundItems.delete(closestItem.id);
 
       if (soundFX) {
         if (typeof soundFX.playPop === 'function') soundFX.playPop(1.4);
@@ -775,7 +784,7 @@ export class TileMap {
         });
       }
 
-      return { success: true, item: closestItem };
+      return { success: true, item: closestItem, inventoryResult };
     }
 
     return { success: false };

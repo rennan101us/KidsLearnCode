@@ -33,12 +33,15 @@ export class Player {
     this.isMoving = false;
     this.isSprinting = false;
     this.isCrafting = false;
+    this.isCelebrating = false;
     this.isMounted = false;
     this.isDialogueActive = false;
     this.direction = 'south'; // 4-way: 'south', 'east', 'north', 'west'
 
     // Crafting timer & cloud poof effect
     this.craftTimer = 0;
+    this.celebrateTimer = 0;
+    this._preCelebrateDirection = null;
     this.poofParticles = [];
 
     // Feet collision box (relative to player tile origin px, py)
@@ -104,6 +107,24 @@ export class Player {
       this.isMoving = false;
       this.craftTimer = 0;
       this.spawnCraftPoof();
+    }
+  }
+
+  setCelebrating(active = true) {
+    if (active) {
+      if (!this.isCelebrating) {
+        this._preCelebrateDirection = this.direction;
+      }
+      this.isCelebrating = true;
+      this.celebrateTimer = 0;
+      this.direction = 'south';
+    } else {
+      this.isCelebrating = false;
+      this.celebrateTimer = 0;
+      if (this._preCelebrateDirection && !this.isMoving) {
+        this.direction = this._preCelebrateDirection;
+      }
+      this._preCelebrateDirection = null;
     }
   }
 
@@ -242,6 +263,14 @@ export class Player {
         this.craftTimer = 0;
       }
       return;
+    }
+
+    if (this.isCelebrating) {
+      this.celebrateTimer += dt;
+      if (this.moveStack.length > 0 && this.celebrateTimer > 0.18) {
+        this.isCelebrating = false;
+        this._preCelebrateDirection = null;
+      }
     }
 
     // Sistema de Velocidade Dinâmica Conforme Montaria & Terreno (Água vs Terra vs Voo)
@@ -584,8 +613,14 @@ export class Player {
 
     if (isModular && this.modularAvatarRenderer) {
       let animState = 'idle';
+      let renderDir = dir;
+      let animTime = this.animTimer;
       if (this.isCrafting) {
         animState = 'craft';
+      } else if (this.isCelebrating && !this.isMoving && !this.isMounted) {
+        animState = 'celebrate';
+        renderDir = 'south';
+        animTime = this.celebrateTimer;
       } else if (this.isMounted) {
         animState = 'riding';
       } else if (this.isSprinting && this.isMoving) {
@@ -602,9 +637,9 @@ export class Player {
         ctx,
         targetX,
         targetY,
-        dir,
+        renderDir,
         animState,
-        this.animTimer,
+        animTime,
         heroAvatarCfg || DEFAULT_AVATAR_CONFIG,
         avatarScale
       );
@@ -639,12 +674,13 @@ export class Player {
 
     // 3. Determina o frame recortado transparente da pasta frames (para Heróis fixos)
     // Mapeamento de linhas: south=0, east=1, north=2, west=3
+    const isLegacyCelebrating = this.isCelebrating && !this.isMoving && !this.isMounted;
     const rowMap = { south: 0, east: 1, north: 2, west: 3 };
-    const row = rowMap[dir] ?? 0;
+    const row = isLegacyCelebrating ? 0 : (rowMap[dir] ?? 0);
     let col = 0;
 
-    if (this.isCrafting) {
-      col = 7; // Coluna de Crafting (em pé movendo os braços)
+    if (this.isCrafting || isLegacyCelebrating) {
+      col = 7; // Coluna de Crafting / Braços erguidos
     } else if (this.isSprinting && this.isMoving) {
       col = 5 + (Math.floor(this.animTimer * 12) % 2); // Run cols 5, 6
     } else if (this.isMoving) {
@@ -700,21 +736,29 @@ export class Player {
       sprite = assetLoader.getImage(`assets/characters/${this.heroId}/portrait.jpg`);
     }
 
+    const celebrateJumpY = isLegacyCelebrating
+      ? -Math.abs(Math.sin(this.celebrateTimer * 6.0)) * 9 * s
+      : 0;
+    const celebrateStretch = isLegacyCelebrating
+      ? Math.sin(this.celebrateTimer * 12.0) * 0.045
+      : 0;
+    const finalDrawY = Math.round(drawY + celebrateJumpY);
+
     if (sprite) {
-      if (flipX) {
+      if (flipX || isLegacyCelebrating) {
         ctx.save();
-        ctx.translate(drawX + renderW, drawY);
-        ctx.scale(-1, 1);
-        ctx.drawImage(sprite, 0, 0, renderW, renderH);
+        ctx.translate(drawX + renderW / 2, finalDrawY + renderH);
+        ctx.scale((flipX ? -1 : 1) * (1 - celebrateStretch), 1 + celebrateStretch);
+        ctx.drawImage(sprite, -renderW / 2, -renderH, renderW, renderH);
         ctx.restore();
       } else {
-        ctx.drawImage(sprite, drawX, drawY, renderW, renderH);
+        ctx.drawImage(sprite, drawX, finalDrawY, renderW, renderH);
       }
     } else {
       // Fallback
       ctx.save();
       ctx.fillStyle = '#10b981';
-      ctx.fillRect(drawX, drawY, renderW, renderH);
+      ctx.fillRect(drawX, finalDrawY, renderW, renderH);
       ctx.restore();
     }
 
