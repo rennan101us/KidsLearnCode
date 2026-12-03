@@ -147,22 +147,21 @@
       </div>
 
       <!-- Scalloped Island Wave Divider -->
-      <button type="button" id="hero-video-toggle" class="ac-btn ac-btn-wood hero-video-toggle" hidden>Pausar vídeo de fundo</button>
       <div class="island-wave-divider" aria-hidden="true">
         <svg aria-hidden="true" viewBox="0 0 1440 72" preserveAspectRatio="none">
-          <path fill="#101a39" d="M0,36 C120,76 240,0 360,36 C480,72 600,4 720,36 C840,68 960,4 1080,36 C1200,68 1320,8 1440,36 L1440,72 L0,72 Z"></path>
+          <path d="M0,36 C120,76 240,0 360,36 C480,72 600,4 720,36 C840,68 960,4 1080,36 C1200,68 1320,8 1440,36 L1440,72 L0,72 Z"></path>
         </svg>
       </div>
     </section>
 
     <!-- VITRINE INTERATIVA DE GAMEPLAY (Crystal of Atlan + Sea of Remnants) -->
     <section id="gameplay" class="home-section gameplay-night">
-      <div class="gameplay-night-sky" aria-hidden="true">
-        <span class="gameplay-hanging-star"></span>
-        <span class="gameplay-hanging-star"></span>
-        <span class="gameplay-hanging-star"></span>
-        <span class="gameplay-hanging-star"></span>
-        <span class="gameplay-hanging-star"></span>
+      <div class="gameplay-night-sky">
+        <div class="gameplay-star-anchor"><span class="gameplay-star-rope"><button type="button" class="gameplay-hanging-star" aria-label="Balançar estrela 1"></button></span></div>
+        <div class="gameplay-star-anchor"><span class="gameplay-star-rope"><button type="button" class="gameplay-hanging-star" aria-label="Balançar estrela 2"></button></span></div>
+        <div class="gameplay-star-anchor"><span class="gameplay-star-rope"><button type="button" class="gameplay-hanging-star" aria-label="Balançar estrela 3"></button></span></div>
+        <div class="gameplay-star-anchor"><span class="gameplay-star-rope"><button type="button" class="gameplay-hanging-star" aria-label="Balançar estrela 4"></button></span></div>
+        <div class="gameplay-star-anchor"><span class="gameplay-star-rope"><button type="button" class="gameplay-hanging-star" aria-label="Balançar estrela 5"></button></span></div>
       </div>
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
@@ -175,7 +174,7 @@
         <div class="gameplay-stage-shell reveal-on-scroll">
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" controls autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
                 <source src="assets/videos/clip-explore.webm" type="video/webm" />
                 <source src="assets/videos/clip-explore.mp4" type="video/mp4" />
               </video>
@@ -231,55 +230,72 @@
     <section id="personagens" class="home-section home-section-alt">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <h2 class="home-section-title">Heróis, moradores e dragões</h2>
+          <div class="home-eyebrow-text">Heróis, Mestres &amp; Dragões</div>
+          <h2 class="home-section-title">Conheça quem dá vida à Ilha Lua</h2>
           <p class="home-section-subtitle">
-            Escolha um personagem para ver o que ele faz no jogo.
+            Selecione um avatar na lateral para ver personagens montados direto do jogo, NPCs mentores e dragões voadores em ação.
           </p>
         </div>
 
         <div class="roster-stage reveal-on-scroll">
+          <div id="roster-watermark" class="roster-watermark" aria-hidden="true">AVENTUREIRO</div>
 
           <div class="roster-bio-col">
-            <span id="roster-role" class="roster-role">Personagem personalizável</span>
-            <h3 id="roster-name" aria-live="polite" class="roster-name">Seu herói</h3>
+            <span id="roster-role" class="roster-role">Herói Personalizável</span>
+            <h3 id="roster-name" aria-live="polite" class="roster-name">Seu Personagem na Ilha</h3>
             <p id="roster-quote" class="roster-quote">
-              Escolha o cabelo, a expressão e as roupas do seu herói.
+              “Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”
             </p>
+            <div id="roster-stats" class="roster-stats">
+              <div class="roster-stat-row">
+                <span>Exploração</span>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 95%;"></div></div>
+                <span>95%</span>
+              </div>
+              <div class="roster-stat-row">
+                <span>Código Lua</span>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 90%;"></div></div>
+                <span>90%</span>
+              </div>
+              <div class="roster-stat-row">
+                <span>Criatividade</span>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 100%;"></div></div>
+                <span>100%</span>
+              </div>
+            </div>
+            <button type="button" class="ac-btn ac-btn-wood" data-open-auth="signup">
+              <span>Personalizar Meu Herói</span>
+            </button>
           </div>
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" controls autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.webm" type="video/webm" />
                 <source src="assets/videos/clip-characters.mp4" type="video/mp4" />
               </video>
               <div class="roster-sprite-badge">
-                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu herói" />
+                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem na Ilha" />
               </div>
             </div>
           </div>
 
           <!-- Right-edge Vertical Circular Avatar Rail -->
           <div class="roster-rail" role="group" aria-label="Selecionar personagem ou dragão">
-            <button type="button" class="roster-rail-btn active" data-roster-index="0" aria-pressed="true">
-              <img src="assets/homepage/char-hero-rennan.png" alt="" loading="lazy" />
-              <span>Seu herói</span>
+            <button type="button" class="roster-rail-btn active" data-roster-index="0" aria-pressed="true" title="Seu Personagem">
+              <img src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem" />
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="1" aria-pressed="false">
-              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="" loading="lazy" />
-              <span>Volt</span>
+            <button type="button" class="roster-rail-btn" data-roster-index="1" aria-pressed="false" title="Volt, Dragão das Nuvens">
+              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="Volt, Dragão das Nuvens" />
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="2" aria-pressed="false">
-              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="" loading="lazy" />
-              <span>Arquimedes</span>
+            <button type="button" class="roster-rail-btn" data-roster-index="2" aria-pressed="false" title="Dr. Arquimedes">
+              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="Dr. Arquimedes" />
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="3" aria-pressed="false">
-              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="" loading="lazy" />
-              <span>Zephyr</span>
+            <button type="button" class="roster-rail-btn" data-roster-index="3" aria-pressed="false" title="Zephyr, Guardião dos Ventos">
+              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="Zephyr, Guardião dos Ventos" />
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="4" aria-pressed="false">
-              <img src="assets/homepage/preview-lua-studio.jpg" alt="" loading="lazy" />
-              <span>Bambu</span>
+            <button type="button" class="roster-rail-btn" data-roster-index="4" aria-pressed="false" title="Bambu, Engenheiro Lua">
+              <img src="assets/homepage/preview-lua-studio.jpg" alt="Bambu, Engenheiro Lua" />
             </button>
           </div>
         </div>
@@ -371,7 +387,7 @@
           </div>
 
           <div class="home-parents-highlight">
-            <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.jpg" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
+            <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.gif" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
           </div>
         </div>
       </div>
@@ -383,7 +399,7 @@
         <div class="home-section-header reveal-on-scroll">
           <h2 class="home-section-title">Acesso e preço</h2>
           <p class="home-section-subtitle">
-            Crie uma conta para ativar o acesso ao jogo por Pix ou usar um cupom.
+            Um único pagamento dá acesso vitalício à plataforma.
           </p>
         </div>
 
@@ -391,13 +407,15 @@
           <article class="ac-panel-card home-plan-featured">
             <div>
               <h3 class="home-card-title" style="font-size: 1.4rem;">Passaporte da Ilha Lua</h3>
-              <div class="home-plan-price">R$ 29,90 <small>por ativação via Pix</small></div>
+              <div class="home-plan-price">R$ 29,90 <small>pagamento único</small></div>
               <ul class="home-plan-features">
                 <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Todas as missões e desafios de código Lua</li>
                 <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Progresso salvo automaticamente</li>
-                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Partidas privadas com amigos</li>
+                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Convide até 3 amigos para jogar na mesma ilha*</li>
                 <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Exploração, construção e voo com dragões</li>
               </ul>
+              <p class="home-card-text">Pagamento via Pix com aprovação na hora.</p>
+              <p class="home-plan-note">* Cada amigo precisa ter sua própria conta com acesso ativo à plataforma.</p>
             </div>
             <button type="button" class="ac-btn ac-btn-mint ac-btn-lg" style="width: 100%;" data-open-auth="signup">
               Criar conta
@@ -421,7 +439,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Recomendado para quem tem de 7 a 15 anos e já sabe ler. O tutorial ensina desde o começo.
+              A Ilha Lua é recomendada para crianças e adolescentes de 7 a 15 anos que já sabem ler. O tutorial explica os primeiros passos, como explorar a ilha, conversar com os moradores e começar uma missão.
             </p>
           </details>
 
@@ -431,7 +449,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Não. Abra o jogo no navegador do computador.
+              Não. Use um navegador no computador, como Chrome, Edge, Safari ou Firefox. Entre na sua conta para jogar e continuar de onde parou.
             </p>
           </details>
 
@@ -441,7 +459,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Não. Você começa com blocos e vê como cada bloco vira um comando em Lua.
+              Não. As primeiras missões ensinam a encaixar blocos na mesa de montagem. Você vê o código Lua que os blocos geram e pode executá-lo para testar sua solução no jogo.
             </p>
           </details>
 
@@ -451,8 +469,24 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Se a pessoa tiver menos de 18 anos, o responsável recebe por e-mail um link para autorizar a conta.
+              Durante o cadastro de uma pessoa menor de 18 anos, informe o e-mail do responsável. Ele recebe um link para autorizar a conta. Depois, pode consultar tempo de jogo e progresso e configurar o limite diário no <a href="parent-portal.html">Portal dos Pais</a>.
             </p>
+          </details>
+
+          <details class="home-faq-item">
+            <summary>
+              <span>O que o Passaporte inclui?</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <p>O Passaporte libera o acesso vitalício à plataforma com um pagamento único por Pix, sem mensalidade. Inclui todas as missões e desafios de código Lua, além de exploração, construção e voo com dragões. O acesso é liberado assim que o Pix for confirmado.</p>
+          </details>
+
+          <details class="home-faq-item">
+            <summary>
+              <span>Como jogo com meus amigos?</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <p>Você pode convidar até 3 amigos por código para jogar com você na mesma ilha. A sala é privada e comporta até 4 pessoas, incluindo quem fez o convite. Cada pessoa entra com sua própria conta e precisa ter acesso ativo à plataforma.</p>
           </details>
 
           <details class="home-faq-item">
@@ -461,7 +495,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Escreva para <a href="mailto:kidslearncodesupport@gmail.com" style="color: var(--animal-primary-dark, #0f8e83); font-weight: 800;">kidslearncodesupport@gmail.com</a>.
+              Se esqueceu a senha, escolha “Esqueci minha senha” na tela de entrada. Para dúvidas sobre a conta, autorização ou pagamento, escreva para <a href="mailto:kidslearncodesupport@gmail.com">kidslearncodesupport@gmail.com</a>. Conte o que aconteceu e informe o e-mail da conta.
             </p>
           </details>
         </div>
@@ -536,7 +570,7 @@
       </div>
       <div class="explainer-modal-body">
         <div class="explainer-modal-video-wrap">
-          <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" controls playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
+          <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" loop playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
             <source src="assets/videos/ilha-lua-explicativo.mp4" type="video/mp4" />
           </video>
         </div>
@@ -743,12 +777,6 @@
   <!-- Toast -->
   <div id="home-toast" class="home-toast" role="status" aria-live="polite"></div>
 
-  <dialog class="home-media-dialog" aria-label="Visualização ampliada">
-    <form method="dialog">
-      <button type="submit" autofocus>Fechar</button>
-    </form>
-    <div class="home-media-preview"></div>
-  </dialog>
 
   <script type="module" src="src/home.js"></script>
   <script type="module" src="src/home-motion.js"></script>

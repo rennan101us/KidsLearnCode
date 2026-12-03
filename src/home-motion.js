@@ -55,77 +55,98 @@ const GAMEPLAY_SCENES = [
 
 const ROSTER_CHARACTERS = [
   {
-    role: 'Personagem personalizável',
-    name: 'Seu herói',
-    quote: 'Escolha o cabelo, a expressão e as roupas do seu herói.',
+    id: 'hero',
+    watermark: 'AVENTUREIRO',
+    role: 'Herói Personalizável',
+    name: 'Seu Personagem na Ilha',
+    quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
     mp4: 'assets/videos/clip-characters.mp4',
     webm: 'assets/videos/clip-characters.webm',
     poster: 'assets/homepage/clip-characters.jpg',
-    badgeImg: 'assets/homepage/char-hero-rennan.png'
+    badgeImg: 'assets/homepage/char-hero-rennan.png',
+    stats: [
+      { label: 'Exploração', val: 95 },
+      { label: 'Código Lua', val: 90 },
+      { label: 'Criatividade', val: 100 }
+    ]
   },
   {
-    role: 'Dragão de raio',
+    id: 'volt',
+    watermark: 'TEMPESTADE',
+    role: 'Dragão Voador/Raio',
     name: 'Volt, o Dragão das Nuvens',
-    quote: 'Voe sobre o oceano com Volt e use raios nas batalhas.',
+    quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
     poster: 'assets/homepage/clip-dragon-battle.jpg',
     badgeImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg',
-    animatedDragon: 'storm'
+    animatedDragon: 'storm',
+    stats: [
+      { label: 'Velocidade', val: 94 },
+      { label: 'Poder Aéreo', val: 98 },
+      { label: 'Habilidades', val: 92 }
+    ]
   },
   {
-    role: 'Morador da ilha',
+    id: 'arquimedes',
+    watermark: 'ACADEMIA',
+    role: 'NPC/Grão-Mestre',
     name: 'Dr. Arquimedes',
-    quote: 'Arquimedes dá pistas sobre as missões e apresenta os professores de Lua.',
+    quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
     mp4: 'assets/videos/clip-npc.mp4',
     webm: 'assets/videos/clip-npc.webm',
     poster: 'assets/homepage/clip-npc.jpg',
-    badgeImg: 'assets/homepage/char-npc-arquimedes.jpg'
+    badgeImg: 'assets/homepage/char-npc-arquimedes.jpg',
+    stats: [
+      { label: 'Sabedoria', val: 100 },
+      { label: 'Missões', val: 95 },
+      { label: 'Carisma', val: 88 }
+    ]
   },
   {
-    role: 'Dragão de vento',
+    id: 'zephyr',
+    watermark: 'ZEPHYR',
+    role: 'Dragão Voador/Vento',
     name: 'Zephyr, Guardião dos Ventos',
-    quote: 'Sobrevoe o arquipélago com Zephyr para descobrir novas áreas.',
+    quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
     mp4: 'assets/videos/clip-zephyr.mp4',
     webm: 'assets/videos/clip-zephyr.webm',
     poster: 'assets/homepage/clip-zephyr.jpg',
     badgeImg: 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg',
-    animatedDragon: 'zephyr'
+    animatedDragon: 'zephyr',
+    stats: [
+      { label: 'Agilidade', val: 96 },
+      { label: 'Altitude', val: 100 },
+      { label: 'Exploração', val: 94 }
+    ]
   },
   {
-    role: 'Professor de Lua',
+    id: 'bambu',
+    watermark: 'ENGENHEIRO',
+    role: 'Mestre do Código Lua',
     name: 'Bambu, o Engenheiro',
-    quote: 'Bambu ensina a usar comandos em Lua para construir móveis e pontes.',
+    quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
     mp4: 'assets/videos/clip-lua.mp4',
     webm: 'assets/videos/clip-lua.webm',
     poster: 'assets/homepage/clip-lua.jpg',
-    badgeImg: 'assets/homepage/preview-lua-studio.jpg'
+    badgeImg: 'assets/homepage/preview-lua-studio.jpg',
+    stats: [
+      { label: 'Lógica Lua', val: 100 },
+      { label: 'Construção', val: 96 },
+      { label: 'Didática', val: 98 }
+    ]
   }
 ];
 
-function initHeroVideo() {
-  const video = document.querySelector('.hero-bg-video');
-  const toggle = document.getElementById('hero-video-toggle');
-  if (!video || !toggle) return;
-
-  let pausedByUser = false;
-  toggle.hidden = false;
+function initLoopingVideos() {
+  const videos = document.querySelectorAll('main video[autoplay]');
 
   function resume() {
-    if (!pausedByUser && !document.hidden && video.paused) video.play().catch(() => {});
+    if (document.hidden) return;
+    videos.forEach((video) => {
+      if (video.paused) video.play().catch(() => {});
+    });
   }
-
-  function updateLabel() {
-    toggle.textContent = video.paused ? 'Reproduzir vídeo de fundo' : 'Pausar vídeo de fundo';
-  }
-
-  toggle.addEventListener('click', () => {
-    pausedByUser = !video.paused;
-    if (pausedByUser) video.pause();
-    else resume();
-  });
-  video.addEventListener('play', updateLabel);
-  video.addEventListener('pause', updateLabel);
 
   window.addEventListener('pageshow', resume);
   document.addEventListener('visibilitychange', resume);
@@ -194,9 +215,11 @@ function initGameplayShowcase() {
 }
 
 function initCharacterRoster() {
+  const watermarkEl = document.getElementById('roster-watermark');
   const roleEl = document.getElementById('roster-role');
   const nameEl = document.getElementById('roster-name');
   const quoteEl = document.getElementById('roster-quote');
+  const statsEl = document.getElementById('roster-stats');
   const videoEl = document.getElementById('roster-video');
   const badgeImgEl = document.getElementById('roster-badge-img');
   const railBtns = Array.from(document.querySelectorAll('[data-roster-index]'));
@@ -205,14 +228,23 @@ function initCharacterRoster() {
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
+    if (watermarkEl) watermarkEl.textContent = ch.watermark;
     if (roleEl) roleEl.textContent = ch.role;
     if (nameEl) nameEl.textContent = ch.name;
     if (quoteEl) quoteEl.textContent = ch.quote;
+    if (statsEl) {
+      statsEl.innerHTML = ch.stats.map((st) => `
+        <div class="roster-stat-row">
+          <span>${st.label}</span>
+          <div class="roster-stat-track"><div class="roster-stat-fill" style="width: ${st.val}%;"></div></div>
+          <span>${st.val}%</span>
+        </div>
+      `).join('');
+    }
     setVideoSources(videoEl, ch.mp4, ch.webm, ch.poster);
     if (badgeImgEl) {
       badgeImgEl.src = ch.badgeImg;
       badgeImgEl.alt = ch.name;
-      badgeImgEl.setAttribute('aria-label', `Ampliar: ${ch.name}`);
       if (ch.animatedDragon) {
         badgeImgEl.setAttribute('data-dragon-anim', ch.animatedDragon);
       } else {
@@ -276,6 +308,68 @@ function initScrollReveal() {
     revealEls.forEach((el) => obs.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add('is-visible'));
+  }
+}
+
+function initGameplayStars() {
+  const sky = document.querySelector('.gameplay-night-sky');
+  if (!sky) return;
+
+  let scrollFrame = 0;
+  function updateParallax() {
+    scrollFrame = 0;
+    const sectionTop = sky.getBoundingClientRect().top;
+    const offset = Math.max(-100, Math.min(100, -sectionTop * 0.18));
+    sky.style.setProperty('--star-parallax', `${offset}px`);
+  }
+
+  function queueParallax() {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(updateParallax);
+  }
+
+  window.addEventListener('scroll', queueParallax, { passive: true });
+  window.addEventListener('resize', queueParallax);
+  queueParallax();
+
+  for (const star of sky.querySelectorAll('.gameplay-hanging-star')) {
+    const rope = star.parentElement;
+    let angle = 0;
+    let velocity = 0;
+    let frame = 0;
+    let lastTime = 0;
+
+    function swing(now) {
+      const dt = Math.min((now - lastTime) / 1000, 1 / 30);
+      lastTime = now;
+      velocity += (-24 * Math.sin(angle) - 2.8 * velocity) * dt;
+      angle += velocity * dt;
+
+      if (Math.abs(angle) < 0.002 && Math.abs(velocity) < 0.01) {
+        frame = 0;
+        angle = velocity = 0;
+        rope.style.removeProperty('--star-angle');
+        return;
+      }
+
+      rope.style.setProperty('--star-angle', `${angle}rad`);
+      frame = requestAnimationFrame(swing);
+    }
+
+    function nudge(force) {
+      velocity = Math.max(-2.8, Math.min(2.8, velocity + force));
+      if (!frame) {
+        lastTime = performance.now();
+        frame = requestAnimationFrame(swing);
+      }
+    }
+
+    star.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'mouse') return;
+      const bounds = star.getBoundingClientRect();
+      nudge(event.clientX < bounds.left + bounds.width / 2 ? 1.4 : -1.4);
+    });
+    star.addEventListener('click', () => nudge(angle > 0 ? -2.1 : 2.1));
+    rope.parentElement.addEventListener('animationend', () => nudge(0.65), { once: true });
   }
 }
 
@@ -360,59 +454,20 @@ function initHangingPassport() {
   else art.addEventListener('load', drop, { once: true });
 }
 
-function initHomeMedia() {
+function initMediaProtection() {
   const mediaSelector = 'img, video, svg';
   for (const eventName of ['contextmenu', 'dragstart']) {
     document.addEventListener(eventName, (event) => {
       if (event.target.closest?.(mediaSelector)) event.preventDefault();
     });
   }
-
-  const dialog = document.querySelector('.home-media-dialog');
-  const preview = dialog.querySelector('.home-media-preview');
-  dialog.addEventListener('close', () => preview.replaceChildren());
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-
-  for (const media of document.querySelectorAll('main img, main video')) {
-    if (media.controls || media.closest('.home-hero-cinema, button, a')) continue;
-    media.dataset.homeExpand = '';
-    media.tabIndex = 0;
-    media.setAttribute('role', 'button');
-
-    const label = () => media.alt || media.getAttribute('aria-label') || 'mídia';
-    media.setAttribute('aria-label', `Ampliar: ${label()}`);
-
-    media.addEventListener('click', () => {
-      const enlarged = media.cloneNode(false);
-      for (const attribute of ['id', 'class', 'role', 'tabindex', 'data-home-expand']) {
-        enlarged.removeAttribute(attribute);
-      }
-      enlarged.setAttribute('aria-label', media.alt || media.getAttribute('aria-label').replace(/^Ampliar: /, ''));
-      enlarged.src = media.currentSrc || media.src || media.querySelector('source')?.src;
-      if (enlarged instanceof HTMLVideoElement) {
-        enlarged.controls = true;
-        enlarged.muted = media.muted;
-        enlarged.autoplay = true;
-      }
-      preview.replaceChildren(enlarged);
-      dialog.showModal();
-    });
-
-    media.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        media.click();
-      }
-    });
-  }
 }
 
 function bootHomeMotion() {
-  initHomeMedia();
-  initHeroVideo();
+  initMediaProtection();
+  initLoopingVideos();
   initHangingPassport();
+  initGameplayStars();
   initDragonSpriteAnimator();
   initGameplayShowcase();
   initCharacterRoster();
