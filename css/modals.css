@@ -4113,10 +4113,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   color: #ea580c;
   pointer-events: none;
   animation: tutArrowBounce 0.8s infinite alternate ease-in-out;
+}
+
+.tutorial-guide-arrow-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 3px 0 0 var(--animal-border-wood, #7a583e), 0 6px 14px rgba(80, 50, 20, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tutorial-guide-arrow-icon svg {
+  display: block;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 @keyframes tutArrowBounce {

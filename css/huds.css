@@ -813,6 +813,44 @@ header.app-header {
   color: var(--animal-primary-dark, #0f8e83);
 }
 
+.ac-dock-pill-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  color: var(--animal-primary-dark, #0f8e83);
+  margin-left: 2px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.ac-dock-pill-arrow .ui-icon {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+
+.ac-dock-collapsed-pill:hover .ac-dock-pill-arrow {
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.ac-inventory-dock.dropzone-ready .ac-dock-collapsed-pill {
+  border-color: var(--animal-primary, #19c8b9);
+  box-shadow: 0 4px 0 0 #0f8e83, 0 0 0 4px rgba(25, 200, 185, 0.3), 0 10px 22px rgba(15, 142, 131, 0.32);
+}
+
+.ac-inventory-dock.dropzone-active .ac-dock-collapsed-pill {
+  border-color: var(--animal-primary, #19c8b9);
+  background: var(--animal-primary-bg, #e6f9f6);
+  transform: scale(1.04);
+  box-shadow: 0 4px 0 0 #0f8e83, 0 0 0 6px rgba(25, 200, 185, 0.45), 0 12px 26px rgba(15, 142, 131, 0.4);
+}
+
 .ac-inventory-dock.state-collapsed .ac-dock-collapsed-pill {
   display: inline-flex;
 }
@@ -1025,20 +1063,31 @@ header.app-header {
   height: 14px;
 }
 
+.ac-dock-compact-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+}
+
 .ac-dock-expand-btn {
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 48px;
+  height: 24px;
+  border-radius: 50px;
   border: 2px solid var(--animal-primary-dark, #0f8e83);
   background: var(--animal-primary-bg, #e6f9f6);
   color: var(--animal-primary-dark, #0f8e83);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  padding: 0 6px;
   box-shadow: 0 3px 0 0 #0f8e83;
   cursor: var(--animal-cursor-pointer), pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .ac-dock-expand-btn:hover {
@@ -1052,8 +1101,49 @@ header.app-header {
 }
 
 .ac-dock-expand-btn .ui-icon {
-  width: 17px;
-  height: 17px;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.ac-dock-expand-2x-tag {
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ac-dock-minimize-btn {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 20px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-border-wood, #7a583e);
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 2px 0 0 #5c3c26;
+  cursor: var(--animal-cursor-pointer), pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.ac-dock-minimize-btn:hover {
+  background: #f0e6cc;
+  color: #5c3c26;
+}
+
+.ac-dock-minimize-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 #5c3c26;
+}
+
+.ac-dock-minimize-btn .ui-icon {
+  width: 13px;
+  height: 13px;
 }
 
 .ac-dock-collapse-fab {

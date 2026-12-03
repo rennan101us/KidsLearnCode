@@ -3971,8 +3971,7 @@ class RPGApplication {
       if (this.supabaseClient) {
         await this.supabaseClient.signOut();
       }
-      this.showToast('Você saiu da conta.');
-      this.openAuthModal('login');
+      window.location.replace('/');
     });
 
     // Controles de tempo de tela dos pais (dismiss de 5min e saída ao esgotar)
@@ -3989,7 +3988,7 @@ class RPGApplication {
       if (this.supabaseClient) {
         await this.supabaseClient.signOut();
       }
-      this.openAuthModal('login');
+      window.location.replace('/');
     });
 
     const submitBtnLabel = document.getElementById('btn-submit-auth-label');
@@ -4444,8 +4443,7 @@ class RPGApplication {
 
     btnPaymentSignout?.addEventListener('click', async () => {
       await this.supabaseClient?.signOut();
-      this.showToast('Desconectado da conta.');
-      this.openAuthModal('login');
+      window.location.replace('/');
     });
 
     signoutBtn?.addEventListener('click', async () => {
@@ -4453,8 +4451,7 @@ class RPGApplication {
       if (this.supabaseClient) {
         await this.supabaseClient.signOut();
       }
-      this.showToast('Desconectado da conta.');
-      this.openAuthModal('login');
+      window.location.replace('/');
     });
   }
 
@@ -6245,8 +6242,7 @@ class RPGApplication {
       if (this.supabaseClient) {
         await this.supabaseClient.signOut();
       }
-      this.showToast('Você saiu com sucesso da sua conta.');
-      this.openAuthModal?.('login');
+      window.location.replace('/');
     });
 
     this.getLocalPlayerName = () => {
@@ -7245,7 +7241,9 @@ class RPGApplication {
     const horizontalSlots = document.getElementById('ac-dock-horizontal-slots');
     const btnCycleTab = document.getElementById('btn-dock-cycle-tab');
     const compactTabLabel = document.getElementById('dock-compact-tab-label');
+    const btnCollapsedPill = document.getElementById('ac-dock-collapsed-pill');
     const btnToggleExpand = document.getElementById('btn-dock-toggle-expand');
+    const btnMinimizeToPill = document.getElementById('btn-dock-collapse-pill');
     const tooltipEl = document.getElementById('ac-dock-tooltip');
     const tooltipTitle = document.getElementById('ac-dock-tooltip-title');
     const tooltipSub = document.getElementById('ac-dock-tooltip-sub');
@@ -7435,9 +7433,19 @@ class RPGApplication {
       soundFX.playPop(1.12);
     });
 
-    // Seta para expandir a mochila completa
+    // Pílula minimizada -> abre a barra horizontal de 1 linha (compact)
+    btnCollapsedPill?.addEventListener('click', () => {
+      this.setInventoryDockState('compact', true);
+    });
+
+    // Seta 2x -> expande a mochila completa para cima
     btnToggleExpand?.addEventListener('click', () => {
       this.setInventoryDockState('expanded', true);
+    });
+
+    // Seta para baixo na barra compacta -> volta para a pílula minimizada
+    btnMinimizeToPill?.addEventListener('click', () => {
+      this.setInventoryDockState('collapsed', true);
     });
 
     // Wheel support direto na scrollbar horizontal
@@ -7448,10 +7456,11 @@ class RPGApplication {
       }
     }, { passive: false });
 
-    this.setInventoryDockState = (newState = 'compact', playAudio = true) => {
+    this.setInventoryDockState = (newState = 'collapsed', playAudio = true) => {
       if (!modal) return;
-      const targetState = newState === 'expanded' ? 'expanded' : 'compact';
-      const prevState = modal.dataset.dockState || 'compact';
+      const validStates = ['collapsed', 'compact', 'expanded'];
+      const targetState = validStates.includes(newState) ? newState : 'collapsed';
+      const prevState = modal.dataset.dockState || 'collapsed';
       if (targetState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
 
       hideDockTooltip();
@@ -7460,16 +7469,24 @@ class RPGApplication {
       modal.dataset.dockState = targetState;
 
       if (playAudio && prevState !== targetState) {
-        soundFX.playDrawerToggle(targetState === 'expanded');
+        const isOpening =
+          targetState === 'expanded' ||
+          (prevState === 'collapsed' && targetState === 'compact');
+        soundFX.playDrawerToggle(isOpening);
       }
 
       if (targetState === 'expanded') {
         switchTab(currentTab || 'items');
         this.tutorialManager?.onBackpackOpened();
-      } else {
+      } else if (targetState === 'compact') {
         stopDragonDetailAnimation();
         renderCompactBar();
+      } else {
+        stopDragonDetailAnimation();
       }
+
+      // Reposiciona overlays do tutorial se estiverem visíveis
+      this.tutorialManager?.updateSafeOverlayPositions?.();
     };
 
     this.openBackpackModal = (initialTab = 'items') => {
@@ -7478,13 +7495,15 @@ class RPGApplication {
       this.setInventoryDockState('expanded', true);
     };
 
+    // Seta para baixo no modo expandido desce 1 nível (Expandida -> Barra de 1 linha)
     closeBtn?.addEventListener('click', () => {
       this.setInventoryDockState('compact', true);
     });
 
+    // Botão da mochila no topo alterna entre Expandida e Minimizada (pílula)
     quickBackpackBtn?.addEventListener('click', () => {
-      const curr = modal?.dataset.dockState || 'compact';
-      this.setInventoryDockState(curr === 'expanded' ? 'compact' : 'expanded', true);
+      const curr = modal?.dataset.dockState || 'collapsed';
+      this.setInventoryDockState(curr === 'expanded' ? 'collapsed' : 'expanded', true);
     });
 
     // Auto-refresh compact bar and expanded tab whenever inventory changes
@@ -7498,16 +7517,17 @@ class RPGApplication {
       }
     });
 
-    // Initial render in compact state
-    this.setInventoryDockState('compact', false);
+    // Initial render in collapsed (minimized pill) state
+    renderCompactBar();
+    this.setInventoryDockState('collapsed', false);
 
-    // Shortcut 'B' and 'I' in Play Mode to toggle Expanded Drawer / Compact Bar
+    // Shortcut 'B' and 'I' in Play Mode to toggle Expanded Drawer <-> Minimized Pill
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (this.mode === 'play' && (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I')) {
-        const curr = modal?.dataset.dockState || 'compact';
+        const curr = modal?.dataset.dockState || 'collapsed';
         if (curr === 'expanded') {
-          this.setInventoryDockState('compact', true);
+          this.setInventoryDockState('collapsed', true);
         } else {
           if (this.isAnyModalOpen()) return;
           this.setInventoryDockState('expanded', true);

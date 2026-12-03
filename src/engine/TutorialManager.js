@@ -16,6 +16,7 @@ export class TutorialManager {
     this.isCompleted = false;
     this.tutorialOverlay = null;
     this.guideArrow = null;
+    this.targetNpcId = 'npc_monkey_builder';
     this.codingCoachStep = 0;
     this.codingStudioTourStep = 0; // 0 = none, 1 = palette, 2 = workspace, 3 = code, 4 = craft
 
@@ -74,10 +75,12 @@ export class TutorialManager {
 
       <!-- Directional Guide Arrow pointing to NPC -->
       <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;">
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="12" y1="19" x2="12" y2="5"></line>
-          <polyline points="5 12 12 5 19 12"></polyline>
-        </svg>
+        <div class="tutorial-guide-arrow-icon" id="tutorial-guide-arrow-icon">
+          <svg id="tutorial-guide-arrow-svg" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="5 12 12 5 19 12"></polyline>
+          </svg>
+        </div>
         <span id="tutorial-arrow-label">Siga até Bambu</span>
       </div>
 
@@ -227,6 +230,7 @@ export class TutorialManager {
     if (text) text.innerText = 'Excelente! Encontre Bambu, o Engenheiro na Ilha e pressione [E] para falar com ele!';
     if (arrow) arrow.style.display = 'flex';
     this.updateSafeOverlayPositions();
+    this.updateGuideArrowDirection(this.game?.player);
   }
 
   onNPCDialogueOpened(npcId) {
@@ -422,9 +426,76 @@ export class TutorialManager {
     }
   }
 
+  setGuideTarget(npcId = 'npc_monkey_builder', label = null) {
+    this.targetNpcId = npcId;
+    if (label) {
+      const labelEl = document.getElementById('tutorial-arrow-label');
+      if (labelEl) labelEl.innerText = label;
+    }
+  }
+
+  getTargetNPCPosition(npcId = this.targetNpcId) {
+    if (!npcId || !this.game) return null;
+
+    // 1. Live NPCEntity from NPCManager (includes autonomous wander movement)
+    const entities = this.game.npcManager?.entities;
+    if (entities) {
+      for (const entity of entities.values()) {
+        if (entity && entity.id === npcId) {
+          return typeof entity.getCenter === 'function'
+            ? entity.getCenter()
+            : { x: entity.x + 32, y: entity.y + 32 };
+        }
+      }
+    }
+
+    // 2. Fallback: scan TileMap layers if NPCManager hasn't spawned the entity yet
+    const tileMap = this.game.tileMap;
+    if (tileMap && tileMap.layers) {
+      const tileSize = tileMap.tileSize || 64;
+      for (const layerName of ['characters', 'solid', 'decor']) {
+        const layer = tileMap.layers[layerName];
+        if (!layer) continue;
+        for (const [key, cell] of layer.entries()) {
+          if (cell && cell.isRoot === false) continue;
+          const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : cell;
+          if (tileId === npcId) {
+            const [tx, ty] = key.split(',').map(Number);
+            return { x: tx * tileSize + tileSize / 2, y: ty * tileSize + tileSize / 2 };
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
+  updateGuideArrowDirection(player) {
+    if (!player) return;
+    const arrow = document.getElementById('tutorial-guide-arrow');
+    const arrowSvg = document.getElementById('tutorial-guide-arrow-svg');
+    if (!arrow || !arrowSvg || arrow.style.display === 'none') return;
+
+    const targetPos = this.getTargetNPCPosition(this.targetNpcId);
+    if (!targetPos) return;
+
+    const playerCenterX = player.x + (player.width || 64) / 2;
+    const playerCenterY = player.y + (player.height || 64) / 2;
+    const dx = targetPos.x - playerCenterX;
+    const dy = targetPos.y - playerCenterY;
+
+    if (Math.hypot(dx, dy) < 1) return;
+
+    const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+  }
+
   update(camera, player) {
     if ((this.currentStep === 1 || this.currentStep === 2) && player) {
       this.updateSafeOverlayPositions();
+      if (this.currentStep === 2) {
+        this.updateGuideArrowDirection(player);
+      }
     }
   }
 }
