@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Linha de seda</title>
+  <path d="M14 20 38 12 48 38 23 47Z" fill="#e4d3ed" stroke="#69567e" stroke-width="3"/>
+  <path d="m17 25 23-8m-21 14 24-8m-22 13 24-8m-22 13 23-8" stroke="#9c82b3" stroke-width="2.5"/>
+  <path d="M10 23Q6 22 8 17L37 7Q43 7 44 13L15 24ZM20 50Q17 48 20 44L47 34Q53 34 53 40L25 51Z" fill="#d69a54" stroke="#725137" stroke-width="3"/>
+  <path d="M47 27c18-3 14 20 3 19-10-2-15 12-23 9" fill="none" stroke="#a683bf" stroke-width="3" stroke-linecap="round"/>
+</svg>

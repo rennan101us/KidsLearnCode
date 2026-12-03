@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Lingote de ouro</title>
+  <path d="M7 34 30 13 47 15 57 34 33 53 10 48Z" fill="#e7a546" stroke="#875333" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M9 34 31 15 46 17 54 32 33 44Z" fill="#ffd575"/>
+  <path d="M34 46 55 34 54 36 33 51Z" fill="#c78034"/>
+  <path d="m18 33 15-13 11 1" fill="none" stroke="#fff0ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

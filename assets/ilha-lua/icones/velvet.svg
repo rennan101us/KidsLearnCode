@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Veludo nobre</title>
+  <path d="M8 29 37 12Q49 10 53 20L57 44 28 54 12 47Z" fill="#913d63" stroke="#562b46" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M9 29 37 12Q48 10 52 19L24 37Z" fill="#d27597"/>
+  <path d="M25 38 52 22 55 31 29 46Z" fill="#b6537b"/>
+  <path d="m13 43 15 9 28-10" fill="none" stroke="#f0c075" stroke-width="3"/>
+  <path d="m20 26 16-9" stroke="#eca3bd" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -7,7 +7,7 @@ import { EditorController } from './editor/EditorController.js';
 import { Minimap } from './engine/Minimap.js';
 import { DayNightSystem } from './engine/DayNightSystem.js';
 import { DialogueAndChatSystem } from './engine/DialogueAndChatSystem.js';
-import { CraftingSystem } from './engine/CraftingSystem.js';
+import { CraftingSystem, CRAFTING_MATERIAL_NAMES } from './engine/CraftingSystem.js';
 import { DragonManager, DRAGON_CATALOG, getDragonAvatarSvg } from './engine/DragonManager.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from './engine/BlocklyLuaSystem.js';
 import { MultiplayerClient } from './engine/MultiplayerClient.js';
@@ -59,7 +59,8 @@ class RPGApplication {
       window.gameBlocklySystem = this.blocklySystem;
       window.grantGameReward = (reward) => this.grantReward(reward);
     }
-    this.scratchEngine = new ScratchBlockEngine();
+    this.assetLoader = new AssetLoader();
+    this.scratchEngine = new ScratchBlockEngine({ assetLoader: this.assetLoader });
     this.multiplayerClient = new MultiplayerClient();
     if (this.dragonManager) {
       this.multiplayerClient.attachDragonManager(this.dragonManager);
@@ -81,7 +82,6 @@ class RPGApplication {
       };
     }
 
-    this.assetLoader = new AssetLoader();
     this.tileMap = new TileMap();
     this.isFullLightActive = false;
     this.performanceController = new PerformanceController();
@@ -5716,6 +5716,18 @@ class RPGApplication {
         const item = document.createElement('div');
         item.className = 'ac-diy-recipe-card';
         const iconHtml = this.getInventoryItemVisual(rec);
+        const materialsHtml = rec.materials.map(({ item: id, count }) => {
+          const available = this.craftingSystem.inventory.get(id) ?? 0;
+          const name = CRAFTING_MATERIAL_NAMES[id];
+          return `
+            <li class="ac-diy-material ${available < count ? 'is-short' : ''}">
+              ${this.getInventoryItemVisual({ id })}
+              <span>${name}</span>
+              <span class="ac-diy-material-count" title="${available} no estoque, ${count} exigidos"
+                aria-label="${available} no estoque, ${count} exigidos">${available}/${count}</span>
+            </li>
+          `;
+        }).join('');
 
         item.innerHTML = `
           <div class="ac-diy-recipe-header">
@@ -5726,6 +5738,7 @@ class RPGApplication {
             </div>
           </div>
           <div class="ac-diy-recipe-desc">${rec.description}</div>
+          <ul class="ac-diy-materials" aria-label="Materiais (estoque / exigido)">${materialsHtml}</ul>
           <div class="ac-diy-recipe-actions">
             <button class="ac-btn-diy-blocks" data-id="${rec.id}">
               <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>

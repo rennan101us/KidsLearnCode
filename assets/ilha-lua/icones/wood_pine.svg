@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Madeira de pinheiro</title>
+  <path d="M12 29 39 13Q50 9 56 22T53 37L27 52Z" fill="#a36443" stroke="#56382e" stroke-width="3"/>
+  <path d="M14 30 42 15Q47 13 51 16L23 35Z" fill="#cf9460"/>
+  <path d="M28 42 55 27 54 34 28 49Z" fill="#754833"/>
+  <ellipse cx="21" cy="41" rx="12" ry="13" transform="rotate(-28 21 41)" fill="#e9b97a" stroke="#56382e" stroke-width="3"/>
+  <path d="M17 35Q26 33 28 43Q28 48 22 48Q17 47 16 42" fill="none" stroke="#a66645" stroke-width="2.5"/>
+  <path d="M29 25 34 13 38 17 45 9 45 17 54 14 50 20 58 22 46 25 45 29Z" fill="#61a778" stroke="#306252" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

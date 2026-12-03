@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Madeira maciça</title>
+  <path d="M8 25 35 9 56 19V39L29 54 8 44Z" fill="#bd7746" stroke="#63412f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M10 25 35 11 54 20 28 34Z" fill="#efbe77"/>
+  <path d="M29 36 54 22V38L29 52Z" fill="#a9623c"/>
+  <path d="m20 24 16-9m-7 14 16-9m-7 20 11-6m-35 1 8 4m-8 1 8 4" stroke="#855139" stroke-width="2" stroke-linecap="round"/>
+</svg>

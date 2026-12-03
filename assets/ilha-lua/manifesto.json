@@ -1,4 +1,22 @@
 {
+  "astral_crystal": {
+    "areaVisivelIconePx": [
+      6,
+      5,
+      52,
+      52
+    ],
+    "icone": "icones/astral_crystal.svg"
+  },
+  "blue_pearl": {
+    "areaVisivelIconePx": [
+      6,
+      7,
+      52,
+      50
+    ],
+    "icone": "icones/blue_pearl.svg"
+  },
   "bronze_buckle": {
     "areaVisivelIconePx": [
       17,
@@ -17,6 +35,15 @@
     ],
     "icone": "icones/cabbage.svg"
   },
+  "celestial_essence": {
+    "areaVisivelIconePx": [
+      6,
+      6,
+      52,
+      51
+    ],
+    "icone": "icones/celestial_essence.svg"
+  },
   "chest": {
     "areaVisivelIconePx": [
       9,
@@ -25,6 +52,15 @@
       38
     ],
     "icone": "icones/chest.svg"
+  },
+  "copper_ingot": {
+    "areaVisivelIconePx": [
+      5,
+      11,
+      54,
+      44
+    ],
+    "icone": "icones/copper_ingot.svg"
   },
   "crate": {
     "areaVisivelIconePx": [
@@ -173,6 +209,15 @@
     ],
     "icone": "icones/egg_storm.svg"
   },
+  "enchanted_mesh": {
+    "areaVisivelIconePx": [
+      6,
+      6,
+      52,
+      52
+    ],
+    "icone": "icones/enchanted_mesh.svg"
+  },
   "feature_lua_terminal": {
     "areaVisivelIconePx": [
       2,
@@ -190,6 +235,15 @@
       30
     ],
     "icone": "icones/fire_stone.svg"
+  },
+  "flexible_bamboo": {
+    "areaVisivelIconePx": [
+      6,
+      6,
+      52,
+      52
+    ],
+    "icone": "icones/flexible_bamboo.svg"
   },
   "flower-blue": {
     "areaVisivelIconePx": [
@@ -236,6 +290,15 @@
     ],
     "icone": "icones/flower-white.svg"
   },
+  "gate_latch": {
+    "areaVisivelIconePx": [
+      5,
+      12,
+      54,
+      41
+    ],
+    "icone": "icones/gate_latch.svg"
+  },
   "gold_coin": {
     "areaVisivelIconePx": [
       14,
@@ -244,6 +307,24 @@
       34
     ],
     "icone": "icones/gold_coin.svg"
+  },
+  "gold_ingot": {
+    "areaVisivelIconePx": [
+      5,
+      11,
+      54,
+      44
+    ],
+    "icone": "icones/gold_ingot.svg"
+  },
+  "iron_ingot": {
+    "areaVisivelIconePx": [
+      5,
+      11,
+      54,
+      44
+    ],
+    "icone": "icones/iron_ingot.svg"
   },
   "iron_ore": {
     "areaVisivelIconePx": [
@@ -503,6 +584,24 @@
     ],
     "icone": "icones/nature_rock_boulder.svg"
   },
+  "petal_blue": {
+    "areaVisivelIconePx": [
+      8,
+      7,
+      48,
+      50
+    ],
+    "icone": "icones/petal_blue.svg"
+  },
+  "petal_gold": {
+    "areaVisivelIconePx": [
+      8,
+      7,
+      48,
+      50
+    ],
+    "icone": "icones/petal_gold.svg"
+  },
   "prop_animated_campfire": {
     "animacao": {
       "arquivo": "animacoes/prop_animated_campfire.svg",
@@ -730,6 +829,15 @@
     ],
     "icone": "icones/sea_bass.svg"
   },
+  "sea_foam": {
+    "areaVisivelIconePx": [
+      5,
+      10,
+      54,
+      45
+    ],
+    "icone": "icones/sea_foam.svg"
+  },
   "seed_berry_bush": {
     "areaVisivelIconePx": [
       17,
@@ -828,6 +936,15 @@
       44
     ],
     "icone": "icones/sign.svg"
+  },
+  "silk_thread": {
+    "areaVisivelIconePx": [
+      6,
+      6,
+      52,
+      51
+    ],
+    "icone": "icones/silk_thread.svg"
   },
   "soft_hay": {
     "areaVisivelIconePx": [
@@ -1269,11 +1386,25 @@
   },
   "tile_animated_lava_bubble": {
     "renderizador": "WebGLMagmaShader / MagmaRenderer",
-    "tileId": "magma-animated"
+    "tileId": "magma-animated",
+    "areaVisivelIconePx": [
+      5,
+      5,
+      54,
+      54
+    ],
+    "icone": "icones/tile_animated_lava_bubble.svg"
   },
   "tile_animated_water_flow": {
     "renderizador": "WebGLWaterShader / WaterWaveRenderer",
-    "tileId": "water-wind-waker"
+    "tileId": "water-wind-waker",
+    "areaVisivelIconePx": [
+      5,
+      5,
+      54,
+      54
+    ],
+    "icone": "icones/tile_animated_water_flow.svg"
   },
   "tile_animated_waterfall": {
     "animacoes": [
@@ -1712,6 +1843,15 @@
     ],
     "icone": "icones/unknown_item.svg"
   },
+  "velvet": {
+    "areaVisivelIconePx": [
+      6,
+      10,
+      52,
+      46
+    ],
+    "icone": "icones/velvet.svg"
+  },
   "water-wind-waker": {
     "renderizador": "WebGLWaterShader / WaterWaveRenderer",
     "tileId": "water-wind-waker"
@@ -1733,5 +1873,23 @@
       31
     ],
     "icone": "icones/wood_log.svg"
+  },
+  "wood_pine": {
+    "areaVisivelIconePx": [
+      6,
+      8,
+      52,
+      46
+    ],
+    "icone": "icones/wood_pine.svg"
+  },
+  "wood_solid": {
+    "areaVisivelIconePx": [
+      6,
+      8,
+      52,
+      47
+    ],
+    "icone": "icones/wood_solid.svg"
   }
 }

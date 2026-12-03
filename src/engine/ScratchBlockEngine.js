@@ -7,6 +7,7 @@
  */
 
 import { soundFX } from './SoundFX.js';
+import { ISLAND_ART_DIR } from './IslandArt.js';
 
 export const BLOCK_CATEGORIES = {
   variables: { 
@@ -56,6 +57,11 @@ export const BLOCK_CATEGORIES = {
  */
 export const PT_BR_DICTIONARY = {
   // Materiais & Madeiras
+  material: { name: 'material', desc: 'Variável que guarda o material a usar.' },
+  metal: { name: 'metal', desc: 'Variável que guarda o metal a usar.' },
+  tampo: { name: 'tampo', desc: 'Variável que guarda o material do tampo.' },
+  azul: { name: 'Azul', desc: 'Amostra de cor azul.' },
+  vermelho: { name: 'Vermelho', desc: 'Amostra de cor vermelha.' },
   carvalho: { name: 'Carvalho', desc: 'Madeira nobre e resistente da floresta.' },
   pinheiro: { name: 'Pinheiro', desc: 'Madeira perfumada das colinas boreais.' },
   madeira_macica: { name: 'Madeira Maciça', desc: 'Blocos espessos para tampos e estruturas fortes.' },
@@ -129,240 +135,73 @@ export const PT_BR_DICTIONARY = {
   dragon_egg_wind: { name: 'Ovo de Dragão Voador', desc: 'Ovo consagrado aos céus que canaliza rajadas de vento.' }
 };
 
-/**
- * Visual Item/Option Resolver for Blocks (Icons, PT-BR labels and friendly tooltips)
- */
-export function getBlockOptionVisual(val) {
-  if (val === undefined || val === null || val === '') {
-    return { icon: '', label: '', color: '#64748b', bg: '#f1f5f9', title: 'Opção Padrão', desc: 'Valor padrão' };
-  }
-  const str = String(val).toLowerCase().replace(/["']/g, '').trim();
-  const dictEntry = PT_BR_DICTIONARY[str];
-  const translatedLabel = dictEntry?.name || str.replace(/_/g, ' ');
-  const translatedDesc = dictEntry?.desc || `Opção: ${translatedLabel}`;
+const BLOCK_ART_IDS = {
+  carvalho: 'wood_log',
+  madeira: 'wood_log',
+  wood: 'wood_log',
+  pinheiro: 'wood_pine',
+  pine: 'wood_pine',
+  madeira_macica: 'wood_solid',
+  ferro: 'iron_ingot',
+  ferro_puro: 'iron_ingot',
+  iron: 'iron_ingot',
+  ouro: 'gold_ingot',
+  gold: 'gold_ingot',
+  cobre: 'copper_ingot',
+  cristal: 'astral_crystal',
+  veio_mineral: 'nature_rock_boulder',
+  palha: 'soft_hay',
+  veludo: 'velvet',
+  linha_seda: 'silk_thread',
+  bambu_flexivel: 'flexible_bamboo',
+  fina_encantada: 'enchanted_mesh',
+  petala_azul: 'petal_blue',
+  petala_amarela: 'petal_gold',
+  geometrico_azul: 'tile_ground_stone_mosaic',
+  rocha_solida: 'stone',
+  perola_azul: 'blue_pearl',
+  espuma_mar: 'sea_foam',
+  celeste: 'celestial_essence',
+  terra_dourada: 'tile_ground_dirt_track',
+  articulado: 'gate_latch',
+  'flower-magic': 'magic_flower'
+};
 
-  // 1. Materials & Woods
-  if (str === 'material' || str === 'tampo' || str === 'mat' || str === 'carvalho' || str === 'madeira' || str === 'wood' || str === 'madeira_macica' || str === 'palha') {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3v12c0 1.66-3.58 3-8 3s-8-1.34-8-3V6z"/><ellipse cx="12" cy="6" rx="8" ry="3"/></svg>`,
-      label: translatedLabel,
-      color: '#d97706',
-      bg: '#fef3c7',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str === 'pinheiro' || str === 'pine') {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 21 5 21 12 2"/><line x1="12" y1="21" x2="12" y2="23"/></svg>`,
-      label: translatedLabel,
-      color: '#059669',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str === 'ferro' || str === 'ferro_puro' || str === 'iron' || str.includes('metal')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 2 18 2 22 8 12 22 2 8 6 2"/></svg>`,
-      label: translatedLabel,
-      color: '#0284c7',
-      bg: '#e0f2fe',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str === 'ouro' || str === 'gold') {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"/></svg>`,
-      label: translatedLabel,
-      color: '#d97706',
-      bg: '#fef3c7',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str === 'cobre') {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>`,
-      label: translatedLabel,
-      color: '#ea580c',
-      bg: '#ffedd5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str === 'cristal' || str.includes('astral') || str === 'celeste') {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 12 22 2 8.5 12 2"/></svg>`,
-      label: translatedLabel,
-      color: '#8b5cf6',
-      bg: '#ede9fe',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
+const BLOCK_SWATCHES = { azul: '#568bc4', vermelho: '#cf6457', esmeralda: '#319471' };
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
-  // 2. Furniture & Props
-  if (str.includes('chair') || str.includes('cadeira')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 11v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M5 18v2M19 18v2"/></svg>`,
-      label: translatedLabel,
-      color: '#d97706',
-      bg: '#fef3c7',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('table') || str.includes('mesa')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="4" rx="1"/><path d="M4 10v10M20 10v10M8 10v6M16 10v6"/></svg>`,
-      label: translatedLabel,
-      color: '#7a583e',
-      bg: '#f5ebe0',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('bed') || str.includes('cama')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>`,
-      label: translatedLabel,
-      color: '#6366f1',
-      bg: '#e0e7ff',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('tent') || str.includes('tenda')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21L12 3 5 21M12 3v18M9 21l3-6 3 6"/></svg>`,
-      label: translatedLabel,
-      color: '#10b981',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('house') || str.includes('cottage') || str.includes('casa')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
-      label: translatedLabel,
-      color: '#ea580c',
-      bg: '#ffedd5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => HTML_ENTITIES[char]);
+}
 
-  // 3. Tools
-  if (str.includes('shovel') || str.includes('pa')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22l8-8M9 13l2 2M13 9l2 2M15 7l4 4-6 6-4-4 6-6z"/></svg>`,
-      label: translatedLabel,
-      color: '#0284c7',
-      bg: '#e0f2fe',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('axe') || str.includes('machado')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-4 4-6-6 4-4z"/><path d="M5 21l9-9"/></svg>`,
-      label: translatedLabel,
-      color: '#ef4444',
-      bg: '#fee2e2',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('pickaxe') || str.includes('picareta')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
-      label: translatedLabel,
-      color: '#0284c7',
-      bg: '#e0f2fe',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('watering_can') || str.includes('regador')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9z"/><path d="M16 14l5-3v-2l-5 3M8 6h4v4H8z"/></svg>`,
-      label: translatedLabel,
-      color: '#10b981',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('rod') || str.includes('pesca')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4v8M20 12c0 2-2 4-4 4"/></svg>`,
-      label: translatedLabel,
-      color: '#06b6d4',
-      bg: '#cffafe',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-  if (str.includes('net') || str.includes('rede')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M12 14v8M9 22h6"/></svg>`,
-      label: translatedLabel,
-      color: '#10b981',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
+function blockArtId(value) {
+  return Object.hasOwn(BLOCK_ART_IDS, value) ? BLOCK_ART_IDS[value] : value;
+}
 
-  // 4. Nature & Flora
-  if (str.includes('bush') || str.includes('arbusto') || str.includes('berry') || str.includes('wheat') || str.includes('trigo') || str.includes('seed')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12A10 10 0 0 1 12 2z"/><path d="M12 2c0 5.52 4.48 10 10 10"/></svg>`,
-      label: translatedLabel,
-      color: '#10b981',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
+function getBlockArt(value, manifest) {
+  const icon = manifest[blockArtId(value)]?.icone;
+  if (icon) {
+    const name = PT_BR_DICTIONARY[value]?.name || value.replaceAll('_', ' ');
+    return `<img class="codekit-option-art" src="${escapeHtml(ISLAND_ART_DIR + icon)}" alt="${escapeHtml(name)}" title="${escapeHtml(name)}" draggable="false">`;
   }
-  if (str.includes('tree') || str.includes('arvore') || str.includes('oak')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6M12 16a6 6 0 1 0-6-6c0 1.25.38 2.42 1.04 3.4M12 16a6 6 0 1 1 6-6c0 1.25-.38 2.42-1.04 3.4"/></svg>`,
-      label: translatedLabel,
-      color: '#047857',
-      bg: '#d1fae5',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
+  const swatch = Object.hasOwn(BLOCK_SWATCHES, value) && BLOCK_SWATCHES[value];
+  return swatch ? `<span class="codekit-option-swatch" style="--option-color: ${swatch}" aria-hidden="true"></span>` : '';
+}
 
-  // 5. Ground / Tiles / Structures
-  if (str.includes('dirt') || str.includes('piso') || str.includes('ground') || str.includes('tile') || str.includes('stone') || str.includes('cobblestone') || str.includes('bridge') || str.includes('fence') || str.includes('ramp') || str.includes('stairs')) {
-    return {
-      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
-      label: translatedLabel,
-      color: '#b45309',
-      bg: '#fef3c7',
-      title: `${translatedLabel}: ${translatedDesc}`,
-      desc: translatedDesc
-    };
-  }
-
-  return {
-    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>`,
-    label: translatedLabel,
-    color: '#64748b',
-    bg: '#f1f5f9',
-    title: `${translatedLabel}: ${translatedDesc}`,
-    desc: translatedDesc
-  };
+export function getBlockOptionVisual(value, manifest = {}) {
+  const text = String(value ?? '').trim();
+  const key = text.replace(/^["']|["']$/g, '').toLowerCase();
+  const entry = PT_BR_DICTIONARY[key];
+  const label = entry?.name || text.replaceAll('_', ' ');
+  const desc = entry?.desc || (text ? `Opção: ${label}` : 'Valor padrão');
+  const tokens = new Set(text.toLowerCase().match(/[a-z_][\w-]*/g) || []);
+  const icon = getBlockArt(key, manifest) || [...tokens].map(token => getBlockArt(token, manifest)).join('');
+  return { icon, label, title: label ? `${label}: ${desc}` : 'Opção padrão', desc };
 }
 
 export class ScratchBlockEngine {
   constructor(options = {}) {
+    this.assetLoader = options.assetLoader;
     this.workspaceEl = options.workspaceEl || null;
     this.paletteEl = options.paletteEl || null;
     this.codeOutputEl = options.codeOutputEl || null;
@@ -582,9 +421,10 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'variables',
             type: 'statement',
-            label: isTable ? `Definir [NAME] = ${cleanVal}` : (isVarReference ? `Definir [NAME] = ${cleanVal}` : `Definir [NAME] = [VAL]`),
+            label: isVarReference ? `Definir [NAME] = ${cleanVal}` : 'Definir [NAME] = [VAL]',
             title: `Variável: Define o valor de "${varLabelPT}" para ${varVisual.label || cleanVal}.`,
             defaultValues: { NAME: varName, VAL: cleanVal },
+            readOnlyFields: isTable ? ['VAL'] : [],
             options: isStringLiteral ? {
               VAL: [cleanVal, 'carvalho', 'pinheiro', 'madeira_macica', 'ferro_puro', 'ouro', 'cobre', 'cristal', 'azul', 'vermelho', 'esmeralda', 'celeste']
             } : {},
@@ -952,6 +792,7 @@ export class ScratchBlockEngine {
       title: template.title || 'Bloco de Programação',
       values: { ...(template.defaultValues || {}), ...initialValues },
       options: template.options || {},
+      readOnlyFields: template.readOnlyFields || [],
       toLua: template.toLua,
       children: [],
       elseChildren: []
@@ -1104,12 +945,13 @@ export class ScratchBlockEngine {
         const fieldKey = ph.replace(/\[|\]/g, '');
         const defaultVal = tmpl.defaultValues?.[fieldKey] !== undefined ? tmpl.defaultValues[fieldKey] : '';
         const optList = tmpl.options && tmpl.options[fieldKey];
-        if (optList && optList.length > 0) {
-          const vis = getBlockOptionVisual(defaultVal);
-          displayLabel = displayLabel.replace(ph, `<span class="codekit-palette-icon-badge" title="${vis.title}">${vis.icon}</span>`);
-        } else {
-          displayLabel = displayLabel.replace(ph, `<span class="codekit-palette-text-badge" title="${defaultVal || 'Valor padrão'}">${defaultVal || '●'}</span>`);
-        }
+        const vis = getBlockOptionVisual(defaultVal, this.assetLoader?.islandArt);
+        const label = escapeHtml((optList ? vis.label : defaultVal) || '●');
+        const title = escapeHtml(vis.title);
+        const content = vis.icon
+          ? `<span class="codekit-palette-icon-badge" title="${title}">${vis.icon}</span>`
+          : `<span class="codekit-palette-text-badge" title="${title}">${label}</span>`;
+        displayLabel = displayLabel.replace(ph, () => content);
       });
 
       card.innerHTML = `
@@ -1384,21 +1226,23 @@ export class ScratchBlockEngine {
       const optList = block.options && block.options[fieldKey];
 
       if (optList && optList.length > 0) {
-        const curVis = getBlockOptionVisual(currentVal);
+        const curVis = getBlockOptionVisual(currentVal, this.assetLoader?.islandArt);
         let optOptionsHtml = '';
-        optList.forEach(opt => {
-          const optVis = getBlockOptionVisual(opt);
+        for (const opt of new Set(optList)) {
+          const optVis = getBlockOptionVisual(opt, this.assetLoader?.islandArt);
           optOptionsHtml += `
-            <button type="button" class="codekit-select-opt-btn ${opt === currentVal ? 'is-active' : ''}" data-val="${opt}" title="${optVis.title}">
-              <span class="codekit-opt-icon">${optVis.icon}</span>
+            <button type="button" class="codekit-select-opt-btn ${opt === currentVal ? 'is-active' : ''}" data-val="${escapeHtml(opt)}" title="${escapeHtml(optVis.title)}" aria-pressed="${opt === currentVal}">
+              ${optVis.icon}
+              <span>${escapeHtml(optVis.label)}</span>
             </button>
           `;
-        });
+        }
 
         const selectHtml = `
           <div class="codekit-custom-select" data-field="${fieldKey}">
-            <button type="button" class="codekit-select-trigger" title="${curVis.title}">
-              <span class="codekit-select-curr-icon">${curVis.icon}</span>
+            <button type="button" class="codekit-select-trigger" title="${escapeHtml(curVis.title)}">
+              ${curVis.icon}
+              <span>${escapeHtml(curVis.label)}</span>
               <svg class="codekit-select-caret" viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div class="codekit-select-menu" style="display: none;">
@@ -1406,13 +1250,18 @@ export class ScratchBlockEngine {
             </div>
           </div>
         `;
-        labelHtml = labelHtml.replace(ph, selectHtml);
+        labelHtml = labelHtml.replace(ph, () => selectHtml);
+      } else if (block.readOnlyFields?.includes(fieldKey)) {
+        const vis = getBlockOptionVisual(currentVal, this.assetLoader?.islandArt);
+        labelHtml = labelHtml.replace(ph, () => `<span class="codekit-inline-art">${vis.icon}</span>${escapeHtml(currentVal)}`);
       } else {
         const isNumeric = (fieldKey === 'COUNT' || fieldKey === 'START' || fieldKey === 'END' || fieldKey === 'POS' || (!isNaN(Number(currentVal)) && String(currentVal).trim() !== '' && !isNaN(parseFloat(currentVal))));
         if (isNumeric) {
-          labelHtml = labelHtml.replace(ph, `<input type="number" step="1" min="1" class="block-input-text block-input-number" data-field="${fieldKey}" value="${currentVal}" title="Digite o número desejado" />`);
+          labelHtml = labelHtml.replace(ph, `<input type="number" step="1" min="1" class="block-input-text block-input-number" data-field="${fieldKey}" value="${escapeHtml(currentVal)}" title="Digite o número desejado" />`);
         } else {
-          labelHtml = labelHtml.replace(ph, `<input type="text" class="block-input-text" data-field="${fieldKey}" value="${currentVal}" title="Digite o texto ou nome da variável" />`);
+          const vis = getBlockOptionVisual(currentVal, this.assetLoader?.islandArt);
+          const preview = `<span class="codekit-inline-art">${vis.icon}</span>`;
+          labelHtml = labelHtml.replace(ph, () => `${preview}<input type="text" class="block-input-text" data-field="${fieldKey}" value="${escapeHtml(currentVal)}" title="Digite o texto ou nome da variável" />`);
         }
       }
     });
@@ -1443,16 +1292,16 @@ export class ScratchBlockEngine {
 
     // Input change events
     el.querySelectorAll('.block-input-text').forEach((input) => {
-      input.addEventListener('input', (e) => {
-        const key = input.dataset.field;
-        block.values[key] = e.target.value;
+      const updateValue = () => {
+        block.values[input.dataset.field] = input.value;
+        const preview = input.previousElementSibling;
+        if (preview?.classList.contains('codekit-inline-art')) {
+          preview.innerHTML = getBlockOptionVisual(input.value, this.assetLoader?.islandArt).icon;
+        }
         this.updateCodePreview();
-      });
-      input.addEventListener('change', (e) => {
-        const key = input.dataset.field;
-        block.values[key] = e.target.value;
-        this.updateCodePreview();
-      });
+      };
+      input.addEventListener('input', updateValue);
+      input.addEventListener('change', updateValue);
       input.addEventListener('mousedown', (e) => e.stopPropagation());
     });
 

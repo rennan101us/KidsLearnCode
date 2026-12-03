@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Malha encantada</title>
+  <path d="M32 8 56 22 44 51 18 55 8 32Z" fill="#b1e4d1" stroke="#387269" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m14 26 35 15m-38-6 36 11M21 18l32 14M31 10 16 47m23-35L24 53m24-36L34 52" fill="none" stroke="#579f91" stroke-width="2"/>
+  <path d="M47 8v12m-6-6h12M10 46v12m-5-6h10" stroke="#e6a650" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

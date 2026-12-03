@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Bambu flexível</title>
+  <path d="M9 49Q26 19 51 9l5 8Q32 31 17 55Z" fill="#a7c966" stroke="#486241" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M14 49Q30 25 50 14M18 36l7 5m6-21 6 7m7-15 5 8" fill="none" stroke="#688e48" stroke-width="3"/>
+  <path d="M28 28Q15 28 13 15q11 0 15 13m12-7Q46 22 56 30 44 34 40 21" fill="#75a65f" stroke="#486241" stroke-width="2" stroke-linejoin="round"/>
+</svg>

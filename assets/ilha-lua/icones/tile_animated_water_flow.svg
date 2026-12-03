@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Água corrente</title>
+  <rect x="6" y="6" width="52" height="52" rx="9" fill="#429ab7" stroke="#2f6686" stroke-width="3"/>
+  <path d="M8 22q13-9 24 0t24 0v14q-13 9-24 0T8 36Z" fill="#77d1d4"/>
+  <path d="M9 19q11-6 18-1m11 9q8 4 16-1M12 45q9-4 16 0m9 3 10 1" fill="none" stroke="#d2f7eb" stroke-width="3" stroke-linecap="round"/>
+</svg>

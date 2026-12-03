@@ -1,5 +1,14 @@
 // Crafting System (Workbench interaction, recipes, AP consumption, poof cloud particles)
 
+export const CRAFTING_MATERIAL_NAMES = {
+  wood_log: 'Tora',
+  iron_ore: 'Minério de ferro',
+  soft_hay: 'Palha',
+  fire_stone: 'Pedra de fogo',
+  leather: 'Couro',
+  bronze_buckle: 'Fivela de bronze'
+};
+
 export class CraftingSystem {
   constructor(dayNightSystem) {
     this.dayNightSystem = dayNightSystem;
