@@ -1697,7 +1697,7 @@ class RPGApplication {
 
     window.addEventListener('mouseup', (e) => {
       if (this.mode === 'edit') {
-        this.editorController.handleMouseUp();
+        this.editorController.handleMouseUp(e);
       } else if (this.mode === 'play') {
         if (this.playModeInteraction.activeMode) {
           const isOverDock = this.isPointOverInventoryDock?.(e.clientX, e.clientY);
@@ -2267,7 +2267,11 @@ class RPGApplication {
     const renderGrid = (filterCat = 'All') => {
       grid.innerHTML = '';
       const tiles = this.assetLoader.overworldTiles.filter(
-        (t) => !t.editorHidden && (filterCat === 'All' || t.category === filterCat)
+        (tile) => {
+          const isLiquid = tile.category === 'Water' || tile.isMagma;
+          return !tile.editorHidden && (filterCat === 'All' ||
+            (isLiquid ? filterCat === 'Liquids' : tile.category === filterCat));
+        }
       );
 
       tiles.forEach((tile) => {
@@ -2282,6 +2286,14 @@ class RPGApplication {
         const isNpcTile = tile.id.startsWith('npc_') || tile.id.startsWith('char_') || (tile.isCharacter && (tile.characterType === 'npc' || tile.characterType === 'hero'));
         if (isNpcTile) {
           img.src = this.getNpcPortrait(tile.id);
+        } else if (tile.waterfall) {
+          const thumbnail = document.createElement('canvas');
+          thumbnail.width = 64;
+          thumbnail.height = 96;
+          this.tileMap.drawWaterfallColumn(thumbnail.getContext('2d'), 8, 0, 2, tile, true, 48);
+          img.src = thumbnail.toDataURL();
+          card.title = 'Arraste no mapa do topo até a base';
+          img.style.imageRendering = 'auto';
         } else {
           img.src = tile.previewSrc || tile.src || tile.frames?.[0];
           img.loading = 'lazy';
@@ -2328,7 +2340,7 @@ class RPGApplication {
           window.dispatchEvent(new CustomEvent('tile-collider-selected', { detail: { tileId: tile.id } }));
 
           // Switch back to brush tool if eraser or eyedropper was active
-          if (this.editorController.activeTool === 'eraser') {
+          if (tile.waterfall || this.editorController.activeTool === 'eraser') {
             this.editorController.setTool('brush');
             document.querySelectorAll('.tool-btn').forEach((b) => b.classList.remove('active'));
             document.getElementById('tool-brush')?.classList.add('active');
@@ -5383,6 +5395,7 @@ class RPGApplication {
       let nearest = null;
       let minDistance = radius;
       for (const entity of this.dragonManager.wildDragons.values()) {
+        if (entity.role === 'guard') continue;
         const dragonWorldX = entity.x + 32;
         const dragonWorldY = entity.y + 32;
         const dist = Math.hypot(dragonWorldX - (worldX + 32), dragonWorldY - (worldY + 32));

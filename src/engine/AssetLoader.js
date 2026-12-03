@@ -1,3 +1,4 @@
+import { WATERFALL_SEGMENTS } from './WaterfallRenderer.js';
 import { ISLAND_ART_DIR, cacheIslandFrames, registerIslandArt } from './IslandArt.js';
 import { DRAGON_CATALOG } from './DragonManager.js';
 import { PLAYABLE_HEROES, VILLAGE_NPCS, SECONDARY_HERO_NPCS } from './CharacterRegistry.js';
@@ -54,6 +55,13 @@ export class AssetLoader {
 
     // Overworld individual tile assets with footprint dimensions and custom collider boxes
     this.overworldTiles = [
+      ...[null, ...WATERFALL_SEGMENTS].map(segment => ({
+        id: segment ? 'tile_animated_lavafall_' + segment : 'tile_animated_lavafall',
+        name: segment ? 'Cachoeira de Lava · ' + segment : 'Cachoeira de Lava',
+        category: 'Water', layer: 'decor', gridW: 1, gridH: segment ? 1 : 3,
+        waterfall: 'lava', waterfallSegment: segment, editorHidden: !!segment,
+        isAnimated: true, collider: { enabled: false }
+      })),
       {
             "id": "magma-animated",
             "name": "Magma MinionsArt (Estilizado & Animado)",

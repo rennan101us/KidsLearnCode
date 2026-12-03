@@ -6,6 +6,7 @@ import { WaterWaveRenderer } from './WaterWaveRenderer.js';
 import { WebGLWaterShader } from './WebGLWaterShader.js';
 import { ShorelineFoamRenderer } from './ShorelineFoamRenderer.js';
 import { WaterReflectionRenderer } from './WaterReflectionRenderer.js';
+import { drawWaterfall, isWaterfallTile, waterfallSegment } from './WaterfallRenderer.js';
 import { MagmaRenderer } from './MagmaRenderer.js';
 import { WebGLMagmaShader } from './WebGLMagmaShader.js';
 import { MagmaParticleEmitter } from './MagmaParticleEmitter.js';
@@ -497,6 +498,7 @@ export class TileMap {
       const cell = this.layers[layerName]?.get(key);
       if (cell && cell.tileId) {
         const id = cell.tileId.toLowerCase();
+        if (isWaterfallTile(id)) continue;
         // If it's a bridge, platform, path, or any non-water structure, it covers the water
         const isWaterTile = id === 'water-wind-waker' || id === 'water-animated' || id.includes('water');
         if (!isWaterTile) {
@@ -532,6 +534,7 @@ export class TileMap {
       const cell = this.layers[layerName]?.get(key);
       if (cell && cell.tileId) {
         const id = cell.tileId.toLowerCase();
+        if (isWaterfallTile(id)) continue;
         const isMagmaTile = id === 'magma-animated' || id === 'magma-stylized' || id.includes('magma') || id.includes('lava');
         if (!isMagmaTile) return false;
       }
@@ -1354,6 +1357,16 @@ export class TileMap {
     return false;
   }
 
+  drawWaterfallColumn(ctx, x, y, height, tile, mist = true, size = this.tileSize) {
+    const lava = tile.waterfall === 'lava';
+    const palette = (lava ? this.magmaRenderer : this.waterWaveRenderer).activePalette;
+    const time = this.waterWaveTime;
+    for (let row = 0; row < height; row++) {
+      const segment = tile.waterfallSegment || waterfallSegment(row, height);
+      drawWaterfall(ctx, x, y + row * size, size, segment, time, palette, lava, mist);
+    }
+  }
+
   drawTileCell(ctx, cell, x, y, assetLoader, isEditor = false, showColliders = true, isReflection = false) {
     if (!cell || !cell.tileId) return;
 
@@ -1684,6 +1697,16 @@ export class TileMap {
 
         return;
       }
+    }
+
+    if (tileMeta.waterfall) {
+      ctx.save();
+      ctx.translate(destX + occW / 2, destY + occH / 2);
+      if (rotation) ctx.rotate(rotation * Math.PI / 180);
+      if (cell.flipX) ctx.scale(-1, 1);
+      this.drawWaterfallColumn(ctx, -rawW / 2, -rawH / 2, baseGridH, tileMeta, !isReflection);
+      ctx.restore();
+      return;
     }
 
     // Wind Waker Water Tile
