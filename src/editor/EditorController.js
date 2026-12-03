@@ -1,3 +1,4 @@
+import { waterfallSegment } from '../engine/WaterfallRenderer.js';
 import { UndoRedoManager } from '../engine/UndoRedoManager.js';
 import { getNPCData } from '../engine/CharacterRegistry.js';
 import { MASTER_NPC_CONFIGS } from '../engine/animation/NPCAppearanceGenerator.js';
@@ -125,6 +126,7 @@ export class EditorController {
     }
     this.isPanning = false;
     this.isMouseDown = false;
+    this.waterfallDrag = null;
   }
 
   handleKeyDown(e) {
@@ -285,10 +287,12 @@ export class EditorController {
   }
 
   setTool(tool) {
+    this.waterfallDrag = null;
     this.activeTool = tool;
   }
 
   setSelectedTile(tileId) {
+    this.waterfallDrag = null;
     this.selectedTileId = tileId;
     const meta = this.assetLoader?.getTileMetadata(tileId);
     const isChar = meta?.category === 'Characters' || meta?.isCharacter || meta?.layer === 'characters' || (tileId && (tileId.startsWith('npc_') || tileId.startsWith('char_') || tileId.startsWith('hero_')));
@@ -319,6 +323,12 @@ export class EditorController {
       this.isPanning = true;
       this.panStartX = clientX;
       this.panStartY = clientY;
+      return;
+    }
+
+    const tile = this.assetLoader.getTileMetadata(this.selectedTileId);
+    if (e.button === 0 && this.activeTool === 'brush' && tile?.waterfall && !tile.waterfallSegment) {
+      this.waterfallDrag = { tile, x: tileX, y: tileY, endY: tileY };
       return;
     }
 
@@ -535,6 +545,11 @@ export class EditorController {
       return;
     }
 
+    if (this.waterfallDrag) {
+      this.waterfallDrag.endY = tileY;
+      return;
+    }
+
     if (this.isDraggingTile && this.dragTileData) {
       const newDestX = tileX - (this.dragTileData.deltaTileX || 0);
       const newDestY = tileY - (this.dragTileData.deltaTileY || 0);
@@ -652,7 +667,23 @@ export class EditorController {
     }
   }
 
-  handleMouseUp() {
+  handleMouseUp(e) {
+    if (this.waterfallDrag && (!e || e.button === 0)) {
+      const { tile, x, y, endY } = this.waterfallDrag;
+      this.waterfallDrag = null;
+      const height = endY - y + 1;
+      if (height >= 2) {
+        this.recordState();
+        this.clearIntersectingFootprints('decor', x, y, { gridW: 1, gridH: height }, 0);
+        for (let row = 0; row < height; row++) {
+          const tileId = tile.id + '_' + waterfallSegment(row, height);
+          this.tileMap.setTile('decor', x, y + row, tileId);
+        }
+        this.recordState();
+        this.onMapChange();
+      }
+    }
+
     if (this.isDraggingTile && this.dragTileData) {
       const { isPlayer, layerName, tileId, sourceTileX, sourceTileY, currentTileX, currentTileY, cell, meta } = this.dragTileData;
       if (currentTileX !== sourceTileX || currentTileY !== sourceTileY) {
@@ -872,7 +903,7 @@ export class EditorController {
     if (targetId === newTileId) return;
     const source = this.assetLoader.getTileMetadata(targetId);
     const replacement = this.assetLoader.getTileMetadata(newTileId);
-    if ([source, replacement].some(tile => tile?.gridW > 1 || tile?.gridH > 1)) return;
+    if ([source, replacement].some(tile => tile?.waterfall || tile?.gridW > 1 || tile?.gridH > 1)) return;
 
     const queue = [[startX, startY]];
     const visited = new Set();
@@ -1184,6 +1215,9 @@ export class EditorController {
             avatarConfig,
             avatarScale
           );
+        } else if (meta?.waterfall) {
+          this.tileMap.drawTileCell(ctx, { tileId: meta.id, rotation: rot, flipX: dtData.flipX },
+            dtData.currentTileX, dtData.currentTileY, this.assetLoader, true);
         } else if (meta) {
           let img = null;
           if (meta.isAnimated && meta.frames) {
@@ -1239,6 +1273,18 @@ export class EditorController {
       ctx.restore();
     } else if (this.activeTool === 'brush') {
       const meta = this.assetLoader.getTileMetadata(this.selectedTileId);
+      if (meta?.waterfall) {
+        const drag = this.waterfallDrag;
+        const x = drag ? drag.x * tileSize : hx;
+        const y = drag ? drag.y * tileSize : hy;
+        const height = meta.waterfallSegment ? 1 : Math.max(2, drag ? drag.endY - drag.y + 1 : 2);
+        ctx.globalAlpha = 0.7;
+        this.tileMap.drawWaterfallColumn(ctx, x, y, height, meta);
+        ctx.strokeStyle = '#60a5fa';
+        ctx.strokeRect(x, y, tileSize, height * tileSize);
+        ctx.restore();
+        return;
+      }
       const baseGridW = meta?.gridW || 1;
       const baseGridH = meta?.gridH || 1;
       const rot = this.activeRotation || 0;
