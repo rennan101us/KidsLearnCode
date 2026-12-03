@@ -142,7 +142,6 @@ function initLoopingVideos() {
   const videos = document.querySelectorAll('main video[autoplay]');
 
   function resume() {
-    if (document.hidden) return;
     videos.forEach((video) => {
       if (video.paused) video.play().catch(() => {});
     });
@@ -150,6 +149,7 @@ function initLoopingVideos() {
 
   window.addEventListener('pageshow', resume);
   document.addEventListener('visibilitychange', resume);
+  resume();
 }
 
 function setVideoSources(videoEl, mp4, webm, poster) {
@@ -315,12 +315,14 @@ function initGameplayStars() {
   const sky = document.querySelector('.gameplay-night-sky');
   if (!sky) return;
 
+  const section = sky.closest('.gameplay-night');
   let scrollFrame = 0;
   function updateParallax() {
     scrollFrame = 0;
-    const sectionTop = sky.getBoundingClientRect().top;
-    const offset = Math.max(-100, Math.min(100, -sectionTop * 0.18));
-    sky.style.setProperty('--star-parallax', `${offset}px`);
+    const { top, height } = section.getBoundingClientRect();
+    const viewport = window.innerHeight;
+    const progress = (viewport - top) / (height + viewport);
+    sky.style.setProperty('--star-parallax', Math.max(0, Math.min(1, progress)));
   }
 
   function queueParallax() {

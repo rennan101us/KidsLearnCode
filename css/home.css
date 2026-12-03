@@ -220,6 +220,7 @@ a, button, summary, [role="tab"] {
    ============================================================ */
 .home-hero-cinema {
   position: relative;
+  isolation: isolate;
   min-height: min(88vh, 760px);
   display: flex;
   align-items: center;
@@ -496,6 +497,7 @@ a, button, summary, [role="tab"] {
 
 .home-body {
   --home-night-edge: #101a39;
+  --home-wave-height: 64px;
 }
 
 /* Scalloped Island Wave Bottom Divider */
@@ -512,7 +514,7 @@ a, button, summary, [role="tab"] {
 .island-wave-divider svg {
   display: block;
   width: 100%;
-  height: 64px;
+  height: var(--home-wave-height);
   fill: var(--home-night-edge);
 }
 
@@ -528,6 +530,10 @@ a, button, summary, [role="tab"] {
   background-color: var(--animal-bg-content, #f7f3df);
   border-top: 3px dashed rgba(196, 184, 158, 0.7);
   border-bottom: 3px dashed rgba(196, 184, 158, 0.7);
+}
+
+#faq {
+  border-bottom: 0;
 }
 
 .home-section-header {
@@ -571,30 +577,59 @@ a, button, summary, [role="tab"] {
 
 .gameplay-night-sky {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--home-wave-height)) 0 0;
   overflow: hidden;
   pointer-events: none;
 }
 
-.gameplay-night-sky::before {
-  content: "";
+.gameplay-starfield {
   position: absolute;
   z-index: -1;
-  inset: -110px 0;
-  transform: translateY(var(--star-parallax, 0px));
+  inset: var(--home-wave-height) 0 0;
+  overflow: hidden;
+}
+
+.gameplay-starfield::before,
+.gameplay-starfield::after {
+  content: "";
+  position: absolute;
+  inset: -92px 0;
+}
+
+.gameplay-starfield::before {
+  --twinkle: .62;
+  transform: translateY(calc(var(--star-parallax, 0) * 38px));
   background:
-    radial-gradient(circle at 11px 19px, #fffdf1b3 1px, transparent 2px) 0 0 / 103px 93px,
-    radial-gradient(circle at 43px 34px, #d8e9ff80 1px, transparent 2px) 0 0 / 71px 61px,
-    radial-gradient(circle at 34px 75px, #fffdf182 1px, transparent 2px) 0 0 / 157px 121px;
+    radial-gradient(circle at 12% 24%, #dfecff 0.6px, transparent 1.3px),
+    radial-gradient(circle at 71% 65%, #fffdf1 0.8px, transparent 1.5px),
+    radial-gradient(circle at 35% 82%, #e2edff 1px, transparent 1.7px);
+  background-size: 137px 127px, 187px 151px, 223px 179px;
+  animation: gameplay-star-twinkle 6.5s ease-in-out infinite alternate;
+}
+
+.gameplay-starfield::after {
+  --twinkle: .36;
+  transform: translateY(calc(var(--star-parallax, 0) * 88px));
+  background:
+    radial-gradient(circle at 43% 27%, #fffdf1 1.4px, #d4e6ff50 2.4px, transparent 3.8px),
+    radial-gradient(circle at 83% 77%, #fffdf1 1px, #e3efff55 2px, transparent 3.2px);
+  background-size: 237px 199px, 317px 253px;
+  animation: gameplay-star-twinkle 4.8s ease-in-out -2.3s infinite alternate;
+}
+
+@keyframes gameplay-star-twinkle {
+  from { opacity: var(--twinkle); }
+  to { opacity: calc(var(--twinkle) + .24); }
 }
 
 .gameplay-night > .home-container {
   position: relative;
 }
 
+/* Anchor heights follow the SVG wave at each star's horizontal position. */
 .gameplay-star-anchor {
   position: absolute;
-  top: 0;
+  top: var(--star-wave-y, 42.6px);
   left: calc(var(--star-x, 6%) - 22px);
   visibility: hidden;
   transform: translateY(calc(-100% - 24px));
@@ -650,10 +685,10 @@ a, button, summary, [role="tab"] {
     50% 83%, 20% 96%, 23% 62%, 1% 37%, 34% 29%);
 }
 
-.gameplay-star-anchor:nth-child(2) { --star-x: 14%; --rope-length: 62px; --star-size: 22px; --star-delay: 130ms; }
-.gameplay-star-anchor:nth-child(3) { --star-x: 80%; --rope-length: 41px; --star-size: 21px; --star-delay: 240ms; }
-.gameplay-star-anchor:nth-child(4) { --star-x: 89%; --rope-length: 98px; --star-size: 34px; --star-delay: 80ms; }
-.gameplay-star-anchor:nth-child(5) { --star-x: 94%; --rope-length: 157px; --star-size: 26px; --star-delay: 310ms; }
+.gameplay-star-anchor:nth-child(3) { --star-x: 14%; --star-wave-y: 30.3px; --rope-length: 62px; --star-size: 22px; --star-delay: 130ms; }
+.gameplay-star-anchor:nth-child(4) { --star-x: 80%; --star-wave-y: 40.5px; --rope-length: 41px; --star-size: 21px; --star-delay: 240ms; }
+.gameplay-star-anchor:nth-child(5) { --star-x: 89%; --star-wave-y: 30.9px; --rope-length: 98px; --star-size: 34px; --star-delay: 80ms; }
+.gameplay-star-anchor:nth-child(6) { --star-x: 94%; --star-wave-y: 25.4px; --rope-length: 157px; --star-size: 26px; --star-delay: 310ms; }
 
 @keyframes gameplay-star-drop {
   0% { transform: translateY(calc(-100% - 24px)); }
