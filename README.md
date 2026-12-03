@@ -183,11 +183,11 @@ Este projeto utiliza bibliotecas e recursos de código aberto, respeitando suas 
 - **[@vladmandic/human](https://github.com/vladmandic/human)** — Biblioteca de visão computacional client-side carregada via CDN em [src/lib/HumanEngine.js](src/lib/HumanEngine.js) (Licença MIT).
 - **[ws](https://github.com/websockets/ws)** & **[Nodemailer](https://nodemailer.com/)** — Dependências Node.js para o servidor multiplayer e notificações (Licença MIT).
 - **Tipografia ([Google Fonts](https://fonts.google.com/))** — `Nunito`, `Outfit`, `Cinzel` e `JetBrains Mono` (SIL Open Font License 1.1).
-- **Tilesets & Assets** — Recursos gráficos em `RPG-overworld-tileset/` e `assets/` pertencem aos seus respectivos criadores; caso algum pacote exija atribuição específica, adicione o crédito do autor aqui.
+- **Tileset Overworld (`RPG-overworld-tileset/`)** — **[Vector RPG Overworld](https://rhosgfx.itch.io/vector-rpg-overworld-demo)** por **[RhosGFX](https://rhosgfx.itch.io/)**. Os sprites e tilesets dessa pasta permanecem sob a licença original do autor e **não** são redistribuídos sob a licença MIT do código-fonte.
 
 ### Licença do Projeto
 
-Distribuído sob a licença **MIT** (conforme declarado em `package.json`).
+O código-fonte deste projeto é distribuído sob a licença **MIT** (veja [LICENSE](LICENSE)). Assets gráficos de terceiros permanecem sob suas respectivas licenças originais.
 
 ---
 
