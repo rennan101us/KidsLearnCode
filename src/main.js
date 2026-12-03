@@ -374,7 +374,10 @@ class RPGApplication {
 
     // Auto-save on page unload/close/hide
     window.addEventListener('beforeunload', () => this.saveGameToStorage(true));
-    window.addEventListener('pagehide', () => this.saveGameToStorage(true));
+    window.addEventListener('pagehide', () => {
+      this.dragonManager.incubators.suspend();
+      this.saveGameToStorage(true);
+    });
     
     // Tab visibility & focus handling: Previne teletransporte e acúmulo de física quando a aba fica em segundo plano
     const handleTabResume = () => {
@@ -388,6 +391,7 @@ class RPGApplication {
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        this.dragonManager.incubators.suspend();
         this.saveGameToStorage(true);
       } else {
         handleTabResume();
@@ -1829,6 +1833,7 @@ class RPGApplication {
       }
 
       this.mode = 'edit';
+      this.dragonManager.incubators.suspend();
       this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
       this.editorController.resetKeys();
@@ -4671,6 +4676,7 @@ class RPGApplication {
 
     // Freeze gameplay update when disconnected from network
     if (this.isNetworkDisconnected) {
+      this.dragonManager.incubators.suspend();
       this.render();
       requestAnimationFrame((t) => this.gameLoop(t));
       return;
@@ -4748,7 +4754,9 @@ class RPGApplication {
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
       if (this.dragonManager) {
-        this.dragonManager.update(deltaTime, this.player, this.tileMap, this.inventorySystem);
+        const account = this.supabaseClient?.user?.id || 'guest';
+        const incubatorKey = document.hidden ? null : `kidslearn_incubators_${account}`;
+        this.dragonManager.update(deltaTime, this.player, this.tileMap, this.inventorySystem, this.assetLoader, incubatorKey);
         this.updateDragonQuickHUD?.();
         this.updateDragonSkillBar?.();
         this.updateQuickMountHUD?.(this.player.isMounted);
@@ -5383,6 +5391,7 @@ class RPGApplication {
           nearest = {
             ...entity.catalog,
             id: entity.tileId,
+            wildKey: entity.key,
             name: entity.name,
             level: entity.level || 1,
             worldX: entity.x,
@@ -5426,7 +5435,7 @@ class RPGApplication {
 
       for (const [key, cell] of layer.entries()) {
         const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
-        if (tileId && typeof tileId === 'string' && (tileId.startsWith('dragon_') || tileId.includes('dragon'))) {
+        if (DRAGON_CATALOG.some(dragon => dragon.id === tileId) && cell?.isRoot !== false) {
           const [tx, ty] = key.split(',').map(Number);
           const dragonWorldX = tx * 64 + 32;
           const dragonWorldY = ty * 64 + 32;
@@ -5461,23 +5470,26 @@ class RPGApplication {
     let nearest = null;
     let minDistance = radius;
 
-    const layersToCheck = ['characters', 'solid', 'decor', 'ground'];
+    const layersToCheck = ['characters', 'solid', 'decor', 'ground', 'overhead'];
     for (const layerName of layersToCheck) {
       const layer = this.tileMap.layers[layerName];
       if (!layer) continue;
 
       for (const [key, cell] of layer.entries()) {
         const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
-        if (tileId && (tileId.includes('nest') || tileId.includes('incubator') || tileId.includes('egg'))) {
+        if (typeof tileId !== 'string' || !/nest|incubator|egg/.test(tileId) || cell?.isRoot === false) continue;
+        const meta = this.assetLoader.getTileMetadata(tileId);
+        if (meta?.isIncubator || meta?.isEgg || meta?.isNest) {
           const [tx, ty] = key.split(',').map(Number);
           const objWorldX = tx * 64 + 32;
           const objWorldY = ty * 64 + 32;
           const dist = Math.hypot(objWorldX - (worldX + 32), objWorldY - (worldY + 32));
           if (dist <= minDistance) {
             minDistance = dist;
-            const meta = this.assetLoader.getTileMetadata(tileId);
             nearest = {
-              id: key,
+              id: `${layerName}:${key}:${tileId}`,
+              isIncubator: meta.isIncubator,
+              isWildNest: meta.isNest,
               tileId,
               name: meta?.name || 'Ninho de Dragão',
               tx,
@@ -5498,6 +5510,16 @@ class RPGApplication {
 
   interactWithPlacedNest(nest) {
     if (!nest) return;
+    if (nest.isWildNest || nest.isIncubator) {
+      const result = this.dragonManager.incubators.interact(nest.id, this.inventorySystem);
+      if (result.species) {
+        this.openEggHatchModal(result.species, nest, () => this.dragonManager.incubators.collect(result.nest));
+      } else {
+        this.showToast(result.message);
+        if (nest.isIncubator) this.triggerAutoSave();
+      }
+      return;
+    }
     const nestRes = this.dragonManager.interactWithNest(nest.id, nest);
     if (nestRes.hatched) {
       this.openEggHatchModal(nestRes.speciesData, nest);
@@ -5517,6 +5539,7 @@ class RPGApplication {
       },
       onRecruit: (d, res) => {
         if (res && res.success) {
+          this.dragonManager.incubators.removeRecruited(dragon.wildKey);
           this.showToast(`✨ ${d.name} (Nv. ${d.level || 1}) entrou na sua Bolsa de Dragões!`);
           this.triggerAutoSave();
           this.updateDragonQuickHUD?.();
@@ -5802,7 +5825,7 @@ class RPGApplication {
       hatchModal.style.display = 'none';
     });
 
-    this.openEggHatchModal = (speciesData, nest) => {
+    this.openEggHatchModal = (speciesData, nest, onResolved) => {
       if (!hatchModal || !hatchBody) return;
       hatchModal.style.display = 'flex';
       hatchBody.innerHTML = `
@@ -5825,6 +5848,7 @@ class RPGApplication {
       document.getElementById('btn-adopt-dragon')?.addEventListener('click', () => {
         const res = this.dragonManager.adoptHatchedDragon(speciesData.id);
         if (res.success) {
+          onResolved?.();
           this.showToast(`${speciesData.name} foi adicionado à sua Mochila e Formação de Dragões!`);
           this.triggerAutoSave();
           this.updateDragonQuickHUD?.();
@@ -5836,6 +5860,7 @@ class RPGApplication {
       });
 
       document.getElementById('btn-release-dragon')?.addEventListener('click', () => {
+        onResolved?.();
         this.showToast(`Você libertou o dragãozinho na natureza. Harmonia da ilha aumentada! (+30)`);
         hatchModal.style.display = 'none';
       });

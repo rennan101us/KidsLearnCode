@@ -9,13 +9,13 @@ export function generateDragonSVG(dragon) {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-export function generateNestSVG(eggColor = '#fbbf24', twigColor = '#854d0e') {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="54" rx="26" ry="9" fill="rgba(0,0,0,0.25)"/><ellipse cx="32" cy="44" rx="24" ry="13" fill="${twigColor}" stroke="#5c3c26" stroke-width="2"/><ellipse cx="32" cy="42" rx="18" ry="8" fill="#a16207"/><ellipse cx="32" cy="35" rx="9" ry="12" fill="${eggColor}" stroke="#ffffff" stroke-width="1.5"/><ellipse cx="30" cy="31" rx="3" ry="5" fill="rgba(255,255,255,0.4)"/><path d="M 12 42 Q 32 50 52 42" stroke="#713f12" stroke-width="2" fill="none"/><path d="M 16 38 Q 32 46 48 38" stroke="#451a03" stroke-width="1.5" fill="none"/></svg>`;
+export function generateNestSVG(twigColor = '#854d0e') {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="54" rx="26" ry="9" fill="rgba(0,0,0,0.25)"/><ellipse cx="32" cy="44" rx="24" ry="13" fill="${twigColor}" stroke="#5c3c26" stroke-width="2"/><ellipse cx="32" cy="42" rx="18" ry="8" fill="#a16207"/><path d="M 12 42 Q 32 50 52 42" stroke="#713f12" stroke-width="2" fill="none"/><path d="M 16 38 Q 32 46 48 38" stroke="#451a03" stroke-width="1.5" fill="none"/></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
 export function generateIncubatorSVG() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="56" rx="22" ry="7" fill="rgba(0,0,0,0.28)"/><rect x="14" y="42" width="36" height="16" rx="8" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="32" cy="50" r="4" fill="#38bdf8"/><path d="M 18 42 C 18 20, 46 20, 46 42 Z" fill="rgba(56, 189, 248, 0.35)" stroke="#38bdf8" stroke-width="2"/><ellipse cx="32" cy="34" rx="7" ry="10" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/><circle cx="32" cy="18" r="4" fill="#f59e0b" stroke="#ffffff" stroke-width="1"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="56" rx="22" ry="7" fill="rgba(0,0,0,0.28)"/><rect x="14" y="42" width="36" height="16" rx="8" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="32" cy="50" r="4" fill="#38bdf8"/><path d="M 18 42 C 18 20, 46 20, 46 42 Z" fill="rgba(56, 189, 248, 0.35)" stroke="#38bdf8" stroke-width="2"/><circle cx="32" cy="18" r="4" fill="#f59e0b" stroke="#ffffff" stroke-width="1"/></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
@@ -2328,7 +2328,8 @@ export class AssetLoader {
         eggType: nest.eggType,
         eggName: nest.eggName,
         eggIcon: nest.eggIcon,
-        src: generateNestSVG(nest.color, nest.twig),
+        eggColor: nest.color,
+        src: generateNestSVG(nest.twig),
         gridW: 1,
         gridH: 1,
         collider: {

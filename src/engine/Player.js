@@ -368,12 +368,14 @@ export class Player {
     const isMountedWater = isMounted && (activeDragon.category === 'water' || activeDragon.category === 'mythic');
     const flightAlt = isMountedFly ? (this.dragonManager.flightAltitude || 0) : 0;
 
+    const feet = this.getFeetBox(testPlayerX, testPlayerY);
+    if (this.dragonManager?.incubators?.blocksApproach(this.getFeetBox(), feet)) return true;
+
     // Se voo alto (>= 60), sobrevoa todos os colisores de terreno e obstáculos do mapa (montanhas, rochas, árvores)
     if (flightAlt >= 60) {
       return false;
     }
 
-    const feet = this.getFeetBox(testPlayerX, testPlayerY);
 
     // Prevenção de colisão física contra NPCs vivos que passeiam pela ilha (quando no chão ou voo rasante)
     if (npcManager && typeof npcManager.getEntities === 'function' && flightAlt < 30) {

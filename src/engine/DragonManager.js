@@ -1,3 +1,5 @@
+import { DragonIncubators, moveWildDragon } from './DragonIncubators.js';
+
 /**
  * Dragon Manager - Sprint 5 Complete System
  * Catálogo dos 10 Dragões Oficiais, 4 Skills Elementais (Teclas 1 a 4),
@@ -740,6 +742,7 @@ export class DragonManager {
 
     // Autonomous Wild Dragons FSM Map (placed by ADM in Edit Mode)
     this.wildDragons = new Map();
+    this.incubators = new DragonIncubators(this);
 
     // Cel-Shade Aquatic Wake & Wave Trails
     this.waterWakeNodes = [];
@@ -1260,8 +1263,10 @@ export class DragonManager {
     for (const wild of this.wildDragons.values()) {
       for (const tile of affectedTiles) {
         if (Math.hypot(wild.x + 32 - tile.x, wild.y + 32 - tile.y) < 54) {
-          wild.x += kx * knockbackDist;
-          wild.y += ky * knockbackDist;
+          if (!wild.incubator) {
+            wild.x += kx * knockbackDist;
+            wild.y += ky * knockbackDist;
+          }
           wild.hp = Math.max(0, (wild.hp !== undefined ? wild.hp : (wild.maxHp || 100)) - finalDamage);
 
           this.damageNumbers.push({
@@ -1704,7 +1709,7 @@ export class DragonManager {
   }
 
   // Update Game Loop AI & Combat Logic
-  update(deltaTime, player, tileMap, inventorySystem = null) {
+  update(deltaTime, player, tileMap, inventorySystem = null, assets = null, incubatorStorageKey = null) {
     const dt = Math.min(deltaTime / 1000, 0.1);
     this.floatTimer += dt;
     this.currentTileMap = tileMap;
@@ -1712,8 +1717,11 @@ export class DragonManager {
     // 0. Synchronize and Update Autonomous Wild Dragons in Scene (FSM)
     if (tileMap) {
       this.syncWildDragonsFromMap(tileMap);
+      if (assets && incubatorStorageKey) {
+        this.incubators.update(tileMap, assets, incubatorStorageKey, Date.now(), player);
+      }
     }
-    this.updateWildDragons(dt, player, tileMap);
+    this.updateWildDragons(dt, player, tileMap, assets);
 
     // 0b. Check if Active Dragon was Defeated (HP <= 0) -> Trigger Reverse Egg Crystallization
     const activeDragon = this.getActiveDragon();
@@ -2094,6 +2102,45 @@ export class DragonManager {
   }
 
   // Synchronize Placed Wild Dragons from TileMap
+  createWildDragon(key, catalogItem, x, y, cellLevel, cellFlip = false) {
+    const elem = catalogItem.element || '';
+    const isAggressive = catalogItem.id.includes('ignis') || catalogItem.id.includes('nox') || catalogItem.id.includes('boulder') || catalogItem.id.includes('volt') || elem.includes('Fogo') || elem.includes('Sombra') || elem.includes('Terra');
+    const isTimid = catalogItem.id.includes('hydra') || catalogItem.id.includes('fae') || catalogItem.id.includes('frost') || catalogItem.id.includes('zephyr') || elem.includes('Água') || elem.includes('Natureza') || elem.includes('Gelo');
+    const personality = isAggressive ? 'aggressive' : (isTimid ? 'timid' : 'neutral');
+
+    return {
+      key,
+      tileId: catalogItem.id,
+      name: catalogItem.name,
+      catalog: catalogItem,
+      category: catalogItem.category || 'land',
+      color: catalogItem.color || '#38bdf8',
+      secondaryColor: catalogItem.secondaryColor || '#fef08a',
+      level: cellLevel,
+      flipX: cellFlip,
+      originX: x,
+      originY: y,
+      x,
+      y,
+      targetX: x,
+      targetY: y,
+      direction: cellFlip ? 'west' : 'east',
+      fsmState: 'idle', // 'idle', 'roam', 'fly_hover', 'curious', 'sleep', 'chase', 'attack', 'flee'
+      personality,
+      hp: 120 + (cellLevel - 1) * 30,
+      maxHp: 120 + (cellLevel - 1) * 30,
+      energy: 100,
+      maxEnergy: 100,
+      attackCooldown: 0,
+      stateTimer: 2.0 + Math.random() * 3.0,
+      flightAltitude: 0,
+      targetAltitude: 0,
+      animTimer: Math.random() * 10,
+      emote: null,
+      territoryRadius: 180
+    };
+  }
+
   syncWildDragonsFromMap(tileMap) {
     if (!tileMap || !tileMap.layers) return;
     const currentKeys = new Set();
@@ -2105,7 +2152,8 @@ export class DragonManager {
 
       for (const [coordKey, cell] of layer.entries()) {
         const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
-        if (tileId && typeof tileId === 'string' && (tileId.startsWith('dragon_') || tileId.includes('dragon'))) {
+        const catalogItem = DRAGON_CATALOG.find(dragon => dragon.id === tileId);
+        if (catalogItem && cell?.isRoot !== false) {
           const uniqueKey = `${layerName}_${coordKey}`;
           currentKeys.add(uniqueKey);
 
@@ -2114,53 +2162,9 @@ export class DragonManager {
           const cellFlip = (typeof cell === 'object' && cell?.flipX) ? cell.flipX : false;
 
           let entity = this.wildDragons.get(uniqueKey);
-          if (!entity) {
-            const catalogItem = DRAGON_CATALOG.find(d => d.id === tileId) || {
-              id: tileId,
-              name: 'Dragão Selvagem',
-              category: 'land',
-              color: '#38bdf8',
-              secondaryColor: '#fef08a'
-            };
-
-            const elem = catalogItem.element || '';
-            const isAggressive = catalogItem.id.includes('ignis') || catalogItem.id.includes('nox') || catalogItem.id.includes('boulder') || catalogItem.id.includes('volt') || elem.includes('Fogo') || elem.includes('Sombra') || elem.includes('Terra');
-            const isTimid = catalogItem.id.includes('hydra') || catalogItem.id.includes('fae') || catalogItem.id.includes('frost') || catalogItem.id.includes('zephyr') || elem.includes('Água') || elem.includes('Natureza') || elem.includes('Gelo');
-            const personality = isAggressive ? 'aggressive' : (isTimid ? 'timid' : 'neutral');
-
-            entity = {
-              key: uniqueKey,
-              tileId,
-              layerName,
-              coordKey,
-              name: catalogItem.name,
-              catalog: catalogItem,
-              category: catalogItem.category || 'land',
-              color: catalogItem.color || '#38bdf8',
-              secondaryColor: catalogItem.secondaryColor || '#fef08a',
-              level: cellLevel,
-              flipX: cellFlip,
-              originX: tx * 64,
-              originY: ty * 64,
-              x: tx * 64,
-              y: ty * 64,
-              targetX: tx * 64,
-              targetY: ty * 64,
-              direction: cellFlip ? 'west' : 'east',
-              fsmState: 'idle', // 'idle', 'roam', 'fly_hover', 'curious', 'sleep', 'chase', 'attack', 'flee'
-              personality,
-              hp: 120 + (cellLevel - 1) * 30,
-              maxHp: 120 + (cellLevel - 1) * 30,
-              energy: 100,
-              maxEnergy: 100,
-              attackCooldown: 0,
-              stateTimer: 2.0 + Math.random() * 3.0,
-              flightAltitude: 0,
-              targetAltitude: 0,
-              animTimer: Math.random() * 10,
-              emote: null,
-              territoryRadius: 180
-            };
+          if (!entity || entity.tileId !== tileId) {
+            entity = this.createWildDragon(uniqueKey, catalogItem, tx * 64, ty * 64, cellLevel, cellFlip);
+            Object.assign(entity, { layerName, coordKey });
             this.wildDragons.set(uniqueKey, entity);
           } else {
             entity.level = cellLevel;
@@ -2171,15 +2175,59 @@ export class DragonManager {
     }
 
     // Clean up removed dragons
-    for (const [key] of this.wildDragons.entries()) {
-      if (!currentKeys.has(key)) {
+    for (const [key, dragon] of this.wildDragons) {
+      if (!dragon.incubator && !currentKeys.has(key)) {
         this.wildDragons.delete(key);
       }
     }
   }
 
+  updateIncubatorGuard(guard, player, tileMap, assets, dt, playerDistance) {
+    const nest = guard.incubator;
+    const protecting = nest.phase === 'egg' || nest.phase === 'hatching';
+    const nearEgg = Math.hypot(player.x + 24 - nest.x - 32, player.y + 24 - nest.y - 32) <= 160;
+    const attack = protecting && (nearEgg || playerDistance <= 44);
+    const targetX = attack ? player.x - 8 : guard.originX;
+    const targetY = attack ? player.y - 8 : guard.originY;
+    const dx = targetX - guard.x;
+    const dy = targetY - guard.y;
+    const distance = Math.hypot(dx, dy);
+    guard.targetAltitude = 0;
+    guard.fsmState = attack ? 'attack' : 'idle';
+    if (distance > 1) {
+      guard.direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
+    }
+    if (distance > (attack ? 55 : 4)) {
+      const step = Math.min(distance, 72 * dt);
+      moveWildDragon(guard, dx / distance * step, dy / distance * step, tileMap, assets);
+    }
+    if (!attack || playerDistance > 140 || guard.attackCooldown > 0) return;
+    for (let step = 16; step < distance - 12; step += 16) {
+      const x = guard.x + 32 + dx / distance * step;
+      const y = guard.y + 44 + dy / distance * step;
+      if (tileMap.checkCollision(x, y, 4, 4, assets, true)) return;
+    }
+
+    const skills = guard.catalog.skills.filter(skill => skill.baseDamage > 0 && skill.energyCost <= guard.energy);
+    if (!skills.length) return;
+    const origin = { mouthX: guard.x + 32, mouthY: guard.y + 28 };
+    const skill = skills[(guard.skillIndex || 0) % skills.length];
+    guard.skillIndex = (guard.skillIndex || 0) + 1;
+    guard.energy -= skill.energyCost;
+    guard.attackCooldown = skill.cooldown;
+    this.triggerCombatActivity(5);
+    this.spawnSkillParticles(origin, skill.element, skill.type, guard.level, [], guard.direction, guard);
+    if (this.isDodging) return;
+    const active = this.getActiveDragon();
+    if (active) active.hp = Math.max(0, active.hp - skill.baseDamage);
+    this.damageNumbers.push({
+      x: player.x + 24, y: player.y - 18, text: `-${skill.baseDamage}`,
+      color: '#ef4444', alpha: 1, life: 0, maxLife: 1
+    });
+  }
+
   // Update FSM for all Wild Dragons (Chase, Attack, Flee, Roam, Sleep)
-  updateWildDragons(dt, player, tileMap) {
+  updateWildDragons(dt, player, tileMap, assets) {
     for (const entity of this.wildDragons.values()) {
       entity.animTimer += dt;
 
@@ -2211,6 +2259,11 @@ export class DragonManager {
 
       // Distance to player
       const distToPlayer = player ? Math.hypot((player.x + 24) - (entity.x + 32), (player.y + 24) - (entity.y + 32)) : 999;
+
+      if (entity.role === 'guard') {
+        this.updateIncubatorGuard(entity, player, tileMap, assets, dt, distToPlayer);
+        continue;
+      }
 
       // Proximity reactions based on personality (Aggressive Chase vs Timid Flee vs Curious)
       if (entity.fsmState !== 'sleep' && entity.fsmState !== 'chase' && entity.fsmState !== 'attack' && entity.fsmState !== 'flee') {
@@ -2248,6 +2301,10 @@ export class DragonManager {
             if (roll < 0.60) {
               // Switch to Roam / Flight Hover
               entity.fsmState = (entity.category === 'fly' && Math.random() < 0.6) ? 'fly_hover' : 'roam';
+              if (entity.role === 'explorer') {
+                entity.originX = entity.x;
+                entity.originY = entity.y;
+              }
               const angle = Math.random() * Math.PI * 2;
               const dist = 30 + Math.random() * entity.territoryRadius;
               entity.targetX = entity.originX + Math.cos(angle) * dist;
@@ -2280,8 +2337,7 @@ export class DragonManager {
               if (entity.category === 'fly' && entity.flightAltitude > 10) speed = 46;
               else if (entity.category === 'water') speed = 36;
 
-              entity.x += (dx / dist) * speed * dt;
-              entity.y += (dy / dist) * speed * dt;
+              moveWildDragon(entity, (dx / dist) * speed * dt, (dy / dist) * speed * dt, tileMap, assets);
 
               if (Math.abs(dx) > Math.abs(dy)) {
                 entity.direction = dx > 0 ? 'east' : 'west';
@@ -2320,8 +2376,7 @@ export class DragonManager {
 
             if (dist > 65) {
               const speed = (entity.category === 'fly' ? 62 : 48);
-              entity.x += (dx / dist) * speed * dt;
-              entity.y += (dy / dist) * speed * dt;
+              moveWildDragon(entity, (dx / dist) * speed * dt, (dy / dist) * speed * dt, tileMap, assets);
             } else {
               // In attack range
               entity.fsmState = 'attack';
@@ -2390,8 +2445,7 @@ export class DragonManager {
             const dist = Math.max(1, Math.hypot(dx, dy));
 
             const speed = (entity.category === 'fly' ? 68 : 54);
-            entity.x += (dx / dist) * speed * dt;
-            entity.y += (dy / dist) * speed * dt;
+            moveWildDragon(entity, (dx / dist) * speed * dt, (dy / dist) * speed * dt, tileMap, assets);
 
             if (entity.category === 'fly') {
               entity.targetAltitude = 36;
@@ -2469,6 +2523,7 @@ export class DragonManager {
 
     // 1. Render Wild Dragon Nests
     this.renderWildNests(ctx);
+    this.incubators.render(ctx, this.floatTimer * 1000);
 
     // 2. Render Training Targets
     this.renderTrainingTargets(ctx);
