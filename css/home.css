@@ -436,125 +436,57 @@ a, button, summary, [role="tab"] {
   border: 2px solid var(--animal-border, #c4b89e);
 }
 
-/* Right-docked Animal Crossing Passport Welcome Card */
-.hero-passport-card {
+.hero-passport {
   position: relative;
-  background: var(--animal-bg-card, #fdfbf7);
-  border: 3.5px solid var(--animal-border-wood, #7a583e);
-  border-radius: 26px;
-  padding: 18px;
-  box-shadow: 0 10px 0 0 rgba(92, 60, 38, 0.85), 0 24px 48px rgba(42, 31, 20, 0.45);
-  transform: rotate(1.5deg);
-  transition: transform 0.25s ease;
+  min-width: 0;
 }
 
-.hero-passport-card:hover {
-  transform: rotate(0deg) translateY(-4px);
-}
-
-.passport-pin {
+.passport-cord {
   position: absolute;
-  top: -12px;
+  inset: 0 0 auto;
+  overflow: visible;
+  pointer-events: none;
+  stroke: #52c9b6;
+  stroke-width: 7px;
+  filter: drop-shadow(1px 1px 0 #174a44);
+}
+
+.passport-hanging-card {
+  position: relative;
+  padding-top: 18px;
+  transform-origin: 50% 0;
+}
+
+.passport-clip {
+  position: absolute;
+  z-index: 1;
+  top: -3px;
   left: 50%;
+  width: 19px;
+  height: 29px;
   transform: translateX(-50%);
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--animal-accent-orange, #ea580c);
-  border: 3px solid #fdfbf7;
-  box-shadow: 0 3px 0 0 #9a3412;
+  border: 2px solid #835328;
+  border-radius: 8px 8px 6px 6px;
+  background: linear-gradient(#f4db9c 0 18%, #a8783b 19% 31%, #f1c569 32%, #bc843e);
+  box-shadow: 0 2px 3px #22170980;
+  pointer-events: none;
 }
 
-.passport-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-  border-bottom: 2px dashed var(--animal-border, #c4b89e);
-}
-
-.passport-stamp {
-  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 4px 10px;
-  border-radius: 50px;
-  background: var(--animal-primary-bg, #e6f9f6);
-  color: var(--animal-primary-dark, #0f8e83);
-  border: 1.5px solid var(--animal-primary, #19c8b9);
-}
-
-.passport-body {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 14px;
-  align-items: center;
-}
-
-.passport-avatar-frame {
-  width: 112px;
-  height: 132px;
-  border-radius: 18px;
-  background: linear-gradient(180deg, #e6f9f6 0%, #f7f3df 100%);
-  border: 2.5px solid var(--animal-primary, #19c8b9);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.passport-avatar-frame img {
+.passport-art,
+.passport-art img {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
+  border-radius: 6%;
 }
 
-.passport-meta h3 {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: 1.05rem;
-  font-weight: 800;
-  margin: 0 0 6px;
-  color: var(--animal-text, #794f27);
+.passport-art img {
+  height: auto;
+  box-shadow: 0 12px 26px #1e150e70;
 }
 
-.passport-meta p {
-  margin: 0 0 10px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--animal-text-body, #725d42);
-  line-height: 1.4;
-}
-
-.passport-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.passport-mini-pill {
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 3px 9px;
-  border-radius: 50px;
-  background: #fef3c7;
-  color: #92400e;
-  border: 1.5px solid #f59e0b;
-}
-
-.passport-footer-ribbon {
-  margin-top: 14px;
-  padding: 8px 14px;
-  border-radius: 14px;
-  background: var(--animal-primary, #19c8b9);
-  color: #ffffff;
-  font-size: 0.82rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.passport-art:focus-visible {
+  outline: 3px solid #f4db9c;
+  outline-offset: 4px;
 }
 
 /* Scalloped Island Wave Bottom Divider */
@@ -1531,9 +1463,10 @@ body.reduce-motion .reveal-on-scroll {
   .hero-content-grid {
     grid-template-columns: 1fr;
   }
-  .hero-passport-card {
-    max-width: 440px;
-    transform: none;
+  .hero-passport {
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 440px);
   }
   .gameplay-stage-top {
     grid-template-columns: 1fr;
@@ -1588,12 +1521,5 @@ body.reduce-motion .reveal-on-scroll {
   }
   .gameplay-horizon-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .passport-body {
-    grid-template-columns: 88px 1fr;
-  }
-  .passport-avatar-frame {
-    width: 88px;
-    height: 108px;
   }
 }

@@ -337,7 +337,92 @@ function initMotionControlsAndReveal() {
   }
 }
 
+function initHangingPassport() {
+  const mount = document.querySelector('.hero-passport');
+  if (!mount) return;
+
+  const hero = mount.closest('.home-hero-cinema');
+  const card = mount.querySelector('.passport-hanging-card');
+  const cord = mount.querySelector('.passport-cord line');
+  const art = mount.querySelector('.passport-art img');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let stretch = 0;
+  let fallSpeed = 0;
+  let angle = 0;
+  let angularSpeed = 0;
+  let frame = 0;
+  let lastTime = 0;
+
+  function settle() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    stretch = fallSpeed = angle = angularSpeed = 0;
+    card.style.removeProperty('transform');
+    cord.setAttribute('y1', '-10000');
+    cord.setAttribute('x2', '50%');
+    cord.setAttribute('y2', '0');
+  }
+
+  function animate(now) {
+    const dt = Math.min((now - lastTime) / 1000, 1 / 30);
+    lastTime = now;
+
+    // Gravity pulls on a slack cord until it stretches past its resting length.
+    const extension = Math.max(0, stretch + 980 / 190);
+    const damping = extension > 0 ? 12 : 1;
+    fallSpeed += (980 - 190 * extension - damping * fallSpeed) * dt;
+    stretch += fallSpeed * dt;
+    angularSpeed += (-18 * Math.sin(angle) - 5 * angularSpeed) * dt;
+    angle += angularSpeed * dt;
+
+    if (Math.abs(stretch) < 0.2 && Math.abs(fallSpeed) < 1 &&
+        Math.abs(angle) < 0.001 && Math.abs(angularSpeed) < 0.01) {
+      settle();
+      return;
+    }
+
+    const distance = mount.getBoundingClientRect().top - hero.getBoundingClientRect().top;
+    const length = Math.max(0, distance + stretch);
+    const x = Math.sin(angle) * length;
+    const y = Math.cos(angle) * length - distance;
+
+    card.style.transform = `translate(${x}px, ${y}px) rotate(${-angle}rad)`;
+    cord.setAttribute('y1', -distance);
+    cord.setAttribute('x2', mount.clientWidth / 2 + x);
+    cord.setAttribute('y2', y);
+    frame = requestAnimationFrame(animate);
+  }
+
+  function start() {
+    if (frame) return;
+    lastTime = performance.now();
+    frame = requestAnimationFrame(animate);
+  }
+
+  function drop() {
+    if (reducedMotion.matches) return;
+    const distance = mount.getBoundingClientRect().top - hero.getBoundingClientRect().top;
+    stretch = -distance;
+    angularSpeed = 0.42;
+    lastTime = performance.now();
+    animate(lastTime);
+  }
+
+  card.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
+    const bounds = card.getBoundingClientRect();
+    const direction = event.clientX < bounds.left + bounds.width / 2 ? 1 : -1;
+    angularSpeed = Math.max(-1.05, Math.min(1.05, angularSpeed + direction * 0.85));
+    start();
+  });
+
+  reducedMotion.addEventListener('change', settle);
+  if (art.complete) drop();
+  else art.addEventListener('load', drop, { once: true });
+}
+
 function bootHomeMotion() {
+  initHangingPassport();
   initDragonSpriteAnimator();
   initGameplayShowcase();
   initCharacterRoster();
