@@ -1,3 +1,47 @@
+:root {
+  --page-transition-palette: linear-gradient(135deg,
+    var(--animal-primary-dark, #0f8e83),
+    var(--animal-primary, #19c8b9) 46%,
+    var(--animal-bg-content, #f7f3df) 82%,
+    var(--animal-accent-gold, #f59e0b));
+}
+
+:root[data-page-transition="vertical"] {
+  --page-transition-palette: linear-gradient(155deg,
+    var(--animal-primary-dark, #0f8e83),
+    var(--animal-primary, #19c8b9) 55%,
+    var(--animal-primary-bg, #e6f9f6) 84%,
+    var(--animal-accent-gold, #f59e0b));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-transition-fallback {
+    position: fixed;
+    inset: 0 -8% 0 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    background: var(--page-transition-palette);
+    border-radius: 0 40% 60% 0 / 0 40% 60% 0;
+    animation: page-transition-reveal 200ms cubic-bezier(.4, 0, .2, 1) both;
+  }
+
+  :root[data-page-transition="vertical"] .page-transition-fallback {
+    inset: 0 0 -8%;
+    border-radius: 0 0 45% 55% / 0 0 25% 22%;
+    animation-name: page-transition-reveal-vertical;
+  }
+
+  @keyframes page-transition-reveal {
+    from { transform: translateX(0); border-radius: 0; }
+    to { transform: translateX(-100%); }
+  }
+
+  @keyframes page-transition-reveal-vertical {
+    from { transform: translateY(0); border-radius: 0; }
+    to { transform: translateY(-100%); }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
     @view-transition {
@@ -5,12 +49,8 @@
     }
 
     ::view-transition {
-      background: #f7f3df;
+      background: var(--page-transition-palette);
       pointer-events: none;
-    }
-
-    :root[data-page-transition="vertical"]::view-transition {
-      background: #19c8b9;
     }
 
     ::view-transition-group(root) {
@@ -20,11 +60,11 @@
     ::view-transition-old(root),
     ::view-transition-new(root) {
       mix-blend-mode: normal;
-      animation: var(--page-wipe, page-wave) 260ms cubic-bezier(.55, 0, .35, 1) both;
+      animation: var(--page-wipe, page-wave) 150ms cubic-bezier(.55, 0, .35, 1) both;
     }
 
     ::view-transition-new(root) {
-      animation-delay: 280ms;
+      animation-delay: 150ms;
       animation-direction: reverse;
     }
 
@@ -32,7 +72,7 @@
       --page-wipe: page-drips;
     }
 
-    /* Both snapshots use the same edge, with a brief fully covered midpoint. */
+    /* Reveal the next page as soon as the previous snapshot is covered. */
     @keyframes page-wave {
       from {
         clip-path: shape(from 0 0, line to 145% 0,

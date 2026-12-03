@@ -22,8 +22,9 @@ body.home-body {
   height: auto !important;
   min-height: 100vh;
   max-height: none !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  width: auto;
+  display: block;
+  overflow: visible !important;
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
   color: var(--animal-text, #794f27);
   background-color: var(--animal-bg, #f8f8f0);
@@ -590,36 +591,47 @@ a, button, summary, [role="tab"] {
 }
 
 .gameplay-starfield::before,
-.gameplay-starfield::after {
+.gameplay-starfield::after,
+.gameplay-starfield-glints {
   content: "";
   position: absolute;
-  inset: -92px 0;
+  inset: -300px 0;
 }
 
 .gameplay-starfield::before {
-  --twinkle: .62;
-  transform: translateY(calc(var(--star-parallax, 0) * 38px));
+  transform: translateY(calc(var(--star-parallax, 0px) * .15));
   background:
-    radial-gradient(circle at 12% 24%, #dfecff 0.6px, transparent 1.3px),
-    radial-gradient(circle at 71% 65%, #fffdf1 0.8px, transparent 1.5px),
-    radial-gradient(circle at 35% 82%, #e2edff 1px, transparent 1.7px);
+    radial-gradient(circle at 12% 24%, #dfecffba 0.6px, transparent 1.3px),
+    radial-gradient(circle at 71% 65%, #fffdf1b3 0.8px, transparent 1.5px),
+    radial-gradient(circle at 35% 82%, #e2edff99 1px, transparent 1.7px);
   background-size: 137px 127px, 187px 151px, 223px 179px;
-  animation: gameplay-star-twinkle 6.5s ease-in-out infinite alternate;
 }
 
 .gameplay-starfield::after {
-  --twinkle: .36;
-  transform: translateY(calc(var(--star-parallax, 0) * 88px));
+  transform: translateY(calc(var(--star-parallax, 0px) * .24));
   background:
-    radial-gradient(circle at 43% 27%, #fffdf1 1.4px, #d4e6ff50 2.4px, transparent 3.8px),
-    radial-gradient(circle at 83% 77%, #fffdf1 1px, #e3efff55 2px, transparent 3.2px);
+    radial-gradient(circle at 43% 27%, #fffdf1 1.4px, #d4e6ff66 2.4px, transparent 4px),
+    radial-gradient(circle at 83% 77%, #fffdf1 1px, #e3efff66 2px, transparent 3.4px);
   background-size: 237px 199px, 317px 253px;
-  animation: gameplay-star-twinkle 4.8s ease-in-out -2.3s infinite alternate;
+  animation: gameplay-star-twinkle 4.8s ease-in-out -1.4s infinite;
+}
+
+.gameplay-starfield-glints {
+  transform: translateY(calc(var(--star-parallax, 0px) * .34));
+  background:
+    radial-gradient(ellipse 5px 1px at 27% 46%, #e6f1ff91, transparent),
+    radial-gradient(ellipse 1px 5px at 27% 46%, #e6f1ff91, transparent),
+    radial-gradient(circle at 27% 46%, #fffdf1 1.5px, #d4e6ff66 2.7px, transparent 5px);
+  background-size: 389px 277px;
+  background-position: 46px 72px;
+  animation: gameplay-star-twinkle 6.1s ease-in-out -3.1s infinite reverse;
 }
 
 @keyframes gameplay-star-twinkle {
-  from { opacity: var(--twinkle); }
-  to { opacity: calc(var(--twinkle) + .24); }
+  0%, 100% { opacity: .28; }
+  36% { opacity: 1; }
+  58% { opacity: .54; }
+  74% { opacity: .76; }
 }
 
 .gameplay-night > .home-container {
@@ -976,7 +988,7 @@ a, button, summary, [role="tab"] {
 
 .roster-stat-row {
   display: grid;
-  grid-template-columns: 112px 1fr 42px;
+  grid-template-columns: minmax(0, 112px) minmax(0, 1fr) 42px;
   align-items: center;
   gap: 10px;
   font-size: 0.82rem;
@@ -1570,7 +1582,7 @@ a, button, summary, [role="tab"] {
 }
 
 .home-body :is(main, .home-section) {
-  scroll-margin-top: 92px;
+  scroll-margin-top: var(--home-header-offset, 92px);
 }
 
 .home-body :is(h1, h2) {
@@ -1605,6 +1617,34 @@ a, button, summary, [role="tab"] {
   font-weight: 800;
 }
 
+.home-auth-modal {
+  opacity: 0;
+  transition: opacity 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+
+.home-auth-modal[open] {
+  opacity: 1;
+}
+
+.home-auth-modal .crafting-card {
+  transform: translateY(6px) scale(.98);
+  transition: transform 120ms ease-out;
+}
+
+.home-auth-modal[open] .crafting-card {
+  transform: none;
+}
+
+@starting-style {
+  .home-auth-modal[open] {
+    opacity: 0;
+  }
+
+  .home-auth-modal[open] .crafting-card {
+    transform: translateY(6px) scale(.98);
+  }
+}
+
 .home-auth-modal .crafting-card {
   max-height: 94dvh;
   overflow: auto;
@@ -1630,7 +1670,7 @@ a, button, summary, [role="tab"] {
   }
 
   .home-body :is(main, .home-section) {
-    scroll-margin-top: 126px;
+    scroll-margin-top: var(--home-header-offset, 126px);
   }
 }
 
@@ -1664,7 +1704,7 @@ a, button, summary, [role="tab"] {
   }
 
   .home-body :is(main, .home-section) {
-    scroll-margin-top: 145px;
+    scroll-margin-top: var(--home-header-offset, 145px);
   }
 
   .home-header-inner .home-brand-badge {
@@ -1691,12 +1731,14 @@ a, button, summary, [role="tab"] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .roster-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    padding: 20px;
   }
   .roster-rail {
+    grid-column: 1 / -1;
     flex-direction: row;
     justify-content: center;
-    flex-wrap: wrap;
   }
   .polaroid-grid {
     grid-template-columns: 1fr;
@@ -1710,6 +1752,39 @@ a, button, summary, [role="tab"] {
   }
   .home-footer-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .roster-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: clamp(10px, 3vw, 20px);
+  }
+
+  .roster-rail {
+    width: 100%;
+    max-width: 360px;
+    justify-self: center;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(4px, 1.5vw, 10px);
+  }
+
+  .roster-rail-btn {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .roster-sprite-badge {
+    width: clamp(46px, 15vw, 70px);
+    height: auto;
+    aspect-ratio: 1;
+    bottom: 8px;
+    left: 8px;
   }
 }
 

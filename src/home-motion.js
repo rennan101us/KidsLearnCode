@@ -8,6 +8,9 @@
  * 5. Scroll-Reveal Observer
  */
 
+import { soundFX } from './engine/SoundFX.js';
+import { spawnDockSparkles } from './ui/DockSparkles.js';
+
 const GAMEPLAY_SCENES = [
   {
     title: 'Explore a ilha',
@@ -320,9 +323,9 @@ function initGameplayStars() {
   function updateParallax() {
     scrollFrame = 0;
     const { top, height } = section.getBoundingClientRect();
-    const viewport = window.innerHeight;
-    const progress = (viewport - top) / (height + viewport);
-    sky.style.setProperty('--star-parallax', Math.max(0, Math.min(1, progress)));
+    const distance = (window.innerHeight - height) / 2 - top;
+    const offset = Math.max(-850, Math.min(850, distance));
+    sky.style.setProperty('--star-parallax', `${offset}px`);
   }
 
   function queueParallax() {
@@ -465,8 +468,50 @@ function initMediaProtection() {
   }
 }
 
+function initHomeFeedback() {
+  const selector = 'button:not(:disabled), a[href], summary';
+  const getControl = (target) => target?.closest?.(selector);
+
+  document.addEventListener('pointerdown', () => soundFX.ensureContext(), { once: true });
+  document.addEventListener('pointerover', (event) => {
+    if (event.pointerType !== 'mouse' || soundFX.ctx?.state !== 'running') return;
+    const control = getControl(event.target);
+    if (control && control !== getControl(event.relatedTarget)) soundFX.playPop(0.95);
+  });
+
+  document.addEventListener('click', (event) => {
+    const control = getControl(event.target);
+    if (!control || !event.isTrusted) return;
+
+    soundFX.playPop(1.1);
+    let { clientX, clientY } = event;
+    if (event.detail === 0) {
+      const bounds = control.getBoundingClientRect();
+      clientX = bounds.left + bounds.width / 2;
+      clientY = bounds.top + bounds.height / 2;
+    }
+    const dialog = document.querySelector('dialog[open]');
+    spawnDockSparkles(clientX, clientY, undefined, dialog || document.body);
+  });
+}
+
+function initHomeHeader() {
+  const header = document.querySelector('.home-header');
+  if (!header) return;
+
+  function updateOffset() {
+    const height = Math.ceil(header.getBoundingClientRect().height);
+    document.body.style.setProperty('--home-header-offset', `${height + 12}px`);
+  }
+
+  updateOffset();
+  new ResizeObserver(updateOffset).observe(header);
+}
+
 function bootHomeMotion() {
+  initHomeHeader();
   initMediaProtection();
+  initHomeFeedback();
   initLoopingVideos();
   initHangingPassport();
   initGameplayStars();

@@ -18,6 +18,7 @@ import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
+import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
 import { FirstTimeOnboarding } from './ui/FirstTimeOnboarding.js';
 import { DEFAULT_AVATAR_CONFIG } from './engine/animation/AvatarConfig.js';
@@ -3208,21 +3209,8 @@ class RPGApplication {
     this.showToast(`${displayName} guardado na mochila!`);
   }
 
-  spawnDockSparkles(clientX, clientY, primaryColor = '#19c8b9') {
-    const colors = [primaryColor, '#f59e0b', '#3dd4c6', '#fdfbf7'];
-    for (let i = 0; i < 8; i++) {
-      const p = document.createElement('div');
-      p.className = 'ac-dock-sparkle';
-      const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.4 - 0.2);
-      const dist = 24 + Math.random() * 26;
-      p.style.left = `${clientX}px`;
-      p.style.top = `${clientY}px`;
-      p.style.background = colors[i % colors.length];
-      p.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
-      p.style.setProperty('--dy', `${(Math.sin(angle) * dist).toFixed(1)}px`);
-      document.body.appendChild(p);
-      setTimeout(() => p.remove(), 500);
-    }
+  spawnDockSparkles(clientX, clientY, primaryColor) {
+    spawnDockSparkles(clientX, clientY, primaryColor);
   }
 
   startPlacingItemFromInventory(inventoryItem, tileId, tileMeta, fromDrag = false) {

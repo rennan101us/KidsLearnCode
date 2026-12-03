@@ -38,8 +38,8 @@ class HomePageController {
 
   async init() {
     this.cacheDom();
-    this.bindTriggers();
     this.bindAuthModalEvents();
+    this.bindTriggers();
 
     // Inicia Firebase e escuta sessão ativa
     this.firebaseClient.onAuthChange(async (user, profile, event) => {
@@ -116,21 +116,20 @@ class HomePageController {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const targetMode = btn.getAttribute('data-open-auth') || 'login';
+        const state = { ...history.state, homeAuthMode: targetMode };
+        if (history.state?.homeAuthMode) history.replaceState(state, '');
+        else history.pushState(state, '');
         this.openAuthModal(targetMode);
       });
     });
 
-    // Botão de rolar até o vídeo explicativo e iniciar reprodução com som
-    const btnWatchExplainer = document.getElementById('btn-watch-explainer');
-    const explainerVideo = document.getElementById('explainer-video');
-    btnWatchExplainer?.addEventListener('click', (e) => {
-      e.preventDefault();
-      const section = document.getElementById('video-explicativo');
-      section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (explainerVideo) {
-        explainerVideo.play().catch(() => {});
-      }
+    window.addEventListener('popstate', () => {
+      const mode = history.state?.homeAuthMode;
+      if (mode) this.openAuthModal(mode);
+      else this.closeAuthModal({ fromHistory: true });
     });
+
+    if (history.state?.homeAuthMode) this.openAuthModal(history.state.homeAuthMode);
   }
 
   openAuthModal(targetMode = 'login') {
@@ -167,8 +166,10 @@ class HomePageController {
     this.closeBtn?.focus();
   }
 
-  closeAuthModal() {
-    this.modal?.close();
+  closeAuthModal({ fromHistory = false } = {}) {
+    if (!this.modal?.open) return;
+    this.modal.close();
+    if (!fromHistory && history.state?.homeAuthMode) history.back();
   }
 
   setMode(mode) {
@@ -323,13 +324,24 @@ class HomePageController {
     this.modal?.addEventListener('click', (e) => {
       if (e.target === this.modal) this.closeAuthModal();
     });
+    this.modal?.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      this.closeAuthModal();
+    });
     this.modal?.addEventListener('close', () => {
+      if (this.modal.open) return;
       document.body.style.overflow = '';
       document.body.append(document.getElementById('home-toast'));
     });
 
-    this.tabLogin?.addEventListener('click', () => this.setMode('login'));
-    this.tabSignup?.addEventListener('click', () => this.setMode('signup'));
+    const switchMode = (mode) => {
+      if (history.state?.homeAuthMode) {
+        history.replaceState({ ...history.state, homeAuthMode: mode }, '');
+      }
+      this.setMode(mode);
+    };
+    this.tabLogin?.addEventListener('click', () => switchMode('login'));
+    this.tabSignup?.addEventListener('click', () => switchMode('signup'));
 
     this.passwordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
     this.confirmPasswordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
