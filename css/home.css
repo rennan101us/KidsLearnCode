@@ -680,17 +680,10 @@ a, button, summary, [role="tab"] {
 
 .gameplay-info-tag {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 50px;
-  background: #fef3c7;
   color: #92400e;
-  border: 1.5px solid #f59e0b;
   font-weight: 900;
   font-size: 0.76rem;
   text-transform: uppercase;
-  width: fit-content;
   margin-bottom: 10px;
 }
 
@@ -845,15 +838,9 @@ a, button, summary, [role="tab"] {
   z-index: 2;
 }
 
-.roster-role-pill {
+.roster-role {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 14px;
-  border-radius: 50px;
-  background: var(--animal-primary-bg, #e6f9f6);
   color: var(--animal-primary-dark, #0f8e83);
-  border: 2px solid var(--animal-primary, #19c8b9);
   font-weight: 900;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -1525,4 +1512,63 @@ body.reduce-motion .reveal-on-scroll {
   .gameplay-horizon-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.home-parents-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+
+[data-home-expand] {
+  cursor: zoom-in;
+}
+
+[data-home-expand]:focus-visible {
+  outline: 3px solid var(--animal-primary-dark, #0f8e83);
+  outline-offset: -4px;
+}
+
+img, video, svg {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+.home-media-dialog {
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #fdfbf7;
+}
+
+.home-media-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.home-media-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.home-media-dialog button {
+  font: inherit;
+  color: var(--animal-primary-dark, #0f8e83);
+  background: #fff;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.home-media-preview img,
+.home-media-preview video {
+  display: block;
+  width: min(88vw, 1100px);
+  max-height: 78dvh;
+  object-fit: contain;
 }

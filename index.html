@@ -71,7 +71,7 @@
     <!-- FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing + Crystal of Atlan) -->
     <section class="home-hero-cinema">
       <div class="hero-bg-media" aria-hidden="true">
-        <video class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg">
+        <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg">
           <source src="assets/videos/ilha-lua-hero.webm" type="video/webm" />
           <source src="assets/videos/ilha-lua-hero.mp4" type="video/mp4" />
         </video>
@@ -162,7 +162,6 @@
     <section id="gameplay" class="home-section">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <div class="home-eyebrow-text">Gameplay Real Gravado no Jogo</div>
           <h2 class="home-section-title">Viva cada mecânica da Ilha Lua em movimento</h2>
           <p class="home-section-subtitle">
             Escolha uma atividade abaixo para assistir cenas reais capturadas dentro da ilha: exploração, personalização, diálogos, código Lua, voo e batalhas de dragões.
@@ -172,7 +171,7 @@
         <div class="gameplay-stage-shell reveal-on-scroll">
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
-              <video id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/preview-explore.jpg" aria-label="Demonstração real do gameplay da Ilha Lua">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/preview-explore.jpg" aria-label="Demonstração real do gameplay da Ilha Lua">
                 <source src="assets/videos/clip-explore.webm" type="video/webm" />
                 <source src="assets/videos/clip-explore.mp4" type="video/mp4" />
               </video>
@@ -249,7 +248,7 @@
           <div id="roster-watermark" class="roster-watermark" aria-hidden="true">AVENTUREIRO</div>
 
           <div class="roster-bio-col">
-            <span id="roster-role" class="roster-role-pill">Herói Personalizável</span>
+            <span id="roster-role" class="roster-role">Herói Personalizável</span>
             <h3 id="roster-name" class="roster-name">Seu Personagem na Ilha</h3>
             <p id="roster-quote" class="roster-quote">
               “Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”
@@ -278,7 +277,7 @@
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/preview-character-creator.jpg" aria-label="Animação real do personagem no jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/preview-character-creator.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.webm" type="video/webm" />
                 <source src="assets/videos/clip-characters.mp4" type="video/mp4" />
               </video>
@@ -400,15 +399,11 @@
           </div>
 
           <div class="home-parents-highlight">
-            <div class="home-icon-circle" style="width: 68px; height: 68px;">
-              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-            </div>
-            <h3 class="home-card-title">Acompanhamento Real</h3>
+            <picture>
+              <source media="(prefers-reduced-motion: reduce)" srcset="assets/homepage/portal-dos-pais.jpg" />
+              <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.gif" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
+            </picture>
+            <h3 class="home-card-title">Acompanhamento dos Pais</h3>
             <p class="home-card-text">
               Veja os avanços em lógica, tempo jogado por dia e gerencie permissões da conta a qualquer momento pelo Portal dos Pais.
             </p>
@@ -591,7 +586,7 @@
       </div>
       <div class="explainer-modal-body">
         <div class="explainer-modal-video-wrap">
-          <video id="explainer-video" controls playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
+          <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" controls playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
             <source src="assets/videos/ilha-lua-explicativo.mp4" type="video/mp4" />
           </video>
         </div>
@@ -796,6 +791,13 @@
 
   <!-- Toast -->
   <div id="home-toast" class="home-toast" role="status" aria-live="polite"></div>
+
+  <dialog class="home-media-dialog" aria-label="Visualização ampliada">
+    <form method="dialog">
+      <button type="submit" autofocus>Fechar</button>
+    </form>
+    <div class="home-media-preview"></div>
+  </dialog>
 
   <script type="module" src="src/home.js"></script>
   <script type="module" src="src/home-motion.js"></script>

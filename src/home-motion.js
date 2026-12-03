@@ -97,7 +97,7 @@ const ROSTER_CHARACTERS = [
   {
     id: 'volt',
     watermark: 'TEMPESTADE',
-    role: 'Dragão Voador • Raio',
+    role: 'Dragão Voador/Raio',
     name: 'Volt, o Dragão das Nuvens',
     quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
@@ -114,7 +114,7 @@ const ROSTER_CHARACTERS = [
   {
     id: 'arquimedes',
     watermark: 'ACADEMIA',
-    role: 'NPC • Grão-Mestre',
+    role: 'NPC/Grão-Mestre',
     name: 'Dr. Arquimedes',
     quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
     mp4: 'assets/videos/clip-npc.mp4',
@@ -130,7 +130,7 @@ const ROSTER_CHARACTERS = [
   {
     id: 'zephyr',
     watermark: 'ZEPHYR',
-    role: 'Dragão Voador • Vento',
+    role: 'Dragão Voador/Vento',
     name: 'Zephyr, Guardião dos Ventos',
     quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
     mp4: 'assets/videos/clip-zephyr.mp4',
@@ -147,7 +147,7 @@ const ROSTER_CHARACTERS = [
   {
     id: 'bambu',
     watermark: 'ENGENHEIRO',
-    role: 'Mestre do Estúdio Lua',
+    role: 'Mestre do Código Lua',
     name: 'Bambu, o Engenheiro',
     quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
     mp4: 'assets/videos/clip-lua.mp4',
@@ -266,6 +266,7 @@ function initCharacterRoster() {
     if (badgeImgEl) {
       badgeImgEl.src = ch.badgeImg;
       badgeImgEl.alt = ch.name;
+      badgeImgEl.setAttribute('aria-label', `Ampliar: ${ch.name}`);
       if (ch.animatedDragon) {
         badgeImgEl.setAttribute('data-dragon-anim', ch.animatedDragon);
       } else {
@@ -421,7 +422,57 @@ function initHangingPassport() {
   else art.addEventListener('load', drop, { once: true });
 }
 
+function initHomeMedia() {
+  const mediaSelector = 'img, video, svg';
+  for (const eventName of ['contextmenu', 'dragstart']) {
+    document.addEventListener(eventName, (event) => {
+      if (event.target.closest?.(mediaSelector)) event.preventDefault();
+    });
+  }
+
+  const dialog = document.querySelector('.home-media-dialog');
+  const preview = dialog.querySelector('.home-media-preview');
+  dialog.addEventListener('close', () => preview.replaceChildren());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  for (const media of document.querySelectorAll('main img, main video')) {
+    if (media.closest('.home-hero-cinema, button, a')) continue;
+    media.dataset.homeExpand = '';
+    media.tabIndex = 0;
+    media.setAttribute('role', 'button');
+
+    const label = () => media.alt || media.getAttribute('aria-label') || 'mídia';
+    media.setAttribute('aria-label', `Ampliar: ${label()}`);
+
+    media.addEventListener('click', () => {
+      const enlarged = media.cloneNode(false);
+      for (const attribute of ['id', 'class', 'role', 'tabindex', 'data-home-expand']) {
+        enlarged.removeAttribute(attribute);
+      }
+      enlarged.setAttribute('aria-label', media.alt || media.getAttribute('aria-label').replace(/^Ampliar: /, ''));
+      enlarged.src = media.currentSrc || media.src || media.querySelector('source')?.src;
+      if (enlarged instanceof HTMLVideoElement) {
+        enlarged.controls = true;
+        enlarged.muted = media.muted;
+        enlarged.autoplay = true;
+      }
+      preview.replaceChildren(enlarged);
+      dialog.showModal();
+    });
+
+    media.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        media.click();
+      }
+    });
+  }
+}
+
 function bootHomeMotion() {
+  initHomeMedia();
   initHangingPassport();
   initDragonSpriteAnimator();
   initGameplayShowcase();
