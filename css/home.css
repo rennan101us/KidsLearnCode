@@ -1614,7 +1614,9 @@ a, button, summary, [role="tab"] {
 @media (prefers-reduced-motion: no-preference) {
   .home-auth-modal {
     opacity: 0;
-    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+    transition: opacity var(--page-transition-phase) ease,
+      display var(--page-transition-phase) allow-discrete,
+      overlay var(--page-transition-phase) allow-discrete;
   }
 
   .home-auth-modal[open] {
@@ -1622,12 +1624,12 @@ a, button, summary, [role="tab"] {
   }
 
   .home-auth-modal .crafting-card {
-    clip-path: polygon(0 0, 0 0, -34% 100%, 0 100%);
-    transition: clip-path 180ms ease;
+    clip-path: var(--page-paint-start);
+    transition: clip-path var(--page-transition-phase) var(--page-paint-ease);
   }
 
   .home-auth-modal[open] .crafting-card {
-    clip-path: polygon(0 0, 134% 0, 100% 100%, 0 100%);
+    clip-path: var(--page-paint-cover);
   }
 
   @starting-style {
@@ -1636,7 +1638,7 @@ a, button, summary, [role="tab"] {
     }
 
     .home-auth-modal[open] .crafting-card {
-      clip-path: polygon(0 0, 0 0, -34% 100%, 0 100%);
+      clip-path: var(--page-paint-start);
     }
   }
 }

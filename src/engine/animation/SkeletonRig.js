@@ -185,17 +185,9 @@ export class SkeletonRig {
       }
 
       case 'celebrate': {
-        // Pulo alegre com as duas mãos levantadas
-        const jump = Math.abs(Math.sin(time * 6.0));
-        pose.root.y += -jump * 8.0;
-        pose.head.bobY = -jump * 2.0;
-        pose.head.rot = Math.sin(time * 12.0) * 0.1;
         const armAngle = 1.8 + Math.sin(time * 12.0) * 0.24;
         pose.arm_l.rot = armAngle;
         pose.arm_r.rot = -armAngle;
-        pose.hip_l.rot = jump * 0.3;
-        pose.hip_r.rot = -jump * 0.3;
-        pose.shadow.scale = Math.max(0.4, 1.0 - jump * 0.4);
         break;
       }
     }

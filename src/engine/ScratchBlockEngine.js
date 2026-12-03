@@ -1320,7 +1320,8 @@ export class ScratchBlockEngine {
         menu.style.display = (menu.style.display === 'none' || !menu.style.display) ? 'flex' : 'none';
       });
 
-      menu?.querySelectorAll('.codekit-select-opt-btn').forEach((optBtn) => {
+      menu?.querySelectorAll('.codekit-select-opt-btn').forEach((optBtn, index) => {
+        optBtn.addEventListener('mouseenter', () => soundFX.playPop(0.95 + (index % 5) * 0.04));
         optBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const chosenVal = optBtn.dataset.val;

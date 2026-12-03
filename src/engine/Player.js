@@ -694,7 +694,7 @@ export class Player {
     let sprite = null;
 
     // Check if hero has dedicated Walk_Down / Walk_Up animations (char_wolf_hunter_m)
-    if (this.heroId === 'char_wolf_hunter_m' && !this.isCrafting) {
+    if (this.heroId === 'char_wolf_hunter_m' && !this.isCrafting && !isLegacyCelebrating) {
       if (dir === 'south' || (dir === 'north' && !this.isMoving && row === 0)) {
         if (this.isMoving) {
           const fps = this.isSprinting ? 18 : 12;
@@ -736,19 +736,13 @@ export class Player {
       sprite = assetLoader.getImage(`assets/characters/${this.heroId}/portrait.jpg`);
     }
 
-    const celebrateJumpY = isLegacyCelebrating
-      ? -Math.abs(Math.sin(this.celebrateTimer * 6.0)) * 9 * s
-      : 0;
-    const celebrateStretch = isLegacyCelebrating
-      ? Math.sin(this.celebrateTimer * 12.0) * 0.045
-      : 0;
-    const finalDrawY = Math.round(drawY + celebrateJumpY);
+    const finalDrawY = Math.round(drawY);
 
     if (sprite) {
-      if (flipX || isLegacyCelebrating) {
+      if (flipX) {
         ctx.save();
         ctx.translate(drawX + renderW / 2, finalDrawY + renderH);
-        ctx.scale((flipX ? -1 : 1) * (1 - celebrateStretch), 1 + celebrateStretch);
+        ctx.scale(-1, 1);
         ctx.drawImage(sprite, -renderW / 2, -renderH, renderW, renderH);
         ctx.restore();
       } else {
