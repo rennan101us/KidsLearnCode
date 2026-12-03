@@ -1,0 +1,68 @@
+@media (prefers-reduced-motion: no-preference) {
+  @supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+    @view-transition {
+      navigation: auto;
+    }
+
+    ::view-transition {
+      background: #f7f3df;
+      pointer-events: none;
+    }
+
+    :root[data-page-transition="vertical"]::view-transition {
+      background: #19c8b9;
+    }
+
+    ::view-transition-group(root) {
+      animation: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      mix-blend-mode: normal;
+      animation: var(--page-wipe, page-wave) 260ms cubic-bezier(.55, 0, .35, 1) both;
+    }
+
+    ::view-transition-new(root) {
+      animation-delay: 280ms;
+      animation-direction: reverse;
+    }
+
+    :root[data-page-transition="vertical"] {
+      --page-wipe: page-drips;
+    }
+
+    /* Both snapshots use the same edge, with a brief fully covered midpoint. */
+    @keyframes page-wave {
+      from {
+        clip-path: shape(from 0 0, line to 145% 0,
+          curve to 123% 54% with 120% 19% / 135% 38%,
+          curve to 101% 100% with 109% 70% / 114% 93%,
+          line to 0 100%, close);
+      }
+      to {
+        clip-path: shape(from 0 0, line to -1% 0,
+          curve to -23% 54% with -26% 19% / -11% 38%,
+          curve to -45% 100% with -37% 70% / -32% 93%,
+          line to 0 100%, close);
+      }
+    }
+
+    @keyframes page-drips {
+      from {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% 106%,
+          curve to 72% 126% with 85% 106% / 86% 126%,
+          curve to 39% 112% with 57% 126% / 56% 112%,
+          curve to 15% 132% with 25% 112% / 24% 132%,
+          curve to 0 118% with 7% 132% / 7% 118%, close);
+      }
+      to {
+        clip-path: shape(from 0 0, line to 100% 0, line to 100% -29%,
+          curve to 72% -9% with 85% -29% / 86% -9%,
+          curve to 39% -23% with 57% -9% / 56% -23%,
+          curve to 15% -3% with 25% -23% / 24% -3%,
+          curve to 0 -17% with 7% -3% / 7% -17%, close);
+      }
+    }
+  }
+}
