@@ -271,47 +271,6 @@ a, button, summary, [role="tab"] {
     linear-gradient(180deg, rgba(42, 31, 20, 0.25) 0%, transparent 35%, rgba(42, 31, 20, 0.55) 100%);
 }
 
-/* Floating real in-game animated dragons soaring over the Hero */
-.hero-flying-dragon {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  filter: drop-shadow(0 12px 18px rgba(42, 31, 20, 0.35));
-}
-
-.hero-dragon-storm {
-  top: 8%;
-  right: 6%;
-  width: 150px;
-  height: 150px;
-  animation: dragonSoarA 7s ease-in-out infinite;
-}
-
-.hero-dragon-zephyr {
-  bottom: 18%;
-  left: 46%;
-  width: 112px;
-  height: 112px;
-  opacity: 0.92;
-  animation: dragonSoarB 8.5s ease-in-out infinite;
-}
-
-.hero-flying-dragon img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-@keyframes dragonSoarA {
-  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
-  50% { transform: translate(-22px, -16px) rotate(4deg); }
-}
-
-@keyframes dragonSoarB {
-  0%, 100% { transform: translate(0, 0) rotate(2deg); }
-  50% { transform: translate(26px, -14px) rotate(-4deg); }
-}
-
 .hero-content-grid {
   position: relative;
   z-index: 5;
@@ -416,25 +375,6 @@ a, button, summary, [role="tab"] {
   margin-left: 2px;
 }
 
-.hero-trust-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.hero-trust-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 50px;
-  background: rgba(253, 251, 247, 0.92);
-  color: var(--animal-text, #794f27);
-  font-size: 0.82rem;
-  font-weight: 800;
-  border: 2px solid var(--animal-border, #c4b89e);
-}
-
 .hero-passport {
   position: relative;
   min-width: 0;
@@ -488,6 +428,67 @@ a, button, summary, [role="tab"] {
   display: block;
   width: 100%;
   border-radius: 6%;
+}
+
+.passport-art {
+  position: relative;
+  container-type: inline-size;
+  color: #102d22;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.passport-title {
+  position: absolute;
+  top: 11%;
+  left: 18.9%;
+  transform: translateX(-50%);
+  font-size: 4.8cqi;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.passport-braces {
+  position: absolute;
+  top: 14.5%;
+  left: 56.7%;
+  transform: translate(-50%, 0);
+  color: #ca533c;
+  font-size: 4.1cqi;
+  line-height: 1;
+  background: #f9e8c2;
+}
+
+.passport-braces-bottom {
+  top: 72.7%;
+  left: 60.9%;
+  padding-inline: 1cqi;
+}
+
+.passport-details {
+  position: absolute;
+  inset: 23.5% 4% 0 37%;
+  margin: 0;
+}
+
+.passport-details > div {
+  height: 10.2cqi;
+}
+
+.passport-details dt {
+  padding-left: 2cqi;
+  color: #fff8e9;
+  font-size: 2.75cqi;
+  line-height: 3.6cqi;
+  text-transform: uppercase;
+}
+
+.passport-details dd {
+  margin: 0;
+  padding-left: 2cqi;
+  font-size: 4.55cqi;
+  line-height: 1.15;
 }
 
 .passport-art img {
@@ -1520,15 +1521,6 @@ body.reduce-motion .reveal-on-scroll {
   }
   .home-hero-cinema {
     padding: 36px 0 88px;
-  }
-  .hero-dragon-storm {
-    width: 96px;
-    height: 96px;
-    top: 4%;
-    right: 4%;
-  }
-  .hero-dragon-zephyr {
-    display: none;
   }
   .gameplay-horizon-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
