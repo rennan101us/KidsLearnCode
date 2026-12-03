@@ -14,6 +14,11 @@
     overlay.dataset.phase = phase;
     overlay.setAttribute('aria-hidden', 'true');
     document.body.append(overlay);
+    // Keep the wipe above native dialogs, including the home auth dialog.
+    if (overlay.showPopover) {
+      overlay.popover = 'manual';
+      overlay.showPopover();
+    }
     return overlay;
   }
 
@@ -89,22 +94,17 @@
     const sameOriginReferrer = referrer?.origin === location.origin;
     if (!pending && !traversing && (timing?.type !== 'navigate' || !sameOriginReferrer)) return;
 
-    const returningToLogin = location.pathname === '/' &&
-      new URLSearchParams(location.search).has('login') && /^\/play(?:\.html)?$/.test(referrer?.pathname);
+    const returningToHome = /^\/(?:index\.html)?$/.test(location.pathname) &&
+      /^\/play(?:\.html)?\/?$/.test(referrer?.pathname);
     const returningToGame = /^\/play(?:\.html)?$/.test(location.pathname) &&
       /^\/admin-dashboard(?:\.html)?$/.test(referrer?.pathname);
     const goingBack = traversing && (!activation?.from ||
       activation.entry.index < activation.from.index);
-    const isReturn = traversing ? goingBack : returningToLogin || returningToGame;
+    const isReturn = traversing ? goingBack : returningToHome || returningToGame;
     const direction = pending?.direction ?? (isReturn ? 'back' : 'forward');
 
     await documentReady;
     const overlay = createOverlay(pending ? 'hold' : 'arrival', direction);
-    // Keep the transition above dialogs in the browser's top layer.
-    if (overlay.showPopover) {
-      overlay.popover = 'manual';
-      overlay.showPopover();
-    }
     if (pending) {
       await reveal(overlay);
     } else {

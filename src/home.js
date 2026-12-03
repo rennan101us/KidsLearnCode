@@ -1,7 +1,7 @@
 /**
  * KidsLearnCode — Home Page Controller
  * - Reutiliza o FirebaseClient e o modal "Passaporte da Ilha Lua"
- * - Se o jogador já estiver autenticado e liberado, redireciona automaticamente para /play
+ * - Encaminha a sessão liberada para o jogo e mantém a home ao voltar pelo histórico
  * - Suporta Login, Cadastro (com ECA + AnimalIslandDatePicker), Confirmação de E-mail,
  *   Recuperação de Senha e Ativação via Pix (AbacatePay) / Cupom
  */
@@ -9,12 +9,26 @@
 import { FirebaseClient } from './engine/FirebaseClient.js';
 import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
 
-function redirectToGame() {
+let goingToGame = false;
+
+async function redirectToGame() {
+  if (goingToGame) return;
+  goingToGame = true;
   const url = new URL(window.location.href);
   url.pathname = '/play';
   url.searchParams.delete('login');
-  window.location.replace(url.pathname + url.search);
+  try {
+    // Replace the auth history entry so Back goes straight to the home page.
+    await window.pageTransition(() => {}, url.pathname + url.search);
+  } catch (error) {
+    goingToGame = false;
+    console.error('[HomePage] Erro ao abrir o jogo:', error);
+  }
 }
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) goingToGame = false;
+});
 
 class HomePageController {
   constructor() {
@@ -42,6 +56,9 @@ class HomePageController {
     this.cacheDom();
     this.bindAuthModalEvents();
     this.bindTriggers();
+
+    const returnedThroughHistory = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ||
+      window.navigation?.activation?.navigationType === 'traverse';
 
     // Inicia Firebase e escuta sessão ativa
     this.firebaseClient.onAuthChange(async (user, profile, event) => {
@@ -73,8 +90,7 @@ class HomePageController {
           return;
         }
 
-        // Usuário já logado e ativo: redireciona automaticamente para /play
-        redirectToGame();
+        if (!returnedThroughHistory) redirectToGame();
       }
     });
 
@@ -118,6 +134,13 @@ class HomePageController {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         const targetMode = btn.getAttribute('data-open-auth') || 'login';
+        const { user, profile } = this.firebaseClient;
+        if (targetMode === 'login' && user && !user.isGuest &&
+            (user.emailVerified || this.firebaseClient.isAdminUser(user, profile)) &&
+            !this.firebaseClient.needsPaymentActivation(user, profile)) {
+          redirectToGame();
+          return;
+        }
         const state = { ...history.state, homeAuthMode: targetMode };
         if (history.state?.homeAuthMode) history.replaceState(state, '');
         else history.pushState(state, '');

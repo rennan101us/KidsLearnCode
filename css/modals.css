@@ -2310,6 +2310,11 @@
 
 /* Mission Objective Header Bar */
 .codekit-mission-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 12px 20px;
   background: linear-gradient(180deg, #7a583e 0%, #5c3c26 100%) !important;
   border-bottom: 3.5px solid #4a2f1c !important;
@@ -2318,8 +2323,21 @@
 
 .codekit-mission-info {
   display: flex;
+  flex: 1 1 270px;
+  min-width: 0;
   align-items: center;
   gap: 14px;
+}
+
+.codekit-mission-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.codekit-mission-actions .modal-close-btn {
+  color: var(--animal-text-white, #fff);
 }
 
 .codekit-mentor-avatar {

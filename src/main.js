@@ -4074,7 +4074,7 @@ class RPGApplication {
         this.stopPlaytimeController();
         this.tutorialManager?.hideTutorial?.();
         refreshAuthUI();
-        if (!this.exitingToLogin) this.openAuthModal('login');
+        if (!this.exitingToHome) this.openAuthModal('login');
       }
     });
 
@@ -4082,7 +4082,7 @@ class RPGApplication {
       this.openAuthModal('login');
     });
 
-    headerLogoutBtn?.addEventListener('click', () => this.exitToLogin());
+    headerLogoutBtn?.addEventListener('click', () => this.exitToHome());
 
     // Controles de tempo de tela dos pais (dismiss de 5min e saída ao esgotar)
     document.getElementById('btn-dismiss-playtime-warning')?.addEventListener('click', () => {
@@ -4091,7 +4091,7 @@ class RPGApplication {
     });
 
     document.getElementById('btn-confirm-playtime-exit')?.addEventListener('click', () => {
-      this.exitToLogin({
+      this.exitToHome({
         dismiss: () => {
           const limitModal = document.getElementById('modal-playtime-limit');
           if (limitModal) limitModal.style.display = 'none';
@@ -4549,22 +4549,22 @@ class RPGApplication {
       }
     });
 
-    btnPaymentSignout?.addEventListener('click', () => this.exitToLogin({ save: false }));
-    signoutBtn?.addEventListener('click', () => this.exitToLogin());
+    btnPaymentSignout?.addEventListener('click', () => this.exitToHome({ save: false }));
+    signoutBtn?.addEventListener('click', () => this.exitToHome());
   }
 
-  async exitToLogin({ save = true, dismiss } = {}) {
-    if (this.exitingToLogin) return;
-    this.exitingToLogin = true;
+  async exitToHome({ save = true, dismiss } = {}) {
+    if (this.exitingToHome) return;
+    this.exitingToHome = true;
     try {
       await window.pageTransition(async () => {
         dismiss?.();
         this.stopPlaytimeController();
         if (save) await this.saveGameToStorage(true);
         await this.supabaseClient?.signOut();
-      }, '/?login=1', 'back');
+      }, '/', 'back');
     } catch (error) {
-      this.exitingToLogin = false;
+      this.exitingToHome = false;
       console.error('[RPGApplication] Erro ao sair:', error);
       this.showToast('Não foi possível sair da ilha. Tente novamente.');
     }
@@ -6333,7 +6333,7 @@ class RPGApplication {
     });
 
     confirmLogoutBtn?.addEventListener('click', () => {
-      this.exitToLogin({ dismiss: () => this.closeLogoutConfirmModal() });
+      this.exitToHome({ dismiss: () => this.closeLogoutConfirmModal() });
     });
 
     this.getLocalPlayerName = () => {
@@ -7631,7 +7631,7 @@ class RPGApplication {
     const modal = document.getElementById('coding-modal') || document.getElementById('coding-studio-modal');
     if (!modal) return;
 
-    const titleEl = document.getElementById('coding-studio-title');
+    modal.setAttribute('aria-label', customOptions?.title || 'Estúdio de Códigos');
     const mentorNameEl = document.getElementById('coding-mentor-name');
     const lessonDesc = document.getElementById('lesson-desc');
     const unlockIconEl = document.getElementById('lesson-unlock-icon');
@@ -7642,7 +7642,6 @@ class RPGApplication {
     const consoleOut = document.getElementById('lua-console-output');
 
     if (customOptions) {
-      if (titleEl) titleEl.innerText = customOptions.title || 'Estúdio de Códigos';
       if (mentorNameEl) mentorNameEl.innerText = customOptions.mentor || 'Bancada DIY';
       if (lessonDesc) lessonDesc.innerText = customOptions.description || 'Encaixe o bloco no tabuleiro para fabricar o item!';
       if (xpTextEl) xpTextEl.innerText = '+100 XP';
@@ -7683,7 +7682,6 @@ class RPGApplication {
       }
 
       if (lesson) {
-        if (titleEl) titleEl.innerText = 'Estúdio de Códigos';
         if (mentorNameEl) mentorNameEl.innerText = lesson.mentor || 'Mestre da Ilha';
         if (lessonDesc) lessonDesc.innerText = lesson.description;
         if (xpTextEl) xpTextEl.innerText = `+${lesson.rewardXP} XP`;

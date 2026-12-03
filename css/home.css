@@ -1611,31 +1611,33 @@ a, button, summary, [role="tab"] {
   font-weight: 800;
 }
 
-.home-auth-modal {
-  opacity: 0;
-  transition: opacity 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete;
-}
-
-.home-auth-modal[open] {
-  opacity: 1;
-}
-
-.home-auth-modal .crafting-card {
-  transform: translateY(6px) scale(.98);
-  transition: transform 120ms ease-out;
-}
-
-.home-auth-modal[open] .crafting-card {
-  transform: none;
-}
-
-@starting-style {
-  .home-auth-modal[open] {
+@media (prefers-reduced-motion: no-preference) {
+  .home-auth-modal {
     opacity: 0;
+    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+
+  .home-auth-modal[open] {
+    opacity: 1;
+  }
+
+  .home-auth-modal .crafting-card {
+    clip-path: polygon(0 0, 0 0, -34% 100%, 0 100%);
+    transition: clip-path 180ms ease;
   }
 
   .home-auth-modal[open] .crafting-card {
-    transform: translateY(6px) scale(.98);
+    clip-path: polygon(0 0, 134% 0, 100% 100%, 0 100%);
+  }
+
+  @starting-style {
+    .home-auth-modal[open] {
+      opacity: 0;
+    }
+
+    .home-auth-modal[open] .crafting-card {
+      clip-path: polygon(0 0, 0 0, -34% 100%, 0 100%);
+    }
   }
 }
 

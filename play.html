@@ -1041,30 +1041,8 @@
   </div>
 
   <!-- Educational Scratch / CodeKit Visual Blocks & Lua Live Studio Modal (Full Screen) -->
-  <div class="crafting-modal ac-coding-modal full-screen-modal" id="coding-modal" style="display: none;">
+  <div class="crafting-modal ac-coding-modal full-screen-modal" id="coding-modal" role="dialog" aria-modal="true" aria-label="Estúdio de Códigos" style="display: none;">
     <div class="crafting-card codekit-studio-card full-screen-card">
-      <!-- ACNH Mint Header -->
-      <div class="crafting-header ac-header-mint">
-        <div class="crafting-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="16 18 22 12 16 6"></polyline>
-            <polyline points="8 6 2 12 8 18"></polyline>
-          </svg>
-          <span id="coding-studio-title">Estúdio de Códigos</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <button id="btn-ask-help" class="codekit-btn-help" title="Pedir Ajuda ao Mentor">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            <span>Pedir Ajuda</span>
-          </button>
-          <button id="btn-close-coding" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-        </div>
-      </div>
-
       <!-- Interactive Mentor Help Popup (Dica do Mentor) -->
       <div id="coding-help-modal" class="coding-help-modal" style="display: none;">
         <div class="coding-help-card">
@@ -1116,7 +1094,7 @@
       </div>
 
       <!-- Focused Challenge Mission Bar -->
-      <div class="codekit-mission-bar">
+      <header class="codekit-mission-bar">
         <div class="codekit-mission-info">
           <div class="codekit-mentor-avatar" id="lesson-mentor-avatar">
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1150,7 +1128,18 @@
             <p id="lesson-desc" class="codekit-mission-desc">Arraste a peça para a mesa de montagem e veja a transformação do código Lua em tempo real ao lado!</p>
           </div>
         </div>
-      </div>
+        <div class="codekit-mission-actions">
+          <button type="button" id="btn-ask-help" class="codekit-btn-help" title="Pedir Ajuda ao Mentor">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Pedir Ajuda</span>
+          </button>
+          <button type="button" id="btn-close-coding" aria-label="Fechar Estúdio de Códigos" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+        </div>
+      </header>
 
       <!-- 3-Column Code Kit Layout: Palette (Left) | Workspace Canvas (Center) | Live Code View (Right) -->
       <div class="codekit-main-layout">
