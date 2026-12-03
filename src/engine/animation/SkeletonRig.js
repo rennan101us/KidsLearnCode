@@ -190,8 +190,9 @@ export class SkeletonRig {
         pose.root.y += -jump * 8.0;
         pose.head.bobY = -jump * 2.0;
         pose.head.rot = Math.sin(time * 12.0) * 0.1;
-        pose.arm_l.rot = -2.4 + Math.sin(time * 12.0) * 0.3; // Braço para cima
-        pose.arm_r.rot = 2.4 - Math.sin(time * 12.0) * 0.3;  // Braço para cima
+        const armAngle = 1.8 + Math.sin(time * 12.0) * 0.24;
+        pose.arm_l.rot = armAngle;
+        pose.arm_r.rot = -armAngle;
         pose.hip_l.rot = jump * 0.3;
         pose.hip_r.rot = -jump * 0.3;
         pose.shadow.scale = Math.max(0.4, 1.0 - jump * 0.4);
