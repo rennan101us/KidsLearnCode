@@ -17,11 +17,12 @@
 <body class="home-body">
 
   <!-- Cabeçalho -->
+  <a class="home-skip-link" href="#topo">Pular para o conteúdo</a>
   <header class="home-header">
     <div class="home-container home-header-inner">
       <a href="#topo" class="home-brand">
         <div class="home-brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="16 18 22 12 16 6"></polyline>
             <polyline points="8 6 2 12 8 18"></polyline>
           </svg>
@@ -30,44 +31,35 @@
       </a>
 
       <nav class="home-nav" aria-label="Navegação principal">
-        <a href="#gameplay">Gameplay</a>
+        <a href="#gameplay">Cenas do jogo</a>
         <a href="#personagens">Personagens</a>
-        <a href="#como-funciona">Jornada</a>
-        <a href="#pais">Para Pais</a>
-        <a href="#planos">Planos</a>
-        <a href="#faq">FAQ</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#pais">Para responsáveis</a>
+        <a href="#planos">Acesso e preço</a>
+        <a href="#faq">Dúvidas</a>
       </nav>
 
       <div class="home-header-actions">
-        <a href="parent-portal.html" class="ac-btn ac-btn-gold">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <a href="parent-portal.html" class="ac-btn ac-btn-wood">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             <polyline points="9 12 11 14 15 10"></polyline>
           </svg>
           <span>Portal dos Pais</span>
         </a>
         <button type="button" class="ac-btn ac-btn-wood" data-open-auth="login">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
             <polyline points="10 17 15 12 10 7"></polyline>
             <line x1="15" y1="12" x2="3" y2="12"></line>
           </svg>
           <span>Entrar</span>
         </button>
-        <button type="button" class="ac-btn ac-btn-mint" data-open-auth="signup">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="8.5" cy="7" r="4"></circle>
-            <line x1="20" y1="8" x2="20" y2="14"></line>
-            <line x1="23" y1="11" x2="17" y2="11"></line>
-          </svg>
-          <span>Criar Conta</span>
-        </button>
       </div>
     </div>
   </header>
 
-  <main id="topo">
+  <main id="topo" tabindex="-1">
 
     <!-- FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing + Crystal of Atlan) -->
     <section class="home-hero-cinema">
@@ -82,28 +74,30 @@
       <div class="home-container hero-content-grid">
         <div>
           <h1 class="hero-cinema-title">
-            Explore a <span>Ilha Lua</span>, voe com dragões e programe de verdade.
+            Aprenda a programar na <span>Ilha Lua</span>
           </h1>
 
           <p class="hero-cinema-desc">
-            Personalize sua ilha, converse com moradores, batalhe nos céus com dragões e resolva missões escrevendo linhas reais de <strong>Lua</strong> — a linguagem brasileira por trás de grandes jogos do mundo.
+            Voe com dragões, construa sua ilha e resolva missões usando <strong>Lua</strong>, uma linguagem de programação brasileira.
           </p>
 
           <div class="hero-cinema-actions">
             <button type="button" class="ac-btn ac-btn-mint ac-btn-lg" data-open-auth="signup">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <path d="M20 8v6m-3-3h6"></path>
               </svg>
-              <span>Criar Passaporte da Ilha</span>
+              <span>Criar conta</span>
             </button>
 
             <button type="button" id="btn-open-explainer" class="hero-play-cta">
               <span class="hero-play-diamond" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                   <polygon points="6 4 20 12 6 20 6 4"></polygon>
                 </svg>
               </span>
-              <span>Assistir Vídeo Explicativo</span>
+              <span>Ver apresentação</span>
             </button>
           </div>
         </div>
@@ -127,7 +121,7 @@
               <path d="M22 10a8 8 0 1 0 4 11 7 7 0 0 1-4-11Z" fill="#f7e7c2" />
               <circle cx="24" cy="15" r="1.4" fill="#f1c77e" />
             </svg>
-            <a class="passport-art" href="#gameplay">
+            <div class="passport-art">
               <img src="assets/homepage/passaporte-sem-texto.webp" width="1200" height="729" alt="" />
               <span class="passport-photo-frame" aria-hidden="true"><span class="passport-photo"></span></span>
               <span class="passport-title">Passaporte</span>
@@ -147,14 +141,15 @@
                   <dd>Voo com dragões</dd>
                 </div>
               </dl>
-            </a>
+            </div>
           </div>
         </aside>
       </div>
 
       <!-- Scalloped Island Wave Divider -->
+      <button type="button" id="hero-video-toggle" class="ac-btn ac-btn-wood hero-video-toggle" hidden>Pausar vídeo de fundo</button>
       <div class="island-wave-divider" aria-hidden="true">
-        <svg viewBox="0 0 1440 72" preserveAspectRatio="none">
+        <svg aria-hidden="true" viewBox="0 0 1440 72" preserveAspectRatio="none">
           <path fill="#101a39" d="M0,36 C120,76 240,0 360,36 C480,72 600,4 720,36 C840,68 960,4 1080,36 C1200,68 1320,8 1440,36 L1440,72 L0,72 Z"></path>
         </svg>
       </div>
@@ -171,16 +166,16 @@
       </div>
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <h2 class="home-section-title">Viva cada mecânica da Ilha Lua em movimento</h2>
+          <h2 class="home-section-title">Veja o jogo em ação</h2>
           <p class="home-section-subtitle">
-            Escolha uma atividade abaixo para assistir cenas reais capturadas dentro da ilha: exploração, personalização, diálogos, código Lua, voo e batalhas de dragões.
+            Escolha uma atividade para ver como ela funciona.
           </p>
         </div>
 
         <div class="gameplay-stage-shell reveal-on-scroll">
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Demonstração real do gameplay da Ilha Lua">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" controls autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
                 <source src="assets/videos/clip-explore.webm" type="video/webm" />
                 <source src="assets/videos/clip-explore.mp4" type="video/mp4" />
               </video>
@@ -188,54 +183,44 @@
 
             <div class="gameplay-info-panel">
               <div>
-                <span id="gameplay-info-tag" class="gameplay-info-tag">Mundo Vivo &amp; Coleta</span>
-                <h3 id="gameplay-info-title" class="gameplay-info-title">Explore a Ilha Lua e colete recursos</h3>
+                <h3 id="gameplay-info-title" aria-live="polite" class="gameplay-info-title">Explore a ilha</h3>
                 <p id="gameplay-info-desc" class="gameplay-info-desc">
-                  Caminhe por florestas, praias e trilhas com seu herói e seu dragão companheiro. Colete madeiras, pedras, brotos e tesouros escondidos direto para sua mochila.
+                  Caminhe pelas trilhas com seu dragão. Recolha madeira, pedras e outros materiais.
                 </p>
               </div>
 
               <div class="gameplay-stage-nav">
                 <div style="display: flex; gap: 8px;">
                   <button type="button" id="btn-gameplay-prev" class="stage-arrow-btn" aria-label="Cena anterior">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                   </button>
                   <button type="button" id="btn-gameplay-next" class="stage-arrow-btn" aria-label="Próxima cena">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                   </button>
                 </div>
-                <button type="button" class="ac-btn ac-btn-mint" data-open-auth="signup">
-                  <span>Jogar Agora</span>
-                </button>
               </div>
             </div>
           </div>
 
           <!-- Horizon-Line Interactive Tabs -->
-          <div class="gameplay-horizon-tabs" role="tablist" aria-label="Cenas de gameplay">
-            <button type="button" class="gameplay-tab-btn active" role="tab" aria-selected="true" data-gameplay-index="0">
-              <span class="gameplay-tab-num">01</span>
-              <span>Explorar &amp; Coletar</span>
+          <div class="gameplay-horizon-tabs" role="group" aria-label="Cenas do jogo">
+            <button type="button" class="gameplay-tab-btn active" aria-pressed="true" data-gameplay-index="0">
+              <span>Explorar</span>
             </button>
-            <button type="button" class="gameplay-tab-btn" role="tab" aria-selected="false" data-gameplay-index="1">
-              <span class="gameplay-tab-num">02</span>
-              <span>Personalizar Ilha</span>
+            <button type="button" class="gameplay-tab-btn" aria-pressed="false" data-gameplay-index="1">
+              <span>Construir</span>
             </button>
-            <button type="button" class="gameplay-tab-btn" role="tab" aria-selected="false" data-gameplay-index="2">
-              <span class="gameplay-tab-num">03</span>
-              <span>Falar com NPCs</span>
+            <button type="button" class="gameplay-tab-btn" aria-pressed="false" data-gameplay-index="2">
+              <span>Falar com moradores</span>
             </button>
-            <button type="button" class="gameplay-tab-btn" role="tab" aria-selected="false" data-gameplay-index="3">
-              <span class="gameplay-tab-num">04</span>
-              <span>Desafios Lua</span>
+            <button type="button" class="gameplay-tab-btn" aria-pressed="false" data-gameplay-index="3">
+              <span>Programar em Lua</span>
             </button>
-            <button type="button" class="gameplay-tab-btn" role="tab" aria-selected="false" data-gameplay-index="4">
-              <span class="gameplay-tab-num">05</span>
-              <span>Voar com Dragões</span>
+            <button type="button" class="gameplay-tab-btn" aria-pressed="false" data-gameplay-index="4">
+              <span>Voar com dragões</span>
             </button>
-            <button type="button" class="gameplay-tab-btn" role="tab" aria-selected="false" data-gameplay-index="5">
-              <span class="gameplay-tab-num">06</span>
-              <span>Batalha Aérea</span>
+            <button type="button" class="gameplay-tab-btn" aria-pressed="false" data-gameplay-index="5">
+              <span>Batalhar</span>
             </button>
           </div>
         </div>
@@ -246,72 +231,55 @@
     <section id="personagens" class="home-section home-section-alt">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <div class="home-eyebrow-text">Heróis, Mestres &amp; Dragões</div>
-          <h2 class="home-section-title">Conheça quem dá vida à Ilha Lua</h2>
+          <h2 class="home-section-title">Heróis, moradores e dragões</h2>
           <p class="home-section-subtitle">
-            Selecione um avatar na lateral para ver personagens montados direto do jogo, NPCs mentores e dragões voadores em ação.
+            Escolha um personagem para ver o que ele faz no jogo.
           </p>
         </div>
 
         <div class="roster-stage reveal-on-scroll">
-          <div id="roster-watermark" class="roster-watermark" aria-hidden="true">AVENTUREIRO</div>
 
           <div class="roster-bio-col">
-            <span id="roster-role" class="roster-role">Herói Personalizável</span>
-            <h3 id="roster-name" class="roster-name">Seu Personagem na Ilha</h3>
+            <span id="roster-role" class="roster-role">Personagem personalizável</span>
+            <h3 id="roster-name" aria-live="polite" class="roster-name">Seu herói</h3>
             <p id="roster-quote" class="roster-quote">
-              “Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”
+              Escolha o cabelo, a expressão e as roupas do seu herói.
             </p>
-            <div id="roster-stats" class="roster-stats">
-              <div class="roster-stat-row">
-                <span>Exploração</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 95%;"></div></div>
-                <span>95%</span>
-              </div>
-              <div class="roster-stat-row">
-                <span>Código Lua</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 90%;"></div></div>
-                <span>90%</span>
-              </div>
-              <div class="roster-stat-row">
-                <span>Criatividade</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 100%;"></div></div>
-                <span>100%</span>
-              </div>
-            </div>
-            <button type="button" class="ac-btn ac-btn-wood" data-open-auth="signup">
-              <span>Personalizar Meu Herói</span>
-            </button>
           </div>
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" controls autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.webm" type="video/webm" />
                 <source src="assets/videos/clip-characters.mp4" type="video/mp4" />
               </video>
               <div class="roster-sprite-badge">
-                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem na Ilha" />
+                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu herói" />
               </div>
             </div>
           </div>
 
           <!-- Right-edge Vertical Circular Avatar Rail -->
-          <div class="roster-rail" aria-label="Selecionar personagem ou dragão">
-            <button type="button" class="roster-rail-btn active" data-roster-index="0" aria-pressed="true" title="Seu Personagem">
-              <img src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem" />
+          <div class="roster-rail" role="group" aria-label="Selecionar personagem ou dragão">
+            <button type="button" class="roster-rail-btn active" data-roster-index="0" aria-pressed="true">
+              <img src="assets/homepage/char-hero-rennan.png" alt="" loading="lazy" />
+              <span>Seu herói</span>
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="1" aria-pressed="false" title="Volt, Dragão das Nuvens">
-              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="Volt, Dragão das Nuvens" />
+            <button type="button" class="roster-rail-btn" data-roster-index="1" aria-pressed="false">
+              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="" loading="lazy" />
+              <span>Volt</span>
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="2" aria-pressed="false" title="Dr. Arquimedes">
-              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="Dr. Arquimedes" />
+            <button type="button" class="roster-rail-btn" data-roster-index="2" aria-pressed="false">
+              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="" loading="lazy" />
+              <span>Arquimedes</span>
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="3" aria-pressed="false" title="Zephyr, Guardião dos Ventos">
-              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="Zephyr, Guardião dos Ventos" />
+            <button type="button" class="roster-rail-btn" data-roster-index="3" aria-pressed="false">
+              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="" loading="lazy" />
+              <span>Zephyr</span>
             </button>
-            <button type="button" class="roster-rail-btn" data-roster-index="4" aria-pressed="false" title="Bambu, Engenheiro Lua">
-              <img src="assets/homepage/preview-lua-studio.jpg" alt="Bambu, Engenheiro Lua" />
+            <button type="button" class="roster-rail-btn" data-roster-index="4" aria-pressed="false">
+              <img src="assets/homepage/preview-lua-studio.jpg" alt="" loading="lazy" />
+              <span>Bambu</span>
             </button>
           </div>
         </div>
@@ -322,11 +290,7 @@
     <section id="como-funciona" class="home-section">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <div class="home-eyebrow-text">Aprender Brincando</div>
-          <h2 class="home-section-title">Da exploração na ilha ao código Lua de verdade</h2>
-          <p class="home-section-subtitle">
-            Em vez de aulas teóricas cansativas, cada conceito de programação vira uma ferramenta mágica para construir, voar e evoluir na ilha.
-          </p>
+          <h2 class="home-section-title">Como se aprende na Ilha Lua</h2>
         </div>
 
         <div id="proposito" class="polaroid-grid reveal-on-scroll">
@@ -337,7 +301,7 @@
             </div>
             <h3 class="home-card-title">Explore e descubra missões</h3>
             <p class="home-card-text">
-              Caminhe pela ilha, converse com moradores como Dr. Arquimedes e colete recursos naturais para expandir sua vila e fortalecer sua equipe.
+              Converse com os moradores para descobrir o que sua missão pede.
             </p>
           </article>
 
@@ -348,18 +312,18 @@
             </div>
             <h3 class="home-card-title">Programe em Lua passo a passo</h3>
             <p class="home-card-text">
-              Monte blocos na Mesa de Montagem e veja o código Lua real ser gerado em tempo real — variáveis, condicionais, laços e funções na prática.
+              Encaixe blocos para criar comandos e veja como eles ficam em Lua.
             </p>
           </article>
 
           <article class="polaroid-card">
             <div class="home-step-badge">3</div>
             <div class="polaroid-photo">
-              <img src="assets/homepage/char-dragon-volt.jpg" alt="Voo e batalha aérea de dragões sobre o oceano da Ilha Lua" loading="lazy" />
+              <img src="assets/homepage/clip-customize.jpg" width="768" height="432" alt="Área de construção da Ilha Lua" loading="lazy" />
             </div>
-            <h3 class="home-card-title">Voe, batalhe e evolua sua ilha</h3>
+            <h3 class="home-card-title">Veja o resultado no jogo</h3>
             <p class="home-card-text">
-              Ganhe XP, desbloqueie receitas DIY, dome dragões voadores e compartilhe sua aventura em salas privadas com até 4 amigos.
+              Execute o código para testar sua ideia e criar itens para a ilha.
             </p>
           </article>
         </div>
@@ -371,51 +335,43 @@
       <div class="home-container">
         <div class="home-parents-box reveal-on-scroll">
           <div>
-            <div class="home-eyebrow-text" style="margin-bottom: 10px;">Para Pais e Educadores</div>
             <h2 class="home-section-title" style="text-align: left; margin-top: 4px;">
-              Tranquilidade total enquanto seu filho aprende
+              Para responsáveis e educadores
             </h2>
             <p class="home-card-text" style="font-size: 0.98rem;">
-              O KidsLearnCode foi projetado desde o primeiro dia com foco na proteção infantil e em conformidade com o Estatuto da Criança e do Adolescente (ECA — Lei 8.069/90).
+              O Portal dos Pais reúne o progresso nos desafios de programação, o tempo de jogo e as permissões da conta.
             </p>
 
             <ul class="home-parents-list">
               <li>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 Autorização obrigatória do responsável para menores de 18 anos
               </li>
               <li>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                Controle de limite diário de tempo de tela com aviso amigável
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Limite diário de jogo configurado pelo responsável
               </li>
               <li>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                Multiplayer privado somente por código de amigo (máximo 4 jogadores)
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                Salas privadas com código de amigo e até 4 jogadores no total
               </li>
               <li>
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                 Sem anúncios invasivos e sem links externos durante o jogo
               </li>
             </ul>
 
             <a href="parent-portal.html" class="ac-btn ac-btn-wood ac-btn-lg">
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 <polyline points="9 12 11 14 15 10"></polyline>
               </svg>
-              <span>Acessar Portal dos Pais</span>
+              <span>Portal dos Pais</span>
             </a>
           </div>
 
           <div class="home-parents-highlight">
-            <picture>
-              <source media="(prefers-reduced-motion: reduce)" srcset="assets/homepage/portal-dos-pais.jpg" />
-              <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.gif" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
-            </picture>
-            <h3 class="home-card-title">Acompanhamento dos Pais</h3>
-            <p class="home-card-text">
-              Veja os avanços em lógica, tempo jogado por dia e gerencie permissões da conta a qualquer momento pelo Portal dos Pais.
-            </p>
+            <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.jpg" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
           </div>
         </div>
       </div>
@@ -425,31 +381,26 @@
     <section id="planos" class="home-section">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <div class="home-eyebrow-text">Passaporte da Ilha Lua</div>
-          <h2 class="home-section-title">Comece sua aventura na Ilha Lua</h2>
+          <h2 class="home-section-title">Acesso e preço</h2>
           <p class="home-section-subtitle">
-            Crie sua conta em segundos e libere o Passaporte Completo com Pix ou cupom promocional.
+            Crie uma conta para ativar o acesso ao jogo por Pix ou usar um cupom.
           </p>
         </div>
 
         <div class="home-pricing-grid reveal-on-scroll">
           <article class="ac-panel-card home-plan-featured">
             <div>
-              <div class="home-eyebrow-pill" style="margin-bottom: 8px;">Acesso Completo</div>
               <h3 class="home-card-title" style="font-size: 1.4rem;">Passaporte da Ilha Lua</h3>
-              <div class="home-plan-price">R$ 29,90 <small>/ ativação via Pix</small></div>
-              <p class="home-card-text" style="margin-bottom: 18px;">
-                Acesso integral a toda a ilha, missões de programação Lua, dragões voadores, bancada DIY e multiplayer privado com amigos.
-              </p>
+              <div class="home-plan-price">R$ 29,90 <small>por ativação via Pix</small></div>
               <ul class="home-plan-features">
-                <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Todas as missões e desafios de código Lua</li>
-                <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Salvamento automático na nuvem (Firebase)</li>
-                <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Multiplayer com até 4 amigos na ilha</li>
-                <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Ativação instantânea via Pix (AbacatePay) ou Cupom</li>
+                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Todas as missões e desafios de código Lua</li>
+                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Progresso salvo automaticamente</li>
+                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Partidas privadas com amigos</li>
+                <li><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg> Exploração, construção e voo com dragões</li>
               </ul>
             </div>
             <button type="button" class="ac-btn ac-btn-mint ac-btn-lg" style="width: 100%;" data-open-auth="signup">
-              Ativar Passaporte Completo
+              Criar conta
             </button>
           </article>
         </div>
@@ -460,60 +411,57 @@
     <section id="faq" class="home-section home-section-alt">
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
-          <h2 class="home-section-title">Perguntas Frequentes</h2>
-          <p class="home-section-subtitle">
-            Tudo o que pais e educadores costumam perguntar antes de iniciar a jornada na Ilha Lua.
-          </p>
+          <h2 class="home-section-title">Perguntas frequentes</h2>
         </div>
 
         <div class="home-faq-list reveal-on-scroll">
           <details class="home-faq-item" open>
             <summary>
               <span>Qual é a idade recomendada para jogar o KidsLearnCode?</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              O KidsLearnCode é ideal para crianças e adolescentes entre 7 e 15 anos. Quem já sabe ler consegue acompanhar o tutorial guiado e evoluir passo a passo mesmo sem nunca ter programado antes.
+              Recomendado para quem tem de 7 a 15 anos e já sabe ler. O tutorial ensina desde o começo.
             </p>
           </details>
 
           <details class="home-faq-item">
             <summary>
               <span>Precisa instalar algum programa no computador?</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Não! Todo o jogo e o Estúdio de Código Lua funcionam diretamente no navegador (Chrome, Safari, Edge ou Firefox), com salvamento automático na nuvem.
+              Não. Abra o jogo no navegador do computador.
             </p>
           </details>
 
           <details class="home-faq-item">
             <summary>
-              <span>Por que ensinar a linguagem Lua em vez de apenas blocos?</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span>Preciso saber programar?</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Lua é uma linguagem de programação real, leve e muito legível, criada na PUC-Rio e usada mundialmente em jogos como Roblox. A criança aprende conceitos reais que poderá levar para projetos futuros.
+              Não. Você começa com blocos e vê como cada bloco vira um comando em Lua.
             </p>
           </details>
 
           <details class="home-faq-item">
             <summary>
-              <span>Como funciona a segurança e o Portal dos Pais?</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span>Como o responsável autoriza a conta?</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Para contas de menores de 18 anos, a autorização é enviada diretamente para o e-mail do responsável legal, em conformidade com o ECA. Pelo Portal dos Pais é possível configurar limites diários de tempo e acompanhar o progresso.
+              Se a pessoa tiver menos de 18 anos, o responsável recebe por e-mail um link para autorizar a conta.
             </p>
           </details>
 
           <details class="home-faq-item">
             <summary>
-              <span>Preciso de suporte ou ajuda com a conta. Como entro em contato?</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              <span>Como pedir ajuda com minha conta?</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Nossa equipe de suporte atende diretamente pelo e-mail <a href="mailto:kidslearncodesupport@gmail.com" style="color: var(--animal-primary-dark, #0f8e83); font-weight: 800;">kidslearncodesupport@gmail.com</a>.
+              Escreva para <a href="mailto:kidslearncodesupport@gmail.com" style="color: var(--animal-primary-dark, #0f8e83); font-weight: 800;">kidslearncodesupport@gmail.com</a>.
             </p>
           </details>
         </div>
@@ -529,31 +477,28 @@
         <div>
           <a href="#topo" class="home-brand" style="margin-bottom: 12px;">
             <div class="home-brand-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="16 18 22 12 16 6"></polyline>
                 <polyline points="8 6 2 12 8 18"></polyline>
               </svg>
             </div>
             <span class="home-brand-name">KidsLearnCode</span>
           </a>
-          <p class="home-card-text" style="max-width: 360px;">
-            Ensinando crianças a programar em Lua através da gamificação na Ilha Lua, com dragões, aventuras e acompanhamento familiar.
-          </p>
         </div>
 
         <div>
-          <h4 class="home-footer-heading">Navegação</h4>
+          <h2 class="home-footer-heading">Navegação</h2>
           <ul class="home-footer-links">
-            <li><a href="#gameplay">Gameplay Real</a></li>
-            <li><a href="#personagens">Personagens e Dragões</a></li>
-            <li><a href="#como-funciona">Como Funciona</a></li>
-            <li><a href="#planos">Planos e Passaporte</a></li>
+            <li><a href="#gameplay">Cenas do jogo</a></li>
+            <li><a href="#personagens">Personagens</a></li>
+            <li><a href="#como-funciona">Como funciona</a></li>
+            <li><a href="#planos">Acesso e preço</a></li>
             <li><a href="parent-portal.html">Portal dos Pais</a></li>
           </ul>
         </div>
 
         <div>
-          <h4 class="home-footer-heading">Suporte &amp; Dados Legais</h4>
+          <h2 class="home-footer-heading">Suporte e dados legais</h2>
           <ul class="home-footer-links">
             <li>
               <a href="mailto:kidslearncodesupport@gmail.com">kidslearncodesupport@gmail.com</a>
@@ -567,27 +512,23 @@
 
       <div class="home-footer-bottom">
         <span>&copy; 2026 KidsLearnCode. Todos os direitos reservados.</span>
-        <div class="home-footer-legal">
-          <span>CNPJ: 44.574.996/0001-14</span>
-          <span>Suporte: <a href="mailto:kidslearncodesupport@gmail.com">kidslearncodesupport@gmail.com</a></span>
-        </div>
       </div>
     </div>
   </footer>
 
   <!-- Modal Cinematográfico do Vídeo Explicativo -->
-  <div id="explainer-modal" class="explainer-modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="explainer-modal-heading">
+  <dialog id="explainer-modal" class="explainer-modal-backdrop" aria-labelledby="explainer-modal-heading">
     <div class="explainer-modal-card">
       <div class="explainer-modal-header">
         <div class="explainer-modal-title" id="explainer-modal-heading">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <polygon points="10 8 16 12 10 16 10 8"></polygon>
           </svg>
-          <span>Conheça a Ilha Lua — Vídeo Explicativo</span>
+          <span>Apresentação da Ilha Lua</span>
         </div>
         <button type="button" id="btn-close-explainer" class="explainer-modal-close" aria-label="Fechar vídeo explicativo">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -599,24 +540,24 @@
             <source src="assets/videos/ilha-lua-explicativo.mp4" type="video/mp4" />
           </video>
         </div>
-        <p class="explainer-modal-note">Ative o som no player acima para ouvir a narração completa da Ilha Lua.</p>
+
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- Modal Passaporte da Ilha Lua (Animal Island UI com fundo Blur) -->
-  <div class="crafting-modal home-auth-modal" id="auth-modal" style="display: none;">
+  <!-- Modal de conta e ativação -->
+  <dialog class="crafting-modal home-auth-modal" id="auth-modal" aria-labelledby="auth-modal-title">
     <div class="crafting-card ac-pocket-card" style="width: 440px; max-width: 95vw;">
       <div class="crafting-header ac-header-mint">
         <div class="crafting-title">
-          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg aria-hidden="true" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
             <circle cx="12" cy="7" r="4"></circle>
           </svg>
-          <span id="auth-modal-title">Passaporte da Ilha Lua</span>
+          <span id="auth-modal-title">Sua conta na Ilha Lua</span>
         </div>
         <button id="btn-close-auth" class="modal-close-btn" title="Fechar" aria-label="Fechar modal">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -627,7 +568,7 @@
         <!-- Confirmation Required Notice Card -->
         <div id="auth-confirmation-notice" style="display: none; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 4px;">
           <div style="width: 64px; height: 64px; background: var(--animal-primary-bg, #e6f9f6); border: 2.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
               <polyline points="22,6 12,13 2,6"></polyline>
             </svg>
@@ -648,7 +589,7 @@
             <span id="auth-parent-invite-text" style="font-size: 0.75rem; font-weight: 700; color: #92400e; line-height: 1.45; display: block;"></span>
           </div>
           <button type="button" id="btn-confirm-check" class="codekit-btn-primary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 0; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             <span id="label-confirm-check">Já confirmei meu e-mail</span>
           </button>
           <button type="button" id="btn-confirm-resend" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 10px 0;">
@@ -662,7 +603,7 @@
         <!-- Payment & Coupon Activation Card -->
         <div id="auth-payment-container" style="display: none; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 8px 4px;">
           <div style="width: 64px; height: 64px; background: var(--animal-primary-bg, #e6f9f6); border: 2.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="var(--animal-primary-dark, #0f8e83)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="5" width="20" height="14" rx="3"></rect>
               <line x1="2" y1="10" x2="22" y2="10"></line>
             </svg>
@@ -676,14 +617,14 @@
             <span id="auth-payment-price" style="font-size: 1.05rem; font-weight: 900; color: var(--animal-primary-dark, #0f8e83);">R$ 29,90</span>
           </div>
           <div style="width: 100%; display: flex; gap: 8px; align-items: center;">
-            <input type="text" id="auth-coupon-input" placeholder="Tem um cupom? Digite aqui" style="flex: 1; min-width: 0; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 14px; font-size: 0.86rem; font-weight: 700; text-transform: uppercase; outline: none;" />
+            <input type="text" id="auth-coupon-input" name="coupon-input" autocomplete="off" spellcheck="false" aria-label="Cupom" placeholder="Tem um cupom? Digite aqui" style="flex: 1; min-width: 0; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 14px; font-size: 0.86rem; font-weight: 700; text-transform: uppercase; outline: none;" />
             <button type="button" id="btn-apply-coupon" class="codekit-btn-secondary" style="border-radius: 50px; padding: 10px 16px; font-size: 0.82rem; font-weight: 800; white-space: nowrap;">
               Aplicar
             </button>
           </div>
-          <div id="auth-coupon-feedback" style="display: none; width: 100%; font-size: 0.78rem; font-weight: 700; padding: 8px 12px; border-radius: 12px; text-align: left;"></div>
+          <div id="auth-coupon-feedback" role="status" style="display: none; width: 100%; font-size: 0.78rem; font-weight: 700; padding: 8px 12px; border-radius: 12px; text-align: left;"></div>
           <button type="button" id="btn-pay-pix" class="codekit-btn-primary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 12l10 10 10-10L12 2z"></path></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 12l10 10 10-10L12 2z"></path></svg>
             <span id="label-pay-pix">Pagar com Pix (AbacatePay)</span>
           </button>
           <button type="button" id="btn-payment-signout" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 700; padding: 8px 0; opacity: 0.85;">
@@ -692,34 +633,35 @@
         </div>
 
         <!-- Login / Signup Form -->
-        <div id="auth-form-container" style="display: flex; flex-direction: column; gap: 14px;">
+        <form id="auth-form-container" novalidate style="display: flex; flex-direction: column; gap: 14px;">
           <div class="auth-mode-tabs" id="auth-mode-tabs">
-            <button type="button" id="auth-tab-login" class="auth-mode-tab active">Entrar</button>
-            <button type="button" id="auth-tab-signup" class="auth-mode-tab">Criar Conta</button>
+            <button type="button" id="auth-tab-login" aria-pressed="true" class="auth-mode-tab active">Entrar</button>
+            <button type="button" id="auth-tab-signup" aria-pressed="false" class="auth-mode-tab">Criar conta</button>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 10px;">
-            <input type="text" id="auth-nickname" placeholder="Seu Apelido de Morador" style="display: none; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
-            <input type="email" id="auth-email" placeholder="E-mail" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+            <label class="home-auth-label" for="auth-email">E-mail</label>
+            <input type="email" id="auth-email" name="email" autocomplete="email" spellcheck="false" placeholder="nome@exemplo.com" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
 
+            <label class="home-auth-label" for="auth-password">Senha</label>
             <div style="position: relative; display: flex; align-items: center; width: 100%;">
-              <input type="password" id="auth-password" placeholder="Senha" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+              <input type="password" id="auth-password" name="password" autocomplete="current-password" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
               <button type="button" id="btn-toggle-auth-password" aria-label="Mostrar ou ocultar senha" style="position: absolute; right: 12px; background: none; border: none; padding: 4px; display: flex; align-items: center; justify-content: center; color: var(--animal-text-muted, #8a7b66);">
-                <svg id="icon-eye-open-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <svg id="icon-eye-off-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                <svg aria-hidden="true" id="icon-eye-open-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <svg aria-hidden="true" id="icon-eye-off-password" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
               </button>
             </div>
 
             <div id="auth-confirm-password-container" style="position: relative; display: none; align-items: center; width: 100%;">
-              <input type="password" id="auth-confirm-password" placeholder="Repita a Senha para Confirmar" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+              <input type="password" id="auth-confirm-password" name="confirm-password" autocomplete="new-password" aria-label="Confirme a senha" placeholder="Repita a senha" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
               <button type="button" id="btn-toggle-auth-confirm-password" aria-label="Mostrar ou ocultar confirmação de senha" style="position: absolute; right: 12px; background: none; border: none; padding: 4px; display: flex; align-items: center; justify-content: center; color: var(--animal-text-muted, #8a7b66);">
-                <svg id="icon-eye-open-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                <svg id="icon-eye-off-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                <svg aria-hidden="true" id="icon-eye-open-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <svg aria-hidden="true" id="icon-eye-off-confirm" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
               </button>
             </div>
 
             <div id="auth-password-match-msg" style="display: none; font-size: 0.78rem; font-weight: 800; padding: 6px 12px; border-radius: 12px;"></div>
-            <div id="auth-form-error" style="display: none; font-size: 0.8rem; font-weight: 800; padding: 8px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171;"></div>
+            <div id="auth-form-error" role="alert" style="display: none; font-size: 0.8rem; font-weight: 800; padding: 8px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171;"></div>
 
             <div id="auth-login-extras" style="display: flex; justify-content: flex-end; margin-top: -4px;">
               <button type="button" id="btn-forgot-password" class="auth-text-link" style="background: none; border: none; font-size: 0.8rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); text-decoration: underline; padding: 2px 4px;">Esqueci minha senha</button>
@@ -729,9 +671,9 @@
               <div style="display: flex; flex-direction: column; gap: 4px; position: relative;">
                 <label for="auth-birthdate-input" style="font-size: 0.8rem; font-weight: 700; color: var(--animal-text, #794f27);">Data de Nascimento</label>
                 <div style="position: relative; display: flex; align-items: center; width: 100%;">
-                  <input type="text" id="auth-birthdate-input" placeholder="DD/MM/AAAA (ex: 15/04/2014)" maxlength="10" inputmode="numeric" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+                  <input type="text" id="auth-birthdate-input" name="birthdate-input" autocomplete="bday" placeholder="DD/MM/AAAA (ex: 15/04/2014)" maxlength="10" inputmode="numeric" style="width: 100%; background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 44px 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
                   <button type="button" id="btn-open-datepicker" aria-label="Abrir calendário" style="position: absolute; right: 8px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--animal-primary-dark, #0f8e83); box-shadow: 0 2px 0 0 #0f8e83;">
-                    <svg class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <svg aria-hidden="true" class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
                   </button>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 0;">
@@ -743,13 +685,13 @@
               <div id="auth-parent-email-container" style="display: none; flex-direction: column; gap: 8px; background: var(--animal-primary-bg, #e6f9f6); border: 1.5px solid var(--animal-primary, #19c8b9); border-radius: 16px; padding: 12px 14px;">
                 <div style="display: flex; flex-direction: column; gap: 4px;">
                   <label for="auth-parent-email" style="font-size: 0.78rem; font-weight: 800; color: var(--animal-primary-dark, #0f8e83);">E-mail do Pai, Mãe ou Responsável</label>
-                  <input type="email" id="auth-parent-email" placeholder="email-dos-pais@exemplo.com" style="width: 100%; background: #ffffff; color: var(--animal-text, #794f27); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; outline: none;" />
+                  <input type="email" id="auth-parent-email" name="parent-email" autocomplete="off" spellcheck="false" placeholder="email-dos-pais@exemplo.com" style="width: 100%; background: #ffffff; color: var(--animal-text, #794f27); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 8px 14px; font-size: 0.86rem; font-weight: 600; outline: none;" />
                 </div>
 
                 <label class="animal-checkbox-label" style="display: flex; align-items: flex-start; gap: 8px; font-size: 0.76rem; color: var(--animal-text-body, #725d42); line-height: 1.4;">
                   <input type="checkbox" id="auth-parent-consent-checkbox" class="animal-checkbox-input" style="margin-top: 2px;" />
                   <span class="animal-checkbox-custom" style="flex-shrink: 0;">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                   </span>
                   <span class="animal-checkbox-text">Autorizo meu filho(a) a realizar atividades na plataforma e estou ciente da interação entre ele e outras crianças.</span>
                 </label>
@@ -757,15 +699,15 @@
             </div>
           </div>
 
-          <button type="button" id="btn-submit-auth" class="btn-equip-tool" style="width: 100%; padding: 11px 0; font-weight: 800; font-size: 0.92rem; border-radius: 50px;">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button type="submit" id="btn-submit-auth" class="ac-btn ac-btn-mint" style="width: 100%; padding: 11px 0; font-weight: 800; font-size: 0.92rem; border-radius: 50px;">
+            <svg aria-hidden="true" class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
               <polyline points="10 17 15 12 10 7"></polyline>
               <line x1="15" y1="12" x2="3" y2="12"></line>
             </svg>
-            <span id="btn-submit-auth-label">Entrar na Ilha</span>
+            <span id="btn-submit-auth-label">Entrar</span>
           </button>
-        </div>
+        </form>
 
         <!-- Reset Password View -->
         <div id="auth-reset-container" style="display: none; flex-direction: column; gap: 14px;">
@@ -775,12 +717,12 @@
               Informe seu e-mail cadastrado e enviaremos um link seguro para redefinir sua senha.
             </p>
           </div>
-          <input type="email" id="auth-reset-email" placeholder="Seu E-mail Cadastrado" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+          <input type="email" id="auth-reset-email" name="reset-email" autocomplete="email" spellcheck="false" aria-label="E-mail da conta" placeholder="Seu E-mail Cadastrado" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
           <div style="display: flex; gap: 10px;">
             <button type="button" id="btn-submit-reset" class="btn-equip-tool" style="flex: 1; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px;">Enviar Link</button>
             <button type="button" id="btn-back-from-reset" class="codekit-btn-secondary" style="padding: 11px 18px; font-weight: 800; border-radius: 50px;">Voltar</button>
           </div>
-          <div id="auth-reset-status-box" style="display: none; padding: 10px 14px; border-radius: 14px; font-size: 0.84rem; font-weight: 700; text-align: center; line-height: 1.4;"></div>
+          <div id="auth-reset-status-box" role="status" style="display: none; padding: 10px 14px; border-radius: 14px; font-size: 0.84rem; font-weight: 700; text-align: center; line-height: 1.4;"></div>
         </div>
 
         <!-- Set New Password View -->
@@ -791,12 +733,12 @@
               Digite a nova senha para acessar a Ilha Lua.
             </p>
           </div>
-          <input type="password" id="auth-new-password" placeholder="Nova Senha" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
+          <input type="password" id="auth-new-password" name="new-password" autocomplete="new-password" aria-label="Nova senha" placeholder="Nova Senha" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
           <button type="button" id="btn-submit-new-password" class="btn-equip-tool" style="width: 100%; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px;">Salvar Nova Senha</button>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Toast -->
   <div id="home-toast" class="home-toast" role="status" aria-live="polite"></div>

@@ -5,170 +5,127 @@
  * 2. Interactive Gameplay Showcase Tabs + Horizon Switcher (6 recorded production loops)
  * 3. Interactive Character & Dragon Gallery (assembled in-game heroes, NPCs & dragons)
  * 4. Explainer Video Cinema Modal
- * 5. Scroll-Reveal Observer & "Reduzir Movimento" accessibility toggle
+ * 5. Scroll-Reveal Observer
  */
 
 const GAMEPLAY_SCENES = [
   {
-    id: 'explore',
-    num: '01',
-    tag: 'Mundo Vivo & Coleta',
-    title: 'Explore a Ilha Lua e colete recursos',
-    desc: 'Caminhe por florestas, praias e trilhas com seu herói e seu dragão companheiro. Colete madeiras, pedras, brotos e tesouros escondidos direto para sua mochila.',
+    title: 'Explore a ilha',
+    desc: 'Caminhe pelas trilhas com seu dragão. Recolha madeira, pedras e outros materiais.',
     mp4: 'assets/videos/clip-explore.mp4',
     webm: 'assets/videos/clip-explore.webm',
-    poster: 'assets/homepage/clip-explore.jpg',
-    keys: ['WASD Mover', 'F Coletar', '1-4 Dragões']
+    poster: 'assets/homepage/clip-explore.jpg'
   },
   {
-    id: 'customize',
-    num: '02',
-    tag: 'Construção & DIY',
-    title: 'Personalize sua ilha do seu jeito',
-    desc: 'Abra a mochila de aventuras, escolha móveis, árvores, cercas e decorações e posicione cada item diretamente no mapa para criar uma vila única.',
+    title: 'Construa na ilha',
+    desc: 'Abra a mochila e escolha onde colocar móveis, árvores e cercas.',
     mp4: 'assets/videos/clip-customize.mp4',
     webm: 'assets/videos/clip-customize.webm',
-    poster: 'assets/homepage/clip-customize.jpg',
-    keys: ['B Mochila', 'Clique Posicionar', 'C Craft']
+    poster: 'assets/homepage/clip-customize.jpg'
   },
   {
-    id: 'npc',
-    num: '03',
-    tag: 'NPCs & Missões',
-    title: 'Converse com os mestres da ilha',
-    desc: 'Encontre personagens carismáticos como o Dr. Arquimedes e o Bambu. Cada conversa traz dicas, histórias e novas missões de lógica e aventura.',
+    title: 'Converse com os moradores',
+    desc: 'Fale com Arquimedes e Bambu para receber dicas e descobrir novas missões.',
     mp4: 'assets/videos/clip-npc.mp4',
     webm: 'assets/videos/clip-npc.webm',
-    poster: 'assets/homepage/clip-npc.jpg',
-    keys: ['E Interagir', 'Diálogos Vivos', 'Missões']
+    poster: 'assets/homepage/clip-npc.jpg'
   },
   {
-    id: 'lua',
-    num: '04',
-    tag: 'Estúdio de Códigos',
-    title: 'Resolva desafios em Lua de verdade',
-    desc: 'Arraste peças visuais na Mesa de Montagem e veja o código Lua real (como local material = "carvalho") ganhar vida instantaneamente para fabricar itens no jogo.',
+    title: 'Resolva desafios em Lua',
+    desc: 'Encaixe blocos na mesa de montagem e execute o código para criar itens.',
     mp4: 'assets/videos/clip-lua.mp4',
     webm: 'assets/videos/clip-lua.webm',
-    poster: 'assets/homepage/clip-lua.jpg',
-    keys: ['K Estúdio Lua', 'Blocos + Código', 'Executar']
+    poster: 'assets/homepage/clip-lua.jpg'
   },
   {
-    id: 'dragon-fly',
-    num: '05',
-    tag: 'Exploração Aérea',
-    title: 'Voe alto com seus dragões',
-    desc: 'Monte no seu dragão com [Espaço], ganhe altitude com [E] e sobrevoe praias douradas, ondas turquesa e florestas inteiras com liberdade total.',
+    title: 'Voe com seu dragão',
+    desc: 'Monte no seu dragão e veja as praias e florestas do alto.',
     mp4: 'assets/videos/clip-dragon-fly.mp4',
     webm: 'assets/videos/clip-dragon-fly.webm',
-    poster: 'assets/homepage/clip-dragon-fly.jpg',
-    keys: ['Espaço Montar', 'E Subir Voo', 'Q Descer']
+    poster: 'assets/homepage/clip-dragon-fly.jpg'
   },
   {
-    id: 'dragon-battle',
-    num: '06',
-    tag: 'Ação & Estratégia',
-    title: 'Entre em batalhas com outros dragões',
-    desc: 'Domine 4 habilidades especiais para cada dragão da sua equipe, lance raios, rajadas mágicas e evolua seus companheiros para encarar novos desafios.',
+    title: 'Batalhe com dragões',
+    desc: 'Use as habilidades do seu dragão para enfrentar adversários.',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
-    poster: 'assets/homepage/clip-dragon-battle.jpg',
-    keys: ['1-4 Habilidades', 'Combate Aéreo', 'XP & Evolução']
+    poster: 'assets/homepage/clip-dragon-battle.jpg'
   }
 ];
 
 const ROSTER_CHARACTERS = [
   {
-    id: 'hero',
-    watermark: 'AVENTUREIRO',
-    role: 'Herói Personalizável',
-    name: 'Seu Personagem na Ilha',
-    quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
+    role: 'Personagem personalizável',
+    name: 'Seu herói',
+    quote: 'Escolha o cabelo, a expressão e as roupas do seu herói.',
     mp4: 'assets/videos/clip-characters.mp4',
     webm: 'assets/videos/clip-characters.webm',
     poster: 'assets/homepage/clip-characters.jpg',
-    badgeImg: 'assets/homepage/char-hero-rennan.png',
-    stats: [
-      { label: 'Exploração', val: 95 },
-      { label: 'Código Lua', val: 90 },
-      { label: 'Criatividade', val: 100 }
-    ]
+    badgeImg: 'assets/homepage/char-hero-rennan.png'
   },
   {
-    id: 'volt',
-    watermark: 'TEMPESTADE',
-    role: 'Dragão Voador/Raio',
+    role: 'Dragão de raio',
     name: 'Volt, o Dragão das Nuvens',
-    quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
+    quote: 'Voe sobre o oceano com Volt e use raios nas batalhas.',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
     poster: 'assets/homepage/clip-dragon-battle.jpg',
     badgeImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg',
-    animatedDragon: 'storm',
-    stats: [
-      { label: 'Velocidade', val: 94 },
-      { label: 'Poder Aéreo', val: 98 },
-      { label: 'Habilidades', val: 92 }
-    ]
+    animatedDragon: 'storm'
   },
   {
-    id: 'arquimedes',
-    watermark: 'ACADEMIA',
-    role: 'NPC/Grão-Mestre',
+    role: 'Morador da ilha',
     name: 'Dr. Arquimedes',
-    quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
+    quote: 'Arquimedes dá pistas sobre as missões e apresenta os professores de Lua.',
     mp4: 'assets/videos/clip-npc.mp4',
     webm: 'assets/videos/clip-npc.webm',
     poster: 'assets/homepage/clip-npc.jpg',
-    badgeImg: 'assets/homepage/char-npc-arquimedes.jpg',
-    stats: [
-      { label: 'Sabedoria', val: 100 },
-      { label: 'Missões', val: 95 },
-      { label: 'Carisma', val: 88 }
-    ]
+    badgeImg: 'assets/homepage/char-npc-arquimedes.jpg'
   },
   {
-    id: 'zephyr',
-    watermark: 'ZEPHYR',
-    role: 'Dragão Voador/Vento',
+    role: 'Dragão de vento',
     name: 'Zephyr, Guardião dos Ventos',
-    quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
+    quote: 'Sobrevoe o arquipélago com Zephyr para descobrir novas áreas.',
     mp4: 'assets/videos/clip-zephyr.mp4',
     webm: 'assets/videos/clip-zephyr.webm',
     poster: 'assets/homepage/clip-zephyr.jpg',
     badgeImg: 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg',
-    animatedDragon: 'zephyr',
-    stats: [
-      { label: 'Agilidade', val: 96 },
-      { label: 'Altitude', val: 100 },
-      { label: 'Exploração', val: 94 }
-    ]
+    animatedDragon: 'zephyr'
   },
   {
-    id: 'bambu',
-    watermark: 'ENGENHEIRO',
-    role: 'Mestre do Código Lua',
+    role: 'Professor de Lua',
     name: 'Bambu, o Engenheiro',
-    quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
+    quote: 'Bambu ensina a usar comandos em Lua para construir móveis e pontes.',
     mp4: 'assets/videos/clip-lua.mp4',
     webm: 'assets/videos/clip-lua.webm',
     poster: 'assets/homepage/clip-lua.jpg',
-    badgeImg: 'assets/homepage/preview-lua-studio.jpg',
-    stats: [
-      { label: 'Lógica Lua', val: 100 },
-      { label: 'Construção', val: 96 },
-      { label: 'Didática', val: 98 }
-    ]
+    badgeImg: 'assets/homepage/preview-lua-studio.jpg'
   }
 ];
 
 function initHeroVideo() {
   const video = document.querySelector('.hero-bg-video');
-  if (!video) return;
+  const toggle = document.getElementById('hero-video-toggle');
+  if (!video || !toggle) return;
+
+  let pausedByUser = false;
+  toggle.hidden = false;
 
   function resume() {
-    if (!document.hidden && video.paused) video.play().catch(() => {});
+    if (!pausedByUser && !document.hidden && video.paused) video.play().catch(() => {});
   }
+
+  function updateLabel() {
+    toggle.textContent = video.paused ? 'Reproduzir vídeo de fundo' : 'Pausar vídeo de fundo';
+  }
+
+  toggle.addEventListener('click', () => {
+    pausedByUser = !video.paused;
+    if (pausedByUser) video.pause();
+    else resume();
+  });
+  video.addEventListener('play', updateLabel);
+  video.addEventListener('pause', updateLabel);
 
   window.addEventListener('pageshow', resume);
   document.addEventListener('visibilitychange', resume);
@@ -190,7 +147,6 @@ function initDragonSpriteAnimator() {
 
   let frameIdx = 0;
   window.setInterval(() => {
-    if (document.body.classList.contains('reduce-motion')) return;
     frameIdx = (frameIdx + 1) % 8;
     document.querySelectorAll('[data-dragon-anim="storm"]').forEach((img) => {
       img.src = stormFrames[frameIdx];
@@ -203,7 +159,6 @@ function initDragonSpriteAnimator() {
 
 function initGameplayShowcase() {
   const videoEl = document.getElementById('gameplay-stage-video');
-  const tagEl = document.getElementById('gameplay-info-tag');
   const titleEl = document.getElementById('gameplay-info-title');
   const descEl = document.getElementById('gameplay-info-desc');
   const prevBtn = document.getElementById('btn-gameplay-prev');
@@ -218,13 +173,12 @@ function initGameplayShowcase() {
     activeIdx = (index + GAMEPLAY_SCENES.length) % GAMEPLAY_SCENES.length;
     const scene = GAMEPLAY_SCENES[activeIdx];
     setVideoSources(videoEl, scene.mp4, scene.webm, scene.poster);
-    if (tagEl) tagEl.textContent = scene.tag;
     if (titleEl) titleEl.textContent = scene.title;
     if (descEl) descEl.textContent = scene.desc;
     tabBtns.forEach((btn, idx) => {
       const isAct = idx === activeIdx;
       btn.classList.toggle('active', isAct);
-      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
     });
   }
 
@@ -240,11 +194,9 @@ function initGameplayShowcase() {
 }
 
 function initCharacterRoster() {
-  const watermarkEl = document.getElementById('roster-watermark');
   const roleEl = document.getElementById('roster-role');
   const nameEl = document.getElementById('roster-name');
   const quoteEl = document.getElementById('roster-quote');
-  const statsEl = document.getElementById('roster-stats');
   const videoEl = document.getElementById('roster-video');
   const badgeImgEl = document.getElementById('roster-badge-img');
   const railBtns = Array.from(document.querySelectorAll('[data-roster-index]'));
@@ -253,19 +205,9 @@ function initCharacterRoster() {
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
-    if (watermarkEl) watermarkEl.textContent = ch.watermark;
     if (roleEl) roleEl.textContent = ch.role;
     if (nameEl) nameEl.textContent = ch.name;
     if (quoteEl) quoteEl.textContent = ch.quote;
-    if (statsEl) {
-      statsEl.innerHTML = ch.stats.map((st) => `
-        <div class="roster-stat-row">
-          <span>${st.label}</span>
-          <div class="roster-stat-track"><div class="roster-stat-fill" style="width: ${st.val}%;"></div></div>
-          <span>${st.val}%</span>
-        </div>
-      `).join('');
-    }
     setVideoSources(videoEl, ch.mp4, ch.webm, ch.poster);
     if (badgeImgEl) {
       badgeImgEl.src = ch.badgeImg;
@@ -300,8 +242,7 @@ function initExplainerModal() {
   if (!modal || !openBtn) return;
 
   function openModal() {
-    modal.classList.add('is-open');
-    modal.setAttribute('aria-hidden', 'false');
+    modal.showModal();
     if (video) {
       video.currentTime = 0;
       const p = video.play();
@@ -310,9 +251,7 @@ function initExplainerModal() {
   }
 
   function closeModal() {
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-    if (video) video.pause();
+    modal.close();
   }
 
   openBtn.addEventListener('click', openModal);
@@ -320,12 +259,10 @@ function initExplainerModal() {
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
-  });
+  modal.addEventListener('close', () => video?.pause());
 }
 
-function initMotionControlsAndReveal() {
+function initScrollReveal() {
   const revealEls = document.querySelectorAll('.reveal-on-scroll, .gameplay-night-sky');
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver((entries) => {
@@ -350,7 +287,6 @@ function initHangingPassport() {
   const card = mount.querySelector('.passport-hanging-card');
   const cord = mount.querySelector('.passport-cord line');
   const art = mount.querySelector('.passport-art img');
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let stretch = 0;
   let fallSpeed = 0;
   let angle = 0;
@@ -405,7 +341,6 @@ function initHangingPassport() {
   }
 
   function drop() {
-    if (reducedMotion.matches) return;
     const distance = mount.getBoundingClientRect().top - hero.getBoundingClientRect().top;
     stretch = -distance;
     angularSpeed = 0.42;
@@ -414,14 +349,13 @@ function initHangingPassport() {
   }
 
   card.addEventListener('pointerenter', (event) => {
-    if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
+    if (event.pointerType !== 'mouse') return;
     const bounds = card.getBoundingClientRect();
     const direction = event.clientX < bounds.left + bounds.width / 2 ? 1 : -1;
     angularSpeed = Math.max(-1.05, Math.min(1.05, angularSpeed + direction * 0.85));
     start();
   });
 
-  reducedMotion.addEventListener('change', settle);
   if (art.complete) drop();
   else art.addEventListener('load', drop, { once: true });
 }
@@ -442,7 +376,7 @@ function initHomeMedia() {
   });
 
   for (const media of document.querySelectorAll('main img, main video')) {
-    if (media.closest('.home-hero-cinema, button, a')) continue;
+    if (media.controls || media.closest('.home-hero-cinema, button, a')) continue;
     media.dataset.homeExpand = '';
     media.tabIndex = 0;
     media.setAttribute('role', 'button');
@@ -483,7 +417,7 @@ function bootHomeMotion() {
   initGameplayShowcase();
   initCharacterRoster();
   initExplainerModal();
-  initMotionControlsAndReveal();
+  initScrollReveal();
 }
 
 if (document.readyState === 'loading') {

@@ -215,26 +215,6 @@ a, button, summary, [role="tab"] {
   gap: 8px;
 }
 
-.motion-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 50px;
-  border: 2px solid var(--animal-border, #c4b89e);
-  background: var(--animal-bg, #f8f8f0);
-  color: var(--animal-text-body, #725d42);
-  font-family: inherit;
-  font-weight: 800;
-  font-size: 0.76rem;
-  transition: all 0.16s ease;
-}
-.motion-toggle-btn[aria-pressed="true"] {
-  background: var(--animal-primary-bg, #e6f9f6);
-  border-color: var(--animal-primary, #19c8b9);
-  color: var(--animal-primary-dark, #0f8e83);
-}
-
 /* ============================================================
    FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing)
    ============================================================ */
@@ -514,11 +494,6 @@ a, button, summary, [role="tab"] {
   height: auto;
 }
 
-.passport-art:focus-visible {
-  outline: 3px solid #f4db9c;
-  outline-offset: 4px;
-}
-
 /* Scalloped Island Wave Bottom Divider */
 .island-wave-divider {
   position: absolute;
@@ -554,32 +529,6 @@ a, button, summary, [role="tab"] {
   text-align: center;
   max-width: 760px;
   margin: 0 auto 44px;
-}
-
-.home-eyebrow-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 16px;
-  border-radius: 50px;
-  background: var(--animal-primary-bg, #e6f9f6);
-  color: var(--animal-primary-dark, #0f8e83);
-  border: 2px solid var(--animal-primary, #19c8b9);
-  font-weight: 900;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 12px;
-}
-
-.home-eyebrow-text {
-  display: inline-block;
-  color: var(--animal-primary-dark, #0f8e83);
-  font-weight: 900;
-  font-size: 0.82rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 10px;
 }
 
 .home-section-title {
@@ -673,13 +622,6 @@ a, button, summary, [role="tab"] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gameplay-night-sky.is-visible .gameplay-hanging-star {
-    transform: none;
-    animation: none;
-  }
-}
-
 .gameplay-stage-shell {
   background: var(--animal-bg-card, #fdfbf7);
   border: 3.5px solid var(--animal-border-wood, #7a583e);
@@ -768,15 +710,6 @@ a, button, summary, [role="tab"] {
   border: 2.5px solid var(--animal-border, #c4b89e);
   border-radius: 20px;
   padding: 22px;
-}
-
-.gameplay-info-tag {
-  display: inline-flex;
-  color: #92400e;
-  font-weight: 900;
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  margin-bottom: 10px;
 }
 
 .gameplay-info-title {
@@ -888,19 +821,13 @@ a, button, summary, [role="tab"] {
   transform: translateY(-2px);
 }
 
-.gameplay-tab-num {
-  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
-  font-size: 0.72rem;
-  opacity: 0.85;
-}
-
 /* ============================================================
    INTERACTIVE CHARACTER & DRAGON GALLERY (Crystal of Atlan + Sea of Remnants)
    ============================================================ */
 .roster-stage {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 92px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 104px;
   gap: 24px;
   align-items: center;
   background: var(--animal-bg-card, #fdfbf7);
@@ -909,20 +836,6 @@ a, button, summary, [role="tab"] {
   padding: 28px;
   overflow: hidden;
   box-shadow: 0 10px 0 0 #7a583e, 0 22px 44px rgba(80, 55, 30, 0.14);
-}
-
-.roster-watermark {
-  position: absolute;
-  top: 12px;
-  left: 24px;
-  font-family: var(--animal-font-title, 'Cinzel', serif);
-  font-size: clamp(3.2rem, 8vw, 6.2rem);
-  font-weight: 800;
-  color: rgba(25, 200, 185, 0.08);
-  letter-spacing: 0.08em;
-  pointer-events: none;
-  user-select: none;
-  line-height: 1;
 }
 
 .roster-bio-col {
@@ -956,38 +869,6 @@ a, button, summary, [role="tab"] {
   font-size: 0.94rem;
   font-weight: 700;
   color: var(--animal-text-body, #725d42);
-}
-
-.roster-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-
-.roster-stat-row {
-  display: grid;
-  grid-template-columns: 112px 1fr 42px;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--animal-text, #794f27);
-}
-
-.roster-stat-track {
-  height: 12px;
-  border-radius: 50px;
-  background: #ebe4d0;
-  border: 1.5px solid var(--animal-border, #c4b89e);
-  overflow: hidden;
-}
-
-.roster-stat-fill {
-  height: 100%;
-  border-radius: 50px;
-  background: linear-gradient(90deg, var(--animal-primary, #19c8b9), var(--animal-accent-gold, #f59e0b));
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .roster-visual-col {
@@ -1051,10 +932,15 @@ a, button, summary, [role="tab"] {
 }
 
 .roster-rail-btn {
-  width: 68px;
-  height: 68px;
-  padding: 3px;
-  border-radius: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 84px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  color: var(--animal-text);
+  font-weight: 800;
+  font-size: .75rem;
   border: 3px solid var(--animal-border, #c4b89e);
   background: var(--animal-bg, #f8f8f0);
   overflow: hidden;
@@ -1063,8 +949,8 @@ a, button, summary, [role="tab"] {
 }
 
 .roster-rail-btn img {
-  width: 100%;
-  height: 100%;
+  width: 36px;
+  height: 36px;
   object-fit: cover;
   border-radius: 50%;
 }
@@ -1389,17 +1275,6 @@ a, button, summary, [role="tab"] {
   color: var(--animal-text-muted, #8a7b66);
 }
 
-.home-footer-legal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.home-footer-legal a {
-  color: var(--animal-primary-dark, #0f8e83);
-  font-weight: 800;
-}
-
 /* ============================================================
    EXPLAINER VIDEO CINEMA MODAL (No backdrop-filter blur per GEMINI.md)
    ============================================================ */
@@ -1414,7 +1289,8 @@ a, button, summary, [role="tab"] {
   padding: 20px;
 }
 
-.explainer-modal-backdrop.is-open {
+.explainer-modal-backdrop[open],
+.home-auth-modal[open] {
   display: flex;
 }
 
@@ -1477,18 +1353,14 @@ a, button, summary, [role="tab"] {
   display: block;
 }
 
-.explainer-modal-note {
-  margin: 12px 0 0;
-  text-align: center;
-  font-weight: 800;
-  font-size: 0.88rem;
-  color: var(--animal-text-body, #725d42);
-}
-
 /* ============================================================
    TOAST & AUTH MODAL OVERRIDES (No blur per GEMINI.md)
    ============================================================ */
 .home-auth-modal {
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   background: rgba(30, 20, 10, 0.72) !important;
@@ -1519,7 +1391,7 @@ a, button, summary, [role="tab"] {
 }
 
 /* ============================================================
-   SCROLL REVEAL & REDUCED MOTION
+   SCROLL REVEAL
    ============================================================ */
 .reveal-on-scroll {
   opacity: 0;
@@ -1532,27 +1404,144 @@ a, button, summary, [role="tab"] {
   transform: translateY(0);
 }
 
-body.reduce-motion *,
-body.reduce-motion *::before,
-body.reduce-motion *::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
-  scroll-behavior: auto !important;
+.home-skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 12px;
+  left: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--animal-bg-card);
+  color: var(--animal-text);
+  transform: translateY(-200%);
 }
 
-body.reduce-motion .reveal-on-scroll {
-  opacity: 1 !important;
-  transform: none !important;
+.home-skip-link:focus {
+  transform: none;
+}
+
+.home-body :is(a, button, input, select, summary, video):focus-visible {
+  outline: 3px solid #0c675f !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff6dc;
+}
+
+.home-body :is(main, .home-section) {
+  scroll-margin-top: 92px;
+}
+
+.home-body :is(h1, h2) {
+  text-wrap: balance;
+}
+
+.home-nav a {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hero-video-toggle {
+  position: absolute;
+  z-index: 5;
+  bottom: 54px;
+  right: max(16px, env(safe-area-inset-right));
+  font-size: .8rem;
+}
+
+.hero-video-toggle[hidden],
+.home-auth-modal:not([open]) {
+  display: none;
+}
+
+.explainer-modal-backdrop,
+.home-auth-modal {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overscroll-behavior: contain;
+}
+
+.home-auth-label {
+  margin: 2px 0 -6px 8px;
+  color: var(--animal-text);
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.home-auth-modal .crafting-card {
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1250px) {
+  .home-header-inner {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .home-nav {
+    order: 1;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 2px 6px;
+  }
+
+  .home-nav a {
+    flex: 0 0 auto;
+  }
+
+  .home-body :is(main, .home-section) {
+    scroll-margin-top: 126px;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-header-actions .ac-btn {
+    min-height: 38px;
+    padding-inline: 8px;
+  }
+
+  .home-header-actions svg {
+    display: none;
+  }
+
+  .home-header-inner .home-brand-name {
+    font-size: .95rem;
+  }
+
+  .home-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-radius: 18px;
+  }
+
+  .home-nav a {
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+    font-size: .75rem;
+    padding: 4px;
+  }
+
+  .home-body :is(main, .home-section) {
+    scroll-margin-top: 145px;
+  }
+
+  .home-header-inner .home-brand-badge {
+    display: none;
+  }
 }
 
 /* ============================================================
    RESPONSIVE BREAKPOINTS
    ============================================================ */
 @media (max-width: 1024px) {
-  .home-nav {
-    display: none;
-  }
   .hero-content-grid {
     grid-template-columns: 1fr;
   }
@@ -1593,9 +1582,6 @@ body.reduce-motion .reveal-on-scroll {
 @media (max-width: 640px) {
   .home-header-inner {
     flex-wrap: wrap;
-  }
-  .motion-toggle-btn span {
-    display: none;
   }
   .home-header-actions .ac-btn span {
     font-size: 0.8rem;

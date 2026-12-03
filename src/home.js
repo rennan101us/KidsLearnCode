@@ -94,7 +94,6 @@ class HomePageController {
 
     this.tabLogin = document.getElementById('auth-tab-login');
     this.tabSignup = document.getElementById('auth-tab-signup');
-    this.nicknameInput = document.getElementById('auth-nickname');
     this.emailInput = document.getElementById('auth-email');
     this.passwordInput = document.getElementById('auth-password');
     this.confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
@@ -155,43 +154,48 @@ class HomePageController {
     this.calculatedDateStr = '';
     this.showAuthFormError('');
 
-    if (this.modal) {
-      this.modal.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
+    this.showAuthDialog();
     this.emailInput?.focus();
   }
 
-  closeAuthModal() {
-    if (this.modal) {
-      this.modal.style.display = 'none';
-      document.body.style.overflow = '';
+  showAuthDialog() {
+    if (!this.modal.open) {
+      this.modal.showModal();
+      this.modal.append(document.getElementById('home-toast'));
+      document.body.style.overflow = 'hidden';
     }
+    this.closeBtn?.focus();
+  }
+
+  closeAuthModal() {
+    this.modal?.close();
   }
 
   setMode(mode) {
     this.mode = mode;
+    const signingUp = mode === 'signup';
+    this.tabSignup?.setAttribute('aria-pressed', String(signingUp));
+    this.tabLogin?.setAttribute('aria-pressed', String(!signingUp));
+    this.passwordInput?.setAttribute('autocomplete', signingUp ? 'new-password' : 'current-password');
     const forgotExtra = document.getElementById('auth-login-extras');
     if (mode === 'signup') {
       this.tabSignup?.classList.add('active');
       this.tabLogin?.classList.remove('active');
-      if (this.nicknameInput) this.nicknameInput.style.display = 'none';
       if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'flex';
       if (this.ageContainer) this.ageContainer.style.display = 'flex';
       if (forgotExtra) forgotExtra.style.display = 'none';
-      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Criar Conta';
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Criar conta';
       this.updateAgeVisibility();
       this.updatePasswordMatchFeedback();
     } else {
       this.tabLogin?.classList.add('active');
       this.tabSignup?.classList.remove('active');
-      if (this.nicknameInput) this.nicknameInput.style.display = 'none';
       if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'none';
       if (this.confirmPasswordInput) this.confirmPasswordInput.value = '';
       if (this.passwordMatchMsg) this.passwordMatchMsg.style.display = 'none';
       if (this.ageContainer) this.ageContainer.style.display = 'none';
       if (forgotExtra) forgotExtra.style.display = 'flex';
-      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Entrar na Ilha';
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Entrar';
     }
     this.showAuthFormError('');
   }
@@ -213,7 +217,6 @@ class HomePageController {
         this.authFormError.style.display = 'none';
       }
     }
-    if (msg) this.showToast(msg);
   }
 
   updatePasswordMatchFeedback() {
@@ -294,10 +297,7 @@ class HomePageController {
       }
     }
 
-    if (this.modal) {
-      this.modal.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
+    this.showAuthDialog();
   }
 
   showPaymentView() {
@@ -306,10 +306,7 @@ class HomePageController {
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
     if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
     if (this.paymentContainer) this.paymentContainer.style.display = 'flex';
-    if (this.modal) {
-      this.modal.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
+    this.showAuthDialog();
   }
 
   showNewPasswordView() {
@@ -318,10 +315,7 @@ class HomePageController {
     if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
     if (this.paymentContainer) this.paymentContainer.style.display = 'none';
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'flex';
-    if (this.modal) {
-      this.modal.style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
+    this.showAuthDialog();
   }
 
   bindAuthModalEvents() {
@@ -329,10 +323,9 @@ class HomePageController {
     this.modal?.addEventListener('click', (e) => {
       if (e.target === this.modal) this.closeAuthModal();
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.modal?.style.display === 'flex') {
-        this.closeAuthModal();
-      }
+    this.modal?.addEventListener('close', () => {
+      document.body.style.overflow = '';
+      document.body.append(document.getElementById('home-toast'));
     });
 
     this.tabLogin?.addEventListener('click', () => this.setMode('login'));
@@ -388,31 +381,41 @@ class HomePageController {
     }
 
     // Submit Login / Signup
-    this.submitBtn?.addEventListener('click', async () => {
+    this.formContainer?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (this.submitBtn.disabled) return;
       this.showAuthFormError('');
       const email = this.emailInput?.value.trim() || '';
       const password = this.passwordInput?.value || '';
       const confirmPass = this.confirmPasswordInput?.value || '';
-      const nickname = this.nicknameInput?.value.trim() || 'Aventureiro';
 
-      if (!email || !password) {
-        this.showAuthFormError('Preencha e-mail e senha.');
+      if (!email || !this.emailInput.validity.valid) {
+        this.showAuthFormError('Digite um e-mail válido, como nome@exemplo.com.');
+        this.emailInput.focus();
+        return;
+      }
+      if (!password) {
+        this.showAuthFormError('Digite sua senha.');
+        this.passwordInput.focus();
         return;
       }
 
       let extraData = {};
       if (this.mode === 'signup') {
         if (password.length < 6) {
-          this.showAuthFormError('A senha deve ter no mínimo 6 caracteres.');
+          this.showAuthFormError('Use pelo menos 6 caracteres na senha.');
+          this.passwordInput.focus();
           return;
         }
         if (password !== confirmPass) {
           this.updatePasswordMatchFeedback();
-          this.showAuthFormError('As senhas digitadas não coincidem.');
+          this.showAuthFormError('Digite a mesma senha nos dois campos.');
+          this.confirmPasswordInput.focus();
           return;
         }
         if (this.calculatedAge === null || this.calculatedAge < 4 || this.calculatedAge > 120) {
-          this.showAuthFormError('Informe uma data de nascimento válida (DD/MM/AAAA).');
+          this.showAuthFormError('Digite sua data de nascimento no formato dia/mês/ano.');
+          this.birthdateInput.focus();
           return;
         }
         const isMinor = this.calculatedAge < 18;
@@ -421,12 +424,14 @@ class HomePageController {
         if (isMinor) {
           parentEmail = this.parentEmailInput?.value.trim() || '';
           if (parentEmail.length < 6 || !parentEmail.includes('@') || !parentEmail.includes('.')) {
-            this.showAuthFormError('Informe um e-mail válido do responsável legal (ECA).');
+            this.showAuthFormError('Digite um e-mail válido do responsável.');
+            this.parentEmailInput.focus();
             return;
           }
           parentConsent = Boolean(this.parentConsentCheckbox?.checked);
           if (!parentConsent) {
-            this.showAuthFormError('Marque a autorização do responsável para criar a conta.');
+            this.showAuthFormError('Peça ao responsável para marcar a autorização.');
+            this.parentConsentCheckbox.focus();
             return;
           }
         }
@@ -440,15 +445,15 @@ class HomePageController {
       }
 
       this.submitBtn.disabled = true;
-      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Conectando...';
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Conectando…';
 
       const res = this.mode === 'signup'
-        ? await this.firebaseClient.signUp(email, password, nickname, extraData)
+        ? await this.firebaseClient.signUp(email, password, 'Aventureiro', extraData)
         : await this.firebaseClient.signIn(email, password);
 
       this.submitBtn.disabled = false;
       if (this.submitBtnLabel) {
-        this.submitBtnLabel.innerText = this.mode === 'signup' ? 'Criar Conta' : 'Entrar na Ilha';
+        this.submitBtnLabel.innerText = this.mode === 'signup' ? 'Criar conta' : 'Entrar';
       }
 
       if (res.success) {
