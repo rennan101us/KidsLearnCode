@@ -86,7 +86,7 @@ const ROSTER_CHARACTERS = [
     quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
     mp4: 'assets/videos/clip-characters.mp4',
     webm: 'assets/videos/clip-characters.webm',
-    poster: 'assets/homepage/char-hero-rennan.png',
+    poster: 'assets/homepage/preview-character-creator.jpg',
     badgeImg: 'assets/homepage/char-hero-rennan.png',
     stats: [
       { label: 'Exploração', val: 95 },
@@ -133,9 +133,9 @@ const ROSTER_CHARACTERS = [
     role: 'Dragão Voador • Vento',
     name: 'Zephyr, Guardião dos Ventos',
     quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
-    mp4: 'assets/videos/clip-dragon-fly.mp4',
-    webm: 'assets/videos/clip-dragon-fly.webm',
-    poster: 'assets/homepage/hero-poster.jpg',
+    mp4: 'assets/videos/clip-zephyr.mp4',
+    webm: 'assets/videos/clip-zephyr.webm',
+    poster: 'assets/homepage/preview-zephyr.jpg',
     badgeImg: 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg',
     animatedDragon: 'zephyr',
     stats: [
