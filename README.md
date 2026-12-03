@@ -175,6 +175,22 @@ A versão mais recente do projeto está publicada continuamente na Vercel:
 
 ---
 
+## Créditos & Licenças
+
+Este projeto utiliza bibliotecas e recursos de código aberto, respeitando suas respectivas licenças:
+
+- **[pico.js](https://github.com/nenadmarkus/picojs)** — Detecção facial leve em JavaScript, por **Nenad Markuš** (Licença MIT), adaptado para ES Modules em [src/lib/pico.js](src/lib/pico.js).
+- **[@vladmandic/human](https://github.com/vladmandic/human)** — Biblioteca de visão computacional client-side carregada via CDN em [src/lib/HumanEngine.js](src/lib/HumanEngine.js) (Licença MIT).
+- **[ws](https://github.com/websockets/ws)** & **[Nodemailer](https://nodemailer.com/)** — Dependências Node.js para o servidor multiplayer e notificações (Licença MIT).
+- **Tipografia ([Google Fonts](https://fonts.google.com/))** — `Nunito`, `Outfit`, `Cinzel` e `JetBrains Mono` (SIL Open Font License 1.1).
+- **Tilesets & Assets** — Recursos gráficos em `RPG-overworld-tileset/` e `assets/` pertencem aos seus respectivos criadores; caso algum pacote exija atribuição específica, adicione o crédito do autor aqui.
+
+### Licença do Projeto
+
+Distribuído sob a licença **MIT** (conforme declarado em `package.json`).
+
+---
+
 <div align="center">
   Feito com carinho para inspirar a próxima geração de criadores e programadores na <strong>Ilha Lua</strong>.
 </div>
