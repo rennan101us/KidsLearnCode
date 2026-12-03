@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" role="img">
+  <title>nature oak tree</title>
+  <g id="escala-visual" transform="matrix(1.05172414 0 0 0.86440678 -4.36206897 17.62711864)">
+  <g transform="scale(2 3)">
+  <ellipse cx="32" cy="60" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M25 42H39V55L45 59 33 62 19 59 25 55Z" fill="#c77341" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31 47H36V59H30Z" fill="#eda65a"/>
+  <path d="M9 43Q1 35 8 29Q4 20 13 18Q12 9 24 10Q32 1 40 9Q50 8 52 17Q63 22 56 31Q65 40 55 47Q47 52 39 48Q30 55 21 49Q13 51 9 43Z" fill="#128956" stroke="#165c56" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 28Q11 18 22 17Q24 8 34 10Q42 12 43 18Q56 19 54 29Q49 37 39 33Q34 42 23 37Q15 41 9 28Z" fill="#52bd52"/>
+  <path d="M20 18Q24 11 32 13Q39 14 41 21Q46 25 40 27Q34 25 31 31Q26 32 24 26Q17 27 20 18Z" fill="#b9e75e"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>struct dragon nest magma</title>
+  <g id="escala-visual" transform="matrix(0.89090909 0 0 0.77551020 3.04545455 15.02040816)">
+  <g transform="scale(1 1)">
+  <ellipse cx="32" cy="54" rx="24" ry="4" fill="#513d3f" opacity=".23"/>
+  <ellipse cx="32" cy="43" rx="26" ry="13" fill="#624858" stroke="#402e42" stroke-width="2.6"/>
+  <ellipse cx="32" cy="40" rx="21" ry="8" fill="#402e42"/>
+  <g transform="translate(12 4) scale(.625)">
+  <ellipse cx="32" cy="54" rx="17" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M32 9C41 9 50 27 50 39C50 50 42 54 32 54C22 54 14 50 14 39C14 27 23 9 32 9Z" fill="#62475a" stroke="#422f43" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 40Q22 47 32 47Q44 46 48 35L49 41Q47 52 32 53Q19 53 17 44Z" fill="#442f46"/>
+  <path d="M20 29Q23 19 30 15" fill="none" stroke="#fff8da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 19 30 27 27 34 37 41 34 52M30 27 39 26 42 22" fill="none" stroke="#ff8e45" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M7 43Q20 47 32 46Q48 46 57 40Q59 49 52 52Q33 60 13 51Z" fill="#624858" stroke="#402e42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 48Q23 52 31 50M28 54Q42 53 51 48" fill="none" stroke="#a16760" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 43 10 35 17 43 14 49ZM48 46 51 38 56 40 59 47Z" fill="#5b465c" stroke="#402e42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="19" cy="49" rx="2" ry="1.6" fill="#f68c4a"/>
+  </g>
+  </g>
+</svg>

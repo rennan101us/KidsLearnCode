@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground sand beach inner corner</title>
+  <g transform="scale(1 1)">
+  <rect x="0" y="0" width="64" height="64" rx="0" fill="#0284c7"/>
+  <path d="M0 0H38Q39 23 49 29Q55 34 64 33V64H0Z" fill="#dca66b"/>
+  <g transform="translate(0 4)">
+  <path d="M0 0H38Q39 23 49 29Q55 34 64 33V64H0Z" fill="#f0c984"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tool bug net</title>
+  <g id="escala-visual" transform="matrix(1.02040816 0 0 1.02040816 -1.16326531 -0.14285714)">
+  <path d="M12 51 38 25" fill="none" stroke="#713c38" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 50 39 23" fill="none" stroke="#eda65a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 46 19 49M20 41 24 44" fill="none" stroke="#934a3e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(-26 42 22)">
+  <ellipse cx="42" cy="22" rx="14" ry="12" fill="#fff0bf" stroke="#713c38" stroke-width="2.4"/>
+  <path d="M30 19H54M31 25H53M38 12V32M45 11V33" fill="none" stroke="#bba884" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>mushroom-2</title>
+  <g id="escala-visual" transform="matrix(0.67441860 0 0 0.67441860 10.08139535 10.08139535)">
+  <ellipse cx="32" cy="54" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M25 34H39L42 50Q32 56 22 50Z" fill="#fff0bf" stroke="#9a7463" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 34Q13 21 27 13Q34 9 44 18Q53 25 53 35Q32 42 12 34Z" fill="#d09863" stroke="#8f594c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="24" cy="24" rx="5" ry="3" fill="#fff2c6"/>
+  <ellipse cx="40" cy="28" rx="3" ry="2.4" fill="#fff2c6"/>
+  </g>
+</svg>

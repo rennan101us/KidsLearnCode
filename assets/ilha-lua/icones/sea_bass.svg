@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>sea bass</title>
+  <g id="escala-visual" transform="matrix(0.95918367 0 0 0.95918367 -0.13265306 3.22448980)">
+  <path d="M10 33Q19 16 39 22L49 27 57 20 55 33 57 45 48 39Q21 49 10 36Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 32Q20 17 39 22L49 28 46 31Q28 28 11 35Z" fill="#33848a"/>
+  <path d="M23 22 30 15 43 23M31 36 39 40 32 45" fill="none" stroke="#167e82" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 37Q33 38 47 32" fill="none" stroke="#eef8e9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="18" cy="30" rx="2.2" ry="2.2" fill="#3c5063"/>
+  </g>
+</svg>

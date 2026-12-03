@@ -690,14 +690,15 @@ export class EditorController {
           const destLayer = isChar ? 'characters' : layerName;
           const rot = cell.rotation || 0;
           const flip = !!cell.flipX;
-          const colorOverride = cell.colorOverride || null;
-          const col = cell.collider || null;
-          const extraProps = cell.extraProps || null;
+          const col = cell.collider ?? null;
+          const depthOffset = cell.depthOffset ?? null;
+          const extraProps = { ...cell.extraProps, level: cell.level ?? cell.extraProps?.level, stack: cell.stack };
+          this.clearIntersectingFootprints(destLayer, currentTileX, currentTileY, meta, rot);
 
           if (meta && ((meta.gridW && meta.gridW > 1) || (meta.gridH && meta.gridH > 1))) {
-            this.tileMap.placeMultiTile(destLayer, currentTileX, currentTileY, meta, rot, flip, colorOverride, col, extraProps);
+            this.tileMap.placeMultiTile(destLayer, currentTileX, currentTileY, meta, rot, flip, col, depthOffset, extraProps);
           } else {
-            this.tileMap.setTile(destLayer, currentTileX, currentTileY, tileId, true, currentTileX, currentTileY, rot, flip, colorOverride, col, extraProps);
+            this.tileMap.setTile(destLayer, currentTileX, currentTileY, tileId, true, currentTileX, currentTileY, rot, flip, col, depthOffset, extraProps);
           }
           this.onMapChange();
           this.inspectTileAt(currentTileX, currentTileY);
@@ -739,7 +740,7 @@ export class EditorController {
     if (this.activeTool === 'brush') {
       const meta = this.assetLoader.getTileMetadata(this.selectedTileId);
       if (meta) {
-        const isFluidGround = meta.layer === 'ground' || meta.id === 'water-wind-waker' || meta.id === 'water-animated' || meta.id === 'magma-animated' || meta.isMagma || meta.category === 'Water' || meta.category === 'Terrenos';
+        const isFluidGround = meta.layer === 'ground' || meta.id === 'water-wind-waker' || meta.id === 'water-animated' || meta.id === 'magma-animated' || meta.isMagma || (!meta.layer && meta.category === 'Water') || meta.category === 'Terrenos';
         const isChar = meta.category === 'Characters' || meta.isCharacter || meta.layer === 'characters' || (this.selectedTileId && (this.selectedTileId.startsWith('npc_') || this.selectedTileId.startsWith('char_') || this.selectedTileId.startsWith('hero_')));
         const targetLayer = (meta.isInvisibleAsset || meta.layer === 'colliders') ? 'colliders' : (isFluidGround ? 'ground' : (isChar ? 'characters' : (this.activeLayer || meta.layer || 'decor')));
         const isDragon = meta.isDragon || (this.selectedTileId && this.selectedTileId.startsWith('dragon_'));
@@ -752,6 +753,8 @@ export class EditorController {
           this.tileMap.layers.decor?.delete(this.tileMap.getKey(tileX, tileY));
         }
 
+        this.clearIntersectingFootprints(targetLayer, tileX, tileY, meta, this.activeRotation);
+
         if ((meta.gridW && meta.gridW > 1) || (meta.gridH && meta.gridH > 1)) {
           this.tileMap.placeMultiTile(targetLayer, tileX, tileY, meta, this.activeRotation, this.activeFlipX, null, null, extraProps);
         } else {
@@ -761,7 +764,7 @@ export class EditorController {
       }
     } else if (this.activeTool === 'fill') {
       const meta = this.assetLoader.getTileMetadata(this.selectedTileId);
-      const isFluidGround = meta?.layer === 'ground' || meta?.id === 'water-wind-waker' || meta?.id === 'water-animated' || meta?.id === 'magma-animated' || meta?.isMagma || meta?.category === 'Water' || meta?.category === 'Terrenos';
+      const isFluidGround = meta?.layer === 'ground' || meta?.id === 'water-wind-waker' || meta?.id === 'water-animated' || meta?.id === 'magma-animated' || meta?.isMagma || (!meta?.layer && meta?.category === 'Water') || meta?.category === 'Terrenos';
       const isChar = meta?.category === 'Characters' || meta?.isCharacter || meta?.layer === 'characters' || (this.selectedTileId && (this.selectedTileId.startsWith('npc_') || this.selectedTileId.startsWith('char_') || this.selectedTileId.startsWith('hero_')));
       const targetLayer = (meta?.isInvisibleAsset || meta?.layer === 'colliders') ? 'colliders' : (isFluidGround ? 'ground' : (isChar ? 'characters' : (this.activeLayer || meta?.layer || 'decor')));
       this.floodFill(tileX, tileY, targetLayer, this.selectedTileId);
@@ -842,10 +845,34 @@ export class EditorController {
     }));
   }
 
+  clearIntersectingFootprints(layer, x, y, tile, rotation) {
+    const sideways = rotation === 90 || rotation === 270;
+    const width = (sideways ? tile?.gridH : tile?.gridW) || 1;
+    const height = (sideways ? tile?.gridW : tile?.gridH) || 1;
+    const roots = new Map();
+    for (let dy = 0; dy < height; dy++) {
+      for (let dx = 0; dx < width; dx++) {
+        const cell = this.tileMap.getTile(layer, x + dx, y + dy);
+        const previous = this.assetLoader.getTileMetadata(cell?.tileId);
+        if (previous?.gridW > 1 || previous?.gridH > 1) {
+          const rootX = cell.rootX ?? x + dx;
+          const rootY = cell.rootY ?? y + dy;
+          roots.set(this.tileMap.getKey(rootX, rootY), [rootX, rootY]);
+        }
+      }
+    }
+    for (const [rootX, rootY] of roots.values()) {
+      this.tileMap.deleteTile(rootX, rootY, layer, this.assetLoader);
+    }
+  }
+
   floodFill(startX, startY, layerName, newTileId) {
     const targetTile = this.tileMap.getTile(layerName, startX, startY);
     const targetId = targetTile ? targetTile.tileId : null;
     if (targetId === newTileId) return;
+    const source = this.assetLoader.getTileMetadata(targetId);
+    const replacement = this.assetLoader.getTileMetadata(newTileId);
+    if ([source, replacement].some(tile => tile?.gridW > 1 || tile?.gridH > 1)) return;
 
     const queue = [[startX, startY]];
     const visited = new Set();

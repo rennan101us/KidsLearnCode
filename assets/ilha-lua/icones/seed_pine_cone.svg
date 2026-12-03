@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>seed pine cone</title>
+  <g id="escala-visual" transform="matrix(0.69387755 0 0 0.69387755 9.79591837 9.44897959)">
+  <path d="M31 19Q29 10 20 9M32 18Q38 7 46 10" fill="none" stroke="#128956" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 15Q49 23 48 39Q46 52 32 56Q19 51 16 39Q15 24 32 15Z" fill="#c77341" stroke="#713c38" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 27 32 32 42 27M19 35 32 41 45 35M23 44 32 50 41 44" fill="none" stroke="#eda65a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>crate</title>
+  <g id="escala-visual" transform="matrix(1.02173913 0 0 1.02173913 -0.69565217 -2.22826087)">
+  <ellipse cx="32" cy="54" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <rect x="10" y="15" width="44" height="37" rx="3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 21H50V46H14Z" fill="#934a3e" stroke="#713c38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 39 46 20 50 25 19 46H14Z" fill="#eda65a" stroke="#713c38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 18H48" fill="none" stroke="#eda65a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>struct fence wood segment</title>
+  <g id="escala-visual" transform="matrix(0.90000000 0 0 0.90000000 3.20000000 1.40000000)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="8" cy="50" rx="6" ry="2" fill="#513d3f" opacity=".23"/>
+  <ellipse cx="56" cy="50" rx="6" ry="2" fill="#513d3f" opacity=".23"/>
+  <path d="M9 25H55V32H9ZM9 39H55V46H9Z" fill="#eda65a" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="4" y="19" width="7" height="31" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M6 21V48" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="53" y="19" width="7" height="31" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M55 21V48" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

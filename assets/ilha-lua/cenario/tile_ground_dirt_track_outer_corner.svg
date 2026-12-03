@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground dirt track outer corner</title>
+  <g transform="scale(1 1)">
+  <rect x="0" y="0" width="64" height="64" rx="0" fill="#61be63"/>
+  <path d="M64 24V64H24Q27 48 38 37Q49 26 64 24Z" fill="#887e4d"/>
+  <g transform="translate(0 4)">
+  <path d="M64 24V64H24Q27 48 38 37Q49 26 64 24Z" fill="#be8253"/>
+  </g>
+  </g>
+</svg>

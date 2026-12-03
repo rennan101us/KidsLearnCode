@@ -1,3 +1,4 @@
+import { ISLAND_ART_DIR, cacheIslandFrames, registerIslandArt } from './IslandArt.js';
 import { DRAGON_CATALOG } from './DragonManager.js';
 import { PLAYABLE_HEROES, VILLAGE_NPCS, SECONDARY_HERO_NPCS } from './CharacterRegistry.js';
 
@@ -48,6 +49,8 @@ export class AssetLoader {
   constructor() {
     this.images = new Map();
     this.loaded = false;
+    this.islandArt = {};
+    this.islandPlacementIds = new Map();
 
     // Overworld individual tile assets with footprint dimensions and custom collider boxes
     this.overworldTiles = [
@@ -348,7 +351,8 @@ export class AssetLoader {
             "layer": "ground",
             "gridW": 1,
             "gridH": 1,
-            "src": "RPG-overworld-tileset/ramp_east.png"
+            "src": "assets/ilha-lua/cenario/struct_ramp_stone_east.svg",
+            "editorHidden": true
       },
       {
             "id": "ramp-north",
@@ -357,7 +361,8 @@ export class AssetLoader {
             "layer": "ground",
             "gridW": 1,
             "gridH": 1,
-            "src": "RPG-overworld-tileset/ramp_north.png"
+            "src": "assets/ilha-lua/cenario/struct_ramp_stone_north.svg",
+            "editorHidden": true
       },
       {
             "id": "ramp-south",
@@ -366,7 +371,8 @@ export class AssetLoader {
             "layer": "ground",
             "gridW": 1,
             "gridH": 1,
-            "src": "RPG-overworld-tileset/ramp_south.png"
+            "src": "assets/ilha-lua/cenario/struct_ramp_stone_south.svg",
+            "editorHidden": true
       },
       {
             "id": "rock-1",
@@ -2481,6 +2487,16 @@ export class AssetLoader {
     ];
   }
 
+  async loadIslandAssets(names) {
+    if (Object.keys(this.islandArt).length) return;
+    const response = await fetch(ISLAND_ART_DIR + 'manifesto.json');
+    if (!response.ok) throw new Error('Manifesto da Ilha Lua indisponível: ' + response.status);
+    registerIslandArt(this, await response.json(), names);
+    this.loadCustomColliders();
+    this.loadCustomScales();
+    this.loadCustomDepthOffsets();
+  }
+
   async syncWithStorage(storageManager) {
     if (!storageManager) return;
     this.storageManager = storageManager;
@@ -2899,13 +2915,12 @@ export class AssetLoader {
 
     // Tiles
     for (const tile of this.overworldTiles) {
-      if (tile.isAnimated && tile.frames) {
-        for (const frame of tile.frames) {
-          urlsToLoad.push(frame);
-        }
-      } else if (tile.src && !tile.src.startsWith('data:')) {
-        urlsToLoad.push(tile.src);
+      if (tile.islandSheets) {
+        for (const sheet of tile.islandSheets) urlsToLoad.push(ISLAND_ART_DIR + sheet.arquivo);
+      } else if (tile.isAnimated && tile.frames) {
+        urlsToLoad.push(...tile.frames);
       }
+      if (tile.src && !tile.src.startsWith('data:')) urlsToLoad.push(tile.src);
     }
 
     const uniqueUrls = Array.from(new Set(urlsToLoad.filter(Boolean)));
@@ -2967,6 +2982,9 @@ export class AssetLoader {
 
     const workers = Array.from({ length: Math.min(CONCURRENCY, uniqueUrls.length) }, () => worker());
     await Promise.all(workers);
+    for (const tile of this.overworldTiles) {
+      if (tile.islandSheets) cacheIslandFrames(tile, this.images);
+    }
     this.loaded = true;
   }
 

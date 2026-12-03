@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile animated waterfall</title>
+  <g id="escala-visual" transform="matrix(1.03846154 0 0 1.03846154 -1.23076923 -1.23076923)">
+  <g transform="translate(23 5) scale(.28125)">
+  <g transform="translate(0 0)">
+  <defs>
+  <clipPath id="water-0-0">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-0)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 8q7 4 7 13t0.0 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 13q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 17q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 45q9 4 9 13t1.68 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 50q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 54q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 -10q6 4 6 13t-1.51 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 -5q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 -1q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q22.00 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(0 64)">
+  <defs>
+  <clipPath id="water-1-0">
+  <path d="M8 0Q6 17 8 32T8 64H56Q58 47 56 32T56 0Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 0Q6 17 8 32T8 64H56Q58 47 56 32T56 0Z" fill="#0369a1"/>
+  <g clip-path="url(#water-1-0)">
+  <g transform="translate(0 -64)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M42 -19q9 4 9 13t1.68 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 -14q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 -10q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 7q10 4 10 13t1.82 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 12q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 16q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 25q5 4 5 13t0.28 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 30q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 34q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 54q6 4 6 13t-1.51 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 59q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 63q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+  <g transform="translate(0 128)">
+  <defs>
+  <clipPath id="water-2-0">
+  <path d="M8 0H56Q55 22 57 37Q56 47 48 52Q34 58 16 52Q8 49 7 39Q9 23 8 0Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 0H56Q55 22 57 37Q56 47 48 52Q34 58 16 52Q8 49 7 39Q9 23 8 0Z" fill="#0369a1"/>
+  <g clip-path="url(#water-2-0)">
+  <g transform="translate(0 -128)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 8q7 4 7 13t0.0 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 13q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 17q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 45q9 4 9 13t1.68 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 50q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 54q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 -10q6 4 6 13t-1.51 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 -5q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 -1q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <ellipse cx="32" cy="52" rx="29" ry="7" fill="#0369a1"/>
+  <ellipse cx="32" cy="51" rx="27" ry="6" fill="#0284c7"/>
+  <path d="M6 51Q10 44 17 46Q22 38.0 29 44Q35 39 42 45Q49 43 54 50Q49 56 31 57Q14 56 6 51Z" fill="#7dd3fc"/>
+  <path d="M13 50Q16 46 22 49Q26 41.0 32 46Q38 43 42 49Q48 45 51 50Q47 53 38 53Q25 56 13 50Z" fill="#ffffff"/>
+  <ellipse cx="8" cy="42.0" rx="2.5" ry="1.6" fill="#7dd3fc"/>
+  <ellipse cx="55" cy="43.0" rx="2.5" ry="1.6" fill="#ffffff"/>
+  </g>
+  </g>
+  </g>
+</svg>

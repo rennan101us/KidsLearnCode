@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>seed wheat packet</title>
+  <g id="escala-visual" transform="matrix(0.72000000 0 0 0.72000000 9.32000000 8.96000000)">
+  <path d="M18 12 22 8 40 8 46 13 43 20 53 47Q54 54 46 56H17Q9 54 11 46L20 20Z" fill="#ed9953" stroke="#a75b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 41 20 21 43 21 48 42 43 48H19Z" fill="#ffca79"/>
+  <path d="M19 19Q32 22 44 19" fill="none" stroke="#934a3e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(32 36)">
+  <path d="M0 11V-10M0 5-7 0M0 1 7-4M0 -3-5-8M0 -6 5-10" fill="none" stroke="#b96c33" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

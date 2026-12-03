@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>wood</title>
+  <g id="escala-visual" transform="matrix(0.92000000 0 0 0.92000000 1.18000000 -1.12000000)">
+  <g transform="translate(4 4) scale(.77)">
+  <path d="M14 18 46 11Q57 13 58 26L53 35 18 46Z" fill="#c77341" stroke="#713c38" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 34 54 23 53 35 21 46Z" fill="#934a3e"/>
+  <path d="M17 20 49 15M23 24 52 19" fill="none" stroke="#eda65a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="18" cy="32" rx="10" ry="14" fill="#eda65a" stroke="#713c38" stroke-width="2.5"/>
+  <path d="M14 26Q23 20 24 31T15 40M17 29Q21 27 21 33T17 35" fill="none" stroke="#c77341" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(7 20) scale(.86)">
+  <path d="M14 18 46 11Q57 13 58 26L53 35 18 46Z" fill="#c77341" stroke="#713c38" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 34 54 23 53 35 21 46Z" fill="#934a3e"/>
+  <path d="M17 20 49 15M23 24 52 19" fill="none" stroke="#eda65a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="18" cy="32" rx="10" ry="14" fill="#eda65a" stroke="#713c38" stroke-width="2.5"/>
+  <path d="M14 26Q23 20 24 31T15 40M17 29Q21 27 21 33T17 35" fill="none" stroke="#c77341" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

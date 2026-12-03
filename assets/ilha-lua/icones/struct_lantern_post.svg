@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>struct lantern post</title>
+  <g id="escala-visual" transform="matrix(1.04255319 0 0 1.04255319 -1.36170213 -1.88297872)">
+  <g transform="translate(18.5 5) scale(0.421875 0.84375)">
+  <ellipse cx="32" cy="59" rx="15" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M28 58V17H35V58Z" fill="#697e97" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 32H33V55H30Z" fill="#bbd0d0"/>
+  <path d="M20 13 32 5 44 13Z" fill="#697e97" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 15H42L39 29H25Z" fill="#f8bd4d" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 16H35L37 26H27Z" fill="#fff2a2"/>
+  <path d="M32 15V29" fill="none" stroke="#8f604e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="25" y="55" width="14" height="4" rx="1" fill="#697e97" stroke="#3c5063" stroke-width="2"/>
+  </g>
+  </g>
+</svg>

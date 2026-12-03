@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>seed oak sapling</title>
+  <g id="escala-visual" transform="matrix(0.70454545 0 0 0.70454545 9.45454545 9.45454545)">
+  <path d="M21 32Q13 42 26 53Q40 52 45 36Z" fill="#eda65a" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 32Q23 21 38 24Q48 26 47 37Q26 40 17 32Z" fill="#934a3e" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31 24Q26 12 17 14Q19 24 31 24Q35 9 47 11Q46 23 31 24Z" fill="#52bd52" stroke="#128956" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

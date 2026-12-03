@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground sand beach</title>
+  <g transform="scale(1 1)">
+  <rect x="0" y="0" width="64" height="64" rx="0" fill="#f0c984"/>
+  <path d="M4 14Q14 10 26 14M37 39Q49 35 61 39M8 57Q20 53 31 57" fill="none" stroke="#e4ae6f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 23Q44 16 51 22L47 29 42 28Z" fill="#fff0c4" stroke="#ce9a66" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44 22 46 26M48 21 47 26" fill="none" stroke="#dbaf7d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

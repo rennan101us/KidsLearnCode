@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tool watering can</title>
+  <g id="escala-visual" transform="matrix(0.86000000 0 0 0.86000000 1.90000000 6.20000000)">
+  <path d="M18 29Q7 17 18 9Q29 4 40 17" fill="none" stroke="#713c38" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 28Q8 18 19 11Q29 7 39 17" fill="none" stroke="#eda65a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43 33 52 24 59 24 56 32 46 46Z" fill="#eda65a" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 27Q31 21 45 27L46 47Q45 53 31 54Q17 53 16 47Z" fill="#c77341" stroke="#713c38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="31" cy="28" rx="13" ry="4" fill="#914f43" stroke="#713c38" stroke-width="2"/>
+  <path d="M20 36Q31 39 42 35V45Q31 49 20 45Z" fill="#eda65a"/>
+  </g>
+</svg>

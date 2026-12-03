@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>struct water well</title>
+  <g id="escala-visual" transform="matrix(0.85000000 0 0 0.79591837 9.60000000 27.26530612)">
+  <g transform="scale(2 2)">
+  <ellipse cx="32" cy="57" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M10 39Q31 31 54 39V50Q33 62 10 50Z" fill="#697e97" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="39" rx="22" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2"/>
+  <ellipse cx="32" cy="39" rx="15" ry="4" fill="#167e82" stroke="#3c5063" stroke-width="2"/>
+  <path d="M13 48Q32 54 51 48M22 49V55M43 49V55" fill="none" stroke="#3c5063" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="14" y="20" width="5" height="22" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M16 22V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="45" y="20" width="5" height="22" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M47 22V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 24 19 9H45L56 24Z" fill="#c77341" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 20H49M20 14H44" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 24V34" fill="none" stroke="#713c38" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 34H37L35 42H29Z" fill="#c77341" stroke="#713c38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

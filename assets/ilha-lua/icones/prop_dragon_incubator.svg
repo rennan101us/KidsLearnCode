@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>prop dragon incubator</title>
+  <g id="escala-visual" transform="matrix(1.06521739 0 0 1.06521739 -2.08695652 -3.15217391)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="32" cy="54" rx="24" ry="4" fill="#513d3f" opacity=".23"/>
+  <ellipse cx="32" cy="43" rx="26" ry="13" fill="#b67d50" stroke="#764b42" stroke-width="2.6"/>
+  <ellipse cx="32" cy="40" rx="21" ry="8" fill="#764b42"/>
+  <g transform="translate(12 4) scale(.625)">
+  <ellipse cx="32" cy="54" rx="17" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M32 9C41 9 50 27 50 39C50 50 42 54 32 54C22 54 14 50 14 39C14 27 23 9 32 9Z" fill="#f8bd4d" stroke="#a45339" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 40Q22 47 32 47Q44 46 48 35L49 41Q47 52 32 53Q19 53 17 44Z" fill="#db7738"/>
+  <path d="M20 29Q23 19 30 15" fill="none" stroke="#fff8da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 23V19M32 44V40M22 32H18M46 32H42M24 24 21 21M40 40 43 43M40 24 43 21M24 40 21 43" fill="none" stroke="#ac5038" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="32" rx="5" ry="5" fill="#e8813b" stroke="#ac5038" stroke-width="1.8"/>
+  </g>
+  <path d="M7 43Q20 47 32 46Q48 46 57 40Q59 49 52 52Q33 60 13 51Z" fill="#b67d50" stroke="#764b42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 48Q23 52 31 50M28 54Q42 53 51 48" fill="none" stroke="#f2bc73" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 46 19 41M22 47 27 42M46 46 51 41" fill="none" stroke="#f8bd4d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="15" cy="46" rx="2.8" ry="2" fill="#f8864b"/>
+  <ellipse cx="47" cy="49" rx="3" ry="1.8" fill="#ffab4d"/>
+  </g>
+  </g>
+</svg>

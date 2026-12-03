@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>bronze buckle</title>
+  <g id="escala-visual" transform="matrix(0.72093023 0 0 0.72093023 8.56976744 8.56976744)">
+  <g transform="rotate(14 32 32)">
+  <path fill-rule="evenodd" d="M15 20Q15 15 20 15H45Q50 15 50 20V45Q50 50 45 50H20Q15 50 15 45ZM22 22V43H43V22Z" fill="#d08a47" stroke="#84523a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 21Q17 17 22 17H44M24 44H44V24" fill="none" stroke="#f5c17a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 24V40" fill="none" stroke="#84523a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

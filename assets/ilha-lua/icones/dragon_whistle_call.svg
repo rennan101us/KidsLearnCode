@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>dragon whistle call</title>
+  <g id="escala-visual" transform="matrix(0.75555556 0 0 0.75555556 8.20000000 5.93333333)">
+  <path d="M43 31Q61 46 46 51Q37 53 37 44Q36 40 43 38" fill="none" stroke="#db5b58" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 37 14 27 43 17 52 24 50 33 22 46Z" fill="#edcc99" stroke="#93684f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 37 23 39 49 30 50 34 22 46Z" fill="#cd9e75"/>
+  <ellipse cx="39" cy="26" rx="5" ry="3" fill="#713c38"/>
+  <path d="M22 29 27 34M27 27 32 32" fill="none" stroke="#ac8360" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

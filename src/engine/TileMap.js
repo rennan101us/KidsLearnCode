@@ -668,7 +668,7 @@ export class TileMap {
     this.waterWaveTime += deltaTime;
     if (this.waterTimer >= this.waterFrameDuration) {
       this.waterTimer = 0;
-      this.waterAnimFrame = (this.waterAnimFrame + 1) % 8; // 8 water frames
+      this.waterAnimFrame = (this.waterAnimFrame + 1) % 24; // Common cycle for 8-frame water and 6-frame fire
     }
 
     // Update Temporary Ice Bridges Melting & Puddles Drying Cycle
@@ -1705,15 +1705,13 @@ export class TileMap {
       }
       return;
     } else {
-      let img = null;
-      if (tileMeta.isAnimated && tileMeta.frames) {
-        const framePath = tileMeta.frames[this.waterAnimFrame];
-        img = assetLoader.getImage(framePath);
-      } else if (tileMeta.src) {
-        img = assetLoader.getImage(tileMeta.src);
-      }
+      const frames = tileMeta.frames;
+      const framePath = frames?.length ? frames[this.waterAnimFrame % frames.length] : null;
+      const img = assetLoader.getImage(framePath) || assetLoader.getImage(tileMeta.src);
 
       if (img) {
+        const smoothing = ctx.imageSmoothingEnabled;
+        if (tileMeta.isIslandArt) ctx.imageSmoothingEnabled = true;
         const scaleMultiplier = tileMeta.scale || 1.0;
         const drawW = rawW * scaleMultiplier;
         const drawH = rawH * scaleMultiplier;
@@ -1751,9 +1749,10 @@ export class TileMap {
           ctx.restore();
         } else {
           // Add micro 0.5px overlap to guarantee zero sub-pixel seam lines between adjacent tiles
-          const seamPad = (rawW === 64 && rawH === 64) ? 0.5 : 0;
+          const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.5 : 0;
           ctx.drawImage(img, destX, destY, rawW + seamPad, rawH + seamPad);
         }
+        ctx.imageSmoothingEnabled = smoothing;
       }
     }
 

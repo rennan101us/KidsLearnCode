@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>prop chair wood</title>
+  <g id="escala-visual" transform="matrix(1.05263158 0 0 1.05263158 -1.15789474 -2.73684211)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="32" cy="54" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <rect x="17" y="12" width="6" height="30" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M19 14V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="41" y="12" width="6" height="30" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M43 14V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="13" width="28" height="9" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M20 15H44" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="27" width="27" height="7" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M20 29H43" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="16" y="41" width="6" height="13" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M18 43V52" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="43" y="41" width="6" height="13" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M45 43V52" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 35H46L51 43 46 47H17L12 43Z" fill="#db5b58" stroke="#713c38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 43H48L45 46H18Z" fill="#a43f50"/>
+  </g>
+  </g>
+</svg>

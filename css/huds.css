@@ -1260,6 +1260,10 @@ header.app-header {
   filter: drop-shadow(0 2px 2px rgba(92, 60, 38, 0.22));
 }
 
+.ac-item-sprite-img.ac-vector-item {
+  image-rendering: auto;
+}
+
 .ac-pocket-detail-icon .ac-item-sprite-img {
   width: 48px;
   height: 48px;
@@ -1326,7 +1330,8 @@ header.app-header {
   pointer-events: none;
 }
 
-.ac-dock-slot-icon svg {
+.ac-dock-slot-icon svg,
+.ac-dock-slot-icon .ac-item-sprite-img {
   width: 28px;
   height: 28px;
 }
@@ -1526,6 +1531,7 @@ header.app-header {
   height: 34px;
 }
 
+.reward-bubble-coin-visual .ac-item-sprite-img,
 .reward-bubble-item-visual img,
 .reward-bubble-item-visual svg {
   width: 100%;

@@ -279,8 +279,9 @@ export class RewardBubbleSystem {
         <span class="reward-bubble-label">+${descriptor.amount}</span>
       `;
     } else if (descriptor.type === 'gold') {
+      const visualHtml = this.getItemVisual({ id: 'gold_coin', name: 'Moedas da Ilha' }) || GOLD_ICON_SVG;
       innerHtml = `
-        <div class="reward-bubble-icon">${GOLD_ICON_SVG}</div>
+        <div class="reward-bubble-icon reward-bubble-coin-visual">${visualHtml}</div>
         <span class="reward-bubble-label">+${descriptor.amount}</span>
       `;
     } else {

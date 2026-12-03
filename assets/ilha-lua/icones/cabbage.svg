@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>cabbage</title>
+  <g id="escala-visual" transform="matrix(0.86956522 0 0 0.86956522 4.17391304 3.30434783)">
+  <g transform="translate(32 33) scale(2.4)">
+  <ellipse cx="0" cy="0" rx="9" ry="8" fill="#52bd52" stroke="#128956" stroke-width="1.5"/>
+  <path d="M-7 -2Q0 -6 0 6Q1 -1 7 -3" fill="none" stroke="#b9e75e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

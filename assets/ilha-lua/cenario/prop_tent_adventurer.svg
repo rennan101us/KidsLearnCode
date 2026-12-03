@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>prop tent adventurer</title>
+  <g id="escala-visual" transform="matrix(0.95762712 0 0 0.94791667 3.66949153 16.72916667)">
+  <g transform="scale(2 2)">
+  <ellipse cx="32" cy="55" rx="27" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M5 47 21 14 34 8 57 46 49 53H12Z" fill="#ddb780" stroke="#906547" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 14 34 8 57 46 49 53 30 25Z" fill="#bb8c61"/>
+  <path d="M9 47 22 17 33 48Z" fill="#ffe3ae"/>
+  <path d="M22 24 13 48H32Z" fill="#584548"/>
+  <path d="M22 24 19 45 13 48Z" fill="#c88f62"/>
+  <path d="M8 48 3 52M53 47 60 52" fill="none" stroke="#7e6550" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 49V54M60 49V54" fill="none" stroke="#713c38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

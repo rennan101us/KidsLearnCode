@@ -1,4 +1,5 @@
 import { AssetLoader } from './engine/AssetLoader.js';
+import { getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';
 import { TileMap } from './engine/TileMap.js';
 import { Player } from './engine/Player.js';
 import { Camera } from './engine/Camera.js';
@@ -8,7 +9,7 @@ import { DayNightSystem } from './engine/DayNightSystem.js';
 import { DialogueAndChatSystem } from './engine/DialogueAndChatSystem.js';
 import { CraftingSystem } from './engine/CraftingSystem.js';
 import { DragonManager, DRAGON_CATALOG, getDragonAvatarSvg } from './engine/DragonManager.js';
-import { BlocklyLuaSystem } from './engine/BlocklyLuaSystem.js';
+import { BlocklyLuaSystem, LUA_LESSONS } from './engine/BlocklyLuaSystem.js';
 import { MultiplayerClient } from './engine/MultiplayerClient.js';
 import { CharacterRegistry, PLAYABLE_HEROES, hasAvailableQuestForNpc } from './engine/CharacterRegistry.js';
 import { InventorySystem } from './engine/InventorySystem.js';
@@ -318,6 +319,12 @@ class RPGApplication {
           }
         });
       }
+
+      const assetNames = new Map([
+        ...LUA_LESSONS.map(lesson => [lesson.unlockedAssetId, lesson.unlockedAssetName]),
+        ...this.craftingSystem.getRecipes().map(recipe => [recipe.assetId, recipe.name])
+      ]);
+      await this.assetLoader.loadIslandAssets(assetNames).catch(e => console.warn('AssetLoader Island Art:', e));
 
       await this.assetLoader.syncWithStorage(this.storageManager).catch(e => console.warn('AssetLoader sync:', e));
 
@@ -2247,17 +2254,16 @@ class RPGApplication {
       });
     });
 
-    const checkDragonSelectorVisibility = (tileId, activeCat) => {
-      const isDragon = (tileId && (tileId.startsWith('dragon_') || tileId.includes('dragon'))) || activeCat === 'Dragons';
+    const checkDragonSelectorVisibility = (tileId) => {
       if (dragonLvlSelector) {
-        dragonLvlSelector.style.display = isDragon ? 'flex' : 'none';
+        dragonLvlSelector.style.display = this.assetLoader.getTileMetadata(tileId)?.isDragon ? 'flex' : 'none';
       }
     };
 
     const renderGrid = (filterCat = 'All') => {
       grid.innerHTML = '';
       const tiles = this.assetLoader.overworldTiles.filter(
-        (t) => filterCat === 'All' || t.category === filterCat
+        (t) => !t.editorHidden && (filterCat === 'All' || t.category === filterCat)
       );
 
       tiles.forEach((tile) => {
@@ -2273,7 +2279,9 @@ class RPGApplication {
         if (isNpcTile) {
           img.src = this.getNpcPortrait(tile.id);
         } else {
-          img.src = tile.isAnimated && tile.frames ? tile.frames[0] : tile.src;
+          img.src = tile.previewSrc || tile.src || tile.frames?.[0];
+          img.loading = 'lazy';
+          if (tile.isIslandArt) img.style.imageRendering = 'auto';
         }
         img.alt = tile.name;
         previewBox.appendChild(img);
@@ -2308,7 +2316,7 @@ class RPGApplication {
           document.querySelectorAll('.tile-card').forEach((c) => c.classList.remove('selected'));
           card.classList.add('selected');
           this.editorController.setSelectedTile(tile.id);
-          checkDragonSelectorVisibility(tile.id, document.querySelector('.cat-tab.active')?.dataset.cat);
+          checkDragonSelectorVisibility(tile.id);
 
           const statusTile = document.getElementById('status-tile');
           if (statusTile) statusTile.innerText = tile.name;
@@ -2333,12 +2341,12 @@ class RPGApplication {
         tabsContainer.querySelectorAll('.cat-tab').forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
         renderGrid(tab.dataset.cat);
-        checkDragonSelectorVisibility(this.editorController.selectedTileId, tab.dataset.cat);
+        checkDragonSelectorVisibility(this.editorController.selectedTileId);
       });
     });
 
     renderGrid('All');
-    checkDragonSelectorVisibility(this.editorController.selectedTileId, 'All');
+    checkDragonSelectorVisibility(this.editorController.selectedTileId);
   }
 
   triggerAutoSave(broadcastNow = true) {
@@ -2791,24 +2799,34 @@ class RPGApplication {
   // ==========================================
 
   inferTileIdFromItem(itemId) {
-    if (!itemId) return 'crate';
-    if (this.assetLoader?.getTileMetadata(itemId)) return itemId;
-    const mapping = {
-      wood: 'crate',
+    const aliases = {
+      wood: 'stump',
       stone: 'rock-2',
       iron_ore: 'rock-1',
-      gold_coin: 'chest',
-      pumpkin_seed: 'sprout',
-      magic_flower: 'flower-small-1',
-      crate: 'crate',
-      chest: 'chest'
+      pumpkin_seed: 'seedbag-pumpkin',
+      seed_wheat_packet: 'seedbag-wheat',
+      magic_flower: 'flower-small-1'
     };
-    return mapping[itemId] || 'crate';
+    const loader = this.assetLoader;
+    const id = loader.islandPlacementIds.get(itemId) || loader.islandArt[itemId]?.tileId || aliases[itemId] || itemId;
+    return loader.getTileMetadata(id)?.id || null;
+  }
+
+  getInventoryPlacementTile(item) {
+    if (!item || item.category === 'currency' || item.category === 'tool') return null;
+    for (const id of [item.assetId, item.tileId, item.id]) {
+      if (!id || id.startsWith('tool_') || id === 'gold_coin') continue;
+      const tileId = this.inferTileIdFromItem(id);
+      const tile = this.assetLoader.getTileMetadata(tileId);
+      if (tile && !tile.isCharacter && !tile.isDragon && !tile.isInvisibleAsset) return tile;
+    }
+    return null;
   }
 
   isTileIdMovable(tileId, meta = null) {
     if (!tileId || typeof tileId !== 'string') return false;
     const id = tileId.toLowerCase();
+    if (meta?.isIslandArt && (meta.gridW > 1 || meta.gridH > 1)) return false;
 
     // 1. ITENS QUE NÃO SÃO POSSÍVEIS DE ARRASTAR (Regra Estrita):
     // Pisos, Chão e Terrenos
@@ -3026,15 +3044,28 @@ class RPGApplication {
   }
 
   isPlacementTileValid(tx, ty) {
-    // 1. Distância máxima do jogador (~192px = 3 tiles de alcance)
-    const pCenterX = this.player.x + 32;
-    const pCenterY = this.player.y + 32;
-    const targetCenterX = tx * 64 + 32;
-    const targetCenterY = ty * 64 + 32;
-    const dist = Math.hypot(targetCenterX - pCenterX, targetCenterY - pCenterY);
-    if (dist > this.playModeInteraction.maxInteractionDistancePx) {
-      return false;
+    if (!Number.isInteger(tx) || !Number.isInteger(ty)) return false;
+    const size = this.tileMap.tileSize;
+    const distance = Math.hypot(
+      (tx + 0.5) * size - (this.player.x + 32),
+      (ty + 0.5) * size - (this.player.y + 32)
+    );
+    if (distance > this.playModeInteraction.maxInteractionDistancePx) return false;
+    const tile = this.playModeInteraction.placingItem?.tileMeta;
+    const width = tile?.gridW || 1;
+    const height = tile?.gridH || 1;
+    for (let dy = 0; dy < height; dy++) {
+      for (let dx = 0; dx < width; dx++) {
+        if (!this.isPlacementCellValid(tx + dx, ty + dy, tile)) return false;
+      }
     }
+    return true;
+  }
+
+  isPlacementCellValid(tx, ty, tile) {
+    const size = this.tileMap.tileSize;
+    const targetCenterX = (tx + 0.5) * size;
+    const targetCenterY = (ty + 0.5) * size;
 
     // Se estiver movendo um objeto e o destino for exatamente a origem onde ele já estava, é sempre válido!
     const isMovingSameOrigin = (
@@ -3055,15 +3086,18 @@ class RPGApplication {
     }
 
     // 3. Não pode ser água profunda, magma ou vácuo sem terreno
-    if (this.tileMap.isWaterAt(targetCenterX, targetCenterY, this.assetLoader)) {
+    const canCoverWater = tile?.id.startsWith('struct_bridge_') || tile?.isWater;
+    if (!canCoverWater && this.tileMap.isWaterAt(targetCenterX, targetCenterY, this.assetLoader)) {
       return false;
     }
     if (this.tileMap.isMagmaAt(targetCenterX, targetCenterY, this.assetLoader)) {
       return false;
     }
     const key = this.tileMap.getKey(tx, ty);
-    const hasGround = this.tileMap.layers?.ground?.has(key);
-    if (!hasGround) {
+    const groundCell = this.tileMap.layers?.ground?.get(key);
+    const groundMeta = this.assetLoader.getTileMetadata(groundCell?.tileId);
+    if (tile?.layer === 'ground' && (groundMeta?.gridW > 1 || groundMeta?.gridH > 1)) return false;
+    if (!groundCell) {
       const hasSupport = this.tileMap.layers?.solid?.has(key) || this.tileMap.layers?.decor?.has(key);
       if (!hasSupport) return false; // Abismo sem suporte
     }
@@ -3073,6 +3107,10 @@ class RPGApplication {
     if (collidersLayer && collidersLayer.has(key)) {
       return false; // Colisor invisível ou borda bloqueada
     }
+
+    // A colocação de um sprite inteiro não pode sobrescrever objetos da camada de destino.
+    const layer = this.inventoryPlacementLayer(tile);
+    if ((tile?.gridW > 1 || tile?.gridH > 1) && layer !== 'ground' && this.tileMap.layers[layer].has(key)) return false;
 
     // Verifica se há construções fixas, paredes, árvores, pedras na camada solid ou decor
     const solidCell = this.tileMap.layers?.solid?.get(key);
@@ -3187,10 +3225,7 @@ class RPGApplication {
   }
 
   isInventoryItemPlaceable(item) {
-    if (!item) return false;
-    if (item.category === 'currency' || item.id === 'gold_coin') return false;
-    if (item.category === 'tool' || (item.id && item.id.startsWith('tool_'))) return false;
-    return true;
+    return Boolean(this.getInventoryPlacementTile(item));
   }
 
   isPointOverInventoryDock(clientX, clientY) {
@@ -3271,6 +3306,10 @@ class RPGApplication {
     spawnDockSparkles(clientX, clientY, primaryColor);
   }
 
+  inventoryPlacementLayer(tile) {
+    return tile?.layer === 'ground' || (tile?.isIslandArt && tile.layer === 'decor') ? tile.layer : 'solid';
+  }
+
   startPlacingItemFromInventory(inventoryItem, tileId, tileMeta, fromDrag = false) {
     this.playModeInteraction.activeMode = 'place_inventory';
     this.playModeInteraction.isDragging = Boolean(fromDrag);
@@ -3339,7 +3378,8 @@ class RPGApplication {
   }
 
   confirmPlayModePlacement() {
-    if (!this.playModeInteraction.activeMode || !this.playModeInteraction.isValidPlacement) {
+    if (!this.playModeInteraction.activeMode || !this.playModeInteraction.isValidPlacement ||
+        !this.isPlacementTileValid(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy)) {
       // Soltou em local inválido/vermelho: cancela e retorna para onde estava
       this.cancelPlayModeInteraction();
       return;
@@ -3381,14 +3421,23 @@ class RPGApplication {
         this.supabaseClient.broadcastMapUpdate(this.tileMap.toJSON());
       }
     } else if (this.playModeInteraction.activeMode === 'place_inventory' && this.playModeInteraction.placingItem) {
-      const { inventoryItem, tileId } = this.playModeInteraction.placingItem;
-      
+      const { inventoryItem, tileId, tileMeta } = this.playModeInteraction.placingItem;
+      const layer = this.inventoryPlacementLayer(tileMeta);
+      if (!this.inventorySystem.hasItem(inventoryItem.id)) {
+        this.cancelPlayModeInteraction();
+        return;
+      }
+      if (layer === 'ground' || tileMeta.gridW > 1 || tileMeta.gridH > 1) {
+        this.tileMap.placeMultiTile(layer, targetTx, targetTy, tileMeta);
+      } else if (!this.tileMap.pushStackTile(layer, targetTx, targetTy, tileId)) {
+        this.cancelPlayModeInteraction();
+        return;
+      }
       this.inventorySystem.removeItem(inventoryItem.id, 1);
-      this.tileMap.pushStackTile('solid', targetTx, targetTy, tileId);
 
       this.player.spawnCraftPoof();
       soundFX.playPop(1.1);
-      const stackTotal = this.tileMap.getStackCount('solid', targetTx, targetTy);
+      const stackTotal = this.tileMap.getStackCount(layer, targetTx, targetTy);
       if (stackTotal > 1) {
         this.showToast(`${inventoryItem.name} empilhado no chão da ilha (Altura ${stackTotal})!`);
       } else {
@@ -5589,68 +5638,14 @@ class RPGApplication {
     });
   }
 
-  getInventoryItemVisual(item) {
-    if (!item) return this.getItemSvgIcon('package');
-    const id = (item.assetId || item.tileId || item.id || '').toString();
-    const iconKey = item.iconKey || this.inventorySystem?.inferIconKey?.(id) || 'package';
-
-    // 1. Tenta resolver diretamente pelo AssetLoader (qualquer objeto real da plataforma)
-    const candidateIds = [id, this.inferTileIdFromItem?.(id)].filter(Boolean);
-    for (const cid of candidateIds) {
-      const meta = this.assetLoader?.getTileMetadata?.(cid);
-      const src = meta?.src || meta?.image?.src;
-      if (src) {
-        return `<img class="ac-item-sprite-img" src="${src}" alt="${item.name || cid}" draggable="false" />`;
-      }
-    }
-
-    // 2. Mapeamento direto para sprites reais da plataforma (flor, baú/caixa, pedra, madeira, sementes, etc.)
-    const platformSpriteMap = {
-      wood: 'RPG-overworld-tileset/stump.png',
-      stone: 'RPG-overworld-tileset/rock_2.png',
-      iron_ore: 'RPG-overworld-tileset/rock_1.png',
-      pumpkin_seed: 'RPG-overworld-tileset/seedbag-pumpkin.png',
-      seed: 'RPG-overworld-tileset/seedbag-pumpkin.png',
-      magic_flower: 'RPG-overworld-tileset/flower-blue.png',
-      flower: 'RPG-overworld-tileset/flower-red.png',
-      chest: 'RPG-overworld-tileset/crate.png',
-      crate: 'RPG-overworld-tileset/crate.png',
-      gold_coin: 'RPG-overworld-tileset/crate.png',
-      furniture: 'RPG-overworld-tileset/house_1.png',
-      structure: 'RPG-overworld-tileset/sign.png',
-      package: 'RPG-overworld-tileset/crate.png'
-    };
-
-    const spriteSrc = platformSpriteMap[id] || platformSpriteMap[iconKey];
-    if (spriteSrc) {
-      return `<img class="ac-item-sprite-img" src="${spriteSrc}" alt="${item.name || id}" draggable="false" />`;
-    }
-
-    // 3. Fallback limpo em SVG (ferramentas, ovos, peixe, etc.)
-    return this.getItemSvgIcon(iconKey);
-  }
-
-  getItemSvgIcon(iconKey) {
-    const iconMap = {
-      wood: `<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3v12c0 1.66-3.58 3-8 3s-8-1.34-8-3V6z"/><ellipse cx="12" cy="6" rx="8" ry="3"/></svg>`,
-      stone: `<svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 14 7 5 17 5 21 14 16 20 8 20 3 14"/></svg>`,
-      iron_ore: `<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 2 18 2 22 8 12 22 2 8 6 2"/></svg>`,
-      coin: `<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"/></svg>`,
-      seed: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12A10 10 0 0 1 12 2z"/><path d="M12 2c0 5.52 4.48 10 10 10"/></svg>`,
-      fish: `<svg viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12c-4-4-10-4-14 0 4 4 10 4 14 0z"/><polygon points="18 12 22 7 22 17 18 12"/><circle cx="7" cy="12" r="1"/></svg>`,
-      flower: `<svg viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="3"/><circle cx="19" cy="12" r="3"/><circle cx="12" cy="19" r="3"/><circle cx="5" cy="12" r="3"/></svg>`,
-      furniture: `<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 11v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z"/><path d="M5 18v2M19 18v2"/></svg>`,
-      structure: `<svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>`,
-      tile: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>`,
-      tool_axe: `<svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-4 4-6-6 4-4z"/><path d="M5 21l9-9"/></svg>`,
-      tool_pickaxe: `<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
-      tool_rod: `<svg viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L20 4M20 4v8M20 12c0 2-2 4-4 4"/></svg>`,
-      tool_watering_can: `<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9z"/><path d="M16 14l5-3v-2l-5 3M8 6h4v4H8z"/></svg>`,
-      egg_solar: `<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13" rx="7" ry="9"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>`,
-      egg_frost: `<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="13" rx="7" ry="9"/><path d="M12 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z"/></svg>`,
-      package: `<svg viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3M12 12v5M8 12h8"/></svg>`
-    };
-    return iconMap[iconKey] || iconMap.package;
+  getInventoryItemVisual(item = {}) {
+    const img = document.createElement('img');
+    img.src = getIslandItemImage(this.assetLoader, item || {});
+    img.alt = item?.name || '';
+    img.className = 'ac-item-sprite-img';
+    img.classList.toggle('ac-vector-item', img.getAttribute('src').startsWith(ISLAND_ART_DIR));
+    img.draggable = false;
+    return img.outerHTML;
   }
 
   setupCraftingUI() {
@@ -5699,11 +5694,11 @@ class RPGApplication {
       unlockedRecipes.forEach((rec) => {
         const item = document.createElement('div');
         item.className = 'ac-diy-recipe-card';
-        const iconSvg = this.getItemSvgIcon(rec.iconKey || this.inventorySystem.inferIconKey(rec.id));
+        const iconHtml = this.getInventoryItemVisual(rec);
 
         item.innerHTML = `
           <div class="ac-diy-recipe-header">
-            <div class="ac-diy-recipe-icon">${iconSvg}</div>
+            <div class="ac-diy-recipe-icon">${iconHtml}</div>
             <div>
               <div class="ac-diy-recipe-title">${rec.name}</div>
               <span style="font-size: 0.72rem; color: #f59e0b; font-weight: 700;">Custo: ${rec.apCost} AP</span>
@@ -6604,10 +6599,8 @@ class RPGApplication {
       // Recolhe a gaveta para barra compacta ao posicionar
       this.setInventoryDockState?.('compact', false);
 
-      const tileId = this.inferTileIdFromItem(selectedItem.id);
-      const tileMeta = this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 };
-
-      this.startPlacingItemFromInventory(selectedItem, tileId, tileMeta, false);
+      const tileMeta = this.getInventoryPlacementTile(selectedItem);
+      this.startPlacingItemFromInventory(selectedItem, tileMeta.id, tileMeta, false);
     });
 
     // ==========================================
@@ -6634,9 +6627,9 @@ class RPGApplication {
 
       const equipped = this.inventorySystem.getEquippedTool();
       const isEquipped = equipped?.id === tool.id;
-      const iconSvg = this.getItemSvgIcon(tool.iconKey || tool.id);
+      const iconHtml = this.getInventoryItemVisual(tool);
 
-      if (toolDetailIcon) toolDetailIcon.innerHTML = iconSvg;
+      if (toolDetailIcon) toolDetailIcon.innerHTML = iconHtml;
       if (toolDetailName) toolDetailName.innerText = `${tool.name} ${isEquipped ? '(Equipado)' : ''}`;
       if (toolDetailDesc) toolDetailDesc.innerText = `${tool.desc} • Poder: ${tool.power}x`;
 
@@ -6683,9 +6676,9 @@ class RPGApplication {
         slotEl.dataset.slot = i;
 
         if (tool) {
-          const iconSvg = this.getItemSvgIcon(tool.iconKey || tool.id);
+          const iconHtml = this.getInventoryItemVisual(tool);
           slotEl.innerHTML = `
-            <div class="ac-pocket-slot-icon">${iconSvg}</div>
+            <div class="ac-pocket-slot-icon">${iconHtml}</div>
             ${isEquipped ? `<span class="ac-pocket-slot-badge" style="background: #10b981; border-color: #34d399;">Ativo</span>` : ''}
           `;
           slotEl.title = `${tool.name}${isEquipped ? ' (Equipado)' : ''}`;
@@ -6747,9 +6740,9 @@ class RPGApplication {
       }
 
       const pct = Math.min(100, Math.round((egg.warmth / egg.maxWarmth) * 100));
-      const iconSvg = this.getItemSvgIcon(egg.iconKey || 'egg_solar');
+      const iconHtml = this.getInventoryItemVisual(egg);
 
-      if (eggDetailIcon) eggDetailIcon.innerHTML = iconSvg;
+      if (eggDetailIcon) eggDetailIcon.innerHTML = iconHtml;
       if (eggDetailName) eggDetailName.innerText = egg.name;
       if (eggDetailDesc) eggDetailDesc.innerText = egg.desc;
 
@@ -6793,9 +6786,9 @@ class RPGApplication {
         slotEl.dataset.slot = i;
 
         if (egg) {
-          const iconSvg = this.getItemSvgIcon(egg.iconKey || 'egg_solar');
+          const iconHtml = this.getInventoryItemVisual(egg);
           slotEl.innerHTML = `
-            <div class="ac-pocket-slot-icon" style="color: #f59e0b;">${iconSvg}</div>
+            <div class="ac-pocket-slot-icon" style="color: #f59e0b;">${iconHtml}</div>
             <span class="ac-pocket-slot-badge" style="background: #b45309; border-color: #f59e0b;">${pct}%</span>
           `;
           slotEl.title = `${egg.name} (Calor: ${pct}%)`;
@@ -7361,10 +7354,9 @@ class RPGApplication {
               this.setInventoryDockState('compact', false);
             }
 
-            const tileId = this.inferTileIdFromItem(item.id);
-            const tileMeta = this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 };
+            const tileMeta = this.getInventoryPlacementTile(item);
             soundFX.playPickUp();
-            this.startPlacingItemFromInventory(item, tileId, tileMeta, true);
+            this.startPlacingItemFromInventory(item, tileMeta.id, tileMeta, true);
           }
         };
 
@@ -7398,7 +7390,7 @@ class RPGApplication {
           slotEl.className = `ac-dock-slot ${tool ? 'filled' : 'empty'} ${isEquipped ? 'selected' : ''}`;
           if (tool) {
             slotEl.innerHTML = `
-              <div class="ac-dock-slot-icon">${this.getItemSvgIcon(tool.iconKey || tool.id)}</div>
+              <div class="ac-dock-slot-icon">${this.getInventoryItemVisual(tool)}</div>
               ${isEquipped ? `<span class="ac-dock-slot-badge">Ativo</span>` : ''}
             `;
             slotEl.addEventListener('click', () => {
@@ -7430,7 +7422,7 @@ class RPGApplication {
           slotEl.className = `ac-dock-slot ${egg ? 'filled' : 'empty'} ${selectedEgg?.id === egg?.id && egg ? 'selected' : ''}`;
           if (egg) {
             slotEl.innerHTML = `
-              <div class="ac-dock-slot-icon">${this.getItemSvgIcon(egg.iconKey || 'egg_solar')}</div>
+              <div class="ac-dock-slot-icon">${this.getInventoryItemVisual(egg)}</div>
               <span class="ac-dock-slot-badge">${egg.warmth || 0}%</span>
             `;
             slotEl.addEventListener('click', () => {
@@ -7628,8 +7620,9 @@ class RPGApplication {
       if (goldTextEl) goldTextEl.innerText = '+50 Moedas';
       if (unlockNameEl) unlockNameEl.innerText = customOptions.unlock || 'Novo Item';
       if (unlockIconEl) {
-        const iconKey = customOptions.iconKey || this.inventorySystem.inferIconKey(customOptions.unlockId || 'crate');
-        unlockIconEl.innerHTML = this.getItemSvgIcon(iconKey);
+        unlockIconEl.innerHTML = this.getInventoryItemVisual({
+          id: customOptions.unlockId, iconKey: customOptions.iconKey, name: customOptions.unlock
+        });
       }
       if (codeEditor) codeEditor.value = customOptions.starterLua || '';
       if (this.scratchEngine) {
@@ -7668,8 +7661,9 @@ class RPGApplication {
         if (goldTextEl) goldTextEl.innerText = `+${lesson.rewardGold} Moedas`;
         if (unlockNameEl) unlockNameEl.innerText = lesson.unlockedAssetName || 'Item Especial';
         if (unlockIconEl) {
-          const iconKey = lesson.unlockedAssetId || this.inventorySystem.inferIconKey(lesson.unlockedAssetId);
-          unlockIconEl.innerHTML = this.getItemSvgIcon(iconKey);
+          unlockIconEl.innerHTML = this.getInventoryItemVisual({
+            id: lesson.unlockedAssetId, name: lesson.unlockedAssetName
+          });
         }
 
         const mentorAvatarEl = document.getElementById('lesson-mentor-avatar');
@@ -8060,8 +8054,7 @@ class RPGApplication {
     if (goldEl) goldEl.innerText = `+${gold} Moedas`;
 
     if (iconWrap) {
-      const iconKey = assetId || this.inventorySystem?.inferIconKey(assetId);
-      iconWrap.innerHTML = this.getItemSvgIcon(iconKey);
+      iconWrap.innerHTML = this.getInventoryItemVisual({ id: assetId, name: assetName });
     }
 
     modal.style.display = 'flex';

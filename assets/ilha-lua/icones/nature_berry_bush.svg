@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>nature berry bush</title>
+  <g id="escala-visual" transform="matrix(0.91836735 0 0 0.91836735 2.15306122 -0.14285714)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="32" cy="54" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M6 47Q2 39 10 33Q6 23 18 22Q20 12 31 18Q40 10 48 21Q59 21 57 33Q65 41 56 48Q52 56 38 53Q28 59 19 53Q9 56 6 47Z" fill="#52bd52" stroke="#128956" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 34Q16 28 21 34Q24 21 35 23Q42 19 47 27Q44 36 32 36Q22 43 11 34Z" fill="#b9e75e"/>
+  <ellipse cx="17" cy="43" rx="5" ry="5" fill="#ef6b59" stroke="#ae4649" stroke-width="1.5"/>
+  <ellipse cx="15.6" cy="41.3" rx="1.5" ry="1" fill="#ffc195"/>
+  <ellipse cx="45" cy="43" rx="5" ry="5" fill="#ef6b59" stroke="#ae4649" stroke-width="1.5"/>
+  <ellipse cx="43.6" cy="41.3" rx="1.5" ry="1" fill="#ffc195"/>
+  <ellipse cx="45" cy="28" rx="5" ry="5" fill="#ef6b59" stroke="#ae4649" stroke-width="1.5"/>
+  <ellipse cx="43.6" cy="26.3" rx="1.5" ry="1" fill="#ffc195"/>
+  </g>
+  </g>
+</svg>

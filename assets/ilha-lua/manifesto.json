@@ -1,0 +1,1737 @@
+{
+  "bronze_buckle": {
+    "areaVisivelIconePx": [
+      17,
+      17,
+      30,
+      30
+    ],
+    "icone": "icones/bronze_buckle.svg"
+  },
+  "cabbage": {
+    "areaVisivelIconePx": [
+      12,
+      14,
+      40,
+      36
+    ],
+    "icone": "icones/cabbage.svg"
+  },
+  "chest": {
+    "areaVisivelIconePx": [
+      9,
+      13,
+      46,
+      38
+    ],
+    "icone": "icones/chest.svg"
+  },
+  "crate": {
+    "areaVisivelIconePx": [
+      8,
+      12,
+      48,
+      40
+    ],
+    "icone": "icones/crate.svg"
+  },
+  "dragon_egg_earth": {
+    "areaVisivelIconePx": [
+      15,
+      11,
+      34,
+      41
+    ],
+    "icone": "icones/dragon_egg_earth.svg"
+  },
+  "dragon_egg_tide": {
+    "areaVisivelIconePx": [
+      16,
+      12,
+      32,
+      39
+    ],
+    "icone": "icones/dragon_egg_tide.svg"
+  },
+  "dragon_egg_wind": {
+    "areaVisivelIconePx": [
+      17,
+      13,
+      30,
+      37
+    ],
+    "icone": "icones/dragon_egg_wind.svg"
+  },
+  "dragon_fly_solar": {
+    "ovo": "icones/egg_solar_01.svg"
+  },
+  "dragon_fly_storm": {
+    "ovo": "icones/egg_storm.svg"
+  },
+  "dragon_fly_zephyr": {
+    "ovo": "icones/dragon_egg_wind.svg"
+  },
+  "dragon_land_boulder": {
+    "ovo": "icones/dragon_egg_earth.svg"
+  },
+  "dragon_land_forest": {
+    "ovo": "icones/egg_forest.svg"
+  },
+  "dragon_land_magma": {
+    "ovo": "icones/item_dragon_egg_magma.svg"
+  },
+  "dragon_mythic_lua": {
+    "ovo": "icones/item_dragon_egg_lunar.svg"
+  },
+  "dragon_water_abyss": {
+    "ovo": "icones/egg_abyss.svg"
+  },
+  "dragon_water_coral": {
+    "ovo": "icones/egg_coral.svg"
+  },
+  "dragon_water_frost": {
+    "ovo": "icones/egg_frost_01.svg"
+  },
+  "dragon_whistle_call": {
+    "areaVisivelIconePx": [
+      15,
+      18,
+      34,
+      28
+    ],
+    "icone": "icones/dragon_whistle_call.svg"
+  },
+  "egg_abyss": {
+    "areaVisivelIconePx": [
+      15,
+      11,
+      34,
+      41
+    ],
+    "icone": "icones/egg_abyss.svg"
+  },
+  "egg_coral": {
+    "areaVisivelIconePx": [
+      18,
+      14,
+      28,
+      35
+    ],
+    "icone": "icones/egg_coral.svg"
+  },
+  "egg_forest": {
+    "areaVisivelIconePx": [
+      17,
+      13,
+      30,
+      37
+    ],
+    "icone": "icones/egg_forest.svg"
+  },
+  "egg_frost": {
+    "areaVisivelIconePx": [
+      17,
+      14,
+      30,
+      36
+    ],
+    "icone": "icones/egg_frost_01.svg"
+  },
+  "egg_frost_01": {
+    "areaVisivelIconePx": [
+      17,
+      14,
+      30,
+      36
+    ],
+    "icone": "icones/egg_frost_01.svg"
+  },
+  "egg_solar": {
+    "areaVisivelIconePx": [
+      17,
+      13,
+      30,
+      38
+    ],
+    "icone": "icones/egg_solar_01.svg"
+  },
+  "egg_solar_01": {
+    "areaVisivelIconePx": [
+      17,
+      13,
+      30,
+      38
+    ],
+    "icone": "icones/egg_solar_01.svg"
+  },
+  "egg_storm": {
+    "areaVisivelIconePx": [
+      16,
+      12,
+      32,
+      39
+    ],
+    "icone": "icones/egg_storm.svg"
+  },
+  "feature_lua_terminal": {
+    "areaVisivelIconePx": [
+      2,
+      2,
+      20,
+      19
+    ],
+    "icone": "icones/feature_lua_terminal.svg"
+  },
+  "fire_stone": {
+    "areaVisivelIconePx": [
+      13,
+      17,
+      37,
+      30
+    ],
+    "icone": "icones/fire_stone.svg"
+  },
+  "flower-blue": {
+    "areaVisivelIconePx": [
+      12,
+      11,
+      40,
+      43
+    ],
+    "icone": "icones/flower-blue.svg"
+  },
+  "flower-red": {
+    "areaVisivelIconePx": [
+      12,
+      11,
+      40,
+      43
+    ],
+    "icone": "icones/flower-red.svg"
+  },
+  "flower-small-1": {
+    "areaVisivelIconePx": [
+      19,
+      18,
+      27,
+      29
+    ],
+    "icone": "icones/flower-small-1.svg"
+  },
+  "flower-small-2": {
+    "areaVisivelIconePx": [
+      18,
+      17,
+      29,
+      31
+    ],
+    "icone": "icones/flower-small-2.svg"
+  },
+  "flower-white": {
+    "areaVisivelIconePx": [
+      12,
+      11,
+      40,
+      43
+    ],
+    "icone": "icones/flower-white.svg"
+  },
+  "gold_coin": {
+    "areaVisivelIconePx": [
+      14,
+      15,
+      36,
+      34
+    ],
+    "icone": "icones/gold_coin.svg"
+  },
+  "iron_ore": {
+    "areaVisivelIconePx": [
+      10,
+      14,
+      44,
+      36
+    ],
+    "icone": "icones/iron_ore.svg"
+  },
+  "item_dragon_egg_frost": {
+    "areaVisivelIconePx": [
+      17,
+      14,
+      30,
+      36
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          21,
+          27,
+          22,
+          31
+        ],
+        "arquivo": "cenario/item_dragon_egg_frost.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "item_dragon_egg_frost"
+      }
+    ],
+    "icone": "icones/egg_frost_01.svg"
+  },
+  "item_dragon_egg_lunar": {
+    "areaVisivelIconePx": [
+      15,
+      10,
+      34,
+      43
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          18,
+          25,
+          28,
+          35
+        ],
+        "arquivo": "cenario/item_dragon_egg_lunar.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "item_dragon_egg_lunar"
+      }
+    ],
+    "icone": "icones/item_dragon_egg_lunar.svg"
+  },
+  "item_dragon_egg_magma": {
+    "areaVisivelIconePx": [
+      15,
+      11,
+      34,
+      42
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          19,
+          26,
+          26,
+          33
+        ],
+        "arquivo": "cenario/item_dragon_egg_magma.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "item_dragon_egg_magma"
+      }
+    ],
+    "icone": "icones/item_dragon_egg_magma.svg"
+  },
+  "item_dragon_egg_solar": {
+    "areaVisivelIconePx": [
+      17,
+      13,
+      30,
+      38
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          20,
+          27,
+          24,
+          32
+        ],
+        "arquivo": "cenario/item_dragon_egg_solar.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "item_dragon_egg_solar"
+      }
+    ],
+    "icone": "icones/egg_solar_01.svg"
+  },
+  "leather": {
+    "areaVisivelIconePx": [
+      14,
+      13,
+      36,
+      38
+    ],
+    "icone": "icones/leather.svg"
+  },
+  "magic_flower": {
+    "areaVisivelIconePx": [
+      14,
+      12,
+      36,
+      40
+    ],
+    "icone": "icones/magic_flower.svg"
+  },
+  "magma-animated": {
+    "renderizador": "WebGLMagmaShader / MagmaRenderer",
+    "tileId": "magma-animated"
+  },
+  "mushroom-1": {
+    "areaVisivelIconePx": [
+      15,
+      17,
+      34,
+      30
+    ],
+    "icone": "icones/mushroom-1.svg"
+  },
+  "mushroom-2": {
+    "areaVisivelIconePx": [
+      17,
+      17,
+      30,
+      30
+    ],
+    "icone": "icones/mushroom-2.svg"
+  },
+  "mushroom-3": {
+    "areaVisivelIconePx": [
+      12,
+      14,
+      40,
+      36
+    ],
+    "icone": "icones/mushroom-3.svg"
+  },
+  "nature_berry_bush": {
+    "areaVisivelIconePx": [
+      9,
+      15,
+      46,
+      34
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          4,
+          12,
+          56,
+          48
+        ],
+        "arquivo": "cenario/nature_berry_bush.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "nature_berry_bush"
+      }
+    ],
+    "icone": "icones/nature_berry_bush.svg"
+  },
+  "nature_oak_tree": {
+    "areaVisivelIconePx": [
+      14,
+      5,
+      35,
+      54
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          3,
+          28,
+          122,
+          153
+        ],
+        "arquivo": "cenario/nature_oak_tree.svg",
+        "grade": [
+          2,
+          3
+        ],
+        "variante": "nature_oak_tree"
+      }
+    ],
+    "icone": "icones/nature_oak_tree.svg"
+  },
+  "nature_pine_tree": {
+    "areaVisivelIconePx": [
+      14,
+      4,
+      36,
+      56
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          13,
+          15,
+          102,
+          165
+        ],
+        "arquivo": "cenario/nature_pine_tree.svg",
+        "grade": [
+          2,
+          3
+        ],
+        "variante": "nature_pine_tree"
+      }
+    ],
+    "icone": "icones/nature_pine_tree.svg"
+  },
+  "nature_rock_boulder": {
+    "areaVisivelIconePx": [
+      7,
+      12,
+      50,
+      40
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          2,
+          9,
+          58,
+          52
+        ],
+        "arquivo": "cenario/nature_rock_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "nature_rock_boulder"
+      }
+    ],
+    "icone": "icones/nature_rock_boulder.svg"
+  },
+  "prop_animated_campfire": {
+    "animacao": {
+      "arquivo": "animacoes/prop_animated_campfire.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        64,
+        64
+      ],
+      "quadros": 6
+    },
+    "areaVisivelIconePx": [
+      11,
+      12,
+      42,
+      40
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          11,
+          17,
+          42,
+          42
+        ],
+        "arquivo": "cenario/prop_animated_campfire.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "prop_animated_campfire"
+      }
+    ],
+    "icone": "icones/prop_animated_campfire.svg"
+  },
+  "prop_bed_canopy": {
+    "areaVisivelIconePx": [
+      7,
+      6,
+      50,
+      53
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          18,
+          18,
+          92,
+          102
+        ],
+        "arquivo": "cenario/prop_bed_canopy.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "variante": "prop_bed_canopy"
+      }
+    ],
+    "icone": "icones/prop_bed_canopy.svg"
+  },
+  "prop_bed_straw": {
+    "areaVisivelIconePx": [
+      20,
+      8,
+      24,
+      49
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          8,
+          20,
+          48,
+          99
+        ],
+        "arquivo": "cenario/prop_bed_straw.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "prop_bed_straw"
+      }
+    ],
+    "icone": "icones/prop_bed_straw.svg"
+  },
+  "prop_chair_wood": {
+    "areaVisivelIconePx": [
+      14,
+      12,
+      36,
+      40
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          14,
+          15,
+          36,
+          43
+        ],
+        "arquivo": "cenario/prop_chair_wood.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "prop_chair_wood"
+      }
+    ],
+    "icone": "icones/prop_chair_wood.svg"
+  },
+  "prop_dragon_incubator": {
+    "areaVisivelIconePx": [
+      7,
+      10,
+      50,
+      44
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          21,
+          52,
+          86,
+          65
+        ],
+        "arquivo": "cenario/prop_dragon_incubator.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "variante": "prop_dragon_incubator"
+      }
+    ],
+    "icone": "icones/prop_dragon_incubator.svg"
+  },
+  "prop_house_cottage": {
+    "areaVisivelIconePx": [
+      3,
+      6,
+      58,
+      52
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          4,
+          12,
+          248,
+          238
+        ],
+        "arquivo": "cenario/prop_house_cottage.svg",
+        "grade": [
+          4,
+          4
+        ],
+        "variante": "prop_house_cottage"
+      }
+    ],
+    "icone": "icones/prop_house_cottage.svg"
+  },
+  "prop_table_crafting": {
+    "areaVisivelIconePx": [
+      9,
+      14,
+      46,
+      35
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          3,
+          18,
+          58,
+          41
+        ],
+        "arquivo": "cenario/prop_table_crafting.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "prop_table_crafting"
+      }
+    ],
+    "icone": "icones/prop_table_crafting.svg"
+  },
+  "prop_tent_adventurer": {
+    "areaVisivelIconePx": [
+      6,
+      10,
+      52,
+      43
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          7,
+          30,
+          114,
+          91
+        ],
+        "arquivo": "cenario/prop_tent_adventurer.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "variante": "prop_tent_adventurer"
+      }
+    ],
+    "icone": "icones/prop_tent_adventurer.svg"
+  },
+  "pumpkin_seed": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      32,
+      36
+    ],
+    "icone": "icones/pumpkin_seed.svg"
+  },
+  "sea_bass": {
+    "areaVisivelIconePx": [
+      8,
+      16,
+      48,
+      32
+    ],
+    "icone": "icones/sea_bass.svg"
+  },
+  "seed_berry_bush": {
+    "areaVisivelIconePx": [
+      17,
+      15,
+      31,
+      34
+    ],
+    "icone": "icones/seed_berry_bush.svg"
+  },
+  "seed_oak_sapling": {
+    "areaVisivelIconePx": [
+      21,
+      16,
+      22,
+      31
+    ],
+    "icone": "icones/seed_oak_sapling.svg"
+  },
+  "seed_pine_cone": {
+    "areaVisivelIconePx": [
+      20,
+      15,
+      24,
+      34
+    ],
+    "icone": "icones/seed_pine_cone.svg"
+  },
+  "seed_wheat_packet": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      33,
+      36
+    ],
+    "icone": "icones/seed_wheat_packet.svg"
+  },
+  "seedbag-cabbage": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      33,
+      36
+    ],
+    "icone": "icones/seedbag-cabbage.svg"
+  },
+  "seedbag-corn": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      32,
+      36
+    ],
+    "icone": "icones/seedbag-corn.svg"
+  },
+  "seedbag-pumpkin": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      32,
+      36
+    ],
+    "icone": "icones/pumpkin_seed.svg"
+  },
+  "seedbag-tomato": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      32,
+      36
+    ],
+    "icone": "icones/seedbag-tomato.svg"
+  },
+  "seedbag-turnip": {
+    "areaVisivelIconePx": [
+      17,
+      15,
+      31,
+      34
+    ],
+    "icone": "icones/seedbag-turnip.svg"
+  },
+  "seedbag-wheat": {
+    "areaVisivelIconePx": [
+      16,
+      14,
+      33,
+      36
+    ],
+    "icone": "icones/seed_wheat_packet.svg"
+  },
+  "sign": {
+    "areaVisivelIconePx": [
+      11,
+      10,
+      42,
+      44
+    ],
+    "icone": "icones/sign.svg"
+  },
+  "soft_hay": {
+    "areaVisivelIconePx": [
+      11,
+      19,
+      42,
+      27
+    ],
+    "icone": "icones/soft_hay.svg"
+  },
+  "stone": {
+    "areaVisivelIconePx": [
+      13,
+      17,
+      37,
+      30
+    ],
+    "icone": "icones/stone.svg"
+  },
+  "struct_bridge_wood_horiz": {
+    "areaVisivelIconePx": [
+      4,
+      23,
+      56,
+      18
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          10,
+          128,
+          41
+        ],
+        "arquivo": "cenario/struct_bridge_wood_horiz.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "variante": "struct_bridge_wood_horiz"
+      }
+    ],
+    "icone": "icones/struct_bridge_wood_horiz.svg"
+  },
+  "struct_bridge_wood_vert": {
+    "areaVisivelIconePx": [
+      23,
+      4,
+      18,
+      56
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          13,
+          0,
+          41,
+          128
+        ],
+        "arquivo": "cenario/struct_bridge_wood_vert.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "struct_bridge_wood_vert"
+      }
+    ],
+    "icone": "icones/struct_bridge_wood_vert.svg"
+  },
+  "struct_dragon_nest_forest": {
+    "areaVisivelIconePx": [
+      10,
+      13,
+      44,
+      38
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          9,
+          25,
+          46,
+          34
+        ],
+        "arquivo": "cenario/struct_dragon_nest_forest.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_dragon_nest_forest"
+      }
+    ],
+    "icone": "icones/struct_dragon_nest_forest.svg"
+  },
+  "struct_dragon_nest_frost": {
+    "areaVisivelIconePx": [
+      11,
+      13,
+      42,
+      38
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          9,
+          20,
+          46,
+          39
+        ],
+        "arquivo": "cenario/struct_dragon_nest_frost.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_dragon_nest_frost"
+      }
+    ],
+    "icone": "icones/struct_dragon_nest_frost.svg"
+  },
+  "struct_dragon_nest_generic": {
+    "areaVisivelIconePx": [
+      12,
+      14,
+      40,
+      36
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          10,
+          25,
+          44,
+          34
+        ],
+        "arquivo": "cenario/struct_dragon_nest_generic.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_dragon_nest_generic"
+      }
+    ],
+    "icone": "icones/struct_dragon_nest_generic.svg"
+  },
+  "struct_dragon_nest_magma": {
+    "areaVisivelIconePx": [
+      9,
+      12,
+      45,
+      40
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          7,
+          22,
+          49,
+          38
+        ],
+        "arquivo": "cenario/struct_dragon_nest_magma.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_dragon_nest_magma"
+      }
+    ],
+    "icone": "icones/struct_dragon_nest_magma.svg"
+  },
+  "struct_dragon_nest_solar": {
+    "areaVisivelIconePx": [
+      11,
+      14,
+      42,
+      36
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          10,
+          22,
+          44,
+          37
+        ],
+        "arquivo": "cenario/struct_dragon_nest_solar.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_dragon_nest_solar"
+      }
+    ],
+    "icone": "icones/struct_dragon_nest_solar.svg"
+  },
+  "struct_egg_incubator": {
+    "areaVisivelIconePx": [
+      9,
+      11,
+      46,
+      42
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          8,
+          14,
+          48,
+          44
+        ],
+        "arquivo": "cenario/struct_egg_incubator.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_egg_incubator"
+      }
+    ],
+    "icone": "icones/struct_egg_incubator.svg"
+  },
+  "struct_fence_wood_gate": {
+    "areaVisivelIconePx": [
+      9,
+      19,
+      46,
+      26
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          24,
+          64,
+          31
+        ],
+        "arquivo": "cenario/struct_fence_wood_gate.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_fence_wood_gate"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          10,
+          64,
+          45
+        ],
+        "arquivo": "cenario/struct_fence_wood_gate_open.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_fence_wood_gate_open"
+      }
+    ],
+    "icone": "icones/struct_fence_wood_gate.svg"
+  },
+  "struct_fence_wood_segment": {
+    "areaVisivelIconePx": [
+      10,
+      19,
+      44,
+      26
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          25,
+          64,
+          30
+        ],
+        "arquivo": "cenario/struct_fence_wood_segment.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_fence_wood_segment"
+      }
+    ],
+    "icone": "icones/struct_fence_wood_segment.svg"
+  },
+  "struct_lantern_post": {
+    "areaVisivelIconePx": [
+      26,
+      7,
+      12,
+      49
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          21,
+          18,
+          22,
+          102
+        ],
+        "arquivo": "cenario/struct_lantern_post.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "struct_lantern_post"
+      }
+    ],
+    "icone": "icones/struct_lantern_post.svg"
+  },
+  "struct_ramp_stone": {
+    "areaVisivelIconePx": [
+      21,
+      8,
+      22,
+      48
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          5,
+          0,
+          54,
+          128
+        ],
+        "arquivo": "cenario/struct_ramp_stone_north.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "struct_ramp_stone_north"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          5,
+          128,
+          53
+        ],
+        "arquivo": "cenario/struct_ramp_stone_east.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "variante": "struct_ramp_stone_east"
+      },
+      {
+        "areaVisivelPx": [
+          5,
+          0,
+          54,
+          128
+        ],
+        "arquivo": "cenario/struct_ramp_stone_south.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "struct_ramp_stone_south"
+      }
+    ],
+    "icone": "icones/struct_ramp_stone.svg"
+  },
+  "struct_stairs_wood": {
+    "areaVisivelIconePx": [
+      10,
+      8,
+      44,
+      48
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          6,
+          0,
+          52,
+          64
+        ],
+        "arquivo": "cenario/struct_stairs_wood_north.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_stairs_wood_north"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          5,
+          64,
+          53
+        ],
+        "arquivo": "cenario/struct_stairs_wood_east.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_stairs_wood_east"
+      },
+      {
+        "areaVisivelPx": [
+          6,
+          0,
+          52,
+          64
+        ],
+        "arquivo": "cenario/struct_stairs_wood_south.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_stairs_wood_south"
+      }
+    ],
+    "icone": "icones/struct_stairs_wood.svg"
+  },
+  "struct_water_well": {
+    "areaVisivelIconePx": [
+      6,
+      7,
+      52,
+      50
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          21,
+          40,
+          86,
+          78
+        ],
+        "arquivo": "cenario/struct_water_well.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "variante": "struct_water_well"
+      }
+    ],
+    "icone": "icones/struct_water_well.svg"
+  },
+  "tile_animated_lava_bubble": {
+    "renderizador": "WebGLMagmaShader / MagmaRenderer",
+    "tileId": "magma-animated"
+  },
+  "tile_animated_water_flow": {
+    "renderizador": "WebGLWaterShader / WaterWaveRenderer",
+    "tileId": "water-wind-waker"
+  },
+  "tile_animated_waterfall": {
+    "animacoes": [
+      {
+        "arquivo": "animacoes/tile_animated_waterfall_topo.svg",
+        "linha": 0,
+        "ordem": "horizontal",
+        "quadro": [
+          64,
+          64
+        ],
+        "quadros": 8,
+        "segmento": "topo"
+      },
+      {
+        "arquivo": "animacoes/tile_animated_waterfall_corpo.svg",
+        "linha": 1,
+        "ordem": "horizontal",
+        "quadro": [
+          64,
+          64
+        ],
+        "quadros": 8,
+        "segmento": "corpo"
+      },
+      {
+        "arquivo": "animacoes/tile_animated_waterfall_base.svg",
+        "linha": 2,
+        "ordem": "horizontal",
+        "quadro": [
+          64,
+          64
+        ],
+        "quadros": 8,
+        "segmento": "base"
+      }
+    ],
+    "areaVisivelIconePx": [
+      24,
+      5,
+      16,
+      54
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          5,
+          4,
+          54,
+          60
+        ],
+        "arquivo": "cenario/tile_animated_waterfall_topo.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_animated_waterfall_topo"
+      },
+      {
+        "areaVisivelPx": [
+          7,
+          0,
+          50,
+          64
+        ],
+        "arquivo": "cenario/tile_animated_waterfall_corpo.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_animated_waterfall_corpo"
+      },
+      {
+        "areaVisivelPx": [
+          3,
+          0,
+          58,
+          59
+        ],
+        "arquivo": "cenario/tile_animated_waterfall_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_animated_waterfall_base"
+      }
+    ],
+    "icone": "icones/tile_animated_waterfall.svg"
+  },
+  "tile_ground_cobblestone": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_cobblestone.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_cobblestone"
+      }
+    ],
+    "icone": "icones/tile_ground_cobblestone.svg"
+  },
+  "tile_ground_dirt_track": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_dirt_track.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_dirt_track"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_dirt_track_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_dirt_track_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_dirt_track_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_dirt_track_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_dirt_track_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_dirt_track_inner_corner"
+      }
+    ],
+    "icone": "icones/tile_ground_dirt_track.svg"
+  },
+  "tile_ground_flower_grass": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_flower_grass.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_flower_grass"
+      }
+    ],
+    "icone": "icones/tile_ground_flower_grass.svg"
+  },
+  "tile_ground_sand_beach": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_sand_beach.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_sand_beach"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_sand_beach_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_sand_beach_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_sand_beach_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_sand_beach_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_sand_beach_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_sand_beach_inner_corner"
+      }
+    ],
+    "icone": "icones/tile_ground_sand_beach.svg"
+  },
+  "tile_ground_stone_mosaic": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_stone_mosaic.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_stone_mosaic"
+      }
+    ],
+    "icone": "icones/tile_ground_stone_mosaic.svg"
+  },
+  "tile_ground_wood_planks": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_wood_planks.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_wood_planks"
+      }
+    ],
+    "icone": "icones/tile_ground_wood_planks.svg"
+  },
+  "tool_axe": {
+    "areaVisivelIconePx": [
+      9,
+      12,
+      46,
+      40
+    ],
+    "icone": "icones/tool_axe.svg"
+  },
+  "tool_axe_woodcutter": {
+    "areaVisivelIconePx": [
+      6,
+      9,
+      52,
+      46
+    ],
+    "icone": "icones/tool_axe_woodcutter.svg"
+  },
+  "tool_bug_net": {
+    "areaVisivelIconePx": [
+      7,
+      8,
+      50,
+      48
+    ],
+    "icone": "icones/tool_bug_net.svg"
+  },
+  "tool_fishing_rod": {
+    "areaVisivelIconePx": [
+      4,
+      8,
+      55,
+      48
+    ],
+    "icone": "icones/tool_rod.svg"
+  },
+  "tool_pickaxe": {
+    "areaVisivelIconePx": [
+      6,
+      10,
+      51,
+      44
+    ],
+    "icone": "icones/tool_pickaxe.svg"
+  },
+  "tool_pickaxe_miner": {
+    "areaVisivelIconePx": [
+      6,
+      10,
+      52,
+      44
+    ],
+    "icone": "icones/tool_pickaxe_miner.svg"
+  },
+  "tool_rod": {
+    "areaVisivelIconePx": [
+      4,
+      8,
+      55,
+      48
+    ],
+    "icone": "icones/tool_rod.svg"
+  },
+  "tool_shovel_iron": {
+    "areaVisivelIconePx": [
+      6,
+      7,
+      52,
+      50
+    ],
+    "icone": "icones/tool_shovel_iron.svg"
+  },
+  "tool_watering_can": {
+    "areaVisivelIconePx": [
+      10,
+      11,
+      43,
+      43
+    ],
+    "icone": "icones/tool_watering_can.svg"
+  },
+  "training_dummy_straw": {
+    "areaVisivelIconePx": [
+      12,
+      8,
+      40,
+      47
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          13,
+          9,
+          38,
+          49
+        ],
+        "arquivo": "cenario/training_dummy_straw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "training_dummy_straw"
+      }
+    ],
+    "icone": "icones/training_dummy_straw.svg"
+  },
+  "unknown_item": {
+    "areaVisivelIconePx": [
+      2,
+      3,
+      20,
+      19
+    ],
+    "icone": "icones/unknown_item.svg"
+  },
+  "water-wind-waker": {
+    "renderizador": "WebGLWaterShader / WaterWaveRenderer",
+    "tileId": "water-wind-waker"
+  },
+  "wood": {
+    "areaVisivelIconePx": [
+      10,
+      9,
+      45,
+      46
+    ],
+    "icone": "icones/wood.svg"
+  },
+  "wood_log": {
+    "areaVisivelIconePx": [
+      10,
+      16,
+      44,
+      31
+    ],
+    "icone": "icones/wood_log.svg"
+  }
+}

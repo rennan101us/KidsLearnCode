@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tool rod</title>
+  <g id="escala-visual" transform="matrix(1.08000000 0 0 1.08000000 -4.72000000 -2.56000000)">
+  <path d="M11 52Q19 25 48 13Q56 11 56 18" fill="none" stroke="#855138" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 52Q20 25 48 13Q55 11 56 18" fill="none" stroke="#d8ab57" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 39 20 41M26 27 28 29M39 18 40 21" fill="none" stroke="#96633b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M56 18Q57 31 48 39" fill="none" stroke="#778e88" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="47" cy="43" rx="4" ry="6" fill="#db5b58" stroke="#b94e4a" stroke-width="1.6"/>
+  <path d="M44 41H50" fill="none" stroke="#ffdbac" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

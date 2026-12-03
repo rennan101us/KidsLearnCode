@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64" viewBox="0 0 512 64" role="img">
+  <title>tile animated waterfall topo</title>
+  <svg id="quadro-1" x="0" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-0">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-0)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 8q7 4 7 13t0.0 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 13q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 17q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 45q9 4 9 13t1.68 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 50q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 54q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 -10q6 4 6 13t-1.51 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 -5q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 -1q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q22.00 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-2" x="64" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-1">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-1)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 24q7 4 7 13t1.41 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 29q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 33q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 61q9 4 9 13t1.95 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 66q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 70q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 -41q10 4 10 13t0.7 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 -36q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 -32q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 -23q5 4 5 13t-1.2 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 -18q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 -14q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 6q6 4 6 13t-1.99 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 11q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 15q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q23.41 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-3" x="128" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-2">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-2)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 40q7 4 7 13t2.0 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 45q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 49q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 -25q10 4 10 13t-0.83 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 -20q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 -16q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 -7q5 4 5 13t-1.98 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 -2q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 2q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 22q6 4 6 13t-1.31 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 27q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 31q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q24.00 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-4" x="192" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-3">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-3)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 56q7 4 7 13t1.41 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 61q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 65q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 -35q9 4 9 13t-0.43 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 -30q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 -26q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 -9q10 4 10 13t-1.87 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 -4q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 0q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 9q5 4 5 13t-1.6 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 14q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 18q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 38q6 4 6 13t0.15 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 43q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 47q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q23.41 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-5" x="256" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-4">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-4)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M42 -19q9 4 9 13t-1.68 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 -14q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 -10q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 7q10 4 10 13t-1.82 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 12q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 16q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 25q5 4 5 13t-0.28 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 30q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 34q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 54q6 4 6 13t1.51 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 59q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 63q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q22.00 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-6" x="320" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-5">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-5)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M42 -3q9 4 9 13t-1.95 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 2q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 6q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 23q10 4 10 13t-0.7 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 28q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 32q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 41q5 4 5 13t1.2 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 46q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 50q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q20.59 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-7" x="384" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-6">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-6)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 -24q7 4 7 13t-2.0 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 -19q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 -15q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 13q9 4 9 13t-1.08 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 18q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 22q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 39q10 4 10 13t0.83 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 44q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 48q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 57q5 4 5 13t1.98 21q-2 7 -5 3q-7 -6 -5 -14t5 -23Z" fill="#38bdf8"/>
+  <path d="M49 62q2 7 2 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 66q1 4 1 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q20.00 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <svg id="quadro-8" x="448" width="64" height="64" viewBox="0 0 64 64" overflow="hidden">
+  <defs>
+  <clipPath id="water-0-7">
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#fff"/>
+  </clipPath>
+  </defs>
+  <path d="M8 64V27Q6 20 5 13Q14 4 32 4Q49 4 59 13Q58 20 56 27V64Z" fill="#0369a1"/>
+  <g clip-path="url(#water-0-7)">
+  <g transform="translate(0 0)">
+  <path d="M12 0H52Q48 20 52 42T52 86T51 130T52 192H12Q16 167 12 143T12 96T12 48T12 0Z" fill="#0284c7"/>
+  </g>
+  <path d="M21 -8q7 4 7 13t-1.41 18q-2 7 -7 3q-7 -6 -5 -14t5 -20Z" fill="#38bdf8"/>
+  <path d="M23 -3q4 7 4 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M24 1q3 4 3 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 29q9 4 9 13t0.43 31q-2 7 -9 3q-7 -6 -5 -14t5 -33Z" fill="#38bdf8"/>
+  <path d="M44 34q6 7 6 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 38q5 4 5 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29 55q10 4 10 13t1.87 25q-2 7 -10 3q-7 -6 -5 -14t5 -27Z" fill="#38bdf8"/>
+  <path d="M31 60q7 7 7 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 64q6 4 6 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 -26q6 4 6 13t-0.15 20q-2 7 -6 3q-7 -6 -5 -14t5 -22Z" fill="#38bdf8"/>
+  <path d="M20 -21q3 7 3 15" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M21 -17q2 4 2 9" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="M6 14Q15 5 31 6Q48 5 58 13L54 19Q46 12 39 16Q34 20 27 16Q19 13 11 20Z" fill="#7dd3fc"/>
+  <path d="M12 14Q20.59 7 31 10Q44 7 52 14" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>item dragon egg frost</title>
+  <g id="escala-visual" transform="matrix(0.91666667 0 0 1.03333333 2.66666667 1.16666667)">
+  <g transform="scale(1 1)">
+  <g transform="translate(12 20) scale(.625)">
+  <ellipse cx="32" cy="54" rx="17" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M32 9C41 9 50 27 50 39C50 50 42 54 32 54C22 54 14 50 14 39C14 27 23 9 32 9Z" fill="#91dcec" stroke="#48789e" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 40Q22 47 32 47Q44 46 48 35L49 41Q47 52 32 53Q19 53 17 44Z" fill="#4698c6"/>
+  <path d="M20 29Q23 19 30 15" fill="none" stroke="#fff8da" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 21V44M22 26 42 39M22 39 42 26M29 24 32 27 35 24M29 40 32 37 35 40" fill="none" stroke="#eafffb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+  </g>
+</svg>

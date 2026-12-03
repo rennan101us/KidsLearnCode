@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground flower grass</title>
+  <g transform="scale(1 1)">
+  <rect x="0" y="0" width="64" height="64" rx="0" fill="#61be63"/>
+  <path d="M7 18l-2 -5M7 18l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="9" cy="11" rx="3.5" ry="3.5" fill="#f8bd4d"/>
+  <ellipse cx="9" cy="11" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  <path d="M31 26l-2 -5M31 26l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="33" cy="19" rx="3.5" ry="3.5" fill="#dbc0f7"/>
+  <ellipse cx="33" cy="19" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  <path d="M51 15l-2 -5M51 15l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="53" cy="8" rx="3.5" ry="3.5" fill="#ff827b"/>
+  <ellipse cx="53" cy="8" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  <path d="M10 53l-2 -5M10 53l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="12" cy="46" rx="3.5" ry="3.5" fill="#f8bd4d"/>
+  <ellipse cx="12" cy="46" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  <path d="M37 56l-2 -5M37 56l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="39" cy="49" rx="3.5" ry="3.5" fill="#dbc0f7"/>
+  <ellipse cx="39" cy="49" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  <path d="M55 44l-2 -5M55 44l3 -6" fill="none" stroke="#258858" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="57" cy="37" rx="3.5" ry="3.5" fill="#ff827b"/>
+  <ellipse cx="57" cy="37" rx="1.4" ry="1.4" fill="#fff0bf"/>
+  </g>
+</svg>

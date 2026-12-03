@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>struct stairs wood south</title>
+  <g id="escala-visual" transform="matrix(1.06000000 0 0 1.23076923 -1.92000000 -7.38461538)">
+  <g transform="scale(1 1)">
+  <g transform="rotate(180 32 32)">
+  <path d="M11 7H53V57H11Z" fill="#934a3e" stroke="#713c38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="8" width="40" height="8" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 10H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="18" width="40" height="8" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 20H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="28" width="40" height="8" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 30H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="38" width="40" height="8" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 40H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="48" width="40" height="8" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 50H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 7H12V57H8ZM52 7H56V57H52Z" fill="#eda65a" stroke="#713c38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+  </g>
+</svg>

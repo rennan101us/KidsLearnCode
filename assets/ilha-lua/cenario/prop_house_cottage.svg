@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img">
+  <title>prop house cottage</title>
+  <g id="escala-visual" transform="matrix(1.05982906 0 0 1.13333333 -7.65811966 -6.13333333)">
+  <g transform="scale(4 4)">
+  <ellipse cx="32" cy="57" rx="28" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M10 28H54V55H10Z" fill="#f9dfb1" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 35H52V41H12Z" fill="#ce9c76"/>
+  <path d="M11 54H53M12 36V55M52 36V55M13 53 24 40M51 53 40 40" fill="none" stroke="#934a3e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="25" y="40" width="14" height="15" rx="2" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <rect x="16" y="42" width="6" height="6" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <rect x="42" y="42" width="6" height="6" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <path d="M4 33 14 13H50L60 33 56 37H8Z" fill="#d46d53" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 32H58L55 36H9Z" fill="#a54d4c"/>
+  <path d="M12 24H52M16 17H48M23 15 19 31M32 15V31M41 15 45 31" fill="none" stroke="#ef9868" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 18V7H49V18Z" fill="#86758b" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="39" y="5" width="11" height="4" rx="1" fill="#bbd0d0" stroke="#3c5063" stroke-width="2"/>
+  <ellipse cx="35.5" cy="48" rx="1.1" ry="1.1" fill="#f8bd4d"/>
+  </g>
+  </g>
+</svg>

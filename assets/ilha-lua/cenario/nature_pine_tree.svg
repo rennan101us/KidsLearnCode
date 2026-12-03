@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" role="img">
+  <title>nature pine tree</title>
+  <g id="escala-visual" transform="matrix(0.90350877 0 0 0.91160221 6.17543860 7.70718232)">
+  <g transform="scale(2 3)">
+  <ellipse cx="32" cy="60" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M25 42H39V55L45 59 33 62 19 59 25 55Z" fill="#c77341" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31 47H36V59H30Z" fill="#eda65a"/>
+  <path d="M32 4 47 20 43 22 53 32 47 34 59 46Q47 55 33 51Q19 55 5 46L17 34 11 32 21 22 17 20Z" fill="#128956" stroke="#165c56" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 5 45 20 38 22 52 32 41 35Q31 42 13 34L24 23 19 20Z" fill="#52bd52"/>
+  <path d="M32 8 40 18Q32 22 24 18Z" fill="#b9e75e"/>
+  <path d="M12 43Q31 50 51 42L55 46Q34 55 9 46Z" fill="#167d60"/>
+  </g>
+  </g>
+</svg>

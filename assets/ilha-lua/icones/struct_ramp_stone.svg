@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>struct ramp stone</title>
+  <g id="escala-visual" transform="matrix(1.02083333 0 0 1.02083333 -0.66666667 -0.66666667)">
+  <g transform="translate(18.5 5) scale(0.421875 0.84375)">
+  <g transform="rotate(0 32 32)">
+  <path d="M8 5H56V59H8Z" fill="#587182" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 5H49V59H15Z" fill="#a9b9b5" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 6H14V58H9ZM50 6H55V58H50Z" fill="#718695"/>
+  <path d="M18 7H46V41Q41 56 18 54Z" fill="#c7d1c5"/>
+  <path d="M15 20 33 18 49 22M15 41 29 40 49 44M33 18 29 40" fill="none" stroke="#819597" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 15H14M8 31H14M8 46H14M50 15H56M50 31H56M50 46H56" fill="none" stroke="#bbd0d0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 54H48V59H16Z" fill="#809397"/>
+  </g>
+  </g>
+  </g>
+</svg>

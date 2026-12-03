@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128" role="img">
+  <title>prop bed straw</title>
+  <g id="escala-visual" transform="matrix(1.06818182 0 0 1.07608696 -2.18181818 -3.67391304)">
+  <g transform="scale(1 2)">
+  <ellipse cx="32" cy="56" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <rect x="11" y="23" width="6" height="33" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M13 25V54" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="47" y="23" width="6" height="33" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M49 25V54" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="12" width="40" height="27" rx="3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <rect x="13" y="19" width="38" height="33" rx="4" fill="#e2ba72" stroke="#713c38" stroke-width="2"/>
+  <rect x="18" y="21" width="28" height="9" rx="3" fill="#fff0bf" stroke="#b39472" stroke-width="2"/>
+  <path d="M14 35Q31 27 50 35V49Q29 54 14 48Z" fill="#af7654" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 35Q33 31 47 36" fill="none" stroke="#dab587" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="47" width="40" height="6" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 49H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

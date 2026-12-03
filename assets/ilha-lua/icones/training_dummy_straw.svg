@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>training dummy straw</title>
+  <g id="escala-visual" transform="matrix(1.12195122 0 0 1.12195122 -3.90243902 -4.46341463)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="32" cy="57" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
+  <rect x="29" y="24" width="6" height="32" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M31 26V54" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="29" width="40" height="5" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M14 31H50" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23 23 40 23 45 42Q33 49 19 42Z" fill="#eda65a" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23 28 43 39M38 26 21 39" fill="none" stroke="#a86546" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="17" rx="9" ry="8" fill="#f8bd4d" stroke="#713c38" stroke-width="2"/>
+  <path d="M20 16H44L38 9H27Z" fill="#e4af5d" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="33" cy="35" rx="5" ry="5" fill="#db5b58" stroke="#713c38" stroke-width="1.5"/>
+  </g>
+  </g>
+</svg>
