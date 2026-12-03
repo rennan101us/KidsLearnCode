@@ -129,13 +129,14 @@
             </svg>
             <a class="passport-art" href="#gameplay">
               <img src="assets/homepage/passaporte-sem-texto.webp" width="1200" height="729" alt="" />
+              <span class="passport-photo-frame" aria-hidden="true"><span class="passport-photo"></span></span>
               <span class="passport-title">Passaporte</span>
               <span class="passport-braces" aria-hidden="true">{ }</span>
               <span class="passport-braces passport-braces-bottom" aria-hidden="true">{ }</span>
               <dl class="passport-details">
                 <div>
-                  <dt>Destino</dt>
-                  <dd>Ilha Lua</dd>
+                  <dt>Nome</dt>
+                  <dd>Rennan</dd>
                 </div>
                 <div>
                   <dt>Missões</dt>
@@ -154,13 +155,20 @@
       <!-- Scalloped Island Wave Divider -->
       <div class="island-wave-divider" aria-hidden="true">
         <svg viewBox="0 0 1440 72" preserveAspectRatio="none">
-          <path fill="#f8f8f0" d="M0,36 C120,76 240,0 360,36 C480,72 600,4 720,36 C840,68 960,4 1080,36 C1200,68 1320,8 1440,36 L1440,72 L0,72 Z"></path>
+          <path fill="#101a39" d="M0,36 C120,76 240,0 360,36 C480,72 600,4 720,36 C840,68 960,4 1080,36 C1200,68 1320,8 1440,36 L1440,72 L0,72 Z"></path>
         </svg>
       </div>
     </section>
 
     <!-- VITRINE INTERATIVA DE GAMEPLAY (Crystal of Atlan + Sea of Remnants) -->
-    <section id="gameplay" class="home-section">
+    <section id="gameplay" class="home-section gameplay-night">
+      <div class="gameplay-night-sky" aria-hidden="true">
+        <span class="gameplay-hanging-star"></span>
+        <span class="gameplay-hanging-star"></span>
+        <span class="gameplay-hanging-star"></span>
+        <span class="gameplay-hanging-star"></span>
+        <span class="gameplay-hanging-star"></span>
+      </div>
       <div class="home-container">
         <div class="home-section-header reveal-on-scroll">
           <h2 class="home-section-title">Viva cada mecânica da Ilha Lua em movimento</h2>
@@ -172,7 +180,7 @@
         <div class="gameplay-stage-shell reveal-on-scroll">
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/preview-explore.jpg" aria-label="Demonstração real do gameplay da Ilha Lua">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Demonstração real do gameplay da Ilha Lua">
                 <source src="assets/videos/clip-explore.webm" type="video/webm" />
                 <source src="assets/videos/clip-explore.mp4" type="video/mp4" />
               </video>
@@ -278,7 +286,7 @@
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/preview-character-creator.jpg" aria-label="Animação real do personagem no jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.webm" type="video/webm" />
                 <source src="assets/videos/clip-characters.mp4" type="video/mp4" />
               </video>

@@ -427,7 +427,7 @@ a, button, summary, [role="tab"] {
 .passport-art img {
   display: block;
   width: 100%;
-  border-radius: 6%;
+  border-radius: 5.7% / 9.4%;
 }
 
 .passport-art {
@@ -437,6 +437,25 @@ a, button, summary, [role="tab"] {
   font-family: var(--animal-font, 'Nunito', sans-serif);
   font-weight: 800;
   text-decoration: none;
+}
+
+.passport-photo-frame {
+  position: absolute;
+  inset: 26.8% auto auto 3.7%;
+  width: 27.3%;
+  height: 53.8%;
+  display: grid;
+  place-items: center;
+  border-radius: 18% / 14%;
+  background: #fcf0cb;
+}
+
+.passport-photo {
+  width: 78%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 8%;
+  background: url("../assets/homepage/passaporte-sem-texto.webp") 11.6% 41% / 640% auto no-repeat #fcf0cb;
 }
 
 .passport-title {
@@ -493,7 +512,6 @@ a, button, summary, [role="tab"] {
 
 .passport-art img {
   height: auto;
-  box-shadow: 0 12px 26px #1e150e70;
 }
 
 .passport-art:focus-visible {
@@ -583,6 +601,85 @@ a, button, summary, [role="tab"] {
 /* ============================================================
    INTERACTIVE GAMEPLAY SHOWCASE (Crystal of Atlan + Sea of Remnants)
    ============================================================ */
+.gameplay-night {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 64%, #243f72, #101a39 85%);
+}
+
+.gameplay-night .home-section-title {
+  color: #fff4da;
+}
+
+.gameplay-night .home-section-subtitle {
+  color: #d5e4ff;
+}
+
+.gameplay-night-sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 11px 19px, #dfecff8a 1px, transparent 2px) 0 0 / 103px 93px,
+    radial-gradient(circle at 43px 34px, #8dbcf36b 1px, transparent 2px) 0 0 / 71px 61px,
+    radial-gradient(circle at 34px 75px, #ffe2a3b3 1px, transparent 2px) 0 0 / 157px 121px;
+}
+
+.gameplay-hanging-star {
+  position: absolute;
+  top: 0;
+  left: var(--star-x, 5%);
+  width: 2px;
+  height: var(--rope-length, 120px);
+  transform: translateY(calc(-100% - 32px));
+  background: linear-gradient(#7a9ec0, #ffe3a1);
+  filter: drop-shadow(0 0 5px #ffc45277);
+}
+
+.gameplay-hanging-star::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: var(--star-size, 32px);
+  aspect-ratio: 1;
+  translate: -50% -9%;
+  background: radial-gradient(circle, #ffbd49 31%, #fff1b6 74%);
+  clip-path: polygon(50% 0, 66% 29%, 99% 37%, 77% 62%, 80% 96%,
+    50% 83%, 20% 96%, 23% 62%, 1% 37%, 34% 29%);
+}
+
+.gameplay-hanging-star:nth-child(2) { --star-x: 14%; --rope-length: 62px; --star-size: 22px; --star-delay: 130ms; }
+.gameplay-hanging-star:nth-child(3) { --star-x: 80%; --rope-length: 41px; --star-size: 21px; --star-delay: 240ms; }
+.gameplay-hanging-star:nth-child(4) { --star-x: 89%; --rope-length: 98px; --star-size: 34px; --star-delay: 80ms; }
+.gameplay-hanging-star:nth-child(5) { --star-x: 96%; --rope-length: 157px; --star-size: 26px; --star-delay: 310ms; }
+
+.gameplay-night-sky.is-visible .gameplay-hanging-star {
+  animation: gameplay-star-drop 850ms cubic-bezier(.25, .7, .35, 1) var(--star-delay, 0ms) both;
+}
+
+@keyframes gameplay-star-drop {
+  0% { transform: translateY(calc(-100% - 36px)); }
+  73% { transform: translateY(9px); }
+  89% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+
+@media (max-width: 700px) {
+  .gameplay-hanging-star:nth-child(n) {
+    height: calc(var(--rope-length, 120px) * .32);
+    --star-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gameplay-night-sky.is-visible .gameplay-hanging-star {
+    transform: none;
+    animation: none;
+  }
+}
+
 .gameplay-stage-shell {
   background: var(--animal-bg-card, #fdfbf7);
   border: 3.5px solid var(--animal-border-wood, #7a583e);
@@ -617,11 +714,6 @@ a, button, summary, [role="tab"] {
   object-fit: cover;
   object-position: center;
   display: block;
-  transition: opacity 0.24s ease;
-}
-
-.gameplay-stage-video.is-switching {
-  opacity: 0.25;
 }
 
 .gameplay-live-badge {
@@ -917,6 +1009,8 @@ a, button, summary, [role="tab"] {
 }
 
 .roster-media-frame video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
