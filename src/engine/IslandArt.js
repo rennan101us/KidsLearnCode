@@ -74,7 +74,9 @@ export function registerIslandArt(loader, manifest, names) {
         isTree: /^nature_(oak|pine)_tree$/.test(id),
         isRock: id === 'nature_rock_boulder',
         isFloor: id.startsWith('tile_ground_'),
-        isWater: id === 'tile_animated_waterfall',
+        ...(id === 'tile_animated_waterfall' && {
+          waterfall: 'water', waterfallSegment: tileId.slice(id.length + 1), editorHidden: true
+        }),
         isIncubator: previous?.isIncubator || id === 'prop_dragon_incubator',
         ...(animation && { isAnimated: true, islandSheets: [animation] })
       };
@@ -87,7 +89,7 @@ export function registerIslandArt(loader, manifest, names) {
         id, name: names.get(id) || 'Cachoeira',
         category: 'Water', layer: 'decor', gridW: 1, gridH: 3,
         previewSrc: ISLAND_ART_DIR + entry.icone,
-        isWater: true, isAnimated: true, isIslandArt: true,
+        waterfall: 'water', editorHidden: true, isAnimated: true, isIslandArt: true,
         islandSheets: entry.animacoes, collider: { enabled: false }
       });
     }
