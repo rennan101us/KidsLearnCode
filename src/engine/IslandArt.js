@@ -89,7 +89,7 @@ export function registerIslandArt(loader, manifest, names) {
         id, name: names.get(id) || 'Cachoeira',
         category: 'Water', layer: 'decor', gridW: 1, gridH: 3,
         previewSrc: ISLAND_ART_DIR + entry.icone,
-        waterfall: 'water', isAnimated: true, isIslandArt: true,
+        waterfall: 'water', editorHidden: true, isAnimated: true, isIslandArt: true,
         islandSheets: entry.animacoes, collider: { enabled: false }
       });
     }

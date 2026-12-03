@@ -55,13 +55,17 @@ export class AssetLoader {
 
     // Overworld individual tile assets with footprint dimensions and custom collider boxes
     this.overworldTiles = [
-      ...[null, ...WATERFALL_SEGMENTS].map(segment => ({
-        id: segment ? 'tile_animated_lavafall_' + segment : 'tile_animated_lavafall',
-        name: segment ? 'Cachoeira de Lava · ' + segment : 'Cachoeira de Lava',
+      ...[
+        { id: 'tile_procedural_waterfall', name: 'Cachoeira de Água', waterfall: 'water' },
+        { id: 'tile_animated_lavafall', name: 'Cachoeira de Lava', waterfall: 'lava' }
+      ].flatMap(tile => [null, ...WATERFALL_SEGMENTS].map(segment => ({
+        ...tile,
+        id: segment ? tile.id + '_' + segment : tile.id,
+        name: segment ? tile.name + ' · ' + segment : tile.name,
         category: 'Water', layer: 'decor', gridW: 1, gridH: segment ? 1 : 3,
-        waterfall: 'lava', waterfallSegment: segment, editorHidden: !!segment,
+        waterfallSegment: segment, editorHidden: !!segment,
         isAnimated: true, collider: { enabled: false }
-      })),
+      }))),
       {
             "id": "magma-animated",
             "name": "Magma MinionsArt (Estilizado & Animado)",

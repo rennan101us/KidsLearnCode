@@ -6,7 +6,7 @@ export function waterfallSegment(row, height) {
 }
 
 export function isWaterfallTile(tileId) {
-  return /^tile_animated_(waterfall|lavafall)(_|$)/.test(tileId);
+  return /^tile_(?:animated_(?:waterfall|lavafall)|procedural_waterfall)(?:_|$)/.test(tileId);
 }
 
 // Canvas coordinates are normalized to one tile so the same art works in the drawer and on the map.
