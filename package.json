@@ -1,8 +1,8 @@
 {
-  "name": "geralts-realm-rpg",
+  "name": "kids-learn-code",
   "version": "3.2.0",
   "type": "module",
-  "description": "2D RPG Engine & World Editor with Geralt, resizable entities, rotatable assets, and dynamic layer manager.",
+  "description": "KidsLearnCode (Ilha Lua) — 2D educational RPG engine, Lua visual coding studio, and World Editor.",
   "scripts": {
     "start": "npx -y serve . -p 8000",
     "dev": "npx -y serve . -p 8000",
