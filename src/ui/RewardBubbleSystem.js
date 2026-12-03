@@ -298,64 +298,42 @@ export class RewardBubbleSystem {
     return el;
   }
 
-  _spawnHoverCluster(event, sequence, overlay) {
+  _getTriangleOffsets(count) {
+    if (count <= 1) {
+      return [{ dx: 0, dy: -42 }];
+    }
+    if (count === 2) {
+      return [
+        { dx: -36, dy: -34 },
+        { dx: 36, dy: -34 }
+      ];
+    }
+    // Grupo de 3: 1 bolha acima e 2 abaixo (formação em triângulo)
+    return [
+      { dx: 0, dy: -74 },
+      { dx: -38, dy: -22 },
+      { dx: 38, dy: -22 }
+    ];
+  }
+
+  _spawnHoverGroup(groupSteps, overlay) {
     const anchor = this._getPlayerHeadScreenPos();
-    const clusterItems = [];
+    const offsets = this._getTriangleOffsets(groupSteps.length);
 
-    if (event.xp > 0) {
-      clusterItems.push({ key: 'xp', descriptor: { type: 'xp', amount: event.xp } });
-    }
-    if (event.gold > 0) {
-      clusterItems.push({ key: 'gold', descriptor: { type: 'gold', amount: event.gold } });
-    }
-    (event.items || []).forEach((entry, idx) => {
-      clusterItems.push({
-        key: `item_${idx}`,
-        descriptor: {
-          type: 'item',
-          item: entry.item,
-          addedCount: entry.addedCount || 1
-        }
-      });
-    });
+    return groupSteps.map((step, idx) => {
+      const offset = offsets[idx] || { dx: 0, dy: -42 };
+      const x = Math.max(48, Math.min(window.innerWidth - 48, anchor.x + offset.dx));
+      const y = Math.max(48, Math.min(window.innerHeight - 64, anchor.y + offset.dy));
 
-    const total = clusterItems.length;
-    const spacing = total > 2 ? 62 : 68;
-    const map = new Map();
-
-    clusterItems.forEach((entry, idx) => {
-      const offsetIdx = idx - (total - 1) / 2;
-      const x = anchor.x + offsetIdx * spacing;
-      const archLift = Math.cos((offsetIdx / Math.max(1, total)) * Math.PI * 0.8) * 14;
-      const y = anchor.y - 30 - archLift;
-
-      const el = this._createBubbleElement(entry.descriptor, 'is-hovering');
+      const el = this._createBubbleElement(step, 'is-hovering');
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.style.animationDelay = `${idx * 65}ms`;
       overlay.appendChild(el);
       this._activeElements.add(el);
 
-      map.set(entry.key, { el, x, y, remaining: 0 });
+      return { step, el, x, y };
     });
-
-    // Conta quantas bolhas serão lançadas de cada âncora
-    let itemIdx = 0;
-    for (const step of sequence) {
-      if (step.type === 'xp' && map.has('xp')) {
-        map.get('xp').remaining += 1;
-      } else if (step.type === 'gold' && map.has('gold')) {
-        map.get('gold').remaining += 1;
-      } else if (step.type === 'item') {
-        const key = `item_${itemIdx}`;
-        if (map.has(key)) {
-          map.get(key).remaining += 1;
-        }
-        itemIdx += 1;
-      }
-    }
-
-    return map;
   }
 
   _resolveTargetForBubble(step) {
@@ -691,110 +669,122 @@ export class RewardBubbleSystem {
 
     const fanfareDurationMs = soundFX.playAchievementFanfare();
 
-    // 2. Exibe as bolhas de sabão acima do personagem durante a fanfarra
-    const clusterMap = this._spawnHoverCluster(event, sequence, overlay);
+    // 2. Agrupa as bolhas individuais em grupos de 3 (1 acima e 2 abaixo)
+    const groups = [];
+    for (let idx = 0; idx < sequence.length; idx += 3) {
+      groups.push(sequence.slice(idx, idx + 3));
+    }
+
+    // Exibe o primeiro grupo de até 3 bolhas individuais durante a fanfarra
+    let activeGroupSlots = this._spawnHoverGroup(groups[0], overlay);
 
     // Aguarda o fim do som de conquista (mesmo se áudio estiver silenciado)
     const afterFanfare = await this._wait(fanfareDurationMs, token);
     if (!afterFanfare) return;
 
-    // 3. Envia uma bolha por vez com aceleração gradual em sequências longas
+    // 3. Envia cada bolha a partir de sua própria posição no grupo de 3
     const totalSteps = sequence.length;
-    let itemCursor = 0;
+    let stepIndex = 0;
 
-    for (let i = 0; i < totalSteps; i++) {
+    for (let g = 0; g < groups.length; g++) {
       if (token !== this._runToken) return;
 
-      const step = sequence[i];
-      const anchorKey = step.type === 'item' ? `item_${itemCursor++}` : step.type;
-      const anchorInfo = clusterMap.get(anchorKey);
-
-      const headPos = this._getPlayerHeadScreenPos();
-      const startX = anchorInfo ? anchorInfo.x : headPos.x;
-      const startY = anchorInfo ? anchorInfo.y : headPos.y - 30;
-
-      // Atualiza ou remove a bolha âncora acima do personagem quando lança a última desse tipo
-      if (anchorInfo) {
-        anchorInfo.remaining -= 1;
-        if (anchorInfo.remaining <= 0) {
-          anchorInfo.el.remove();
-          this._activeElements.delete(anchorInfo.el);
-          clusterMap.delete(anchorKey);
-        } else {
-          // Pulso sutil na bolha-mãe a cada bolha que se desprende
-          anchorInfo.el.classList.remove('is-emitting');
-          void anchorInfo.el.offsetWidth;
-          anchorInfo.el.classList.add('is-emitting');
-        }
+      if (g > 0) {
+        activeGroupSlots = this._spawnHoverGroup(groups[g], overlay);
+        const groupAccel = totalSteps > 4
+          ? Math.min(1, stepIndex / Math.min(12, totalSteps - 1))
+          : 0;
+        const groupIntroMs = Math.round(140 - groupAccel * 85); // 140ms -> 55ms
+        const groupReady = await this._wait(groupIntroMs, token);
+        if (!groupReady) return;
       }
 
-      // Aceleração gradual para sequências longas
-      const accel = totalSteps > 4
-        ? Math.min(1, i / Math.min(12, totalSteps - 1))
-        : 0;
-      const baseFlightMs = Math.round(310 - accel * 195); // 310ms -> 115ms
-      const flightMs = step.type === 'item' ? Math.max(270, baseFlightMs) : baseFlightMs;
-      const gapMs = Math.round(55 - accel * 43); // 55ms -> 12ms
+      for (let j = 0; j < activeGroupSlots.length; j++) {
+        if (token !== this._runToken) return;
 
-      const target = this._resolveTargetForBubble(step);
+        const slot = activeGroupSlots[j];
+        const step = slot.step;
+        const i = stepIndex++;
 
-      // Se houver prévia da mochila fechada, dá um respiro curtíssimo para a prévia aparecer antes da chegada
-      if (target.usesPreview) {
-        const previewReady = await this._wait(70, token);
-        if (!previewReady) return;
-      }
+        const startX = slot.x;
+        const startY = slot.y;
 
-      const arrived = await this._flySingleBubble(step, startX, startY, target, flightMs, token);
-      if (!arrived) return;
-
-      // 4. Estouro na chegada: blop + partículas/anel + balançada gelatinosa + incremento no HUD
-      const pitch = 0.94 + Math.min(0.45, i * 0.024);
-      soundFX.playBlop(pitch);
-      this._spawnPopEffect(target.x, target.y, target.color);
-
-      if (step.type === 'xp') {
-        const confirmed = this.getConfirmedBalances();
-        const prevDisplayedXP = Math.max(0, confirmed.xp - this.pendingXP);
-        const prevLevel = Math.max(1, Math.floor(prevDisplayedXP / 200) + 1);
-
-        this.pendingXP = Math.max(0, this.pendingXP - step.amount);
-        this.onDisplayUpdate();
-
-        const nextDisplayedXP = Math.max(0, confirmed.xp - this.pendingXP);
-        const nextLevel = Math.max(1, Math.floor(nextDisplayedXP / 200) + 1);
-
-        const wobbleTargets = [...target.wobbleEls];
-        if (nextLevel > prevLevel) {
-          const levelEl = document.getElementById('header-hero-level');
-          if (levelEl) wobbleTargets.push(levelEl);
+        // Remove esta bolha flutuante específica no instante em que ela parte em voo
+        if (slot.el) {
+          slot.el.remove();
+          this._activeElements.delete(slot.el);
+          slot.el = null;
         }
-        this._triggerJellyBounce(wobbleTargets);
-      } else if (step.type === 'gold') {
-        this.pendingGold = Math.max(0, this.pendingGold - step.amount);
-        this.onDisplayUpdate();
-        this._triggerJellyBounce(target.wobbleEls);
-      } else if (step.type === 'item') {
-        if (target.usesPreview && target.preview) {
-          target.preview.settle();
+
+        // Aceleração gradual para sequências longas
+        const accel = totalSteps > 4
+          ? Math.min(1, i / Math.min(12, totalSteps - 1))
+          : 0;
+        const baseFlightMs = Math.round(310 - accel * 195); // 310ms -> 115ms
+        const flightMs = step.type === 'item' ? Math.max(270, baseFlightMs) : baseFlightMs;
+        const gapMs = Math.round(55 - accel * 43); // 55ms -> 12ms
+
+        const target = this._resolveTargetForBubble(step);
+
+        // Se houver prévia da mochila fechada, dá um respiro curtíssimo para a prévia aparecer antes da chegada
+        if (target.usesPreview) {
+          const previewReady = await this._wait(70, token);
+          if (!previewReady) return;
+        }
+
+        const arrived = await this._flySingleBubble(step, startX, startY, target, flightMs, token);
+        if (!arrived) return;
+
+        // 4. Estouro na chegada: blop + partículas/anel + balançada gelatinosa + incremento no HUD
+        const pitch = 0.94 + Math.min(0.45, i * 0.024);
+        soundFX.playBlop(pitch);
+        this._spawnPopEffect(target.x, target.y, target.color);
+
+        if (step.type === 'xp') {
+          const confirmed = this.getConfirmedBalances();
+          const prevDisplayedXP = Math.max(0, confirmed.xp - this.pendingXP);
+          const prevLevel = Math.max(1, Math.floor(prevDisplayedXP / 200) + 1);
+
+          this.pendingXP = Math.max(0, this.pendingXP - step.amount);
+          this.onDisplayUpdate();
+
+          const nextDisplayedXP = Math.max(0, confirmed.xp - this.pendingXP);
+          const nextLevel = Math.max(1, Math.floor(nextDisplayedXP / 200) + 1);
+
+          const wobbleTargets = [...target.wobbleEls];
+          if (nextLevel > prevLevel) {
+            const levelEl = document.getElementById('header-hero-level');
+            if (levelEl) wobbleTargets.push(levelEl);
+          }
+          this._triggerJellyBounce(wobbleTargets);
+        } else if (step.type === 'gold') {
+          this.pendingGold = Math.max(0, this.pendingGold - step.amount);
+          this.onDisplayUpdate();
           this._triggerJellyBounce(target.wobbleEls);
-          this._scheduleHidePreview(720, token);
-        } else {
-          this._triggerJellyBounce(target.wobbleEls);
+        } else if (step.type === 'item') {
+          if (target.usesPreview && target.preview) {
+            target.preview.settle();
+            this._triggerJellyBounce(target.wobbleEls);
+            this._scheduleHidePreview(720, token);
+          } else {
+            this._triggerJellyBounce(target.wobbleEls);
+          }
         }
-      }
 
-      if (i < totalSteps - 1) {
-        const nextOk = await this._wait(gapMs, token);
-        if (!nextOk) return;
+        if (i < totalSteps - 1) {
+          const nextOk = await this._wait(gapMs, token);
+          if (!nextOk) return;
+        }
       }
     }
 
-    // Limpa qualquer âncora remanescente por segurança
-    for (const info of clusterMap.values()) {
-      info.el?.remove();
-      this._activeElements.delete(info.el);
+    // Limpa qualquer bolha flutuante remanescente por segurança
+    for (const slot of activeGroupSlots) {
+      if (slot.el) {
+        slot.el.remove();
+        this._activeElements.delete(slot.el);
+      }
     }
-    clusterMap.clear();
   }
 }
 
