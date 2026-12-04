@@ -11,15 +11,16 @@ import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
 
 let goingToGame = false;
 
-async function redirectToGame() {
+async function redirectToGame({ replace = Boolean(history.state?.homeAuthMode) } = {}) {
   if (goingToGame) return;
   goingToGame = true;
   const url = new URL(window.location.href);
   url.pathname = '/play';
   url.searchParams.delete('login');
+  url.hash = '';
   try {
-    // Replace the auth history entry so Back goes straight to the home page.
-    await window.pageTransition(() => {}, url.pathname + url.search);
+    // Keep the home entry when access skips the dialog.
+    await window.pageTransition(() => {}, url.pathname + url.search, 'forward', { replace });
   } catch (error) {
     goingToGame = false;
     console.error('[HomePage] Erro ao abrir o jogo:', error);
@@ -55,49 +56,22 @@ class HomePageController {
   async init() {
     this.cacheDom();
     this.bindAuthModalEvents();
-    this.bindTriggers();
-
-    const returnedThroughHistory = performance.getEntriesByType('navigation')[0]?.type === 'back_forward' ||
-      window.navigation?.activation?.navigationType === 'traverse';
-
-    // Inicia Firebase e escuta sessão ativa
-    this.firebaseClient.onAuthChange(async (user, profile, event) => {
+    this.firebaseClient.onAuthChange((_user, _profile, event) => {
       if (event === 'PASSWORD_RECOVERY') {
         this.showNewPasswordView();
         this.showToast('Digite sua nova senha de acesso à Ilha Lua.', 5000);
-        return;
-      }
-
-      if (user && !user.isGuest) {
-        // Se voltou do pagamento Pix para /?payment=success, encaminha para /play com os parâmetros
-        if (window.location.search.includes('payment=success')) {
-          redirectToGame();
-          return;
-        }
-
-        const isAdmin = this.firebaseClient.isAdminUser(user, profile);
-        if (!isAdmin && !user.emailVerified) {
-          this.showConfirmationView({
-            targetEmail: user.email,
-            isMinor: Boolean(profile?.isMinor),
-            parentEmail: profile?.parentEmail || null
-          });
-          return;
-        }
-
-        if (this.firebaseClient.needsPaymentActivation(user, profile)) {
-          this.showPaymentView();
-          return;
-        }
-
-        if (!returnedThroughHistory) redirectToGame();
       }
     });
-
-    try {
-      await this.firebaseClient.init();
-    } catch (err) {
+    this.authReady = this.firebaseClient.init().catch((err) => {
       console.warn('[HomePage] Firebase init warning:', err);
+    });
+    this.bindTriggers();
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('payment') === 'success') {
+      await this.authReady;
+      const { user } = this.firebaseClient;
+      if (user && !user.isGuest) redirectToGame({ replace: true });
     }
   }
 
@@ -131,31 +105,48 @@ class HomePageController {
 
   bindTriggers() {
     document.querySelectorAll('[data-open-auth]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const targetMode = btn.getAttribute('data-open-auth') || 'login';
-        const { user, profile } = this.firebaseClient;
-        if (targetMode === 'login' && user && !user.isGuest &&
-            (user.emailVerified || this.firebaseClient.isAdminUser(user, profile)) &&
-            !this.firebaseClient.needsPaymentActivation(user, profile)) {
-          redirectToGame();
-          return;
-        }
-        const state = { ...history.state, homeAuthMode: targetMode };
-        if (history.state?.homeAuthMode) history.replaceState(state, '');
-        else history.pushState(state, '');
-        this.openAuthModal(targetMode);
-      });
+      btn.addEventListener('click', () => this.requestAccess(btn.dataset.openAuth, btn));
     });
 
     window.addEventListener('popstate', () => {
       const mode = history.state?.homeAuthMode;
-      if (mode) this.openAuthModal(mode);
+      if (mode) this.requestAccess(mode);
       else this.closeAuthModal({ fromHistory: true });
     });
 
-    if (history.state?.homeAuthMode) this.openAuthModal(history.state.homeAuthMode);
-    else if (new URLSearchParams(location.search).get('login') === '1') this.openAuthModal('login');
+    if (history.state?.homeAuthMode) this.requestAccess(history.state.homeAuthMode);
+    else if (new URLSearchParams(location.search).get('login') === '1') this.requestAccess('login');
+  }
+
+  async requestAccess(mode, trigger) {
+    const entry = history.state;
+    await this.authReady;
+    if (entry !== history.state || goingToGame || this.modal.open) return;
+
+    const { user, profile } = this.firebaseClient;
+    const signedIn = user && !user.isGuest;
+    const needsConfirmation = signedIn && !user.emailVerified && !this.firebaseClient.isAdminUser(user, profile);
+    const needsPayment = signedIn && this.firebaseClient.needsPaymentActivation(user, profile);
+    if (signedIn && !needsConfirmation && !needsPayment) {
+      redirectToGame();
+      return;
+    }
+
+    if (trigger) {
+      history.pushState({ ...history.state, homeAuthMode: mode }, '');
+      trigger.focus({ preventScroll: true });
+    }
+    if (needsConfirmation) {
+      this.showConfirmationView({
+        targetEmail: user.email,
+        isMinor: Boolean(profile?.isMinor),
+        parentEmail: profile?.parentEmail || null
+      });
+    } else if (needsPayment) {
+      this.showPaymentView();
+    } else {
+      this.openAuthModal(mode);
+    }
   }
 
   openAuthModal(targetMode = 'login') {

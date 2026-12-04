@@ -33,7 +33,7 @@
     overlay.remove();
   }
 
-  window.pageTransition = async (change, destination, direction = 'forward') => {
+  window.pageTransition = async (change, destination, direction = 'forward', { replace = true } = {}) => {
     const overlay = motion.matches ? createOverlay('cover', direction) : null;
     try {
       if (overlay) {
@@ -52,7 +52,8 @@
           }
         }
         try {
-          location.replace(destination);
+          if (replace) location.replace(destination);
+          else location.assign(destination);
         } catch (error) {
           navigationOverlay = null;
           try { sessionStorage.removeItem(pendingNavigationKey); } catch {}

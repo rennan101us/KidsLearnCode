@@ -189,7 +189,7 @@ body {
   100% { transform: translateX(calc(100vw + 300px)); }
 }
 
-#auth-modal {
+#auth-modal:not(.home-auth-modal) {
   background-color: #19c8b9 !important;
   background-image: linear-gradient(
     45deg,

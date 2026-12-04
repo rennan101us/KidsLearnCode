@@ -333,7 +333,7 @@ class RPGApplication {
         updateLoadingProgress(pct, 'Carregando sprites e cenários...');
       }).catch(e => console.warn('AssetLoader loadAll:', e));
 
-      updateLoadingProgress(82, 'Carregando mapa da ilha...');
+      updateLoadingProgress(82, 'Carregando mundo…');
     } catch (err) {
       console.error('Error during init/asset preloading:', err);
     }
