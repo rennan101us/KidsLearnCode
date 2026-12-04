@@ -42,7 +42,7 @@ function getTodayDateKey() {
   return `${y}-${m}-${d}`;
 }
 
-function translateFirebaseAuthError(err) {
+export function translateFirebaseAuthError(err) {
   const code = err?.code || '';
   switch (code) {
     case 'auth/invalid-email':

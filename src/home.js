@@ -6,7 +6,8 @@
  *   Recuperação de Senha e Ativação via Pix (AbacatePay) / Cupom
  */
 
-import { FirebaseClient } from './engine/FirebaseClient.js';
+import { signInWithEmailAndPassword, firebaseAuth } from './config/firebase.js';
+import { FirebaseClient, translateFirebaseAuthError } from './engine/FirebaseClient.js';
 import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
 
 let goingToGame = false;
@@ -84,8 +85,11 @@ class HomePageController {
     this.resetContainer = document.getElementById('auth-reset-container');
     this.newPasswordContainer = document.getElementById('auth-new-password-container');
 
-    this.tabLogin = document.getElementById('auth-tab-login');
-    this.tabSignup = document.getElementById('auth-tab-signup');
+    this.authTitle = document.getElementById('auth-modal-title');
+    this.emailLabel = document.getElementById('auth-email-label');
+    this.modeSwitch = document.getElementById('home-auth-switch');
+    this.modeSwitchPrompt = document.getElementById('home-auth-switch-prompt');
+    this.modeSwitchButton = document.getElementById('btn-switch-auth-mode');
     this.emailInput = document.getElementById('auth-email');
     this.passwordInput = document.getElementById('auth-password');
     this.confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
@@ -105,7 +109,11 @@ class HomePageController {
 
   bindTriggers() {
     document.querySelectorAll('[data-open-auth]').forEach((btn) => {
-      btn.addEventListener('click', () => this.requestAccess(btn.dataset.openAuth, btn));
+      btn.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        this.requestAccess(btn.dataset.openAuth, btn);
+      });
     });
 
     window.addEventListener('popstate', () => {
@@ -120,11 +128,11 @@ class HomePageController {
 
   async requestAccess(mode, trigger) {
     const entry = history.state;
-    await this.authReady;
+    if (mode !== 'parent') await this.authReady;
     if (entry !== history.state || goingToGame || this.modal.open) return;
 
     const { user, profile } = this.firebaseClient;
-    const signedIn = user && !user.isGuest;
+    const signedIn = mode !== 'parent' && user && !user.isGuest;
     const needsConfirmation = signedIn && !user.emailVerified && !this.firebaseClient.isAdminUser(user, profile);
     const needsPayment = signedIn && this.firebaseClient.needsPaymentActivation(user, profile);
     if (signedIn && !needsConfirmation && !needsPayment) {
@@ -156,11 +164,9 @@ class HomePageController {
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
     if (this.formContainer) this.formContainer.style.display = 'flex';
 
-    if (targetMode === 'signup') {
-      this.setMode('signup');
-    } else {
-      this.setMode('login');
-    }
+    this.setMode(targetMode);
+
+    if (this.emailInput) this.emailInput.value = '';
 
     if (this.passwordInput) this.passwordInput.value = '';
     if (this.confirmPasswordInput) this.confirmPasswordInput.value = '';
@@ -192,30 +198,26 @@ class HomePageController {
   setMode(mode) {
     this.mode = mode;
     const signingUp = mode === 'signup';
-    this.tabSignup?.setAttribute('aria-pressed', String(signingUp));
-    this.tabLogin?.setAttribute('aria-pressed', String(!signingUp));
-    this.passwordInput?.setAttribute('autocomplete', signingUp ? 'new-password' : 'current-password');
-    const forgotExtra = document.getElementById('auth-login-extras');
-    if (mode === 'signup') {
-      this.tabSignup?.classList.add('active');
-      this.tabLogin?.classList.remove('active');
-      if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'flex';
-      if (this.ageContainer) this.ageContainer.style.display = 'flex';
-      if (forgotExtra) forgotExtra.style.display = 'none';
-      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Criar conta';
-      this.updateAgeVisibility();
-      this.updatePasswordMatchFeedback();
-    } else {
-      this.tabLogin?.classList.add('active');
-      this.tabSignup?.classList.remove('active');
-      if (this.confirmPasswordContainer) this.confirmPasswordContainer.style.display = 'none';
-      if (this.confirmPasswordInput) this.confirmPasswordInput.value = '';
-      if (this.passwordMatchMsg) this.passwordMatchMsg.style.display = 'none';
-      if (this.ageContainer) this.ageContainer.style.display = 'none';
-      if (forgotExtra) forgotExtra.style.display = 'flex';
-      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Entrar';
-    }
+    const parentLogin = mode === 'parent';
+    this.authTitle.textContent = parentLogin ? 'Portal dos Pais' : signingUp ? 'Crie sua conta na Ilha Lua' : 'Sua conta na Ilha Lua';
+    this.emailLabel.textContent = parentLogin ? 'E-mail do responsável' : 'E-mail';
+    this.modeSwitch.hidden = parentLogin;
+    this.modeSwitchPrompt.textContent = signingUp ? 'Já tem uma conta?' : 'Primeira vez na Ilha Lua?';
+    this.modeSwitchButton.textContent = signingUp ? 'Fazer login' : 'Criar conta';
+    this.passwordInput.autocomplete = signingUp ? 'new-password' : 'current-password';
+    document.getElementById('auth-login-extras').style.display = signingUp ? 'none' : 'flex';
+    this.confirmPasswordContainer.style.display = signingUp ? 'flex' : 'none';
+    this.ageContainer.style.display = signingUp ? 'flex' : 'none';
+    this.submitBtnLabel.textContent = this.submitLabel;
+    if (!signingUp) this.confirmPasswordInput.value = '';
+    this.updateAgeVisibility();
+    this.updatePasswordMatchFeedback();
     this.showAuthFormError('');
+  }
+
+  get submitLabel() {
+    if (this.mode === 'parent') return 'Entrar no portal';
+    return this.mode === 'signup' ? 'Criar conta' : 'Entrar';
   }
 
   updateAgeVisibility() {
@@ -351,14 +353,16 @@ class HomePageController {
       document.body.append(document.getElementById('home-toast'));
     });
 
-    const switchMode = (mode) => {
+    this.modeSwitchButton.addEventListener('click', () => {
+      if (this.submitBtn.disabled) return;
+      const mode = this.mode === 'signup' ? 'login' : 'signup';
       if (history.state?.homeAuthMode) {
         history.replaceState({ ...history.state, homeAuthMode: mode }, '');
       }
+      this.passwordInput.value = '';
       this.setMode(mode);
-    };
-    this.tabLogin?.addEventListener('click', () => switchMode('login'));
-    this.tabSignup?.addEventListener('click', () => switchMode('signup'));
+      this.emailInput.focus();
+    });
 
     this.passwordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
     this.confirmPasswordInput?.addEventListener('input', () => this.updatePasswordMatchFeedback());
@@ -476,14 +480,30 @@ class HomePageController {
       this.submitBtn.disabled = true;
       if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Conectando…';
 
+      if (this.mode === 'parent') {
+        const entry = history.state;
+        try {
+          await signInWithEmailAndPassword(firebaseAuth, email.toLowerCase(), password);
+          if (this.modal.open && this.mode === 'parent' && history.state === entry) {
+            await window.pageTransition(() => {}, '/parent-portal.html');
+          }
+        } catch (error) {
+          if (this.modal.open && this.mode === 'parent' && history.state === entry) {
+            this.showAuthFormError(translateFirebaseAuthError(error));
+          }
+        } finally {
+          this.submitBtn.disabled = false;
+          this.submitBtnLabel.textContent = this.submitLabel;
+        }
+        return;
+      }
+
       const res = this.mode === 'signup'
         ? await this.firebaseClient.signUp(email, password, 'Aventureiro', extraData)
         : await this.firebaseClient.signIn(email, password);
 
       this.submitBtn.disabled = false;
-      if (this.submitBtnLabel) {
-        this.submitBtnLabel.innerText = this.mode === 'signup' ? 'Criar conta' : 'Entrar';
-      }
+      this.submitBtnLabel.textContent = this.submitLabel;
 
       if (res.success) {
         if (res.requiresConfirmation) {

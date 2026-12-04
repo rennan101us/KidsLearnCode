@@ -41,14 +41,19 @@
       </nav>
 
       <div class="home-header-actions">
-        <a href="parent-portal.html" class="ac-btn ac-btn-wood">
+        <a href="parent-portal.html" data-open-auth="parent" class="ac-btn ac-btn-wood">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
             <polyline points="9 12 11 14 15 10"></polyline>
           </svg>
           <span>Portal dos Pais</span>
         </a>
-        <button type="button" class="home-login-link" data-open-auth="login">Entrar</button>
+        <button type="button" class="ac-btn ac-btn-wood" data-open-auth="login">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="currentColor">
+            <path d="M7 4v16l14-8z"></path>
+          </svg>
+          <span>Jogar</span>
+        </button>
       </div>
     </div>
   </header>
@@ -370,7 +375,7 @@
               </li>
             </ul>
 
-            <a href="parent-portal.html" class="ac-btn ac-btn-wood ac-btn-lg">
+            <a href="parent-portal.html" data-open-auth="parent" class="ac-btn ac-btn-wood ac-btn-lg">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 <polyline points="9 12 11 14 15 10"></polyline>
@@ -464,7 +469,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </summary>
             <p>
-              Durante o cadastro de uma pessoa menor de 18 anos, informe o e-mail do responsável. Ele recebe um link para autorizar a conta. Depois, pode consultar tempo de jogo e progresso e configurar o limite diário no <a href="parent-portal.html">Portal dos Pais</a>.
+              Durante o cadastro de uma pessoa menor de 18 anos, informe o e-mail do responsável. Ele recebe um link para autorizar a conta. Depois, pode consultar tempo de jogo e progresso e configurar o limite diário no <a href="parent-portal.html" data-open-auth="parent">Portal dos Pais</a>.
             </p>
           </details>
 
@@ -522,7 +527,7 @@
             <li><a href="#personagens">Personagens</a></li>
             <li><a href="#como-funciona">Como funciona</a></li>
             <li><a href="#planos">Acesso e preço</a></li>
-            <li><a href="parent-portal.html">Portal dos Pais</a></li>
+            <li><a href="parent-portal.html" data-open-auth="parent">Portal dos Pais</a></li>
           </ul>
         </div>
 
@@ -663,13 +668,8 @@
 
         <!-- Login / Signup Form -->
         <form id="auth-form-container" novalidate style="display: flex; flex-direction: column; gap: 14px;">
-          <div class="auth-mode-tabs" id="auth-mode-tabs">
-            <button type="button" id="auth-tab-login" aria-pressed="true" class="auth-mode-tab active">Entrar</button>
-            <button type="button" id="auth-tab-signup" aria-pressed="false" class="auth-mode-tab">Criar conta</button>
-          </div>
-
           <div style="display: flex; flex-direction: column; gap: 10px;">
-            <label class="home-auth-label" for="auth-email">E-mail</label>
+            <label class="home-auth-label" id="auth-email-label" for="auth-email">E-mail</label>
             <input type="email" id="auth-email" name="email" autocomplete="email" spellcheck="false" placeholder="nome@exemplo.com" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;" />
 
             <label class="home-auth-label" for="auth-password">Senha</label>
@@ -736,6 +736,11 @@
             </svg>
             <span id="btn-submit-auth-label">Entrar</span>
           </button>
+
+          <div id="home-auth-switch" class="home-auth-switch">
+            <span id="home-auth-switch-prompt">Primeira vez na Ilha Lua?</span>
+            <button type="button" id="btn-switch-auth-mode" class="auth-text-link">Criar conta</button>
+          </div>
         </form>
 
         <!-- Reset Password View -->

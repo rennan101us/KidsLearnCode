@@ -1519,12 +1519,21 @@ a, button, summary, [role="tab"] {
   backdrop-filter: blur(4px);
 }
 
-.home-login-link {
-  min-height: 44px;
-  padding-inline: 8px;
+.home-auth-switch {
+  padding-top: 12px;
+  border-top: 1px solid var(--animal-border);
+  text-align: center;
+  color: var(--animal-text-body);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.home-auth-switch button {
+  min-height: 32px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
-  color: var(--animal-text);
+  color: var(--animal-primary-dark);
   font: inherit;
   font-weight: 800;
   text-decoration: underline;
@@ -1680,7 +1689,7 @@ a, button, summary, [role="tab"] {
   }
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1360px) {
   .home-header-inner {
     flex-wrap: wrap;
     gap: 6px 12px;
