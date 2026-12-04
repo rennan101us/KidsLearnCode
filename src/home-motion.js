@@ -158,8 +158,8 @@ function initLoopingVideos() {
 function setVideoSources(videoEl, mp4, webm, poster) {
   videoEl.poster = poster;
   videoEl.innerHTML = `
-    <source src="${webm}" type="video/webm" />
-    <source src="${mp4}" type="video/mp4" />
+    <source src="${webm}?v=60fps" type="video/webm" />
+    <source src="${mp4}?v=60fps" type="video/mp4" />
   `;
   videoEl.load();
   videoEl.play().catch(() => {});

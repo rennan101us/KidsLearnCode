@@ -65,9 +65,9 @@
     <!-- FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing + Crystal of Atlan) -->
     <section class="home-hero-cinema">
       <div class="hero-bg-media" aria-hidden="true">
-        <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg?v=2">
-          <source src="assets/videos/ilha-lua-hero.webm?v=2" type="video/webm" />
-          <source src="assets/videos/ilha-lua-hero.mp4?v=2" type="video/mp4" />
+        <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg?v=60fps">
+          <source src="assets/videos/ilha-lua-hero.webm?v=60fps" type="video/webm" />
+          <source src="assets/videos/ilha-lua-hero.mp4?v=60fps" type="video/mp4" />
         </video>
       </div>
       <div class="hero-bg-scrim" aria-hidden="true"></div>
@@ -177,8 +177,8 @@
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
               <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
-                <source src="assets/videos/clip-explore.webm" type="video/webm" />
-                <source src="assets/videos/clip-explore.mp4" type="video/mp4" />
+                <source src="assets/videos/clip-explore.webm?v=60fps" type="video/webm" />
+                <source src="assets/videos/clip-explore.mp4?v=60fps" type="video/mp4" />
               </video>
             </div>
 
@@ -273,8 +273,8 @@
           <div class="roster-visual-col">
             <div class="roster-media-frame">
               <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
-                <source src="assets/videos/clip-characters.webm" type="video/webm" />
-                <source src="assets/videos/clip-characters.mp4" type="video/mp4" />
+                <source src="assets/videos/clip-characters.webm?v=60fps" type="video/webm" />
+                <source src="assets/videos/clip-characters.mp4?v=60fps" type="video/mp4" />
               </video>
               <div class="roster-sprite-badge">
                 <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem na Ilha" />
@@ -389,7 +389,9 @@
           </div>
 
           <div class="home-parents-highlight">
-            <img class="home-parents-preview" src="assets/homepage/portal-dos-pais.gif" width="960" height="540" alt="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua" loading="lazy" />
+            <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="home-parents-preview" autoplay muted loop playsinline preload="none" width="960" height="540" poster="assets/homepage/portal-dos-pais.jpg" aria-label="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua">
+              <source src="assets/videos/portal-dos-pais.mp4" type="video/mp4" />
+            </video>
           </div>
         </div>
       </div>
@@ -573,7 +575,7 @@
       <div class="explainer-modal-body">
         <div class="explainer-modal-video-wrap">
           <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" controls loop playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
-            <source src="assets/videos/ilha-lua-explicativo.mp4?v=4" type="video/mp4" />
+            <source src="assets/videos/ilha-lua-explicativo.mp4?v=60fps" type="video/mp4" />
           </video>
         </div>
 
@@ -781,6 +783,6 @@
 
 
   <script type="module" src="src/home.js"></script>
-  <script type="module" src="src/home-motion.js"></script>
+  <script type="module" src="src/home-motion.js?v=60fps"></script>
 </body>
 </html>
