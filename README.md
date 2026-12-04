@@ -179,7 +179,6 @@ A versão mais recente do projeto está publicada continuamente na Vercel:
 
 Este projeto utiliza bibliotecas e recursos de código aberto, respeitando suas respectivas licenças:
 
-- **[pico.js](https://github.com/nenadmarkus/picojs)** — Detecção facial leve em JavaScript, por **Nenad Markuš** (Licença MIT), adaptado para ES Modules em [src/lib/pico.js](src/lib/pico.js).
 - **[@vladmandic/human](https://github.com/vladmandic/human)** — Biblioteca de visão computacional client-side carregada via CDN em [src/lib/HumanEngine.js](src/lib/HumanEngine.js) (Licença MIT).
 - **[ws](https://github.com/websockets/ws)** & **[Nodemailer](https://nodemailer.com/)** — Dependências Node.js para o servidor multiplayer e notificações (Licença MIT).
 - **Tipografia ([Google Fonts](https://fonts.google.com/))** — `Nunito`, `Outfit`, `Cinzel` e `JetBrains Mono` (SIL Open Font License 1.1).
