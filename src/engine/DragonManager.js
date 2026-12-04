@@ -1,4 +1,4 @@
-import { loadDragonFrames, dragonPortraitPath } from './DragonSprites.js';
+import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonSprites.js';
 
 /**
  * Dragon Manager - Sprint 5 Complete System
@@ -8,26 +8,29 @@ import { loadDragonFrames, dragonPortraitPath } from './DragonSprites.js';
  * HUD Lateral de Formação (4 Slots), Drag & Drop e Pet Follow/Mount AI.
  */
 
-export const MOUNT_SOCKET_OFFSETS = {
-  dragon_fly_storm: {
-    south: { x: 0, y: -4, scale: 0.88 },
-    north: { x: 0, y: 6, scale: 0.88 },
-    east:  { x: -8, y: 0, scale: 0.88 },
-    west:  { x: 8, y: 0, scale: 0.88 }
-  },
-  dragon_fly_zephyr: {
-    south: { x: 0, y: -2, scale: 0.88 },
-    north: { x: 0, y: 8, scale: 0.88 },
-    east:  { x: -2, y: 4, scale: 0.88 },
-    west:  { x: 2, y: 4, scale: 0.88 }
-  },
-  default: {
-    south: { x: 0, y: -2, scale: 0.88 },
-    north: { x: 0, y: 8, scale: 0.88 },
-    east:  { x: -4, y: 2, scale: 0.88 },
-    west:  { x: 4, y: 2, scale: 0.88 }
-  }
+// Lateral values align the seated avatar with the saddle in the east-facing art.
+const mountProfiles = {
+  dragon_fly_storm: { side: 148, front: 116, x: -10, y: 1 },
+  dragon_fly_zephyr: { side: 148, front: 116, x: -3, y: 4 },
+  dragon_fly_solar: { side: 158, front: 120, x: 3, y: 8 },
+  dragon_land_boulder: { side: 158, front: 120, x: 0, y: 10 },
+  dragon_land_magma: { side: 158, front: 120, x: -2, y: 11 },
+  dragon_land_forest: { side: 168, front: 120, x: 2, y: 12 },
+  dragon_water_coral: { side: 176, front: 120, x: 6, y: 2 }
 };
+
+export function getDragonMountLayout(id, direction) {
+  const profile = mountProfiles[id] || (
+    id === 'dragon_mythic_lua' ? mountProfiles.dragon_fly_solar : mountProfiles.dragon_water_coral
+  );
+  const side = direction === 'east' || direction === 'west';
+  return {
+    size: side ? profile.side : profile.front,
+    x: side ? profile.x * (direction === 'west' ? -1 : 1) : 0,
+    y: side ? profile.y : direction === 'north' ? 8 : -3,
+    scale: 1.03
+  };
+}
 
 export const DRAGON_CATALOG = [
   {
@@ -2869,10 +2872,10 @@ export class DragonManager {
     const dragonCenterY = drawY + 28;
 
     // Offsets de Socket do Cavaleiro por Direção
-    const socketOffsets = (MOUNT_SOCKET_OFFSETS[dragon.id] || MOUNT_SOCKET_OFFSETS.default)[dir] || MOUNT_SOCKET_OFFSETS.default.south;
-    const riderCenterX = dragonCenterX + (socketOffsets.x || 0);
-    const riderCenterY = dragonCenterY + (socketOffsets.y || 0);
-    const riderScale = socketOffsets.scale || 0.92;
+    const mount = getDragonMountLayout(dragon.id, dir);
+    const riderCenterX = dragonCenterX + mount.x;
+    const riderCenterY = dragonCenterY + mount.y;
+    const riderScale = mount.scale;
 
     // Renderização com Frames Animados em SVG (dragon_fly_storm, dragon_fly_zephyr, etc.)
     const spriteSet = this.dragonSpriteFrames[dragon.id];
@@ -2889,7 +2892,7 @@ export class DragonManager {
       const frameImg = frames[frameIdx];
 
       if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-        const spriteSize = isFrontOrBack ? 104 : 118;
+        const spriteSize = mount.size;
         const halfSize = spriteSize / 2;
 
         if (dir === 'south') {
@@ -3962,15 +3965,9 @@ export class DragonManager {
 
 export function getDragonAvatarSvg(dragon, size = 32) {
   if (!dragon) return '';
-  const portrait = dragonPortraitPath(dragon.id);
-  if (portrait) {
-    const storm = dragon.id === 'dragon_fly_storm';
-    const diameter = size * (storm ? 3.2 : 3.4);
-    return `
-      <div style="width: ${size}px; height: ${size}px; border-radius: 50%; overflow: hidden; position: relative; background: ${dragon.color || '#38bdf8'};">
-        <img src="${portrait}" alt="${dragon.name}" style="width: ${diameter}px; height: ${diameter}px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, ${storm ? '-24%' : '-22%'}); object-fit: contain; pointer-events: none;" />
-      </div>
-    `;
+  const stamp = dragonStampPath(dragon.id);
+  if (stamp) {
+    return `<img src="${stamp}" alt="" width="${size}" height="${size}" draggable="false" style="display: block; flex: none; pointer-events: none;" />`;
   }
   const body = dragon.color || '#38bdf8';
   const accent = dragon.secondaryColor || '#fef08a';

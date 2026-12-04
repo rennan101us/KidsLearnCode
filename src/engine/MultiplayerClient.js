@@ -8,7 +8,7 @@ import { loadDragonFrames } from './DragonSprites.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
-import { DRAGON_CATALOG, MOUNT_SOCKET_OFFSETS } from './DragonManager.js';
+import { DRAGON_CATALOG, getDragonMountLayout } from './DragonManager.js';
 import { P2PManager } from './P2PManager.js';
 import { MAX_PLAYERS_PER_ISLAND } from '../config/firebase.js';
 
@@ -759,10 +759,10 @@ export class MultiplayerClient {
     const dragonCenterX = drawX + 32;
     const dragonCenterY = dgDrawY + 28;
 
-    const socketOffsets = (MOUNT_SOCKET_OFFSETS?.[dragonId] || MOUNT_SOCKET_OFFSETS?.default)?.[dir] || { x: 0, y: -2, scale: 0.88 };
-    const riderCenterX = dragonCenterX + (socketOffsets.x || 0);
-    const riderCenterY = dragonCenterY + (socketOffsets.y || 0);
-    const riderScale = socketOffsets.scale || 0.88;
+    const mount = getDragonMountLayout(dragonId, dir);
+    const riderCenterX = dragonCenterX + mount.x;
+    const riderCenterY = dragonCenterY + mount.y;
+    const riderScale = mount.scale;
 
     // 2. Animação de Frames SVG com Camadas Corretas por Direção
     const spriteSet = this.dragonSpriteFrames?.[dragonId] || this.dragonManager?.dragonSpriteFrames?.[dragonId];
@@ -779,7 +779,7 @@ export class MultiplayerClient {
         const frameImg = frames[frameIdx];
 
         if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-          const spriteSize = isFrontOrBack ? 104 : 118;
+          const spriteSize = mount.size;
           const halfSize = spriteSize / 2;
 
           if (dir === 'south') {

@@ -37,6 +37,10 @@ export function dragonPortraitPath(id, frame = 1) {
   return dragonFramePath(id, id === 'dragon_fly_storm' ? 'flying_side' : 'flying_south', frame);
 }
 
+export function dragonStampPath(id) {
+  return artwork.has(id) ? `assets/Dragon/stamps/${id}.svg` : null;
+}
+
 let cache;
 export function loadDragonFrames() {
   if (typeof Image === 'undefined') return {};

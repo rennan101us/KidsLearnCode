@@ -5927,8 +5927,8 @@ class RPGApplication {
           const isStorm = drag.id === 'dragon_fly_storm';
           slotBtn.innerHTML = `
             <span class="dragon-hud-key-pill">${i + 1}</span>
-            <div class="dragon-hud-avatar" style="background: ${drag.color || '#38bdf8'}; border-color: ${drag.secondaryColor || '#fef08a'};">
-              ${getDragonAvatarSvg(drag, 22)}
+            <div class="dragon-hud-avatar">
+              ${getDragonAvatarSvg(drag, 34)}
             </div>
             <span class="dragon-hud-level-badge">Nv.${drag.level || 1}</span>
           `;
@@ -7099,8 +7099,8 @@ class RPGApplication {
             slotCard.draggable = true;
             slotCard.innerHTML = `
               <span class="ac-formation-slot-badge">Slot ${i + 1}</span>
-              <div class="dragon-hud-avatar" style="background: ${drag.color || '#38bdf8'}; border-color: ${drag.secondaryColor || '#fef08a'};">
-                ${getDragonAvatarSvg(drag, 24)}
+              <div class="dragon-hud-avatar">
+                ${getDragonAvatarSvg(drag, 34)}
               </div>
               <span style="font-size: 0.72rem; font-weight: 800; color: #794f27; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 90%;">${drag.name.split(',')[0]}</span>
               <span class="dragon-hud-level-badge">Nv.${drag.level || 1}</span>
