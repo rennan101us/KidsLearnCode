@@ -432,12 +432,9 @@ a, button, summary, [role="tab"] {
   background: #fcf0cb;
 }
 
-.passport-photo {
+.passport-art .passport-photo {
   width: 78%;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
   border-radius: 8%;
-  background: url("../assets/homepage/passaporte-sem-texto.webp") 11.6% 41% / 640% auto no-repeat #fcf0cb;
 }
 
 .passport-title {
