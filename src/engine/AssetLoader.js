@@ -1,3 +1,4 @@
+import { dragonFramePath } from './DragonSprites.js';
 import { WATERFALL_SEGMENTS } from './WaterfallRenderer.js';
 import { ISLAND_ART_DIR, cacheIslandFrames, registerIslandArt } from './IslandArt.js';
 import { DRAGON_CATALOG } from './DragonManager.js';
@@ -2290,14 +2291,7 @@ export class AssetLoader {
 
     // Register 10 Dragons in Overworld Tiles (Category: 'Dragons')
     for (const dragon of DRAGON_CATALOG) {
-      const isStorm = dragon.id === 'dragon_fly_storm';
-      const isZephyr = dragon.id === 'dragon_fly_zephyr';
-      let dragonSrc = generateDragonSVG(dragon);
-      if (isStorm) {
-        dragonSrc = 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg';
-      } else if (isZephyr) {
-        dragonSrc = 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg';
-      }
+      const dragonSrc = dragonFramePath(dragon.id) || generateDragonSVG(dragon);
 
       this.overworldTiles.push({
         id: dragon.id,

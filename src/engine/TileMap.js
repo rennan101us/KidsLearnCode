@@ -1,3 +1,4 @@
+import { loadDragonFrames } from './DragonSprites.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
@@ -1420,9 +1421,6 @@ export class TileMap {
       if (!isEditor) {
         return; // Rendered dynamically by DragonManager FSM
       }
-      const dragonData = tileMeta.dragonData || {};
-      const bodyColor = dragonData.color || '#38bdf8';
-      const accentColor = dragonData.secondaryColor || '#fef08a';
       const level = cell.level || 1;
 
       ctx.save();
@@ -1440,65 +1438,11 @@ export class TileMap {
       ctx.ellipse(32, 54, 18, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Wings with subtle animation
-      const wingFlap = Math.sin((Date.now() / 200) + (x * 2 + y * 3)) * 4;
-      ctx.fillStyle = accentColor;
-      ctx.beginPath();
-      ctx.ellipse(14, 28 + wingFlap, 11, 7, -Math.PI / 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(50, 28 - wingFlap, 11, 7, Math.PI / 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. Body & Belly
-      ctx.fillStyle = bodyColor;
-      ctx.beginPath();
-      ctx.ellipse(32, 36, 17, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = accentColor;
-      ctx.beginPath();
-      ctx.ellipse(32, 38, 10, 9, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 4. Head & Horns
-      ctx.fillStyle = bodyColor;
-      ctx.beginPath();
-      ctx.arc(32, 22, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = accentColor;
-      ctx.beginPath();
-      ctx.moveTo(25, 14);
-      ctx.lineTo(21, 5);
-      ctx.lineTo(29, 12);
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(39, 14);
-      ctx.lineTo(43, 5);
-      ctx.lineTo(35, 12);
-      ctx.fill();
-
-      // 5. Big Eyes & Sparkles
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.arc(27, 21, 3, 0, Math.PI * 2);
-      ctx.arc(37, 21, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(26, 20, 1.1, 0, Math.PI * 2);
-      ctx.arc(36, 20, 1.1, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 6. Rosy cheeks
-      ctx.fillStyle = 'rgba(244, 114, 182, 0.65)';
-      ctx.beginPath();
-      ctx.arc(23, 25, 2.4, 0, Math.PI * 2);
-      ctx.arc(41, 25, 2.4, 0, Math.PI * 2);
-      ctx.fill();
+      const frames = loadDragonFrames()[cell.tileId]?.flying_side;
+      const sprite = frames?.[Math.floor(Date.now() / 100) % frames.length];
+      if (sprite?.complete && sprite.naturalWidth) {
+        ctx.drawImage(sprite, 0, 0, occW, occH);
+      }
 
       ctx.restore();
 

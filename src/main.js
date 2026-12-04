@@ -1,3 +1,4 @@
+import { dragonPortraitPath } from './engine/DragonSprites.js';
 import { AssetLoader } from './engine/AssetLoader.js';
 import { getInventoryPlacementTile, getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';
 import { TileMap } from './engine/TileMap.js';
@@ -6883,13 +6884,13 @@ class RPGApplication {
       dragonDetailIcon.style.borderColor = drag.color || '#38bdf8';
       dragonDetailIcon.style.boxShadow = `0 6px 18px ${drag.color || '#38bdf8'}45, inset 0 2px 6px rgba(255, 255, 255, 0.85)`;
 
-      if (drag.id === 'dragon_fly_storm' || drag.id === 'dragon_fly_zephyr') {
-        const isStorm = drag.id === 'dragon_fly_storm';
+      const portrait = dragonPortraitPath(drag.id);
+      if (portrait) {
         let frame = 1;
         
         dragonDetailIcon.innerHTML = `
           <div class="dragon-highlight-stage">
-            <img id="dragon-detail-animated-img" src="${isStorm ? 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg' : 'assets/Dragon/dragon_fly_zephyr/flying_south_front/zephyr_flying_south_frame_1.svg'}" alt="${drag.name}" style="width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.22));" />
+            <img id="dragon-detail-animated-img" src="${portrait}" alt="${drag.name}" style="width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.22));" />
           </div>
         `;
         
@@ -6898,11 +6899,9 @@ class RPGApplication {
         dragonDetailAnimInterval = setInterval(() => {
           frame = (frame % 8) + 1;
           if (animatedImg) {
-            animatedImg.src = isStorm 
-              ? `assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_${frame}.svg`
-              : `assets/Dragon/dragon_fly_zephyr/flying_south_front/zephyr_flying_south_frame_${frame}.svg`;
+            animatedImg.src = dragonPortraitPath(drag.id, frame);
           }
-        }, 120);
+        }, 100);
       } else {
         const canvas = document.createElement('canvas');
         canvas.width = 96;

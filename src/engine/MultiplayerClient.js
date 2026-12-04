@@ -1,3 +1,4 @@
+import { loadDragonFrames } from './DragonSprites.js';
 /**
  * Multiplayer Client - Sprint 7 Real-time WebSockets Synchronization
  * Gerencia conexão com o servidor Node.js, interpolação (LERP) de jogadores remotos,
@@ -71,81 +72,7 @@ export class MultiplayerClient {
   }
 
   loadDragonSpriteFrames() {
-    if (typeof Image === 'undefined') return;
-
-    // 1. Dragon Storm (Volt)
-    const stormSideFrames = [];
-    const stormSideBackFrames = [];
-    const stormSideFrontFrames = [];
-    const stormSouthFrames = [];
-    const stormNorthFrames = [];
-    for (let i = 1; i <= 8; i++) {
-      const side = new Image();
-      side.src = `assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_${i}.svg`;
-      stormSideFrames.push(side);
-
-      const sideBack = new Image();
-      sideBack.src = `assets/Dragon/dragon_fly_storm/flying_side_layers/back_${i}.svg`;
-      stormSideBackFrames.push(sideBack);
-
-      const sideFront = new Image();
-      sideFront.src = `assets/Dragon/dragon_fly_storm/flying_side_layers/front_${i}.svg`;
-      stormSideFrontFrames.push(sideFront);
-
-      const south = new Image();
-      south.src = `assets/Dragon/dragon_fly_storm/flying_south_front/dragon_flying_south_frame_${i}.svg`;
-      stormSouthFrames.push(south);
-
-      const north = new Image();
-      north.src = `assets/Dragon/dragon_fly_storm/flying_north_back/dragon_flying_north_back_frame_${i}.svg`;
-      stormNorthFrames.push(north);
-    }
-
-    this.dragonSpriteFrames['dragon_fly_storm'] = {
-      flying: stormSideFrames,
-      flying_side: stormSideFrames,
-      flying_side_back: stormSideBackFrames,
-      flying_side_front: stormSideFrontFrames,
-      flying_south: stormSouthFrames,
-      flying_north: stormNorthFrames
-    };
-
-    // 2. Dragon Zephyr
-    const zephyrSideFrames = [];
-    const zephyrSideBackFrames = [];
-    const zephyrSideFrontFrames = [];
-    const zephyrSouthFrames = [];
-    const zephyrNorthFrames = [];
-    for (let i = 1; i <= 8; i++) {
-      const side = new Image();
-      side.src = `assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_${i}.svg`;
-      zephyrSideFrames.push(side);
-
-      const sideBack = new Image();
-      sideBack.src = `assets/Dragon/dragon_fly_zephyr/flying_side_layers/back_${i}.svg`;
-      zephyrSideBackFrames.push(sideBack);
-
-      const sideFront = new Image();
-      sideFront.src = `assets/Dragon/dragon_fly_zephyr/flying_side_layers/front_${i}.svg`;
-      zephyrSideFrontFrames.push(sideFront);
-
-      const south = new Image();
-      south.src = `assets/Dragon/dragon_fly_zephyr/flying_south_front/zephyr_flying_south_frame_${i}.svg`;
-      zephyrSouthFrames.push(south);
-
-      const north = new Image();
-      north.src = `assets/Dragon/dragon_fly_zephyr/flying_north_back/zephyr_flying_north_frame_${i}.svg`;
-      zephyrNorthFrames.push(north);
-    }
-
-    this.dragonSpriteFrames['dragon_fly_zephyr'] = {
-      flying: zephyrSideFrames,
-      flying_side: zephyrSideFrames,
-      flying_side_back: zephyrSideBackFrames,
-      flying_side_front: zephyrSideFrontFrames,
-      flying_south: zephyrSouthFrames,
-      flying_north: zephyrNorthFrames
-    };
+    this.dragonSpriteFrames = loadDragonFrames();
   }
 
   _getOrCreateClientSessionId() {

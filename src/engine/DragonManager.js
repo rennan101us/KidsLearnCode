@@ -1,3 +1,5 @@
+import { loadDragonFrames, dragonPortraitPath } from './DragonSprites.js';
+
 /**
  * Dragon Manager - Sprint 5 Complete System
  * Catálogo dos 10 Dragões Oficiais, 4 Skills Elementais (Teclas 1 a 4),
@@ -160,6 +162,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_fly_solar',
+    iconPath: dragonPortraitPath('dragon_fly_solar'),
+    image: dragonPortraitPath('dragon_fly_solar'),
     name: 'Sol, o Dragão da Aurora',
     category: 'fly',
     element: 'Luz Solar',
@@ -222,6 +226,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_land_boulder',
+    iconPath: dragonPortraitPath('dragon_land_boulder'),
+    image: dragonPortraitPath('dragon_land_boulder'),
     name: 'Terran, o Dragão de Rocha',
     category: 'land',
     element: 'Terra / Rocha',
@@ -284,6 +290,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_land_magma',
+    iconPath: dragonPortraitPath('dragon_land_magma'),
+    image: dragonPortraitPath('dragon_land_magma'),
     name: 'Ignis, o Dragão de Lava',
     category: 'land',
     element: 'Fogo Vulcânico',
@@ -346,6 +354,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_land_forest',
+    iconPath: dragonPortraitPath('dragon_land_forest'),
+    image: dragonPortraitPath('dragon_land_forest'),
     name: 'Sylva, a Guardiã da Floresta',
     category: 'land',
     element: 'Natureza',
@@ -408,6 +418,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_water_coral',
+    iconPath: dragonPortraitPath('dragon_water_coral'),
+    image: dragonPortraitPath('dragon_water_coral'),
     name: 'Coralis, a Serpente dos Recifes',
     category: 'water',
     element: 'Água Marinha',
@@ -470,6 +482,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_water_frost',
+    iconPath: dragonPortraitPath('dragon_water_frost'),
+    image: dragonPortraitPath('dragon_water_frost'),
     name: 'Glacius, o Dragão dos Icebergs',
     category: 'water',
     element: 'Gelo Glacial',
@@ -532,6 +546,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_water_abyss',
+    iconPath: dragonPortraitPath('dragon_water_abyss'),
+    image: dragonPortraitPath('dragon_water_abyss'),
     name: 'Nox, o Dragão Abissal',
     category: 'water',
     element: 'Sombra Abissal',
@@ -594,6 +610,8 @@ export const DRAGON_CATALOG = [
   },
   {
     id: 'dragon_mythic_lua',
+    iconPath: dragonPortraitPath('dragon_mythic_lua'),
+    image: dragonPortraitPath('dragon_mythic_lua'),
     name: 'Astra, o Dragão Guardião da Lua',
     category: 'mythic',
     element: 'Arcano / Estelar',
@@ -756,81 +774,7 @@ export class DragonManager {
 
   // Load and cache SVG frame animation assets for dragons
   loadDragonSpriteFrames() {
-    this.dragonSpriteFrames = {};
-    const stormSideFrames = [];
-    const stormSideBackFrames = [];
-    const stormSideFrontFrames = [];
-    const stormSouthFrames = [];
-    const stormNorthFrames = [];
-
-    for (let i = 1; i <= 8; i++) {
-      const sideImg = new Image();
-      sideImg.src = `assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_${i}.svg`;
-      stormSideFrames.push(sideImg);
-
-      const sideBackImg = new Image();
-      sideBackImg.src = `assets/Dragon/dragon_fly_storm/flying_side_layers/back_${i}.svg`;
-      stormSideBackFrames.push(sideBackImg);
-
-      const sideFrontImg = new Image();
-      sideFrontImg.src = `assets/Dragon/dragon_fly_storm/flying_side_layers/front_${i}.svg`;
-      stormSideFrontFrames.push(sideFrontImg);
-
-      const southImg = new Image();
-      southImg.src = `assets/Dragon/dragon_fly_storm/flying_south_front/dragon_flying_south_frame_${i}.svg`;
-      stormSouthFrames.push(southImg);
-
-      const northImg = new Image();
-      northImg.src = `assets/Dragon/dragon_fly_storm/flying_north_back/dragon_flying_north_back_frame_${i}.svg`;
-      stormNorthFrames.push(northImg);
-    }
-
-    this.dragonSpriteFrames['dragon_fly_storm'] = {
-      flying: stormSideFrames,
-      flying_side: stormSideFrames,
-      flying_side_back: stormSideBackFrames,
-      flying_side_front: stormSideFrontFrames,
-      flying_south: stormSouthFrames,
-      flying_north: stormNorthFrames
-    };
-
-    // Load Zephyr Sprite Frames (South, North, Side, Side Back/Front Layers)
-    const zephyrSideFrames = [];
-    const zephyrSideBackFrames = [];
-    const zephyrSideFrontFrames = [];
-    const zephyrSouthFrames = [];
-    const zephyrNorthFrames = [];
-
-    for (let i = 1; i <= 8; i++) {
-      const sideImg = new Image();
-      sideImg.src = `assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_${i}.svg`;
-      zephyrSideFrames.push(sideImg);
-
-      const sideBackImg = new Image();
-      sideBackImg.src = `assets/Dragon/dragon_fly_zephyr/flying_side_layers/back_${i}.svg`;
-      zephyrSideBackFrames.push(sideBackImg);
-
-      const sideFrontImg = new Image();
-      sideFrontImg.src = `assets/Dragon/dragon_fly_zephyr/flying_side_layers/front_${i}.svg`;
-      zephyrSideFrontFrames.push(sideFrontImg);
-
-      const southImg = new Image();
-      southImg.src = `assets/Dragon/dragon_fly_zephyr/flying_south_front/zephyr_flying_south_frame_${i}.svg`;
-      zephyrSouthFrames.push(southImg);
-
-      const northImg = new Image();
-      northImg.src = `assets/Dragon/dragon_fly_zephyr/flying_north_back/zephyr_flying_north_frame_${i}.svg`;
-      zephyrNorthFrames.push(northImg);
-    }
-
-    this.dragonSpriteFrames['dragon_fly_zephyr'] = {
-      flying: zephyrSideFrames,
-      flying_side: zephyrSideFrames,
-      flying_side_back: zephyrSideBackFrames,
-      flying_side_front: zephyrSideFrontFrames,
-      flying_south: zephyrSouthFrames,
-      flying_north: zephyrNorthFrames
-    };
+    this.dragonSpriteFrames = loadDragonFrames();
   }
 
   // Trigger Combat Activity (resets out-of-battle timer)
@@ -4018,17 +3962,13 @@ export class DragonManager {
 
 export function getDragonAvatarSvg(dragon, size = 32) {
   if (!dragon) return '';
-  if (dragon.id === 'dragon_fly_storm') {
+  const portrait = dragonPortraitPath(dragon.id);
+  if (portrait) {
+    const storm = dragon.id === 'dragon_fly_storm';
+    const diameter = size * (storm ? 3.2 : 3.4);
     return `
-      <div style="width: ${size}px; height: ${size}px; border-radius: 50%; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: ${dragon.color || '#38bdf8'};">
-        <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" alt="${dragon.name}" style="width: ${size * 3.2}px; height: ${size * 3.2}px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -24%); object-fit: contain; pointer-events: none;" />
-      </div>
-    `;
-  }
-  if (dragon.id === 'dragon_fly_zephyr') {
-    return `
-      <div style="width: ${size}px; height: ${size}px; border-radius: 50%; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: ${dragon.color || '#38bdf8'};">
-        <img src="assets/Dragon/dragon_fly_zephyr/flying_south_front/zephyr_flying_south_frame_1.svg" alt="${dragon.name}" style="width: ${size * 3.4}px; height: ${size * 3.4}px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -22%); object-fit: contain; pointer-events: none;" />
+      <div style="width: ${size}px; height: ${size}px; border-radius: 50%; overflow: hidden; position: relative; background: ${dragon.color || '#38bdf8'};">
+        <img src="${portrait}" alt="${dragon.name}" style="width: ${diameter}px; height: ${diameter}px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, ${storm ? '-24%' : '-22%'}); object-fit: contain; pointer-events: none;" />
       </div>
     `;
   }
