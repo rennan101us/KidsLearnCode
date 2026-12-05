@@ -235,7 +235,6 @@ a, button, summary, [role="tab"] {
   position: absolute;
   inset: 0;
   z-index: 1;
-  contain: strict;
 }
 
 .hero-bg-video {
@@ -1882,14 +1881,12 @@ a, button, summary, [role="tab"] {
   backface-visibility: hidden;
 }
 
-/* Below-the-fold scroll containment: skip layout/paint for off-screen sections */
-#como-funciona,
-#pais,
+/* Below-the-fold scroll containment (only on non-video sections) */
 #planos,
 #faq,
 .home-footer {
   content-visibility: auto;
-  contain-intrinsic-size: auto 720px;
+  contain-intrinsic-size: auto 620px;
 }
 
 .home-footer {

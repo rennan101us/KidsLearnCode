@@ -190,20 +190,46 @@ function initLoopingVideos() {
     VISIBLE_VIDEOS.forEach((v) => safePlayVideo(v));
   }
 
+  // Warm below-the-fold videos right after the hero starts buffering so
+  // scrolling to Gameplay / Roster / Pais feels instantaneous with zero blank frames.
+  let warmed = false;
+  function warmSecondaryVideos() {
+    if (warmed) return;
+    warmed = true;
+    videos.forEach((v) => {
+      if (v.classList.contains('hero-bg-video')) return;
+      if (v.preload !== 'auto') v.preload = 'auto';
+    });
+  }
+
+  const heroVideo = document.querySelector('.hero-bg-video');
+  if (heroVideo) {
+    VISIBLE_VIDEOS.add(heroVideo);
+    safePlayVideo(heroVideo);
+    if (heroVideo.readyState >= 3) {
+      warmSecondaryVideos();
+    } else {
+      heroVideo.addEventListener('canplay', warmSecondaryVideos, { once: true });
+      window.setTimeout(warmSecondaryVideos, 900);
+    }
+  } else {
+    warmSecondaryVideos();
+  }
+
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const video = entry.target;
         if (entry.isIntersecting) {
           VISIBLE_VIDEOS.add(video);
-          if (video.preload === 'none') video.preload = 'auto';
+          if (video.preload !== 'auto') video.preload = 'auto';
           safePlayVideo(video);
         } else {
           VISIBLE_VIDEOS.delete(video);
           if (!video.paused) video.pause();
         }
       });
-    }, { rootMargin: '320px 0px', threshold: 0.01 });
+    }, { rootMargin: '700px 0px', threshold: 0 });
 
     videos.forEach((video) => observer.observe(video));
   } else {
@@ -213,22 +239,16 @@ function initLoopingVideos() {
     });
   }
 
-  // Ensure hero video begins immediately without waiting for IO tick.
-  const heroVideo = document.querySelector('.hero-bg-video');
-  if (heroVideo) {
-    VISIBLE_VIDEOS.add(heroVideo);
-    safePlayVideo(heroVideo);
-  }
-
   window.addEventListener('pageshow', syncPlayback);
   document.addEventListener('visibilitychange', syncPlayback);
 }
 
-function setVideoSources(videoEl, mp4, _webm, poster) {
+function setVideoSources(videoEl, mp4, webm, poster) {
   const nextSrc = `${mp4}?v=60fps`;
   const currentAttr = videoEl.getAttribute('data-active-src');
   if (currentAttr === nextSrc) {
-    if (VISIBLE_VIDEOS.has(videoEl)) safePlayVideo(videoEl);
+    VISIBLE_VIDEOS.add(videoEl);
+    safePlayVideo(videoEl);
     return;
   }
 
@@ -239,17 +259,25 @@ function setVideoSources(videoEl, mp4, _webm, poster) {
   const clearSwitch = () => videoEl.classList.remove('is-switching');
   videoEl.addEventListener('loadeddata', clearSwitch, { once: true });
   videoEl.addEventListener('canplay', clearSwitch, { once: true });
-  videoEl.addEventListener('error', clearSwitch, { once: true });
+  videoEl.addEventListener('error', () => {
+    // Fallback to WebM if H.264 fails for any reason.
+    if (webm && videoEl.src.includes('.mp4')) {
+      videoEl.src = `${webm}?v=60fps`;
+      videoEl.load();
+      safePlayVideo(videoEl);
+    }
+    clearSwitch();
+  }, { once: true });
 
   // Direct H.264 MP4 src avoids DOM churn and uses hardware decode everywhere.
   if (videoEl.children.length > 0) videoEl.textContent = '';
+  videoEl.preload = 'auto';
   videoEl.src = nextSrc;
   videoEl.loop = true;
   videoEl.muted = true;
   videoEl.load();
-  if (VISIBLE_VIDEOS.has(videoEl)) {
-    safePlayVideo(videoEl);
-  }
+  VISIBLE_VIDEOS.add(videoEl);
+  safePlayVideo(videoEl);
 }
 
 function initDragonSpriteAnimator() {

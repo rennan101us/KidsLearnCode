@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="preload" as="image" href="assets/homepage/hero-poster.jpg?v=60fps" fetchpriority="high" />
   <link rel="stylesheet" href="css/tokens.css" />
-  <link rel="stylesheet" href="css/home.css" />
+  <link rel="stylesheet" href="css/home.css?v=60fps2" />
   <link rel="stylesheet" href="/css/page-transitions.css" />
   <link rel="stylesheet" href="css/datepicker.css" media="print" onload="this.media='all'" />
   <link rel="stylesheet" href="css/modals.css" media="print" onload="this.media='all'" />
@@ -275,7 +275,7 @@
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="none" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.mp4?v=60fps" type="video/mp4" />
                 <source src="assets/videos/clip-characters.webm?v=60fps" type="video/webm" />
               </video>
@@ -392,7 +392,7 @@
           </div>
 
           <div class="home-parents-highlight">
-            <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="home-parents-preview" autoplay muted loop playsinline preload="none" width="960" height="540" poster="assets/homepage/portal-dos-pais.jpg" aria-label="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua">
+            <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="home-parents-preview" autoplay muted loop playsinline preload="metadata" width="960" height="540" poster="assets/homepage/portal-dos-pais.jpg" aria-label="Portal dos Pais com limite diário de jogo e progresso nos desafios Lua">
               <source src="assets/videos/portal-dos-pais.mp4" type="video/mp4" />
             </video>
           </div>
@@ -577,7 +577,7 @@
       </div>
       <div class="explainer-modal-body">
         <div class="explainer-modal-video-wrap">
-          <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" controls loop playsinline preload="metadata" aria-label="Vídeo explicativo narrado do KidsLearnCode">
+          <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="explainer-video" controls loop playsinline preload="none" aria-label="Vídeo explicativo narrado do KidsLearnCode">
             <source src="assets/videos/ilha-lua-explicativo.mp4?v=60fps" type="video/mp4" />
           </video>
         </div>
@@ -786,6 +786,6 @@
 
 
   <script type="module" src="src/home.js"></script>
-  <script type="module" src="src/home-motion.js?v=60fps"></script>
+  <script type="module" src="src/home-motion.js?v=60fps2"></script>
 </body>
 </html>
