@@ -222,6 +222,7 @@ a, button, summary, [role="tab"] {
 .home-hero-cinema {
   position: relative;
   isolation: isolate;
+  contain: layout style paint;
   min-height: min(88vh, 760px);
   display: flex;
   align-items: center;
@@ -234,23 +235,27 @@ a, button, summary, [role="tab"] {
   position: absolute;
   inset: 0;
   z-index: 1;
+  contain: strict;
 }
 
 .hero-bg-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(0.88) brightness(0.94);
+  display: block;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .hero-bg-scrim {
   position: absolute;
   inset: 0;
   z-index: 2;
-  /* Warm earth-teal atmospheric gradient — never pure black */
+  /* Warm earth-teal atmospheric gradient — absorbs subtle video dimming without CSS filter */
   background:
-    linear-gradient(100deg, rgba(42, 31, 20, 0.82) 0%, rgba(42, 31, 20, 0.56) 48%, rgba(15, 78, 72, 0.34) 100%),
-    linear-gradient(180deg, rgba(42, 31, 20, 0.25) 0%, transparent 35%, rgba(42, 31, 20, 0.55) 100%);
+    linear-gradient(100deg, rgba(42, 31, 20, 0.84) 0%, rgba(42, 31, 20, 0.59) 48%, rgba(15, 78, 72, 0.39) 100%),
+    linear-gradient(180deg, rgba(42, 31, 20, 0.28) 0%, rgba(28, 22, 16, 0.08) 35%, rgba(42, 31, 20, 0.58) 100%);
+  pointer-events: none;
 }
 
 .hero-content-grid {
@@ -391,6 +396,11 @@ a, button, summary, [role="tab"] {
   position: relative;
   padding-top: 35px;
   transform-origin: 50% 0;
+  backface-visibility: hidden;
+}
+
+.passport-hanging-card.is-animating {
+  will-change: transform;
 }
 
 .passport-clip {
@@ -585,6 +595,7 @@ a, button, summary, [role="tab"] {
   z-index: -1;
   inset: var(--home-wave-height) 0 0;
   overflow: hidden;
+  contain: strict;
 }
 
 .gameplay-starfield::before,
@@ -593,10 +604,12 @@ a, button, summary, [role="tab"] {
   content: "";
   position: absolute;
   inset: -620px 0;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .gameplay-starfield::before {
-  transform: translateY(calc(var(--star-parallax, 0px) * .32));
+  transform: translate3d(0, calc(var(--star-parallax, 0px) * .32), 0);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='137' height='127'%3E%3Cpath fill='white' opacity='.72' d='M16 29l1 1.6-1 1.6-1-1.6z'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='187' height='151'%3E%3Cpath fill='white' opacity='.7' d='M133 96l1.2 2.1-1.2 2.1-1.2-2.1z'/%3E%3C/svg%3E"),
@@ -604,18 +617,25 @@ a, button, summary, [role="tab"] {
 }
 
 .gameplay-starfield::after {
-  transform: translateY(calc(var(--star-parallax, 0px) * .52));
+  transform: translate3d(0, calc(var(--star-parallax, 0px) * .52), 0);
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='237' height='199'%3E%3Cpath fill='white' d='M102 50l2.4 3.8-2.4 3.8-2.4-3.8z'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='317' height='253'%3E%3Cpath fill='white' d='M263 192l1.8 3-1.8 3-1.8-3z'/%3E%3C/svg%3E");
   animation: gameplay-star-twinkle 4.8s ease-in-out -1.4s infinite;
+  animation-play-state: paused;
 }
 
 .gameplay-starfield-glints {
-  transform: translateY(calc(var(--star-parallax, 0px) * .72));
+  transform: translate3d(0, calc(var(--star-parallax, 0px) * .72), 0);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='389' height='277'%3E%3Cpath fill='white' d='M105 122l3.5 5.5-3.5 5.5-3.5-5.5z'/%3E%3C/svg%3E");
   background-position: 46px 72px;
   animation: gameplay-star-twinkle 6.1s ease-in-out -3.1s infinite reverse;
+  animation-play-state: paused;
+}
+
+.gameplay-night.is-in-view .gameplay-starfield::after,
+.gameplay-night.is-in-view .gameplay-starfield-glints {
+  animation-play-state: running;
 }
 
 @keyframes gameplay-star-twinkle {
@@ -708,6 +728,7 @@ a, button, summary, [role="tab"] {
 }
 
 .gameplay-stage-shell {
+  contain: layout style paint;
   background: var(--animal-bg-card, #fdfbf7);
   border: 3.5px solid var(--animal-border-wood, #7a583e);
   border-radius: 28px;
@@ -741,6 +762,14 @@ a, button, summary, [role="tab"] {
   object-fit: cover;
   object-position: center;
   display: block;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: opacity 0.18s ease;
+}
+
+.gameplay-stage-video.is-switching,
+.roster-media-frame video.is-switching {
+  opacity: 0.72;
 }
 
 .gameplay-live-badge {
@@ -888,7 +917,7 @@ a, button, summary, [role="tab"] {
   font-size: 0.82rem;
   text-align: center;
   box-shadow: 0 3px 0 0 #c4b89e;
-  transition: all 0.16s ease;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .gameplay-tab-btn:hover {
@@ -911,6 +940,7 @@ a, button, summary, [role="tab"] {
    ============================================================ */
 .roster-stage {
   position: relative;
+  contain: layout style paint;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 92px;
   gap: 24px;
@@ -996,10 +1026,12 @@ a, button, summary, [role="tab"] {
 }
 
 .roster-stat-fill {
+  width: 100%;
   height: 100%;
   border-radius: 50px;
   background: linear-gradient(90deg, var(--animal-primary, #19c8b9), var(--animal-accent-gold, #f59e0b));
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .roster-visual-col {
@@ -1027,6 +1059,9 @@ a, button, summary, [role="tab"] {
   height: 100%;
   object-fit: cover;
   display: block;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: opacity 0.18s ease;
 }
 
 .roster-sprite-badge {
@@ -1183,6 +1218,7 @@ a, button, summary, [role="tab"] {
 }
 
 .home-parents-box {
+  contain: layout style paint;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
   gap: 28px;
@@ -1511,9 +1547,7 @@ a, button, summary, [role="tab"] {
 }
 
 .home-auth-modal::backdrop {
-  background: rgba(30, 20, 10, 0.4);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgba(30, 20, 10, 0.58);
 }
 
 .home-auth-switch {
@@ -1844,6 +1878,39 @@ a, button, summary, [role="tab"] {
   height: auto;
   border-radius: 12px;
   margin-bottom: 14px;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Below-the-fold scroll containment: skip layout/paint for off-screen sections */
+#como-funciona,
+#pais,
+#planos,
+#faq,
+.home-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+.home-footer {
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .gameplay-starfield::before,
+  .gameplay-starfield::after,
+  .gameplay-starfield-glints {
+    transform: none !important;
+    animation: none !important;
+  }
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 img, video, svg {

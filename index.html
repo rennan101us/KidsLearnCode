@@ -8,12 +8,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/homepage/hero-poster.jpg?v=60fps" fetchpriority="high" />
   <link rel="stylesheet" href="css/tokens.css" />
-  <link rel="stylesheet" href="css/datepicker.css" />
-  <link rel="stylesheet" href="css/modals.css" />
   <link rel="stylesheet" href="css/home.css" />
-  <link rel="stylesheet" href="/css/page-transitions.css">
-  <script src="/src/page-transitions.js"></script>
+  <link rel="stylesheet" href="/css/page-transitions.css" />
+  <link rel="stylesheet" href="css/datepicker.css" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="css/modals.css" media="print" onload="this.media='all'" />
+  <noscript>
+    <link rel="stylesheet" href="css/datepicker.css" />
+    <link rel="stylesheet" href="css/modals.css" />
+  </noscript>
+  <script src="/src/page-transitions.js" defer></script>
 </head>
 <body class="home-body">
 
@@ -64,8 +69,8 @@
     <section class="home-hero-cinema">
       <div class="hero-bg-media" aria-hidden="true">
         <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg?v=60fps">
-          <source src="assets/videos/ilha-lua-hero.webm?v=60fps" type="video/webm" />
           <source src="assets/videos/ilha-lua-hero.mp4?v=60fps" type="video/mp4" />
+          <source src="assets/videos/ilha-lua-hero.webm?v=60fps" type="video/webm" />
         </video>
       </div>
       <div class="hero-bg-scrim" aria-hidden="true"></div>
@@ -174,9 +179,9 @@
         <div class="gameplay-stage-shell reveal-on-scroll">
           <div class="gameplay-stage-top">
             <div class="gameplay-video-stage">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
-                <source src="assets/videos/clip-explore.webm?v=60fps" type="video/webm" />
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="gameplay-stage-video" class="gameplay-stage-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-explore.jpg" aria-label="Cena do jogo">
                 <source src="assets/videos/clip-explore.mp4?v=60fps" type="video/mp4" />
+                <source src="assets/videos/clip-explore.webm?v=60fps" type="video/webm" />
               </video>
             </div>
 
@@ -249,17 +254,17 @@
             <div id="roster-stats" class="roster-stats">
               <div class="roster-stat-row">
                 <span>Exploração</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 95%;"></div></div>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="transform: scaleX(0.95);"></div></div>
                 <span>95%</span>
               </div>
               <div class="roster-stat-row">
                 <span>Código Lua</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 90%;"></div></div>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="transform: scaleX(0.9);"></div></div>
                 <span>90%</span>
               </div>
               <div class="roster-stat-row">
                 <span>Criatividade</span>
-                <div class="roster-stat-track"><div class="roster-stat-fill" style="width: 100%;"></div></div>
+                <div class="roster-stat-track"><div class="roster-stat-fill" style="transform: scaleX(1);"></div></div>
                 <span>100%</span>
               </div>
             </div>
@@ -270,12 +275,12 @@
 
           <div class="roster-visual-col">
             <div class="roster-media-frame">
-              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="metadata" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
-                <source src="assets/videos/clip-characters.webm?v=60fps" type="video/webm" />
+              <video controlslist="nodownload" disablepictureinpicture disableremoteplayback id="roster-video" autoplay muted loop playsinline preload="none" poster="assets/homepage/clip-characters.jpg" aria-label="Animação real do personagem no jogo">
                 <source src="assets/videos/clip-characters.mp4?v=60fps" type="video/mp4" />
+                <source src="assets/videos/clip-characters.webm?v=60fps" type="video/webm" />
               </video>
               <div class="roster-sprite-badge">
-                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem na Ilha" />
+                <img id="roster-badge-img" src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem na Ilha" decoding="async" loading="lazy" />
               </div>
             </div>
           </div>
@@ -283,19 +288,19 @@
           <!-- Right-edge Vertical Circular Avatar Rail -->
           <div class="roster-rail" role="group" aria-label="Selecionar personagem ou dragão">
             <button type="button" class="roster-rail-btn active" data-roster-index="0" aria-pressed="true" title="Seu Personagem">
-              <img src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem" />
+              <img src="assets/homepage/char-hero-rennan.png" alt="Seu Personagem" decoding="async" loading="lazy" />
             </button>
             <button type="button" class="roster-rail-btn" data-roster-index="1" aria-pressed="false" title="Volt, Dragão das Nuvens">
-              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="Volt, Dragão das Nuvens" />
+              <img src="assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg" data-dragon-anim="storm" alt="Volt, Dragão das Nuvens" decoding="async" loading="lazy" />
             </button>
             <button type="button" class="roster-rail-btn" data-roster-index="2" aria-pressed="false" title="Dr. Arquimedes">
-              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="Dr. Arquimedes" />
+              <img src="assets/homepage/char-npc-arquimedes.jpg" alt="Dr. Arquimedes" decoding="async" loading="lazy" />
             </button>
             <button type="button" class="roster-rail-btn" data-roster-index="3" aria-pressed="false" title="Zephyr, Guardião dos Ventos">
-              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="Zephyr, Guardião dos Ventos" />
+              <img src="assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg" data-dragon-anim="zephyr" alt="Zephyr, Guardião dos Ventos" decoding="async" loading="lazy" />
             </button>
             <button type="button" class="roster-rail-btn" data-roster-index="4" aria-pressed="false" title="Bambu, Engenheiro Lua">
-              <img src="assets/homepage/preview-lua-studio.jpg" alt="Bambu, Engenheiro Lua" />
+              <img src="assets/homepage/preview-lua-studio.jpg" alt="Bambu, Engenheiro Lua" decoding="async" loading="lazy" />
             </button>
           </div>
         </div>
@@ -313,7 +318,7 @@
           <article class="polaroid-card">
             <div class="home-step-badge">1</div>
             <div class="polaroid-photo">
-              <img src="assets/homepage/preview-explore.jpg" alt="Exploração real da Ilha Lua com dragão companheiro" loading="lazy" />
+              <img src="assets/homepage/preview-explore.jpg" alt="Exploração real da Ilha Lua com dragão companheiro" loading="lazy" decoding="async" />
             </div>
             <h3 class="home-card-title">Explore e descubra missões</h3>
             <p class="home-card-text">
@@ -324,7 +329,7 @@
           <article class="polaroid-card">
             <div class="home-step-badge">2</div>
             <div class="polaroid-photo">
-              <img src="assets/homepage/preview-lua-studio.jpg" alt="Estúdio de Códigos Lua em tempo real no KidsLearnCode" loading="lazy" />
+              <img src="assets/homepage/preview-lua-studio.jpg" alt="Estúdio de Códigos Lua em tempo real no KidsLearnCode" loading="lazy" decoding="async" />
             </div>
             <h3 class="home-card-title">Programe em Lua passo a passo</h3>
             <p class="home-card-text">
@@ -335,7 +340,7 @@
           <article class="polaroid-card">
             <div class="home-step-badge">3</div>
             <div class="polaroid-photo">
-              <img src="assets/homepage/clip-customize.jpg" width="768" height="432" alt="Área de construção da Ilha Lua" loading="lazy" />
+              <img src="assets/homepage/clip-customize.jpg" width="768" height="432" alt="Área de construção da Ilha Lua" loading="lazy" decoding="async" />
             </div>
             <h3 class="home-card-title">Veja o resultado no jogo</h3>
             <p class="home-card-text">

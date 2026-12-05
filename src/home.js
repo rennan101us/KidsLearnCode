@@ -54,6 +54,15 @@ class HomePageController {
     }, durationMs);
   }
 
+  ensureAuthReady() {
+    if (!this.authReady) {
+      this.authReady = this.firebaseClient.init().catch((err) => {
+        console.warn('[HomePage] Firebase init warning:', err);
+      });
+    }
+    return this.authReady;
+  }
+
   async init() {
     this.cacheDom();
     this.bindAuthModalEvents();
@@ -63,14 +72,25 @@ class HomePageController {
         this.showToast('Digite sua nova senha de acesso à Ilha Lua.', 5000);
       }
     });
-    this.authReady = this.firebaseClient.init().catch((err) => {
-      console.warn('[HomePage] Firebase init warning:', err);
-    });
-    this.bindTriggers();
 
     const params = new URLSearchParams(location.search);
+    const needsImmediateAuth =
+      params.get('payment') === 'success' ||
+      params.get('login') === '1' ||
+      Boolean(history.state?.homeAuthMode);
+
+    if (needsImmediateAuth) {
+      this.ensureAuthReady();
+    } else if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => this.ensureAuthReady(), { timeout: 1500 });
+    } else {
+      window.setTimeout(() => this.ensureAuthReady(), 1200);
+    }
+
+    this.bindTriggers();
+
     if (params.get('payment') === 'success') {
-      await this.authReady;
+      await this.ensureAuthReady();
       const { user } = this.firebaseClient;
       if (user && !user.isGuest) redirectToGame({ replace: true });
     }
@@ -128,7 +148,7 @@ class HomePageController {
 
   async requestAccess(mode, trigger) {
     const entry = history.state;
-    if (mode !== 'parent') await this.authReady;
+    if (mode !== 'parent') await this.ensureAuthReady();
     if (entry !== history.state || goingToGame || this.modal.open) return;
 
     const { user, profile } = this.firebaseClient;

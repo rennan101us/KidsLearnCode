@@ -141,44 +141,202 @@ const ROSTER_CHARACTERS = [
   }
 ];
 
-function initLoopingVideos() {
-  const videos = document.querySelectorAll('main video[autoplay]');
+const PREFETCHED_VIDEOS = new Set();
+const VISIBLE_VIDEOS = new Set();
+const REDUCED_MOTION_MQ = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function resume() {
+function safePlayVideo(video) {
+  if (!video || document.hidden) return;
+  video.muted = true;
+  video.loop = true;
+  if (video.paused) {
+    const p = video.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  }
+}
+
+function prefetchVideoClip(url) {
+  if (!url || PREFETCHED_VIDEOS.has(url)) return;
+  const conn = navigator.connection;
+  if (conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) return;
+  PREFETCHED_VIDEOS.add(url);
+  const link = document.createElement('link');
+  link.rel = 'prefetch';
+  link.as = 'video';
+  link.href = `${url}?v=60fps`;
+  document.head.appendChild(link);
+}
+
+function initLoopingVideos() {
+  const videos = Array.from(document.querySelectorAll('main video[autoplay]'));
+  if (videos.length === 0) return;
+
+  videos.forEach((video) => {
+    video.muted = true;
+    video.loop = true;
+    // Resilient seamless loop fallback for browsers with loop-boundary quirks.
+    video.addEventListener('ended', () => {
+      if (!VISIBLE_VIDEOS.has(video) || document.hidden) return;
+      video.currentTime = 0;
+      safePlayVideo(video);
+    });
+  });
+
+  function syncPlayback() {
+    if (document.hidden) {
+      videos.forEach((v) => { if (!v.paused) v.pause(); });
+      return;
+    }
+    VISIBLE_VIDEOS.forEach((v) => safePlayVideo(v));
+  }
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target;
+        if (entry.isIntersecting) {
+          VISIBLE_VIDEOS.add(video);
+          if (video.preload === 'none') video.preload = 'auto';
+          safePlayVideo(video);
+        } else {
+          VISIBLE_VIDEOS.delete(video);
+          if (!video.paused) video.pause();
+        }
+      });
+    }, { rootMargin: '320px 0px', threshold: 0.01 });
+
+    videos.forEach((video) => observer.observe(video));
+  } else {
     videos.forEach((video) => {
-      if (video.paused) video.play().catch(() => {});
+      VISIBLE_VIDEOS.add(video);
+      safePlayVideo(video);
     });
   }
 
-  window.addEventListener('pageshow', resume);
-  document.addEventListener('visibilitychange', resume);
-  resume();
+  // Ensure hero video begins immediately without waiting for IO tick.
+  const heroVideo = document.querySelector('.hero-bg-video');
+  if (heroVideo) {
+    VISIBLE_VIDEOS.add(heroVideo);
+    safePlayVideo(heroVideo);
+  }
+
+  window.addEventListener('pageshow', syncPlayback);
+  document.addEventListener('visibilitychange', syncPlayback);
 }
 
-function setVideoSources(videoEl, mp4, webm, poster) {
+function setVideoSources(videoEl, mp4, _webm, poster) {
+  const nextSrc = `${mp4}?v=60fps`;
+  const currentAttr = videoEl.getAttribute('data-active-src');
+  if (currentAttr === nextSrc) {
+    if (VISIBLE_VIDEOS.has(videoEl)) safePlayVideo(videoEl);
+    return;
+  }
+
+  videoEl.setAttribute('data-active-src', nextSrc);
   videoEl.poster = poster;
-  videoEl.innerHTML = `
-    <source src="${webm}?v=60fps" type="video/webm" />
-    <source src="${mp4}?v=60fps" type="video/mp4" />
-  `;
+  videoEl.classList.add('is-switching');
+
+  const clearSwitch = () => videoEl.classList.remove('is-switching');
+  videoEl.addEventListener('loadeddata', clearSwitch, { once: true });
+  videoEl.addEventListener('canplay', clearSwitch, { once: true });
+  videoEl.addEventListener('error', clearSwitch, { once: true });
+
+  // Direct H.264 MP4 src avoids DOM churn and uses hardware decode everywhere.
+  if (videoEl.children.length > 0) videoEl.textContent = '';
+  videoEl.src = nextSrc;
+  videoEl.loop = true;
+  videoEl.muted = true;
   videoEl.load();
-  videoEl.play().catch(() => {});
+  if (VISIBLE_VIDEOS.has(videoEl)) {
+    safePlayVideo(videoEl);
+  }
 }
 
 function initDragonSpriteAnimator() {
+  const section = document.getElementById('personagens');
+  if (!section) return;
+
   const stormFrames = Array.from({ length: 8 }, (_, i) => `assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_${i + 1}.svg`);
   const zephyrFrames = Array.from({ length: 8 }, (_, i) => `assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_${i + 1}.svg`);
 
+  const badgeImgEl = document.getElementById('roster-badge-img');
+  const stormStaticImgs = Array.from(section.querySelectorAll('.roster-rail [data-dragon-anim="storm"]'));
+  const zephyrStaticImgs = Array.from(section.querySelectorAll('.roster-rail [data-dragon-anim="zephyr"]'));
+
+  let preloaded = false;
+  let inView = false;
   let frameIdx = 0;
-  window.setInterval(() => {
-    frameIdx = (frameIdx + 1) % 8;
-    document.querySelectorAll('[data-dragon-anim="storm"]').forEach((img) => {
-      img.src = stormFrames[frameIdx];
-    });
-    document.querySelectorAll('[data-dragon-anim="zephyr"]').forEach((img) => {
-      img.src = zephyrFrames[frameIdx];
-    });
-  }, 115);
+  let rafId = 0;
+  let lastStepTime = 0;
+  const FRAME_INTERVAL_MS = 115;
+
+  function preloadFrames() {
+    if (preloaded) return;
+    preloaded = true;
+    for (const src of [...stormFrames, ...zephyrFrames]) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
+    }
+  }
+
+  function step(now) {
+    if (!inView || document.hidden || REDUCED_MOTION_MQ.matches) {
+      rafId = 0;
+      return;
+    }
+    if (now - lastStepTime >= FRAME_INTERVAL_MS) {
+      lastStepTime = now;
+      frameIdx = (frameIdx + 1) % 8;
+      const stormSrc = stormFrames[frameIdx];
+      const zephyrSrc = zephyrFrames[frameIdx];
+
+      for (let i = 0; i < stormStaticImgs.length; i++) {
+        stormStaticImgs[i].src = stormSrc;
+      }
+      for (let i = 0; i < zephyrStaticImgs.length; i++) {
+        zephyrStaticImgs[i].src = zephyrSrc;
+      }
+      if (badgeImgEl) {
+        const animType = badgeImgEl.getAttribute('data-dragon-anim');
+        if (animType === 'storm') badgeImgEl.src = stormSrc;
+        else if (animType === 'zephyr') badgeImgEl.src = zephyrSrc;
+      }
+    }
+    rafId = requestAnimationFrame(step);
+  }
+
+  function startAnim() {
+    if (rafId || !inView || document.hidden || REDUCED_MOTION_MQ.matches) return;
+    preloadFrames();
+    lastStepTime = performance.now();
+    rafId = requestAnimationFrame(step);
+  }
+
+  function stopAnim() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  if ('IntersectionObserver' in window) {
+    const obs = new IntersectionObserver((entries) => {
+      inView = Boolean(entries[0]?.isIntersecting);
+      if (inView) startAnim();
+      else stopAnim();
+    }, { rootMargin: '200px 0px', threshold: 0.01 });
+    obs.observe(section);
+  } else {
+    inView = true;
+    startAnim();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAnim();
+    else if (inView) startAnim();
+  });
 }
 
 function initGameplayShowcase() {
@@ -192,6 +350,7 @@ function initGameplayShowcase() {
   if (!videoEl || tabBtns.length === 0) return;
 
   let activeIdx = 0;
+  videoEl.setAttribute('data-active-src', `${GAMEPLAY_SCENES[0].mp4}?v=60fps`);
 
   function renderScene(index) {
     activeIdx = (index + GAMEPLAY_SCENES.length) % GAMEPLAY_SCENES.length;
@@ -204,13 +363,20 @@ function initGameplayShowcase() {
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
     });
+    // Warm the next clip in background for instant next-arrow click.
+    const nextScene = GAMEPLAY_SCENES[(activeIdx + 1) % GAMEPLAY_SCENES.length];
+    if (nextScene) prefetchVideoClip(nextScene.mp4);
   }
 
   tabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = parseInt(btn.getAttribute('data-gameplay-index') || '0', 10);
-      renderScene(idx);
-    });
+    const idx = parseInt(btn.getAttribute('data-gameplay-index') || '0', 10);
+    const warm = () => {
+      const scene = GAMEPLAY_SCENES[idx];
+      if (scene) prefetchVideoClip(scene.mp4);
+    };
+    btn.addEventListener('pointerenter', warm, { passive: true });
+    btn.addEventListener('focus', warm, { passive: true });
+    btn.addEventListener('click', () => renderScene(idx));
   });
 
   prevBtn?.addEventListener('click', () => renderScene(activeIdx - 1));
@@ -229,6 +395,8 @@ function initCharacterRoster() {
 
   if (!videoEl || railBtns.length === 0) return;
 
+  videoEl.setAttribute('data-active-src', `${ROSTER_CHARACTERS[0].mp4}?v=60fps`);
+
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
     if (watermarkEl) watermarkEl.textContent = ch.watermark;
@@ -236,13 +404,25 @@ function initCharacterRoster() {
     if (nameEl) nameEl.textContent = ch.name;
     if (quoteEl) quoteEl.textContent = ch.quote;
     if (statsEl) {
-      statsEl.innerHTML = ch.stats.map((st) => `
-        <div class="roster-stat-row">
-          <span>${st.label}</span>
-          <div class="roster-stat-track"><div class="roster-stat-fill" style="width: ${st.val}%;"></div></div>
-          <span>${st.val}%</span>
-        </div>
-      `).join('');
+      const rows = statsEl.querySelectorAll('.roster-stat-row');
+      if (rows.length === ch.stats.length) {
+        ch.stats.forEach((st, i) => {
+          const row = rows[i];
+          const spans = row.querySelectorAll(':scope > span');
+          if (spans[0]) spans[0].textContent = st.label;
+          if (spans[1]) spans[1].textContent = `${st.val}%`;
+          const fill = row.querySelector('.roster-stat-fill');
+          if (fill) fill.style.transform = `scaleX(${st.val / 100})`;
+        });
+      } else {
+        statsEl.innerHTML = ch.stats.map((st) => `
+          <div class="roster-stat-row">
+            <span>${st.label}</span>
+            <div class="roster-stat-track"><div class="roster-stat-fill" style="transform: scaleX(${st.val / 100});"></div></div>
+            <span>${st.val}%</span>
+          </div>
+        `).join('');
+      }
     }
     setVideoSources(videoEl, ch.mp4, ch.webm, ch.poster);
     if (badgeImgEl) {
@@ -262,10 +442,14 @@ function initCharacterRoster() {
   }
 
   railBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = parseInt(btn.getAttribute('data-roster-index') || '0', 10);
-      renderChar(idx);
-    });
+    const idx = parseInt(btn.getAttribute('data-roster-index') || '0', 10);
+    const warm = () => {
+      const ch = ROSTER_CHARACTERS[idx];
+      if (ch) prefetchVideoClip(ch.mp4);
+    };
+    btn.addEventListener('pointerenter', warm, { passive: true });
+    btn.addEventListener('focus', warm, { passive: true });
+    btn.addEventListener('click', () => renderChar(idx));
   });
 }
 
@@ -319,21 +503,39 @@ function initGameplayStars() {
   if (!sky) return;
 
   const section = sky.closest('.gameplay-night');
+  const starfield = sky.querySelector('.gameplay-starfield');
   let scrollFrame = 0;
+  let inView = false;
+
   function updateParallax() {
     scrollFrame = 0;
+    if (!inView || REDUCED_MOTION_MQ.matches || !starfield) return;
     const { top, height } = section.getBoundingClientRect();
     const distance = (window.innerHeight - height) / 2 - top;
     const offset = Math.max(-850, Math.min(850, distance));
-    sky.style.setProperty('--star-parallax', `${offset}px`);
+    starfield.style.setProperty('--star-parallax', `${offset.toFixed(1)}px`);
   }
 
   function queueParallax() {
+    if (!inView || REDUCED_MOTION_MQ.matches) return;
     if (!scrollFrame) scrollFrame = requestAnimationFrame(updateParallax);
   }
 
+  if ('IntersectionObserver' in window) {
+    const viewObs = new IntersectionObserver((entries) => {
+      const visible = Boolean(entries[0]?.isIntersecting);
+      inView = visible;
+      section.classList.toggle('is-in-view', visible);
+      if (visible) queueParallax();
+    }, { rootMargin: '160px 0px', threshold: 0.01 });
+    viewObs.observe(section);
+  } else {
+    inView = true;
+    section.classList.add('is-in-view');
+  }
+
   window.addEventListener('scroll', queueParallax, { passive: true });
-  window.addEventListener('resize', queueParallax);
+  window.addEventListener('resize', queueParallax, { passive: true });
   queueParallax();
 
   for (const star of sky.querySelectorAll('.gameplay-hanging-star')) {
@@ -361,6 +563,7 @@ function initGameplayStars() {
     }
 
     function nudge(force) {
+      if (REDUCED_MOTION_MQ.matches) return;
       velocity = Math.max(-2.8, Math.min(2.8, velocity + force));
       if (!frame) {
         lastTime = performance.now();
@@ -392,13 +595,21 @@ function initHangingPassport() {
   let angularSpeed = 0;
   let frame = 0;
   let lastTime = 0;
+  let cachedDistance = 120;
+  let cachedHalfWidth = 180;
+
+  function measureGeometry() {
+    cachedDistance = Math.max(40, mount.getBoundingClientRect().top - hero.getBoundingClientRect().top);
+    cachedHalfWidth = mount.clientWidth / 2;
+  }
 
   function settle() {
     cancelAnimationFrame(frame);
     frame = 0;
     stretch = fallSpeed = angle = angularSpeed = 0;
+    card.classList.remove('is-animating');
     card.style.removeProperty('transform');
-    cord.setAttribute('y1', '-10000');
+    cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40)));
     cord.setAttribute('x2', '50%');
     cord.setAttribute('y2', '0');
   }
@@ -421,34 +632,48 @@ function initHangingPassport() {
       return;
     }
 
-    const distance = mount.getBoundingClientRect().top - hero.getBoundingClientRect().top;
+    const distance = cachedDistance;
     const length = Math.max(0, distance + stretch);
     const x = Math.sin(angle) * length;
     const y = Math.cos(angle) * length - distance;
 
-    card.style.transform = `translate(${x}px, ${y}px) rotate(${-angle}rad)`;
-    cord.setAttribute('y1', -distance);
-    cord.setAttribute('x2', mount.clientWidth / 2 + x);
-    cord.setAttribute('y2', y);
+    card.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(-angle).toFixed(4)}rad)`;
+    cord.setAttribute('y1', String(-Math.ceil(distance + 20)));
+    cord.setAttribute('x2', (cachedHalfWidth + x).toFixed(2));
+    cord.setAttribute('y2', y.toFixed(2));
     frame = requestAnimationFrame(animate);
   }
 
   function start() {
-    if (frame) return;
+    if (frame || REDUCED_MOTION_MQ.matches) return;
+    measureGeometry();
+    card.classList.add('is-animating');
     lastTime = performance.now();
     frame = requestAnimationFrame(animate);
   }
 
   function drop() {
-    const distance = mount.getBoundingClientRect().top - hero.getBoundingClientRect().top;
-    stretch = -distance;
+    measureGeometry();
+    if (REDUCED_MOTION_MQ.matches) {
+      settle();
+      return;
+    }
+    stretch = -cachedDistance;
     angularSpeed = 0.42;
+    card.classList.add('is-animating');
     lastTime = performance.now();
     animate(lastTime);
   }
 
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      measureGeometry();
+      if (!frame) cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40)));
+    }).observe(mount);
+  }
+
   card.addEventListener('pointerenter', (event) => {
-    if (event.pointerType !== 'mouse') return;
+    if (event.pointerType !== 'mouse' || REDUCED_MOTION_MQ.matches) return;
     const bounds = card.getBoundingClientRect();
     const direction = event.clientX < bounds.left + bounds.width / 2 ? 1 : -1;
     angularSpeed = Math.max(-1.05, Math.min(1.05, angularSpeed + direction * 0.85));
