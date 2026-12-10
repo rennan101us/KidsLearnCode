@@ -1,4 +1,5 @@
 import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonSprites.js';
+import { DragonSkillVFX } from './vfx/DragonSkillVFX.js';
 
 /**
  * Dragon Manager - Sprint 5 Complete System
@@ -10,7 +11,7 @@ import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonS
 
 // Lateral values align the seated avatar with the saddle in the east-facing art.
 const mountProfiles = {
-  dragon_fly_storm: { side: 148, front: 116, x: -10, y: 1 },
+  dragon_fly_storm: { side: 148, front: 116, x: 6, y: 9 },
   dragon_fly_zephyr: { side: 148, front: 116, x: -3, y: 4 },
   dragon_fly_solar: { side: 158, front: 120, x: 3, y: 8 },
   dragon_land_boulder: { side: 158, front: 120, x: 0, y: 10 },
@@ -748,6 +749,7 @@ export class DragonManager {
 
     // Combat Entities & Particle Systems
     this.combatParticles = [];
+    this.sakugaVfx = new DragonSkillVFX();
     this.damageNumbers = [];
     this.defeatAnimations = [];
     this.onDragonDefeated = null;
@@ -1115,6 +1117,15 @@ export class DragonManager {
       this.isDodging = true;
       this.dodgeTimer = skill.invulnDuration || 0.8;
       this.spawnDodgeParticles(emission, dragon, dir);
+      this.sakugaVfx.spawnSkillEffect({
+        element: skill.element,
+        skillType: 'dodge',
+        level,
+        emission,
+        affectedTiles: [],
+        dir,
+        dragon
+      });
       if (camera && dragon.level >= 20) {
         camera.shake(0.15, 3);
       }
@@ -1246,6 +1257,15 @@ export class DragonManager {
 
     // 3. Spawn Visual FX Particles for Skill Element, Level & Facing Direction
     this.spawnSkillParticles(emission, skill.element, skill.type, level, affectedTiles, dir, dragon);
+    this.sakugaVfx.spawnSkillEffect({
+      element: skill.element,
+      skillType: skill.type,
+      level,
+      emission,
+      affectedTiles,
+      dir,
+      dragon
+    });
 
     // 4. Camera Screen Shake
     if (camera) {
@@ -1850,7 +1870,8 @@ export class DragonManager {
       }
     }
 
-    // 3. Update Combat Particles
+    // 3. Update Combat Particles & Sakuga VFX
+    this.sakugaVfx.update(dt);
     for (let i = this.combatParticles.length - 1; i >= 0; i--) {
       const p = this.combatParticles[i];
       if (p.delay && p.delay > 0) {
@@ -3506,6 +3527,7 @@ export class DragonManager {
   }
 
   renderParticles(ctx) {
+    this.sakugaVfx.render(ctx);
     for (const p of this.combatParticles) {
       if (p.delay && p.delay > 0) continue;
       const alpha = typeof p.alpha === 'number' && !isNaN(p.alpha) ? Math.max(0, Math.min(1, p.alpha)) : 1;

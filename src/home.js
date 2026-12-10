@@ -112,6 +112,12 @@ class HomePageController {
     this.modeSwitchButton = document.getElementById('btn-switch-auth-mode');
     this.emailInput = document.getElementById('auth-email');
     this.passwordInput = document.getElementById('auth-password');
+    this.rememberCheckbox = document.getElementById('auth-remember-credentials');
+    this.rememberCheckbox?.addEventListener('change', () => {
+      if (!this.rememberCheckbox.checked) {
+        try { localStorage.removeItem('kidslearncode_saved_login'); } catch {}
+      }
+    });
     this.confirmPasswordContainer = document.getElementById('auth-confirm-password-container');
     this.confirmPasswordInput = document.getElementById('auth-confirm-password');
     this.passwordMatchMsg = document.getElementById('auth-password-match-msg');
@@ -196,8 +202,45 @@ class HomePageController {
     this.calculatedDateStr = '';
     this.showAuthFormError('');
 
+    if (targetMode !== 'signup') {
+      this.loadSavedCredentials();
+    } else if (this.rememberCheckbox) {
+      this.rememberCheckbox.checked = false;
+    }
+
     this.showAuthDialog();
     this.emailInput?.focus();
+  }
+
+  loadSavedCredentials() {
+    try {
+      const raw = localStorage.getItem('kidslearncode_saved_login');
+      if (!raw) {
+        if (this.rememberCheckbox) this.rememberCheckbox.checked = false;
+        return;
+      }
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if (parsed && typeof parsed.email === 'string') {
+        if (this.emailInput) this.emailInput.value = parsed.email;
+        if (this.passwordInput && typeof parsed.password === 'string') {
+          this.passwordInput.value = parsed.password;
+        }
+        if (this.rememberCheckbox) this.rememberCheckbox.checked = true;
+      }
+    } catch {
+      if (this.rememberCheckbox) this.rememberCheckbox.checked = false;
+    }
+  }
+
+  persistSavedCredentials(email, password) {
+    try {
+      if (this.rememberCheckbox?.checked) {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email, password }))));
+        localStorage.setItem('kidslearncode_saved_login', encoded);
+      } else {
+        localStorage.removeItem('kidslearncode_saved_login');
+      }
+    } catch {}
   }
 
   showAuthDialog() {
@@ -504,6 +547,7 @@ class HomePageController {
         const entry = history.state;
         try {
           await signInWithEmailAndPassword(firebaseAuth, email.toLowerCase(), password);
+          this.persistSavedCredentials(email, password);
           if (this.modal.open && this.mode === 'parent' && history.state === entry) {
             await window.pageTransition(() => {}, '/parent-portal.html');
           }
@@ -526,6 +570,9 @@ class HomePageController {
       this.submitBtnLabel.textContent = this.submitLabel;
 
       if (res.success) {
+        if (this.mode !== 'signup') {
+          this.persistSavedCredentials(email, password);
+        }
         if (res.requiresConfirmation) {
           this.showConfirmationView({
             targetEmail: res.confirmTarget || email,

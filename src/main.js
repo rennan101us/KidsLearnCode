@@ -3805,6 +3805,41 @@ class RPGApplication {
     const nicknameInput = document.getElementById('auth-nickname');
     const emailInput = document.getElementById('auth-email');
     const passwordInput = document.getElementById('auth-password');
+    const rememberCheckbox = document.getElementById('auth-remember-credentials');
+    const loadSavedLogin = () => {
+      try {
+        const raw = localStorage.getItem('kidslearncode_saved_login');
+        if (!raw) {
+          if (rememberCheckbox) rememberCheckbox.checked = false;
+          return;
+        }
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        const emailEl = document.getElementById('auth-email');
+        if (parsed && typeof parsed.email === 'string') {
+          if (emailEl) emailEl.value = parsed.email;
+          if (passwordInput && typeof parsed.password === 'string') passwordInput.value = parsed.password;
+          if (rememberCheckbox) rememberCheckbox.checked = true;
+        }
+      } catch {
+        if (rememberCheckbox) rememberCheckbox.checked = false;
+      }
+    };
+    const persistSavedLogin = (emailVal, passVal) => {
+      try {
+        if (rememberCheckbox?.checked) {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email: emailVal, password: passVal }))));
+          localStorage.setItem('kidslearncode_saved_login', encoded);
+        } else {
+          localStorage.removeItem('kidslearncode_saved_login');
+        }
+      } catch {}
+    };
+    loadSavedLogin();
+    rememberCheckbox?.addEventListener('change', () => {
+      if (!rememberCheckbox.checked) {
+        try { localStorage.removeItem('kidslearncode_saved_login'); } catch {}
+      }
+    });
     const togglePasswordBtn = document.getElementById('btn-toggle-auth-password');
     const iconEyeOpenPass = document.getElementById('icon-eye-open-password');
     const iconEyeOffPass = document.getElementById('icon-eye-off-password');
@@ -4371,6 +4406,9 @@ class RPGApplication {
       if (submitBtnLabel) submitBtnLabel.innerText = mode === 'signup' ? 'Criar Conta' : 'Entrar na Ilha';
 
       if (res.success) {
+        if (mode !== 'signup') {
+          persistSavedLogin(email, password);
+        }
         if (res.requiresConfirmation) {
           showConfirmationView({
             targetEmail: res.confirmTarget || email,

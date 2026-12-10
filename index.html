@@ -699,7 +699,11 @@
             <div id="auth-password-match-msg" style="display: none; font-size: 0.78rem; font-weight: 800; padding: 6px 12px; border-radius: 12px;"></div>
             <div id="auth-form-error" role="alert" style="display: none; font-size: 0.8rem; font-weight: 800; padding: 8px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171;"></div>
 
-            <div id="auth-login-extras" style="display: flex; justify-content: flex-end; margin-top: -4px;">
+            <div id="auth-login-extras" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -4px;">
+              <label for="auth-remember-credentials" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; color: var(--animal-text, #794f27); cursor: var(--animal-cursor-pointer, pointer); user-select: none;">
+                <input type="checkbox" id="auth-remember-credentials" name="remember-credentials" style="width: 16px; height: 16px; accent-color: var(--animal-primary, #19c8b9); cursor: var(--animal-cursor-pointer, pointer);" />
+                <span>Salvar conta e senha</span>
+              </label>
               <button type="button" id="btn-forgot-password" class="auth-text-link" style="background: none; border: none; font-size: 0.8rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); text-decoration: underline; padding: 2px 4px;">Esqueci minha senha</button>
             </div>
 
