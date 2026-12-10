@@ -72,6 +72,7 @@ export class SakugaFx {
     this.direction = opt.direction ?? 0;       // hit direction for sparks, radians (0 = right)
     this.flip = opt.flip ?? false;             // mirror the drawing (travel sheets fly toward +x)
     this.sound = opt.sound ?? false;
+    this.lightweight = opt.lightweight ?? false; // skip heavy radial gradients/decals for high-FPS multi-tile skills
     this.onshake = opt.onshake ?? null;        // (amplitude m, duration s) at the contact frame
     this.oncontact = opt.oncontact ?? null;
     this.onend = opt.onend ?? null;
@@ -141,7 +142,7 @@ export class SakugaFx {
     const tex = this.shared?.textures ?? {};
     const op = ctx.globalCompositeOperation;
     // ground glow (stands in for the point light) and decal, under everything
-    if (fx.light && age >= (fx.light.curve?.[0] ?? 0)) {
+    if (!this.lightweight && fx.light && age >= (fx.light.curve?.[0] ?? 0)) {
       const li = Math.min(1, curveAt(fx.light.curve, age) * fx.light.intensity / 4);
       if (li > 0.01) {
         const R = fx.light.range * k * 0.5, gy = m.anchor === 'ground' ? y : y + 0.9 * k;
@@ -151,7 +152,7 @@ export class SakugaFx {
         ctx.beginPath(); ctx.ellipse(x, gy, R, R * 0.3, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
-    const decal = fx.decal && this.shared?.decals?.[fx.decal.texture];
+    const decal = !this.lightweight && fx.decal && this.shared?.decals?.[fx.decal.texture];
     if (decal && age >= 0) {
       const fade = Math.max(0, Math.min(1, (fx.decal.life - age) / (fx.decal.life * 0.4)));
       const D = fx.decal.size * k * Math.min(1, 0.55 + age / 0.12 * 0.45), gy = m.anchor === 'ground' ? y : y + 0.9 * k;
@@ -172,15 +173,8 @@ export class SakugaFx {
       this.book.draw(ctx, 0, 0, scale);
       ctx.restore();
     }
-    // ring, sparks, flash: additive
+    // sparks, flash: additive (base rings disabled for clean top-down presentation)
     ctx.globalCompositeOperation = 'lighter';
-    if (fx.ring && age >= 0 && age < fx.ring.duration * 0.5) {
-      const p = age / (fx.ring.duration * 0.5), R = fx.ring.size * k * (0.15 + 0.85 * (1 - (1 - p) ** 3));
-      const img = tinted(tex.T_Ring, this.#col(fx.ring.color));
-      ctx.globalAlpha = 0.5 * (1 - p);
-      if (img) ctx.drawImage(img, x - R / 2, y - (fx.ring.plane === 'ground' ? R * 0.15 : R / 2), R, fx.ring.plane === 'ground' ? R * 0.3 : R);
-      ctx.globalAlpha = 1;
-    }
     if (this.sparks.length) {
       ctx.lineCap = 'round';
       for (const s of this.sparks) {

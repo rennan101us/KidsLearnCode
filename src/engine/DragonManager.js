@@ -930,6 +930,7 @@ export class DragonManager {
       return { success: true, mounted: false, dragon: active };
     } else {
       this.mode = 'mounted';
+      this.sakugaVfx?.preloadDragon(active);
       return { success: true, mounted: true, dragon: active };
     }
   }
@@ -970,6 +971,7 @@ export class DragonManager {
       dragonCenterY,
       mouthX,
       mouthY,
+      altitude: alt,
       groundX: baseWorldX + 32,
       groundY: baseWorldY + 44
     };

@@ -82,7 +82,17 @@ export class DragonSkillVFX {
     this.activeEffects = [];
     this.ppm = 36; // 2.0m flipbook * 36 = 72px (~1.12x of 64px tile)
     this.waveSpeed = 420; // Matches DragonManager tile-by-tile propagation speed
-    this.maxTileSpawns = 28; // Cap for Lv.80+ Mega AoE to keep 60fps
+    this.maxTileSpawns = 6; // Keep per-cast flipbook count light for 60fps
+    this.maxActiveEffects = 18; // Global cap on simultaneous Sakuga flipbooks
+  }
+
+  preloadDragon(dragon) {
+    if (!dragon?.skills) return;
+    this.ensureShared();
+    for (const sk of dragon.skills) {
+      const recipe = this.getRecipe(sk.element, sk.type);
+      if (recipe?.path) this.loadSource(recipe.path);
+    }
   }
 
   async ensureShared() {
@@ -135,6 +145,7 @@ export class DragonSkillVFX {
 
     const originX = emission ? (skillType === 'dodge' ? emission.dragonCenterX : emission.mouthX) : 0;
     const originY = emission ? (skillType === 'dodge' ? emission.dragonCenterY : emission.mouthY) : 0;
+    const altitude = emission ? (emission.altitude || 0) : 0;
 
     // Level-based visual scaling (gentle growth from Lv.1 to Lv.100)
     const levelScale = 1 + Math.min(0.3, Math.max(0, level - 1) * 0.003);
@@ -151,17 +162,30 @@ export class DragonSkillVFX {
     } else if (affectedTiles.length > 0) {
       // Sort by distance from dragon so wave cascades outward cleanly
       const sorted = [...affectedTiles].sort((a, b) => (a.dist || 1) - (b.dist || 1));
-      // Smart sampling when Mega AoE (Lv.80+) has many tiles to preserve 60fps
-      const stride = sorted.length > this.maxTileSpawns
-        ? Math.ceil(sorted.length / this.maxTileSpawns)
-        : 1;
+      const cap = skillType === 'ultimate' ? this.maxTileSpawns + 2 : this.maxTileSpawns;
+      const stride = sorted.length > cap ? Math.ceil(sorted.length / cap) : 1;
+      const maxDist = Math.max(1, sorted[sorted.length - 1].dist || 1);
+
       for (let i = 0; i < sorted.length; i += stride) {
         const tile = sorted[i];
         const dist = tile.dist || 1;
+        const progress = maxDist > 1 ? (dist - 1) / (maxDist - 1) : 0;
         const delay = (dist * 64) / this.waveSpeed;
+
+        // When flying, launch from the dragon's actual altitude instead of the ground shadow
+        let yOffset = 0;
+        if (altitude > 0) {
+          yOffset = skillType === 'attack'
+            ? altitude * (1 - progress * 0.35)
+            : altitude * Math.max(0, 1 - progress * 1.1);
+        }
+
+        const spawnX = (i === 0 && altitude > 0) ? (originX * 0.55 + tile.x * 0.45) : tile.x;
+        const spawnY = (i === 0 && altitude > 0) ? originY : (tile.y - yOffset);
+
         spawns.push({
-          x: tile.x,
-          y: tile.y,
+          x: spawnX,
+          y: spawnY,
           size: baseSize,
           delay
         });
@@ -174,13 +198,17 @@ export class DragonSkillVFX {
     Promise.all([this.ensureShared(), this.loadSource(recipe.path)]).then(([shared, source]) => {
       if (!source) return;
       for (const sp of spawns) {
+        if (this.activeEffects.length >= this.maxActiveEffects) {
+          this.activeEffects.shift();
+        }
         const fx = new SakugaFx(source, shared, {
           size: sp.size,
           speed: recipe.speed || 1.0,
           color: recipe.color || null,
           direction: directionRad,
           flip,
-          sound: false
+          sound: false,
+          lightweight: true
         });
         fx.play();
         this.activeEffects.push({
