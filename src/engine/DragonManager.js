@@ -15,7 +15,7 @@ const mountProfiles = {
   dragon_fly_solar: { side: 158, front: 120, x: 3, y: 8 },
   dragon_land_boulder: { side: 158, front: 120, x: 0, y: 10 },
   dragon_land_magma: { side: 158, front: 120, x: -2, y: 11 },
-  dragon_land_forest: { side: 168, front: 120, x: 2, y: 12 },
+  dragon_land_forest: { side: 168, front: 120, x: -6, y: 12 },
   dragon_water_coral: { side: 176, front: 120, x: 6, y: 2 }
 };
 
