@@ -750,6 +750,7 @@ export class DragonManager {
     // Combat Entities & Particle Systems
     this.combatParticles = [];
     this.sakugaVfx = new DragonSkillVFX();
+    this.pendingTerrainActions = [];
     this.damageNumbers = [];
     this.defeatAnimations = [];
     this.onDragonDefeated = null;
@@ -1116,7 +1117,6 @@ export class DragonManager {
     if (skill.type === 'dodge' || slotIndex === 3) {
       this.isDodging = true;
       this.dodgeTimer = skill.invulnDuration || 0.8;
-      this.spawnDodgeParticles(emission, dragon, dir);
       this.sakugaVfx.spawnSkillEffect({
         element: skill.element,
         skillType: 'dodge',
@@ -1143,37 +1143,24 @@ export class DragonManager {
     // Slots 1, 2, 3: Calculate Level-Scaled AoE Tiles in facing direction
     const affectedTiles = this.calculateSkillAoETiles(dragon, slotIndex, player);
 
-    // 1. Terrain Interaction on affected tiles
+    // 1. Terrain Interaction on affected tiles (synchronized with Sakuga VFX cascade arrival)
     if (tileMap) {
+      const waveSpeed = this.sakugaVfx?.waveSpeed || 420;
+      const action = skill.terrainAction || '';
+      const elem = (skill.element || '').toLowerCase();
+      const cat = (dragon.category || '').toLowerCase();
       for (const tile of affectedTiles) {
-        const action = skill.terrainAction || '';
-        const elem = (skill.element || '').toLowerCase();
-        const cat = (dragon.category || '').toLowerCase();
-
-        // Stone / Earth Strikes (rock cracking into smaller rocks, then dropping collectible stones)
-        if (action.includes('rock') || action.includes('earth') || elem === 'earth' || elem === 'rock' || cat === 'land' || action.includes('stellar_all')) {
-          tileMap.interactStoneDragonAt(tile.x, tile.y, 40, this.assetLoader);
-        }
-
-        // Wind / Air / Nature Strikes (trees to stumps/sprouts, flowers to small flowers, colorful bushes to green bushes)
-        if (action.includes('wind') || action.includes('air') || action.includes('vegetation') || action.includes('nature') || elem === 'wind' || elem === 'air' || elem === 'nature' || cat === 'fly') {
-          tileMap.interactWindDragonAt(tile.x, tile.y, 40, this.assetLoader);
-        }
-
-        // Thermal evaporation
-        if (action.includes('evaporate') || action.includes('fire') || action.includes('solar') || elem === 'fire') {
-          tileMap.evaporateWaterAt(tile.x, tile.y, 40);
-        }
-
-        // Glacial freezing
-        if (action.includes('freeze') || action.includes('ice') || action.includes('frost') || elem === 'ice') {
-          tileMap.freezeWaterAt(tile.x, tile.y, 40, 10 + Math.min(15, level * 0.2));
-        }
-
-        // Water puddles
-        if (action.includes('puddle') || action.includes('create_puddle') || action.includes('water') || elem === 'water') {
-          tileMap.createPuddleAt(tile.x, tile.y, 40, 14);
-        }
+        const delay = ((tile.dist || 1) * 64) / waveSpeed;
+        this.pendingTerrainActions.push({
+          delay,
+          tileMap,
+          x: tile.x,
+          y: tile.y,
+          action,
+          elem,
+          cat,
+          level
+        });
       }
     }
 
@@ -1255,8 +1242,7 @@ export class DragonManager {
       }
     }
 
-    // 3. Spawn Visual FX Particles for Skill Element, Level & Facing Direction
-    this.spawnSkillParticles(emission, skill.element, skill.type, level, affectedTiles, dir, dragon);
+    // 3. Spawn Sakuga Visual FX for Skill Element, Level & Facing Direction (100% Sakuga)
     this.sakugaVfx.spawnSkillEffect({
       element: skill.element,
       skillType: skill.type,
@@ -1870,8 +1856,33 @@ export class DragonManager {
       }
     }
 
-    // 3. Update Combat Particles & Sakuga VFX
+    // 3. Update Combat Particles, Sakuga VFX & Synchronized Tile Terrain Interactions
     this.sakugaVfx.update(dt);
+    for (let i = this.pendingTerrainActions.length - 1; i >= 0; i--) {
+      const act = this.pendingTerrainActions[i];
+      act.delay -= dt;
+      if (act.delay > 0) continue;
+
+      const tm = act.tileMap;
+      if (tm) {
+        if (act.action.includes('rock') || act.action.includes('earth') || act.elem === 'earth' || act.elem === 'rock' || act.cat === 'land' || act.action.includes('stellar_all')) {
+          tm.interactStoneDragonAt(act.x, act.y, 40, this.assetLoader);
+        }
+        if (act.action.includes('wind') || act.action.includes('air') || act.action.includes('vegetation') || act.action.includes('nature') || act.elem === 'wind' || act.elem === 'air' || act.elem === 'nature' || act.cat === 'fly') {
+          tm.interactWindDragonAt(act.x, act.y, 40, this.assetLoader);
+        }
+        if (act.action.includes('evaporate') || act.action.includes('fire') || act.action.includes('solar') || act.elem === 'fire') {
+          tm.evaporateWaterAt(act.x, act.y, 40);
+        }
+        if (act.action.includes('freeze') || act.action.includes('ice') || act.action.includes('frost') || act.elem === 'ice') {
+          tm.freezeWaterAt(act.x, act.y, 40, 10 + Math.min(15, act.level * 0.2));
+        }
+        if (act.action.includes('puddle') || act.action.includes('create_puddle') || act.action.includes('water') || act.elem === 'water') {
+          tm.createPuddleAt(act.x, act.y, 40, 14);
+        }
+      }
+      this.pendingTerrainActions.splice(i, 1);
+    }
     for (let i = this.combatParticles.length - 1; i >= 0; i--) {
       const p = this.combatParticles[i];
       if (p.delay && p.delay > 0) {

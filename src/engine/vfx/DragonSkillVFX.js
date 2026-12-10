@@ -80,7 +80,9 @@ export class DragonSkillVFX {
     this.shared = null;
     this.sourceCache = new Map();
     this.activeEffects = [];
-    this.ppm = 48; // pixels per metre tuned for KidsLearnCode 40px tile scale
+    this.ppm = 36; // 2.0m flipbook * 36 = 72px (~1.12x of 64px tile)
+    this.waveSpeed = 420; // Matches DragonManager tile-by-tile propagation speed
+    this.maxTileSpawns = 28; // Cap for Lv.80+ Mega AoE to keep 60fps
   }
 
   async ensureShared() {
@@ -135,44 +137,37 @@ export class DragonSkillVFX {
     const originY = emission ? (skillType === 'dodge' ? emission.dragonCenterY : emission.mouthY) : 0;
 
     // Level-based visual scaling (gentle growth from Lv.1 to Lv.100)
-    const levelScale = 1 + Math.min(0.45, Math.max(0, level - 1) * 0.005);
-    const baseSize = (recipe.size || 1.0) * levelScale;
+    const levelScale = 1 + Math.min(0.3, Math.max(0, level - 1) * 0.003);
+    const slotBaseScale = skillType === 'ultimate'
+      ? 1.55
+      : (skillType === 'terrain' ? 1.22 : (skillType === 'dodge' ? 1.1 : 1.0));
+    const baseSize = slotBaseScale * levelScale;
     const flip = dir === 'west';
 
-    // Determine spawn points based on skill type
+    // Determine per-tile spawn points matching affectedTiles (64x64 grid)
     const spawns = [];
     if (skillType === 'dodge') {
       spawns.push({ x: originX, y: originY, size: baseSize, delay: 0 });
-    } else if (skillType === 'attack') {
-      const targetTile = affectedTiles.length > 0 ? affectedTiles[Math.min(1, affectedTiles.length - 1)] : null;
-      const sx = targetTile ? targetTile.x : (originX + fwdX * 42);
-      const sy = targetTile ? targetTile.y : (originY + fwdY * 42);
-      spawns.push({ x: sx, y: sy, size: baseSize, delay: 0 });
-    } else if (skillType === 'terrain') {
-      if (affectedTiles.length > 0) {
-        const mid = affectedTiles[Math.floor(affectedTiles.length / 2)];
-        spawns.push({ x: mid.x, y: mid.y, size: baseSize, delay: 0 });
-        if (affectedTiles.length >= 6) {
-          const far = affectedTiles[affectedTiles.length - 1];
-          spawns.push({ x: far.x, y: far.y, size: baseSize * 0.85, delay: 0.12 });
-        }
-      } else {
-        spawns.push({ x: originX + fwdX * 56, y: originY + fwdY * 56, size: baseSize, delay: 0 });
+    } else if (affectedTiles.length > 0) {
+      // Sort by distance from dragon so wave cascades outward cleanly
+      const sorted = [...affectedTiles].sort((a, b) => (a.dist || 1) - (b.dist || 1));
+      // Smart sampling when Mega AoE (Lv.80+) has many tiles to preserve 60fps
+      const stride = sorted.length > this.maxTileSpawns
+        ? Math.ceil(sorted.length / this.maxTileSpawns)
+        : 1;
+      for (let i = 0; i < sorted.length; i += stride) {
+        const tile = sorted[i];
+        const dist = tile.dist || 1;
+        const delay = (dist * 64) / this.waveSpeed;
+        spawns.push({
+          x: tile.x,
+          y: tile.y,
+          size: baseSize,
+          delay
+        });
       }
     } else {
-      // ultimate
-      if (affectedTiles.length > 0) {
-        const mid = affectedTiles[Math.floor(affectedTiles.length / 2)];
-        spawns.push({ x: mid.x, y: mid.y, size: baseSize, delay: 0 });
-        if (affectedTiles.length >= 9) {
-          const first = affectedTiles[0];
-          const last = affectedTiles[affectedTiles.length - 1];
-          spawns.push({ x: first.x, y: first.y, size: baseSize * 0.72, delay: 0.14 });
-          spawns.push({ x: last.x, y: last.y, size: baseSize * 0.78, delay: 0.24 });
-        }
-      } else {
-        spawns.push({ x: originX + fwdX * 72, y: originY + fwdY * 72, size: baseSize, delay: 0 });
-      }
+      spawns.push({ x: originX + fwdX * 64, y: originY + fwdY * 64, size: baseSize, delay: 0 });
     }
 
     // Load assets asynchronously and enqueue active instances
