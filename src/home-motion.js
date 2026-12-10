@@ -729,7 +729,9 @@ function initHomeFeedback() {
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType !== 'mouse' || soundFX.ctx?.state !== 'running') return;
     const control = getControl(event.target);
-    if (control && control !== getControl(event.relatedTarget)) soundFX.playPop(0.95);
+    if (control && !control.classList.contains('gameplay-hanging-star') && control !== getControl(event.relatedTarget)) {
+      soundFX.playPop(0.95);
+    }
   });
 
   document.addEventListener('click', (event) => {
@@ -737,14 +739,14 @@ function initHomeFeedback() {
     if (!control || !event.isTrusted) return;
 
     soundFX.playPop(1.1);
+    const bounds = control.getBoundingClientRect();
     let { clientX, clientY } = event;
     if (event.detail === 0) {
-      const bounds = control.getBoundingClientRect();
       clientX = bounds.left + bounds.width / 2;
       clientY = bounds.top + bounds.height / 2;
     }
     const dialog = document.querySelector('dialog[open]');
-    spawnDockSparkles(clientX, clientY, undefined, dialog || document.body);
+    spawnDockSparkles(clientX, clientY, undefined, dialog || document.body, { bounds });
   });
 }
 
