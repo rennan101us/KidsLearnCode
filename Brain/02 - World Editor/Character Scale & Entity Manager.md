@@ -7,7 +7,7 @@
 ---
 
 ## 🎯 Visão Geral
-O sistema de escala permite redimensionar dinamicamente o Geralt e quaisquer entidades NPCs entre **`0.2x`** (tamanho minúsculo/anão) e **`5.0x`** (gigante/titã).
+O sistema de escala permite redimensionar dinamicamente o Herói e quaisquer entidades NPCs entre **`0.2x`** (tamanho minúsculo/anão) e **`5.0x`** (gigante/titã).
 
 ---
 

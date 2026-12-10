@@ -821,7 +821,7 @@ export class Player {
       return;
     }
 
-    // 2. Fixed Hero Sprites (Geralt, Wolf Hunter, etc.) in static riding posture
+    // 2. Fixed Hero Sprites (Wolf Hunter, etc.) in static riding posture
     const rowMap = { south: 0, east: 1, north: 2, west: 3 };
     const row = rowMap[dir] ?? 0;
     const col = 0; // Static seated frame

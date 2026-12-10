@@ -10,7 +10,7 @@ Para garantir que dezenas de avatares se movimentem de maneira fluida e sem tele
 ```mermaid
 sequenceDiagram
     autonumber
-    participant C1 as Cliente 1 (Geralt)
+    participant C1 as Cliente 1 (Herói)
     participant S as Servidor Node.js (20 Ticks/s)
     participant C2 as Cliente 2 (Observador)
 

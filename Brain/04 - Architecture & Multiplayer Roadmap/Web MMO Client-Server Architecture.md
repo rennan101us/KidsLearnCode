@@ -9,7 +9,7 @@
 ```mermaid
 graph TD
     subgraph "Clientes Web (Browser)"
-        Player1["Cliente A (Geralt 2D / Avatar 3D)"]
+        Player1["Cliente A (Herói 2D / Avatar)"]
         Player2["Cliente B (Blockly HUD)"]
         PlayerN["Cliente N (Editor / Jogador)"]
     end

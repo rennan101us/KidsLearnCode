@@ -31,7 +31,7 @@
 | <kbd>V</kbd> | **Selecionar / Inspecionar** | Seleciona e inspeciona todas as camadas de uma célula |
 | <kbd>B</kbd> | **Pincel (Brush)** | Pinta o asset selecionado com rotação e espelhamento |
 | <kbd>G</kbd> | **Balde de Tinta (Fill)** | Flood fill para preencher áreas conectadas |
-| <kbd>P</kbd> | **Ponto de Spawn** | Define o local exato de surgimento do Geralt |
+| <kbd>P</kbd> | **Ponto de Spawn** | Define o local exato de surgimento do Herói |
 | <kbd>C</kbd> | **Colisor (Collider)** | Edita caixas de colisão físicas com alças arrastáveis |
 | <kbd>E</kbd> | **Borracha (Eraser)** | Apaga tiles (ou use o botão direito do mouse) |
 | <kbd>I</kbd> | **Conta-gotas (Eyedropper)** | Copia o asset clicado no mapa para o pincel ativo |
@@ -40,11 +40,11 @@
 | <kbd>1</kbd> | **Camada Chão** | Seleciona a Camada 1: `ground` (Água / Terreno) |
 | <kbd>2</kbd> | **Camada Decoração** | Seleciona a Camada 2: `decor` (Flora / Detalhes) |
 | <kbd>3</kbd> | **Camada Sólido** | Seleciona a Camada 3: `solid` (Estruturas / Base de Árvores / Barreiras) |
-| <kbd>4</kbd> | **Camada Personagens** | Seleciona a Camada 4: `characters` (Geralt / NPCs) |
+| <kbd>4</kbd> | **Camada Personagens** | Seleciona a Camada 4: `characters` (Herói / NPCs) |
 | <kbd>5</kbd> | **Camada Topo** | Seleciona a Camada 5: `overhead` (Copa de Árvores / Telhados / Acima do Player) |
 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> | **Desfazer (Undo)** | Desfaz a última ação (histórico de até 50 passos) |
 | <kbd>Ctrl</kbd> + <kbd>Y</kbd> | **Refazer (Redo)** | Refaz a ação previamente desfeita |
-| <kbd>F</kbd> | **Focar Geralt** | Centraliza a câmera no Geralt / Ponto de Spawn |
+| <kbd>F</kbd> | **Focar Herói** | Centraliza a câmera no Herói / Ponto de Spawn |
 | <kbd>Scroll do Mouse (Roda)</kbd> | **Zoom In / Zoom Out** | Zoom suave e interativo centralizado na posição do cursor |
 | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | **Navegação Livre** | Pan suave e contínuo da câmera pelo mapa infinito |
 | <kbd>Botão do Meio (Scroll)</kbd> | **Pan Manual** | Clicar e arrastar para mover a câmera livremente |

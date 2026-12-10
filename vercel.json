@@ -13,7 +13,7 @@
       ]
     },
     {
-      "source": "/(assets|RPG-overworld-tileset|Geralt)/(.*)",
+      "source": "/(assets|RPG-overworld-tileset)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
         { "key": "X-Content-Type-Options", "value": "nosniff" }
@@ -32,10 +32,6 @@
     {
       "src": "/RPG-overworld-tileset/(.*)",
       "dest": "/RPG-overworld-tileset/$1"
-    },
-    {
-      "src": "/Geralt/(.*)",
-      "dest": "/Geralt/$1"
     },
     {
       "src": "/play",

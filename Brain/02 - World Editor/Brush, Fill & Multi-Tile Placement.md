@@ -13,7 +13,7 @@
 | **Select** | 🔍 | Inspeciona a célula clicada e abre o decompositor de camadas vertical. |
 | **Brush** | 🖌️ | Pinta o asset selecionado com preview translúcido e rotação ativa. |
 | **Fill** | 🪣 | Balde de preenchimento flood-fill para preencher grandes áreas contíguas. |
-| **Spawn** | 🌟 | Define o ponto de spawn inicial do Geralt e centraliza a bússola. |
+| **Spawn** | 🌟 | Define o ponto de spawn inicial do Herói e centraliza a bússola. |
 | **Collider** | 📐 | Ativa os manipuladores interativos (gizmos) para arrastar e redimensionar caixas de colisão. |
 | **Eraser** | 🧹 | Apaga o tile da camada ativa (ou todas as camadas com o Botão Direito). |
 | **Pick** | 🧪 | Conta-gotas: copia o asset e a rotação clicados diretamente do mapa. |

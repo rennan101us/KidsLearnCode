@@ -44,4 +44,3 @@ graph LR
 ## 🔗 Links Relacionados
 * [[Web MMO Client-Server Architecture]]
 * [[Milestones & Sprint Roadmap]]
-* [[Geralt's Realm Lore & Setting]]

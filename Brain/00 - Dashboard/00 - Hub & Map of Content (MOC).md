@@ -1,6 +1,6 @@
-# 🧠 Geralt's Realm & Ilha Lua — Second Brain (Obsidian Hub)
+# 🧠 Takuna (Ilha Lua) & Ilha Lua — Second Brain (Obsidian Hub)
 
-> [!abstract] Bem-vindo ao Second Brain do Projeto KidsLean / Geralt's Realm RPG & MMO Educativo
+> [!abstract] Bem-vindo ao Second Brain do Projeto KidsLean / Takuna (Ilha Lua) RPG & MMO Educativo
 > Este cofre (Vault) serve como base de conhecimento centralizada, documentando arquitetura do motor 2D, ferramentas do editor de mundos, pipeline de assets, visão MMO e trilha educativa de programação.
 
 ---
@@ -90,9 +90,8 @@ flowchart TD
 * [[Catalog - Characters, NPCs & Generation Prompts]] — 8 Heróis jogáveis, Moradores NPCs, habilidades únicas e prompts de vetor 3D/Animal Crossing.
 * [[Catalog - Dragons, Species & Generation Prompts]] — Catálogo de dragões (voadores, terrestres, aquáticos e míticos) com atributos e prompts.
 * [[Catalog - Craftable Items, Tiles & Generation Prompts]] — Inventário completo de itens criáveis, IDs, descrições e prompts de IA.
-* [[Geralt's Realm Lore & Setting]] — Ambientação dark-fantasy lúdica, narrativa e identidade visual.
 * [[Tile Assets & Biome Catalog]] — Inventário de terrenos, água animada, flora, estruturas e plantações.
-* [[Characters, NPCs & Entities]] — Geralt, Villagers, Guardas e templates para inimigos.
+* [[Characters, NPCs & Entities]] — Herói, Villagers, Guardas e templates para inimigos.
 * [[Lua Island Educational Gameplay (Blockly & Lua)]] — GDD do jogo MMO educativo com desafios de programação.
 
 ### 4. 🌐 [[Web MMO Client-Server Architecture|Arquitetura & Roadmap MMO]]

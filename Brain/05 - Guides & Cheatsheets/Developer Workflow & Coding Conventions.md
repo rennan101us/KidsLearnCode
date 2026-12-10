@@ -31,7 +31,6 @@ KidsLean/
 │   ├── 03 - Game Design & World/  # Lore, Biomas e Desafios Lua
 │   ├── 04 - Architecture & MMO/   # Arquitetura e Roadmap Multiplayer
 │   └── 05 - Guides & Cheatsheets/ # Atalhos e Guias de Desenvolvimento
-├── Geralt/                        # Spritesheets e Rotações do Geralt
 ├── RPG-overworld-tileset/         # Sprites de Terreno, Flora, Água e Estruturas
 ├── src/
 │   ├── engine/                    # Subsistemas de Renderização, Câmera, Minimapa e Física

@@ -169,8 +169,7 @@ export class StorageManager {
         'kidslean_rpg_world_map_backup',
         'kidslean_rpg_world_map_v2',
         'kidslean_rpg_world_map_v1',
-        'kidslean_rpg_world_map',
-        'geralt_realm_map_v1'
+        'kidslean_rpg_world_map'
       ];
 
       let savedMap = null;
@@ -239,8 +238,7 @@ export class StorageManager {
   async loadAssetOverrides(type) {
     if (this.useFallback || !this.db) {
       try {
-        const raw = localStorage.getItem(`kidslearn_override_${type}`) 
-          || localStorage.getItem(`geralt_custom_${type}s_v1`);
+        const raw = localStorage.getItem(`kidslearn_override_${type}`);
         return raw ? JSON.parse(raw) : null;
       } catch (_) {
         return null;
@@ -259,8 +257,7 @@ export class StorageManager {
           } else {
             // Tenta migrar do localStorage
             try {
-              const legacy = localStorage.getItem(`kidslearn_override_${type}`) 
-                || localStorage.getItem(`geralt_custom_${type}s_v1`);
+              const legacy = localStorage.getItem(`kidslearn_override_${type}`);
               if (legacy) {
                 const parsed = JSON.parse(legacy);
                 this.saveAssetOverrides(type, parsed);

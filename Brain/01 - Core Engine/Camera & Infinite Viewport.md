@@ -8,7 +8,7 @@
 
 ## 🎯 Visão Geral
 A classe `Camera` gerencia a matriz de visualização 2D do Canvas, suportando:
-1. **Rastreamento Suave com Interpolação Linear (LERP)**: Acompanhamento elástico do Geralt no Play Mode.
+1. **Rastreamento Suave com Interpolação Linear (LERP)**: Acompanhamento elástico do Herói no Play Mode.
 2. **Navegação Livre com Pan e Zoom**: Zoom dinâmico de `0.5x` a `3.0x`.
 3. **Transformação de Coordenadas Bidirecional**:
    - `worldToScreen(worldX, worldY)`

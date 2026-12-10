@@ -36,8 +36,6 @@ flowchart TD
 
 | Caminho | Conteúdo |
 | :--- | :--- |
-| `Geralt/Idle/rotations/*.png` | 8 rotações de sprite em repouso (Sul, Sudeste, Leste, Nordeste, Norte, Noroeste, Oeste, Sudoeste) |
-| `Geralt/running/rotations/*.png` | 8 rotações de sprite em corrida |
 | `RPG-overworld-tileset/*.png` | Terrenos, árvores, casas, detalhes, plantações |
 | `RPG-overworld-tileset/water animation/*.png` | Sequência de 8 frames para água corrente |
 

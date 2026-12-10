@@ -112,5 +112,4 @@ stateDiagram-v2
 ## 🔗 Links Relacionados
 * [[00 - Hub & Map of Content (MOC)]]
 * [[Lua Island Educational Gameplay (Blockly & Lua)]]
-* [[Geralt's Realm Lore & Setting]]
 * [[Keyboard Shortcuts & Controls Cheatsheet]]

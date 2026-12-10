@@ -2,7 +2,6 @@
 
 #entities #characters #npc #player #sprites
 
-> **Pasta de Origem**: [`Geralt/`](file:///Volumes/SSD%20FN501%20PRO/KidsLean/Geralt/) & [`src/engine/AssetLoader.js`](file:///Volumes/SSD%20FN501%20PRO/KidsLean/src/engine/AssetLoader.js)
 
 ---
 
@@ -10,7 +9,7 @@
 
 | ID | Nome | Categoria | Tipo | Colisor Padrão | Função |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **`character-geralt`** | Geralt (Player Spawn) | Characters | `player` | `20, 46, 24, 16` | Ponto de spawn e avatar controlado pelo jogador com 16 sprites de animação. |
+| **`character-hero`** | Herói (Player Spawn) | Characters | `player` | `20, 46, 24, 16` | Ponto de spawn e avatar controlado pelo jogador com 16 sprites de animação. |
 | **`character-npc-villager`** | NPC Villager | Characters | `npc` | `20, 46, 24, 16` | Aldeão pacífico para conversas, missões e comércio. |
 | **`character-enemy-guard`** | Enemy Guard | Characters | `enemy` | `20, 46, 24, 16` | Guarda sentinela / oponente para áreas restritas e desafios de combate. |
 

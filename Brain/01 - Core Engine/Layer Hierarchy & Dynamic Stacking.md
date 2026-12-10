@@ -13,7 +13,7 @@
 | **Chão** | `ground` | `1` | 🔵 `#3b82f6` | Terreno base e água | Água animada, oceanos, rampas base |
 | **Decoração** | `decor` | `2` | 🟢 `#10b981` | Flora rasteira, caminhos, detalhes | Grama alta, estradas de terra, flores |
 | **Sólido** | `solid` | `3` | 🟠 `#f59e0b` | Obstáculos, casas, base de troncos | Base de árvores, paredes, caixas, pedras |
-| **Personagens** | `characters` | `4` | 🟣 `#ec4899` | Entidades dinâmicas e avatares | Geralt (Spawn), NPCs, Inimigos |
+| **Personagens** | `characters` | `4` | 🟣 `#ec4899` | Entidades dinâmicas e avatares | Herói (Spawn), NPCs, Inimigos |
 | **Topo / Cobertura** | `overhead` | `5` | 🔮 `#8b5cf6` | Elementos acima da cabeça do player | Copa de árvores (folhagens), telhados, arcos |
 
 ---
@@ -30,8 +30,8 @@ Para árvores inteiras, casas e estruturas completas na camada **Sólido (`3`)**
   3. Ou clique no botão **Auto** para alinhar automaticamente com o colisor do tronco/parede.
   4. Uma linha tracejada roxa (**`▼ 2.5D BASE`**) é desenhada no mapa indicando o ponto de corte de profundidade em tempo real.
 - **Resultado em Jogo**:
-  - Quando o Geralt está acima da linha (Y menor), ele passa **por trás** da copa/telhado.
-  - Quando o Geralt está abaixo da linha (Y maior), ele passa **na frente** da base/tronco.
+  - Quando o Herói está acima da linha (Y menor), ele passa **por trás** da copa/telhado.
+  - Quando o Herói está abaixo da linha (Y maior), ele passa **na frente** da base/tronco.
 
 ### Método 2: Separação em Camadas (Camada 5 Topo / Overhead)
 Para assets que já estão em pedaços separados:
@@ -47,7 +47,7 @@ O usuário pode alterar livremente a ordem visual de renderização através do 
 graph BT
     L1[1. ground: Chão / Água] --> L2[2. decor: Decoração / Flora]
     L2 --> L3[3. solid: Sólido / Base Tronco]
-    L3 --> L4[4. characters: Personagens / Geralt]
+    L3 --> L4[4. characters: Personagens / Herói]
     L4 --> L5[5. overhead: Topo / Copa de Árvores / Telhados]
     style L5 fill:#8b5cf620,stroke:#8b5cf6,stroke-width:2px
     style L4 fill:#ec489920,stroke:#ec4899,stroke-width:2px

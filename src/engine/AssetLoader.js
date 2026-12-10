@@ -46,7 +46,7 @@ export function generateSpawnPointSVG() {
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
-// Asset manifest and loader for Geralt and complete RPG Tileset with all 170+ assets
+// Asset manifest and loader for heroes and complete RPG Tileset with all 170+ assets
 export class AssetLoader {
   constructor() {
     this.images = new Map();
@@ -2480,7 +2480,7 @@ export class AssetLoader {
     this.loadCustomScales();
     this.loadCustomDepthOffsets();
 
-    // Geralt Sprite rotations
+    // Hero Sprite rotations
     this.directions = [
       'south',
       'south-east',
@@ -2843,7 +2843,7 @@ export class AssetLoader {
             else if (lower.includes('tree') || lower.includes('bush') || lower.includes('flower') || lower.includes('mushroom') || lower.includes('rock') || lower.includes('nature') || lower.includes('plant')) category = 'Nature';
             else if (lower.includes('house') || lower.includes('crate') || lower.includes('barrel') || lower.includes('ladder') || lower.includes('bridge') || lower.includes('wall') || lower.includes('structure') || lower.includes('fence')) category = 'Structures';
             else if (lower.includes('corn') || lower.includes('cabbage') || lower.includes('pumpkin') || lower.includes('seedbag') || lower.includes('tomato') || lower.includes('turnip') || lower.includes('wheat') || lower.includes('haybale') || lower.includes('farm')) category = 'Farming';
-            else if (lower.includes('geralt') || lower.includes('player') || lower.includes('npc') || lower.includes('character')) category = 'Characters';
+            else if (lower.includes('player') || lower.includes('npc') || lower.includes('character')) category = 'Characters';
 
             // Calculate grid dimension cleanly based on image resolution (64px grid)
             const gridW = Math.max(1, Math.round(img.width / 64));

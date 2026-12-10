@@ -7,7 +7,7 @@
 ---
 
 ## 🎯 Máquina de Estados e Movimento 8-Way
-O avatar do Geralt se movimenta a uma velocidade configurada de **220 px/s**, calculando a direção angular através de `Math.atan2(vy, vx)` dividida em 8 setores de 45°:
+O avatar do Herói se movimenta a uma velocidade configurada de **220 px/s**, calculando a direção angular através de `Math.atan2(vy, vx)` dividida em 8 setores de 45°:
 
 ```mermaid
 graph TD

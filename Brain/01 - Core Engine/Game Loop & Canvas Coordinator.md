@@ -15,7 +15,7 @@ sequenceDiagram
     autonumber
     actor User as Jogador / Editor
     participant Main as RPGApplication
-    participant Player as Player (Geralt)
+    participant Player as Player (Herói)
     participant Editor as EditorController
     participant Camera as Camera 2D
     participant TileMap as TileMap Engine
@@ -74,7 +74,7 @@ gameLoop(currentTime) {
 
 | Propriedade | Play Mode | World Editor Mode |
 | :--- | :--- | :--- |
-| **Foco de Controle** | Movimentação do Geralt (WASD) | Pan livre da Câmera (WASD / Pan do Mouse) |
+| **Foco de Controle** | Movimentação do Herói (WASD) | Pan livre da Câmera (WASD / Pan do Mouse) |
 | **Câmera** | Rastreamento elástico contínuo | Navegação livre desvinculada |
 | **Drawer de Assets** | Oculto / Recolhido | Expandido com redimensionamento por mouse |
 | **Colisores Invisíveis** | Totalmente transparentes | Marcados com listras e tag `BARRIER` |
