@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>takuna eclipse</title>
+  <circle cx="32" cy="32" r="28" fill="#1e1b4b" stroke="#fef08a" stroke-width="2.6"/>
+  <path d="M14 44 C20 32 30 28 36 36 C42 44 50 40 52 30" fill="none" stroke="#19c8b9" stroke-width="6" stroke-linecap="round"/>
+  <path d="M22 28 C22 18 42 18 42 28 C42 35 37 39 32 39 C27 39 22 35 22 28 Z" fill="#1e4d6b" stroke="#0f172a" stroke-width="2"/>
+  <path d="M25 20 L19 10 L29 17 Z M39 20 L45 10 L35 17 Z" fill="#fef08a"/>
+  <circle cx="28" cy="28" r="2.2" fill="#fef08a"/>
+  <circle cx="36" cy="28" r="2.2" fill="#fef08a"/>
+</svg>

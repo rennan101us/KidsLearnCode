@@ -71,6 +71,42 @@
     ],
     "icone": "icones/crate.svg"
   },
+  "crystal_code_harmony": {
+    "areaVisivelIconePx": [
+      8,
+      6,
+      49,
+      54
+    ],
+    "icone": "icones/crystal_code_harmony.svg"
+  },
+  "crystal_code_ice": {
+    "areaVisivelIconePx": [
+      8,
+      6,
+      49,
+      54
+    ],
+    "icone": "icones/crystal_code_ice.svg"
+  },
+  "crystal_code_magma": {
+    "areaVisivelIconePx": [
+      8,
+      6,
+      49,
+      54
+    ],
+    "icone": "icones/crystal_code_magma.svg"
+  },
+  "crystal_code_thunder": {
+    "areaVisivelIconePx": [
+      8,
+      6,
+      49,
+      54
+    ],
+    "icone": "icones/crystal_code_thunder.svg"
+  },
   "dragon_egg_earth": {
     "areaVisivelIconePx": [
       15,
@@ -452,6 +488,33 @@
     ],
     "icone": "icones/egg_solar_01.svg"
   },
+  "item_energy_berry": {
+    "areaVisivelIconePx": [
+      15,
+      9,
+      34,
+      51
+    ],
+    "icone": "icones/item_energy_berry.svg"
+  },
+  "item_obsidian_compass": {
+    "areaVisivelIconePx": [
+      10,
+      6,
+      44,
+      54
+    ],
+    "icone": "icones/item_obsidian_compass.svg"
+  },
+  "item_portable_warmer": {
+    "areaVisivelIconePx": [
+      14,
+      8,
+      36,
+      52
+    ],
+    "icone": "icones/item_portable_warmer.svg"
+  },
   "leather": {
     "areaVisivelIconePx": [
       14,
@@ -568,6 +631,32 @@
     ],
     "icone": "icones/nature_oak_tree.svg"
   },
+  "nature_pine_snow": {
+    "areaVisivelIconePx": [
+      12,
+      7,
+      40,
+      53
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          16,
+          16,
+          96,
+          170
+        ],
+        "arquivo": "cenario/nature_pine_snow.svg",
+        "grade": [
+          2,
+          3
+        ],
+        "variante": "nature_pine_snow"
+      }
+    ],
+    "icone": "icones/nature_pine_snow.svg",
+    "nome": "Pinheiro Nevado"
+  },
   "nature_pine_tree": {
     "areaVisivelIconePx": [
       14,
@@ -617,6 +706,58 @@
       }
     ],
     "icone": "icones/nature_rock_boulder.svg"
+  },
+  "nature_rock_ice": {
+    "areaVisivelIconePx": [
+      9,
+      10,
+      47,
+      50
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          9,
+          10,
+          47,
+          50
+        ],
+        "arquivo": "cenario/nature_rock_ice.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "nature_rock_ice"
+      }
+    ],
+    "icone": "icones/nature_rock_ice.svg",
+    "nome": "Rocha de Gelo"
+  },
+  "nature_rock_volcanic": {
+    "areaVisivelIconePx": [
+      8,
+      11,
+      49,
+      49
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          8,
+          11,
+          49,
+          49
+        ],
+        "arquivo": "cenario/nature_rock_volcanic.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "nature_rock_volcanic"
+      }
+    ],
+    "icone": "icones/nature_rock_volcanic.svg",
+    "nome": "Rocha Vulcânica"
   },
   "petal_blue": {
     "areaVisivelIconePx": [
@@ -820,9 +961,6 @@
     ],
     "icone": "icones/prop_table_crafting.svg"
   },
-  "prop_wood_stump": {
-    "tileId": "stump"
-  },
   "prop_tent_adventurer": {
     "areaVisivelIconePx": [
       6,
@@ -847,6 +985,9 @@
       }
     ],
     "icone": "icones/prop_tent_adventurer.svg"
+  },
+  "prop_wood_stump": {
+    "tileId": "stump"
   },
   "pumpkin_seed": {
     "areaVisivelIconePx": [
@@ -1052,6 +1193,32 @@
       }
     ]
   },
+  "struct_barnabe_ferry": {
+    "areaVisivelIconePx": [
+      8,
+      10,
+      48,
+      48
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          14,
+          14,
+          164,
+          106
+        ],
+        "arquivo": "cenario/struct_barnabe_ferry.svg",
+        "grade": [
+          3,
+          2
+        ],
+        "variante": "struct_barnabe_ferry"
+      }
+    ],
+    "icone": "icones/struct_barnabe_ferry.svg",
+    "nome": "Balsa Real do Barnabé"
+  },
   "struct_bridge_wood_horiz": {
     "areaVisivelIconePx": [
       4,
@@ -1101,6 +1268,32 @@
       }
     ],
     "icone": "icones/struct_bridge_wood_vert.svg"
+  },
+  "struct_cromos_shop": {
+    "areaVisivelIconePx": [
+      6,
+      10,
+      52,
+      51
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          16,
+          44,
+          224,
+          206
+        ],
+        "arquivo": "cenario/struct_cromos_shop.svg",
+        "grade": [
+          4,
+          4
+        ],
+        "variante": "struct_cromos_shop"
+      }
+    ],
+    "icone": "icones/struct_cromos_shop.svg",
+    "nome": "Empório e Ateliê do Cromos"
   },
   "struct_dragon_nest_forest": {
     "areaVisivelIconePx": [
@@ -1252,6 +1445,32 @@
     ],
     "icone": "icones/struct_egg_incubator.svg"
   },
+  "struct_eternal_ice_wall": {
+    "areaVisivelIconePx": [
+      5,
+      4,
+      54,
+      58
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          5,
+          4,
+          54,
+          58
+        ],
+        "arquivo": "cenario/struct_eternal_ice_wall.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_eternal_ice_wall"
+      }
+    ],
+    "icone": "icones/struct_eternal_ice_wall.svg",
+    "nome": "Parede de Gelo Eterno"
+  },
   "struct_fence_wood_gate": {
     "areaVisivelIconePx": [
       9,
@@ -1340,6 +1559,58 @@
       }
     ],
     "icone": "icones/struct_lantern_post.svg"
+  },
+  "struct_lunar_altar": {
+    "areaVisivelIconePx": [
+      8,
+      10,
+      48,
+      49
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          12,
+          38,
+          168,
+          144
+        ],
+        "arquivo": "cenario/struct_lunar_altar.svg",
+        "grade": [
+          3,
+          3
+        ],
+        "variante": "struct_lunar_altar"
+      }
+    ],
+    "icone": "icones/struct_lunar_altar.svg",
+    "nome": "Altar dos 4 Cristais (Lunar)"
+  },
+  "struct_magma_brazier": {
+    "areaVisivelIconePx": [
+      12,
+      7,
+      40,
+      53
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          12,
+          7,
+          40,
+          53
+        ],
+        "arquivo": "cenario/struct_magma_brazier.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "struct_magma_brazier"
+      }
+    ],
+    "icone": "icones/struct_magma_brazier.svg",
+    "nome": "Braseiro de Magma"
   },
   "struct_ramp_stone": {
     "areaVisivelIconePx": [
@@ -1447,6 +1718,58 @@
     ],
     "icone": "icones/struct_stairs_wood.svg"
   },
+  "struct_storm_lighthouse": {
+    "areaVisivelIconePx": [
+      14,
+      5,
+      36,
+      55
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          16,
+          2,
+          96,
+          186
+        ],
+        "arquivo": "cenario/struct_storm_lighthouse.svg",
+        "grade": [
+          2,
+          3
+        ],
+        "variante": "struct_storm_lighthouse"
+      }
+    ],
+    "icone": "icones/struct_storm_lighthouse.svg",
+    "nome": "Farol da Tempestade"
+  },
+  "struct_thunder_pillar": {
+    "areaVisivelIconePx": [
+      16,
+      6,
+      32,
+      54
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          10,
+          8,
+          44,
+          116
+        ],
+        "arquivo": "cenario/struct_thunder_pillar.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "variante": "struct_thunder_pillar"
+      }
+    ],
+    "icone": "icones/struct_thunder_pillar.svg",
+    "nome": "Pilar Condutivo de Trovão"
+  },
   "struct_water_well": {
     "areaVisivelIconePx": [
       6,
@@ -1471,6 +1794,41 @@
       }
     ],
     "icone": "icones/struct_water_well.svg"
+  },
+  "struct_wooden_pier": {
+    "areaVisivelIconePx": [
+      5,
+      12,
+      54,
+      42
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          2,
+          6,
+          124,
+          56
+        ],
+        "arquivo": "cenario/struct_wooden_pier.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "variante": "struct_wooden_pier"
+      }
+    ],
+    "icone": "icones/struct_wooden_pier.svg",
+    "nome": "Cais de Madeira"
+  },
+  "takuna_eclipse": {
+    "areaVisivelIconePx": [
+      4,
+      4,
+      56,
+      56
+    ],
+    "icone": "icones/takuna_eclipse.svg"
   },
   "tile_animated_lava_bubble": {
     "renderizador": "WebGLMagmaShader / MagmaRenderer",
@@ -1581,6 +1939,32 @@
       }
     ],
     "icone": "icones/tile_animated_waterfall.svg"
+  },
+  "tile_ground_basalt": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_basalt.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt"
+      }
+    ],
+    "icone": "icones/tile_ground_basalt.svg",
+    "nome": "Piso de Basalto Vulcânico"
   },
   "tile_ground_cobblestone": {
     "areaVisivelIconePx": [
@@ -1699,6 +2083,58 @@
     ],
     "icone": "icones/tile_ground_flower_grass.svg"
   },
+  "tile_ground_ice": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_ice.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_ice"
+      }
+    ],
+    "icone": "icones/tile_ground_ice.svg",
+    "nome": "Piso de Gelo Translúcido"
+  },
+  "tile_ground_magma_cracks": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_magma_cracks.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_magma_cracks"
+      }
+    ],
+    "icone": "icones/tile_ground_magma_cracks.svg",
+    "nome": "Basalto com Fendas de Magma"
+  },
   "tile_ground_sand_beach": {
     "areaVisivelIconePx": [
       0,
@@ -1766,6 +2202,32 @@
     ],
     "icone": "icones/tile_ground_sand_beach.svg"
   },
+  "tile_ground_snow": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_snow.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_snow"
+      }
+    ],
+    "icone": "icones/tile_ground_snow.svg",
+    "nome": "Piso de Neve Glacial"
+  },
   "tile_ground_stone_mosaic": {
     "areaVisivelIconePx": [
       0,
@@ -1790,6 +2252,32 @@
       }
     ],
     "icone": "icones/tile_ground_stone_mosaic.svg"
+  },
+  "tile_ground_storm_stone": {
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_storm_stone.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_storm_stone"
+      }
+    ],
+    "icone": "icones/tile_ground_storm_stone.svg",
+    "nome": "Pedra Úmida da Tempestade"
   },
   "tile_ground_wood_planks": {
     "areaVisivelIconePx": [
@@ -1896,6 +2384,42 @@
       43
     ],
     "icone": "icones/tool_watering_can.svg"
+  },
+  "top_climate_lunar": {
+    "areaVisivelIconePx": [
+      10,
+      12,
+      44,
+      49
+    ],
+    "icone": "icones/top_climate_lunar.svg"
+  },
+  "top_climate_polar": {
+    "areaVisivelIconePx": [
+      10,
+      12,
+      44,
+      49
+    ],
+    "icone": "icones/top_climate_polar.svg"
+  },
+  "top_climate_storm": {
+    "areaVisivelIconePx": [
+      10,
+      12,
+      44,
+      49
+    ],
+    "icone": "icones/top_climate_storm.svg"
+  },
+  "top_climate_volcanic": {
+    "areaVisivelIconePx": [
+      10,
+      12,
+      44,
+      49
+    ],
+    "icone": "icones/top_climate_volcanic.svg"
   },
   "training_dummy_straw": {
     "areaVisivelIconePx": [

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Takuna Stamp</title>
+  <circle cx="50" cy="50" r="48" fill="#1e1b4b" stroke="#fef08a" stroke-width="3.6"/>
+  <circle cx="50" cy="50" r="42.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="50" cy="40" r="22" fill="#312e81" stroke="#fef08a" stroke-width="2.2"/>
+  <path d="M24 72 C32 52 46 44 54 56 C62 68 74 62 78 48" fill="none" stroke="#19c8b9" stroke-width="9" stroke-linecap="round"/>
+  <path d="M36 44 C36 30 64 30 64 44 C64 54 56 60 50 60 C44 60 36 54 36 44 Z" fill="#1e4d6b" stroke="#0f172a" stroke-width="2.5"/>
+  <path d="M40 32 L32 18 L46 28 Z M60 32 L68 18 L54 28 Z" fill="#fef08a" stroke="#78350f" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="44" cy="44" r="3" fill="#fef08a"/>
+  <circle cx="56" cy="44" r="3" fill="#fef08a"/>
+</svg>

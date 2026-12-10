@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>lunar altar icon</title>
+  <ellipse cx="32" cy="52" rx="24" ry="7" fill="#cbd5e1" stroke="#475569" stroke-width="2.2"/>
+  <ellipse cx="32" cy="49" rx="14" ry="4.5" fill="#312e81" stroke="#818cf8" stroke-width="1.8"/>
+  <path d="M36 10 C24 12 20 24 25 34 C29 42 39 43 44 38 C36 39 30 33 31 24 C31.5 18 33.5 13 36 10 Z" fill="#fef08a" stroke="#b45309" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="14" cy="46" r="4" fill="#19c8b9" stroke="#0f5e57" stroke-width="1.5"/>
+  <circle cx="50" cy="46" r="4" fill="#56c7ff" stroke="#1d4f7a" stroke-width="1.5"/>
+  <circle cx="21" cy="55" r="4" fill="#f97316" stroke="#7c2d12" stroke-width="1.5"/>
+  <circle cx="43" cy="55" r="4" fill="#818cf8" stroke="#312e81" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>ice rock</title>
+  <ellipse cx="32" cy="55" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+  <path d="M10 47 L16 24 L32 10 L50 20 L55 46 L42 54 L20 53 Z" fill="#7dd3fc" stroke="#1e5b88" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M32 10 L50 20 L55 46 L42 54 L34 32 Z" fill="#38bdf8" opacity=".65"/>
+  <path d="M16 24 L32 10 L34 32 L18 38 Z" fill="#e0f2fe" opacity=".8"/>
+  <path d="M22 25 L29 17 L31 27 Z" fill="#ffffff" opacity=".85"/>
+</svg>

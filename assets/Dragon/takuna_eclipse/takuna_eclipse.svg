@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="256" viewBox="0 0 384 256" role="img">
+  <title>Takuna, Serpente-Dragao do Eclipse</title>
+  <!-- Eclipse Moon behind Takuna -->
+  <circle cx="192" cy="86" r="64" fill="#fef08a" opacity=".25"/>
+  <circle cx="192" cy="86" r="52" fill="#1e1b4b" stroke="#fef08a" stroke-width="5"/>
+  <path d="M214 40 C176 46 156 84 174 118 C186 140 214 144 234 126 C206 132 184 112 186 84 C187 64 198 49 214 40 Z" fill="#fef08a" opacity=".88"/>
+  <!-- Water ripples -->
+  <ellipse cx="192" cy="218" rx="160" ry="22" fill="#0f766e" opacity=".32"/>
+  <path d="M28 214 Q96 200 164 214 T300 214 T356 214" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <!-- Coiling Sea Serpent Body -->
+  <path d="M36 212 C48 148 104 128 134 174 C156 208 206 210 232 168 C258 126 308 118 336 162 C348 182 344 202 332 214" fill="none" stroke="#1e293b" stroke-width="34" stroke-linecap="round"/>
+  <path d="M36 212 C48 148 104 128 134 174 C156 208 206 210 232 168 C258 126 308 118 336 162 C348 182 344 202 332 214" fill="none" stroke="#1e4d6b" stroke-width="24" stroke-linecap="round"/>
+  <path d="M40 210 C52 156 102 136 130 176 C152 206 204 208 230 168 C256 128 304 122 330 164" fill="none" stroke="#19c8b9" stroke-width="8" stroke-linecap="round" stroke-dasharray="14 10"/>
+  <!-- Dorsal Lunar Fins -->
+  <path d="M72 146 L66 118 L92 134 Z" fill="#38bdf8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M104 138 L108 110 L126 134 Z" fill="#818cf8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M254 134 L250 104 L276 122 Z" fill="#38bdf8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M286 124 L294 96 L312 122 Z" fill="#818cf8" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Takuna Majestic Dragon-Serpent Head rising toward the Moon -->
+  <path d="M132 154 C122 104 148 64 192 64 C230 64 252 88 250 116 C248 138 228 152 204 152 L176 154 Z" fill="#1e4d6b" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Horns & Whiskers -->
+  <path d="M154 74 C134 52 128 30 144 18 C144 40 156 54 170 66 Z" fill="#fef08a" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M220 74 C240 52 248 30 232 18 C232 40 220 54 206 66 Z" fill="#fef08a" stroke="#78350f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M140 120 C110 122 92 108 82 94" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M242 120 C272 122 290 108 300 94" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+  <!-- Glowing Eclipse Eyes -->
+  <ellipse cx="170" cy="102" rx="9" ry="7" fill="#fef08a" stroke="#0f172a" stroke-width="2.5"/>
+  <ellipse cx="214" cy="102" rx="9" ry="7" fill="#fef08a" stroke="#0f172a" stroke-width="2.5"/>
+  <circle cx="172" cy="102" r="3" fill="#0f172a"/>
+  <circle cx="212" cy="102" r="3" fill="#0f172a"/>
+  <!-- Crescent Crest on Forehead -->
+  <path d="M196 74 C186 76 184 86 190 92 C194 96 202 95 204 90 C197 91 193 87 194 81 C194.5 78 195 75.5 196 74 Z" fill="#fef08a"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>eternal ice wall</title>
+  <ellipse cx="32" cy="57" rx="27" ry="5" fill="#513d3f" opacity=".23"/>
+  <path d="M6 52 L8 18 L18 6 L28 16 L36 4 L46 15 L56 10 L58 52 L48 56 L16 56 Z" fill="#67e8f9" stroke="#155e75" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M18 6 L24 38 L8 52 L8 18 Z" fill="#cffafe" opacity=".75"/>
+  <path d="M36 4 L40 42 L58 52 L56 10 L46 15 Z" fill="#0891b2" opacity=".45"/>
+  <path d="M14 48 L28 44 L44 48 L52 43" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+  <path d="M24 22 L30 30 L26 38 M42 20 L38 30" fill="none" stroke="#155e75" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>
+</svg>

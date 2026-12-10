@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground basalt</title>
+  <rect x="0" y="0" width="64" height="64" fill="#3f3a47"/>
+  <path d="M4 18 L18 12 L28 20 L22 32 L8 30 Z" fill="#4f4959" stroke="#2c2733" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M34 8 L54 10 L60 24 L46 30 L32 22 Z" fill="#4a4454" stroke="#2c2733" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M12 38 L30 36 L36 52 L18 58 L6 48 Z" fill="#494352" stroke="#2c2733" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M40 36 L58 34 L60 54 L42 58 Z" fill="#524c5c" stroke="#2c2733" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>

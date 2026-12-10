@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128" role="img">
+  <title>thunder pillar</title>
+  <ellipse cx="32" cy="118" rx="22" ry="6" fill="#513d3f" opacity=".25"/>
+  <rect x="14" y="102" width="36" height="14" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/>
+  <rect x="20" y="34" width="24" height="70" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
+  <path d="M24 52 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 8 L46 24 L32 40 L18 24 Z" fill="#818cf8" stroke="#312e81" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#fde047"/>
+</svg>

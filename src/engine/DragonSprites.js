@@ -9,7 +9,7 @@ const artwork = new Map([
   ['dragon_water_coral', 'dragon_water_coral'],
   ['dragon_water_frost', 'dragon_water_frost'],
   ['dragon_water_abyss', 'dragon_water_abyss'],
-  ['dragon_mythic_lua', 'dragon_fly_solar']
+  ['dragon_mythic_lua', 'dragon_mythic_lua']
 ]);
 
 const standard = {

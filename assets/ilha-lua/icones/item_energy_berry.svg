@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>energy berry</title>
+  <ellipse cx="32" cy="56" rx="17" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M32 19 C33 12 39 9 44 10 C42 16 37 19 32 19 Z" fill="#34d399" stroke="#0f6b4b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M31 19 C28 13 22 11 18 13 C20 18 25 20 31 19 Z" fill="#10b981" stroke="#0f6b4b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M32 18 C43 18 50 27 48 39 C46 49 38 54 32 54 C26 54 18 49 16 39 C14 27 21 18 32 18 Z" fill="#f43f5e" stroke="#881337" stroke-width="2.8"/>
+  <path d="M32 18 C43 18 50 27 48 39 C46 49 38 54 32 54 C37 48 41 37 39 26 C38 22 35 19 32 18 Z" fill="#be123c" opacity=".45"/>
+  <ellipse cx="25" cy="30" rx="4.5" ry="7" transform="rotate(-18 25 30)" fill="#fda4af" opacity=".8"/>
+  <circle cx="38" cy="38" r="2" fill="#fef08a"/>
+  <circle cx="29" cy="43" r="1.8" fill="#fef08a"/>
+  <circle cx="35" cy="29" r="1.6" fill="#fef08a"/>
+</svg>

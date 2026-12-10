@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>obsidian compass</title>
+  <ellipse cx="32" cy="56" rx="19" ry="4" fill="#513d3f" opacity=".23"/>
+  <circle cx="32" cy="12" r="5" fill="none" stroke="#c48a3a" stroke-width="3"/>
+  <circle cx="32" cy="34" r="21" fill="#3a3147" stroke="#261e30" stroke-width="3"/>
+  <circle cx="32" cy="34" r="16.5" fill="#fdf6e3" stroke="#d99a43" stroke-width="2.5"/>
+  <circle cx="32" cy="34" r="13" fill="#e9e1cc"/>
+  <path d="M32 20 L36 34 L32 37 L28 34 Z" fill="#ea580c" stroke="#6e221b" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M32 48 L36 34 L32 37 L28 34 Z" fill="#19c8b9" stroke="#0f5e57" stroke-width="1.4" stroke-linejoin="round"/>
+  <circle cx="32" cy="34" r="2.8" fill="#f59e0b" stroke="#5c3c26" stroke-width="1.2"/>
+  <path d="M32 18 V20 M32 48 V50 M16 34 H18 M46 34 H48" stroke="#794f27" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" role="img">
+  <title>snowy pine tree</title>
+  <ellipse cx="64" cy="176" rx="42" ry="10" fill="#513d3f" opacity=".23"/>
+  <rect x="52" y="138" width="24" height="38" rx="6" fill="#7a5238" stroke="#4d3221" stroke-width="3.5"/>
+  <path d="M64 88 L112 148 H16 Z" fill="#2d7a6e" stroke="#1a4d47" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 88 L92 122 C82 126 74 120 64 126 C54 120 46 126 36 122 Z" fill="#eaf6ff" stroke="#9cd3f5" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 52 L104 108 H24 Z" fill="#358f80" stroke="#1a4d47" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 52 L88 84 C78 88 72 82 64 88 C56 82 50 88 40 84 Z" fill="#eaf6ff" stroke="#9cd3f5" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 16 L94 66 H34 Z" fill="#43a696" stroke="#1a4d47" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 16 L80 42 C73 46 69 40 64 45 C59 40 55 46 48 42 Z" fill="#ffffff" stroke="#9cd3f5" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" role="img">
+  <title>storm lighthouse</title>
+  <ellipse cx="64" cy="178" rx="48" ry="10" fill="#513d3f" opacity=".26"/>
+  <path d="M26 172 L36 74 H92 L102 172 Z" fill="#f8fafc" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M31 136 H97 L99 156 H29 Z" fill="#4f46e5"/>
+  <path d="M34 98 H94 L96 116 H32 Z" fill="#4f46e5"/>
+  <rect x="52" y="144" width="24" height="28" rx="10" fill="#7a583e" stroke="#472d1c" stroke-width="3"/>
+  <rect x="28" y="64" width="72" height="12" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/>
+  <rect x="40" y="34" width="48" height="30" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="3"/>
+  <circle cx="64" cy="49" r="10" fill="#ffffff" opacity=".85"/>
+  <path d="M34 34 L64 10 L94 34 Z" fill="#312e81" stroke="#1e1b4b" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M64 10 V2" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+</svg>

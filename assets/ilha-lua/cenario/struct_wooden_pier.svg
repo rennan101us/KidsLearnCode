@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64" role="img">
+  <title>wooden pier</title>
+  <rect x="6" y="42" width="12" height="20" rx="3" fill="#6e4222" stroke="#452712" stroke-width="2.5"/>
+  <rect x="110" y="42" width="12" height="20" rx="3" fill="#6e4222" stroke="#452712" stroke-width="2.5"/>
+  <rect x="2" y="14" width="124" height="32" rx="4" fill="#c4874b" stroke="#5c3519" stroke-width="3"/>
+  <path d="M22 14 V46 M42 14 V46 M64 14 V46 M86 14 V46 M106 14 V46" stroke="#7a4b25" stroke-width="2.4"/>
+  <rect x="6" y="6" width="12" height="14" rx="4" fill="#8c542b" stroke="#452712" stroke-width="2.5"/>
+  <rect x="110" y="6" width="12" height="14" rx="4" fill="#8c542b" stroke="#452712" stroke-width="2.5"/>
+  <path d="M18 13 Q64 22 110 13" fill="none" stroke="#e5c687" stroke-width="3" stroke-linecap="round"/>
+</svg>
