@@ -7,7 +7,7 @@ const artwork = new Map([
   ['dragon_land_magma', 'dragon_land_magma'],
   ['dragon_land_forest', 'dragon_land_forest'],
   ['dragon_water_coral', 'dragon_water_coral'],
-  ['dragon_water_frost', 'dragon_water_coral'],
+  ['dragon_water_frost', 'dragon_water_frost'],
   ['dragon_water_abyss', 'dragon_water_abyss'],
   ['dragon_mythic_lua', 'dragon_fly_solar']
 ]);
