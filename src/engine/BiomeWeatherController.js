@@ -96,11 +96,6 @@ export class BiomeWeatherController {
       phase: Math.random() * Math.PI * 2
     }));
 
-    // Rastreamento da câmera para paralaxe suave e limitada (sem custo de mundo)
-    this.lastCameraX = null;
-    this.lastCameraY = null;
-    this.parallaxFactor = 0.35;
-    this.maxParallaxSpeed = 180; // px/s máximo de influência da câmera
     this.initializedViewport = false;
 
     this.biomeCheckCooldown = 0;
@@ -193,7 +188,7 @@ export class BiomeWeatherController {
     return 0.92;
   }
 
-  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false, camera = null, performancePreset = '8gb') {
+  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false, performancePreset = '8gb') {
     const dt = Math.min(deltaTimeMs / 1000, 0.05);
 
     // Ajusta contagem ativa do pool fixo conforme preset de performance (sem realocar)
@@ -213,8 +208,6 @@ export class BiomeWeatherController {
     if (isIndoor) {
       this.weatherIntensity = Math.max(0, this.weatherIntensity - dt * 3.0);
       this.currentTint.a = Math.max(0, this.currentTint.a - dt * 1.5);
-      this.lastCameraX = null;
-      this.lastCameraY = null;
       return;
     }
 
@@ -243,30 +236,9 @@ export class BiomeWeatherController {
     const targetIntensity = activeBiome.weather === 'clear' ? 0 : 1;
     this.weatherIntensity += (targetIntensity - this.weatherIntensity) * Math.min(1, dt * 2.0);
 
-    // Calcula deslocamento de paralaxe suave e limitado a partir da câmera
-    let camShiftX = 0;
-    let camShiftY = 0;
-    if (camera && Number.isFinite(camera.x) && Number.isFinite(camera.y)) {
-      if (this.lastCameraX !== null && this.lastCameraY !== null) {
-        const rawDx = camera.x - this.lastCameraX;
-        const rawDy = camera.y - this.lastCameraY;
-        const jumpDistSq = rawDx * rawDx + rawDy * rawDy;
-        // Ignora saltos grandes (teleporte / troca de cena)
-        if (jumpDistSq < 250 * 250 && dt > 0) {
-          const maxStep = this.maxParallaxSpeed * dt;
-          camShiftX = Math.max(-maxStep, Math.min(maxStep, -rawDx * this.parallaxFactor));
-          camShiftY = Math.max(-maxStep, Math.min(maxStep, -rawDy * this.parallaxFactor));
-        }
-      }
-      this.lastCameraX = camera.x;
-      this.lastCameraY = camera.y;
-    } else {
-      this.lastCameraX = null;
-      this.lastCameraY = null;
-    }
-
     if (this.weatherIntensity <= 0.02) return;
 
+    // Movimento 100% atrelado à viewport da câmera com direção constante por clima
     const weather = activeBiome.weather;
     const count = this.activeParticleCount;
     const margin = 24;
@@ -275,22 +247,25 @@ export class BiomeWeatherController {
 
     for (let i = 0; i < count; i++) {
       const p = this.particles[i];
-      p.phase += dt * 2.4;
+      p.phase += dt * 2.0;
       if (weather === 'snow') {
-        p.x += (Math.sin(p.phase) * 28 - 14) * dt + camShiftX;
-        p.y += (55 + (i % 5) * 14) * dt + camShiftY;
+        // Sempre caindo para baixo-esquerda (vx sempre negativo, sem inverter direção)
+        p.x -= (20 + (i % 3) * 6 + Math.sin(p.phase) * 8) * dt;
+        p.y += (65 + (i % 5) * 15) * dt;
         p.size = 2 + (i % 3);
       } else if (weather === 'embers') {
-        p.x += (Math.sin(p.phase * 1.5) * 24 + 8) * dt + camShiftX;
-        p.y += -(48 + (i % 4) * 16) * dt + camShiftY;
+        // Sempre subindo para cima-direita (vx sempre positivo, vy sempre negativo)
+        p.x += (18 + (i % 3) * 6 + Math.sin(p.phase * 1.3) * 8) * dt;
+        p.y -= (60 + (i % 4) * 16) * dt;
         p.size = 2 + (i % 3);
       } else if (weather === 'storm') {
-        p.x += -160 * dt + camShiftX;
-        p.y += 520 * dt + camShiftY;
+        // Sempre caindo forte para baixo-esquerda
+        p.x -= 160 * dt;
+        p.y += 520 * dt;
         p.size = 12 + (i % 8);
       }
 
-      // Wrap modular limpo nas 4 bordas da viewport (evita faixas vazias em voo diagonal)
+      // Wrap modular limpo nas 4 bordas da viewport
       if (p.x < -margin || p.x > viewportW + margin) {
         p.x = (((p.x + margin) % spanW) + spanW) % spanW - margin;
       }

@@ -4970,7 +4970,6 @@ class RPGApplication {
           this.canvas.width,
           this.canvas.height,
           Boolean(this.indoorSceneManager?.isInIndoorScene()),
-          this.camera,
           this.performanceController?.settings?.preset || '8gb'
         );
         // Aplica multiplicador climático suave quando o jogador está a pé
