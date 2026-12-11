@@ -1,33 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
-  <title>volcanic cave entrance</title>
-  <!-- Maciço vulcânico mais quadrado com base reta (estilo RPG-overworld-tileset) -->
-  <path d="M10 118 V30 Q10 16 24 16 H104 Q118 16 118 30 V118 Z" fill="#4d4659" stroke="#2a2433" stroke-width="5.2" stroke-linejoin="round"/>
-  <!-- Sombra lateral direita em 2 tons limpos -->
-  <path d="M92 18 H104 Q116 18 116 30 V116 H92 Z" fill="#3a3445"/>
-  <!-- Topo de basalto claro em ondas suaves -->
-  <path d="M10 40 V30 Q10 16 24 16 H104 Q118 16 118 30 V40 Q104 46 90 40 Q77 46 64 40 Q51 46 38 40 Q24 46 10 40 Z" fill="#635a73" stroke="#2a2433" stroke-width="3.8" stroke-linejoin="round"/>
-  <!-- Linhas e bolinhas de magma pulsando nas laterais -->
-  <g>
-    <path d="M22 54 L26 70 L21 86 L26 100" fill="none" stroke="#f97316" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <animate attributeName="opacity" values="0.45;1;0.45" dur="2.1s" repeatCount="indefinite"/>
-    </path>
-    <path d="M22 54 L26 70 L21 86" fill="none" stroke="#fde047" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-      <animate attributeName="opacity" values="0.25;0.95;0.25" dur="2.1s" repeatCount="indefinite"/>
-    </path>
-    <circle cx="24" cy="106" r="3.4" fill="#fb923c">
-      <animate attributeName="opacity" values="0.4;1;0.4" dur="1.7s" repeatCount="indefinite"/>
-    </circle>
-    <path d="M106 52 L101 68 L106 84 L102 98" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-      <animate attributeName="opacity" values="1;0.45;1" dur="2.1s" repeatCount="indefinite"/>
-    </path>
-    <path d="M106 52 L101 68 L106 84" fill="none" stroke="#fde047" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-      <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2.1s" repeatCount="indefinite"/>
-    </path>
-    <circle cx="104" cy="105" r="3.4" fill="#f97316">
-      <animate attributeName="opacity" values="1;0.4;1" dur="1.7s" repeatCount="indefinite"/>
-    </circle>
-  </g>
-  <!-- Entrada profunda 100% preta proporcional ao player (~52x60px) -->
-  <path d="M38 118 V74 C38 56 90 56 90 74 V118 Z" fill="#18121c" stroke="#2a2433" stroke-width="4.8" stroke-linejoin="round"/>
-  <path d="M43 118 V77 C43 62 85 62 85 77 V118 Z" fill="#070609"/>
+  <title>volcanic mountain cave entrance</title>
+  <!-- Full-bleed cliff wall matching tile_cliff_volcanic_top + tile_cliff_volcanic_base -->
+  <rect x="0" y="0" width="128" height="122" fill="#463f52"/>
+  <!-- Vertical rock strata -->
+  <path d="M0 16 H26 V120 H0 Z" fill="#564e66" opacity="0.45"/>
+  <path d="M102 16 H128 V120 H102 Z" fill="#352f40" opacity="0.55"/>
+  <!-- Rock blocks framing the carved tunnel -->
+  <path d="M4 28 L26 26 L28 52 L6 54 Z" fill="#352f40" stroke="#262030" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M100 28 L124 26 L124 52 L98 54 Z" fill="#564e66" stroke="#262030" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M4 64 L24 62 L26 116 L4 117 Z" fill="#463f52" stroke="#262030" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M104 64 L124 62 L124 117 L102 116 Z" fill="#352f40" stroke="#262030" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Shadow under top lip -->
+  <path d="M0 15 Q8 22 16 15 Q24 22 32 15 Q40 22 48 15 Q56 22 64 15 Q72 22 80 15 Q88 22 96 15 Q104 22 112 15 Q120 22 128 15 V24 Q120 30 112 24 Q104 30 96 24 Q88 30 80 24 Q72 30 64 24 Q56 30 48 24 Q40 30 32 24 Q24 30 16 24 Q8 30 0 24 Z" fill="#241f2d" opacity="0.5"/>
+  <!-- Seamless top basalt lip across full 128px width -->
+  <path d="M0 0 H128 V14 Q120 21 112 14 Q104 21 96 14 Q88 21 80 14 Q72 21 64 14 Q56 21 48 14 Q40 21 32 14 Q24 21 16 14 Q8 21 0 14 Z" fill="#5b5369"/>
+  <path d="M0 0 H128 V9 Q120 15 112 9 Q104 15 96 9 Q88 15 80 9 Q72 15 64 9 Q56 15 48 9 Q40 15 32 9 Q24 15 16 9 Q8 15 0 9 Z" fill="#6e657d"/>
+  <path d="M0 0 H128 V3 H0 Z" fill="#3e3947" opacity="0.85"/>
+  <path d="M0 14 Q8 21 16 14 Q24 21 32 14 Q40 21 48 14 Q56 21 64 14 Q72 21 80 14 Q88 21 96 14 Q104 21 112 14 Q120 21 128 14" fill="none" stroke="#262030" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Heavy carved keystone arch around cave mouth -->
+  <path d="M28 122 V68 C28 36 100 36 100 68 V122 Z" fill="#5b5369" stroke="#262030" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Glowing magma cracks flanking the portal -->
+  <path d="M16 42 L20 60 L15 80 L19 102" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+  <path d="M112 44 L108 62 L113 82 L109 102" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round"/>
+  <!-- Deep dark cave tunnel -->
+  <path d="M36 122 V72 C36 48 92 48 92 72 V122 Z" fill="#18121c" stroke="#262030" stroke-width="3.6" stroke-linejoin="round"/>
+  <path d="M42 122 V75 C42 56 86 56 86 75 V122 Z" fill="#07050a"/>
+  <!-- Subtle warm magma glow deep inside tunnel -->
+  <ellipse cx="64" cy="116" rx="18" ry="6" fill="#ea580c" opacity="0.32"/>
+  <!-- Ground contact & shadow matching tile_cliff_volcanic_base -->
+  <path d="M0 119 H36 V123 H0 Z M92 119 H128 V123 H92 Z" fill="#262030"/>
+  <rect x="0" y="123" width="36" height="5" fill="#14101a" opacity="0.42"/>
+  <rect x="92" y="123" width="36" height="5" fill="#14101a" opacity="0.42"/>
 </svg>

@@ -174,7 +174,7 @@ export class IndoorSceneManager {
         chestId: 'chest_glacial_eternal', rewardGold: 350, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
       };
       decor['2,9'] = { tileId: 'prop_animated_campfire', isRoot: true, rootX: 2, rootY: 9, rotation: 0, flipX: false };
-      characters['12,1'] = { tileId: 'dragon_water_abyss', isRoot: true, rootX: 12, rootY: 1, rotation: 0, flipX: false };
+      solid['12,1'] = { tileId: 'struct_dragon_nest_abyss', isRoot: true, rootX: 12, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_water_abyss' };
     }
 
     // Caldeira Vulcânica: fosso de magma + 2 braseiros que solidificam a ponte central (ou Glacius/Arquimedes)

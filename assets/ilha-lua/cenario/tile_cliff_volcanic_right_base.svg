@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic cliff wall right base</title>
+  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
+  <path d="M0 58 H50 V0 H58 V58 Q58 64 52 64 H0 Z" fill="#14101a" opacity="0.42"/>
+  <path d="M0 0 H52 L53 52 Q53 58 48 58 H0 Z" fill="#463f52"/>
+  <path d="M38 0 H52 L53 51 Q53 56 48 56 H38 Z" fill="#352f40"/>
+  <path d="M8 10 L32 8 L34 28 L10 30 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M12 35 L36 33 L38 52 L12 53 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="0" y="44" width="52" height="12" fill="#241f2d" opacity="0.35"/>
+  <path d="M52 0 L53 52 Q53 58 46 58 H0" fill="none" stroke="#262030" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

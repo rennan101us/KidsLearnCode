@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>cliff base ground shadow</title>
+  <defs>
+    <linearGradient id="g_cshad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#120d18" stop-opacity="0.46"/>
+      <stop offset="55%" stop-color="#120d18" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#120d18" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="64" height="24" fill="url(#g_cshad)"/>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic plateau west rim</title>
+  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
+  <!-- Drop shadow to the west -->
+  <rect x="6" y="0" width="9" height="64" fill="#14101a" opacity="0.36"/>
+  <!-- Sloped west rock face -->
+  <path d="M14 0 H30 V64 H14 Z" fill="#352f40"/>
+  <path d="M22 0 H33 V64 H22 Z" fill="#5b5369"/>
+  <path d="M26 0 H31 V64 H26 Z" fill="#6e657d"/>
+  <!-- Rock facet ticks -->
+  <path d="M14 16 L24 18 M14 36 L24 38 M14 54 L24 56" stroke="#262030" stroke-width="1.6"/>
+  <path d="M14 0 V64" fill="none" stroke="#262030" stroke-width="3"/>
+  <path d="M32 0 V64" fill="none" stroke="#262030" stroke-width="1.8"/>
+</svg>

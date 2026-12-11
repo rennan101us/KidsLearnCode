@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic plateau east rim</title>
+  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
+  <!-- Drop shadow to the east -->
+  <rect x="49" y="0" width="9" height="64" fill="#14101a" opacity="0.4"/>
+  <!-- Sloped east rock face -->
+  <path d="M34 0 H50 V64 H34 Z" fill="#352f40"/>
+  <path d="M31 0 H42 V64 H31 Z" fill="#5b5369"/>
+  <path d="M33 0 H38 V64 H33 Z" fill="#6e657d"/>
+  <path d="M40 16 L50 18 M40 36 L50 38 M40 54 L50 56" stroke="#262030" stroke-width="1.6"/>
+  <path d="M50 0 V64" fill="none" stroke="#262030" stroke-width="3"/>
+  <path d="M32 0 V64" fill="none" stroke="#262030" stroke-width="1.8"/>
+</svg>

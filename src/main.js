@@ -5576,7 +5576,15 @@ class RPGApplication {
 
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
-        const cell = this.tileMap.getTile('solid', ptx + dx, pty + dy);
+        const tx = ptx + dx;
+        const ty = pty + dy;
+        const decorCell = this.tileMap.getTile('decor', tx, ty);
+        if (decorCell && String(decorCell.tileId || '') === 'struct_wooden_pier') {
+          soundFX.playPop(1.1);
+          this.openFerryPortMenu();
+          return true;
+        }
+        const cell = this.tileMap.getTile('solid', tx, ty);
         if (!cell) continue;
         const tid = String(cell.tileId || '');
 
@@ -5692,6 +5700,16 @@ class RPGApplication {
 
         // 8. Baú do Tesouro Lendário (recompensa única de cavernas e áreas secretas)
         if (tid === 'struct_treasure_chest_rare') {
+          // Impede abrir o baú através de uma Parede de Gelo Eterno intacta
+          const chestTx = ptx + dx;
+          const chestTy = pty + dy;
+          const stepX = Math.sign(chestTx - ptx);
+          const stepY = Math.sign(chestTy - pty);
+          const midCell = this.tileMap.getTile('solid', ptx + stepX, pty + stepY);
+          if (midCell && midCell.tileId === 'struct_eternal_ice_wall') {
+            this.showToast('Gelo Eterno bloqueia este tesouro! Traga Ignis (Ilha Vulcânica) para derreter a parede.', 4200);
+            return true;
+          }
           this.openedChests = this.openedChests || new Set();
           const chestKey = cell.chestId || `${ptx + dx},${pty + dy}`;
           if (!this.openedChests.has(chestKey)) {
@@ -5838,32 +5856,7 @@ class RPGApplication {
   }
 
   findNearbyDragon(worldX, worldY, radius = 100) {
-    if (this.dragonManager && this.dragonManager.wildDragons && this.dragonManager.wildDragons.size > 0) {
-      let nearest = null;
-      let minDistance = radius;
-      for (const entity of this.dragonManager.wildDragons.values()) {
-        if (entity.role === 'guard') continue;
-        const dragonWorldX = entity.x + 32;
-        const dragonWorldY = entity.y + 32;
-        const dist = Math.hypot(dragonWorldX - (worldX + 32), dragonWorldY - (worldY + 32));
-        if (dist <= minDistance) {
-          minDistance = dist;
-          nearest = {
-            ...entity.catalog,
-            id: entity.tileId,
-            name: entity.name,
-            level: entity.level || 1,
-            worldX: entity.x,
-            worldY: entity.y,
-            tx: Math.floor(entity.x / 64),
-            ty: Math.floor(entity.y / 64)
-          };
-        }
-      }
-      if (nearest) return nearest;
-    }
-
-    // Check active companion dragon following the player if not mounted
+    // O jogador só pode interagir com o seu próprio dragão companheiro (nunca com dragões da natureza)
     if (this.dragonManager && this.dragonManager.mode === 'follow') {
       const activeCompanion = this.dragonManager.getActiveDragon();
       if (activeCompanion) {
@@ -5873,6 +5866,7 @@ class RPGApplication {
         if (dist <= radius) {
           return {
             ...activeCompanion,
+            isCompanion: true,
             worldX: this.dragonManager.x ?? worldX,
             worldY: this.dragonManager.y ?? worldY,
             tx: Math.floor((this.dragonManager.x ?? worldX) / 64),
@@ -5881,53 +5875,20 @@ class RPGApplication {
         }
       }
     }
-
-    if (!this.tileMap || !this.tileMap.layers) return null;
-
-    let nearest = null;
-    let minDistance = radius;
-
-    const layersToCheck = ['characters', 'solid', 'decor'];
-    for (const layerName of layersToCheck) {
-      const layer = this.tileMap.layers[layerName];
-      if (!layer) continue;
-
-      for (const [key, cell] of layer.entries()) {
-        const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
-        if (tileId && typeof tileId === 'string' && (tileId.startsWith('dragon_') || tileId.includes('dragon'))) {
-          const [tx, ty] = key.split(',').map(Number);
-          const dragonWorldX = tx * 64 + 32;
-          const dragonWorldY = ty * 64 + 32;
-          const dist = Math.hypot(dragonWorldX - (worldX + 32), dragonWorldY - (worldY + 32));
-          if (dist <= minDistance) {
-            minDistance = dist;
-            const meta = this.assetLoader.getTileMetadata(tileId);
-            const dragonData = meta?.dragonData || DRAGON_CATALOG.find(d => d.id === tileId) || {
-              id: tileId,
-              name: meta?.name || 'Dragão Selvagem',
-              element: 'Místico',
-              desc: 'Um dragão gracioso da Ilha Lua.'
-            };
-            const level = (typeof cell === 'object' && cell?.level) ? cell.level : 1;
-            nearest = {
-              ...dragonData,
-              level,
-              tx,
-              ty,
-              worldX: tx * 64,
-              worldY: ty * 64
-            };
-          }
-        }
-      }
-    }
-    return nearest;
+    return null;
   }
 
   findNearbyPlacedNest(worldX, worldY, radius = 90) {
     if (!this.tileMap || !this.tileMap.layers) return null;
     let nearest = null;
     let minDistance = radius;
+
+    const EGG_ITEM_TO_SPECIES = {
+      dragon_egg_earth: 'dragon_land_boulder',
+      dragon_egg_tide: 'dragon_water_coral',
+      dragon_egg_wind: 'dragon_fly_zephyr',
+      struct_dragon_nest_abyss: 'dragon_water_abyss'
+    };
 
     const layersToCheck = ['characters', 'solid', 'decor', 'ground'];
     for (const layerName of layersToCheck) {
@@ -5944,18 +5905,21 @@ class RPGApplication {
           if (dist <= minDistance) {
             minDistance = dist;
             const meta = this.assetLoader.getTileMetadata(tileId);
+            const overrideEggType = (typeof cell === 'object' && cell?.eggOverride) ? cell.eggOverride : null;
+            const resolvedEggType = overrideEggType || meta?.eggType || EGG_ITEM_TO_SPECIES[tileId] || 'dragon_fly_solar';
+            const speciesData = DRAGON_CATALOG.find(d => d.id === resolvedEggType) || DRAGON_CATALOG[0];
             nearest = {
               id: key,
               tileId,
-              name: meta?.name || 'Ninho de Dragão',
+              name: overrideEggType ? `Ninho de ${speciesData.name}` : (meta?.name || 'Ninho de Dragão'),
               tx,
               ty,
               worldX: tx * 64,
               worldY: ty * 64,
-              eggType: meta?.eggType || 'dragon_fly_solar',
-              eggName: meta?.eggName || 'Ovo de Dragão',
+              eggType: resolvedEggType,
+              eggName: overrideEggType ? `Ovo de ${speciesData.name}` : (meta?.eggName || `Ovo de ${speciesData.name}`),
               eggIcon: meta?.eggIcon || 'solar',
-              speciesData: DRAGON_CATALOG.find(d => d.id === meta?.eggType) || DRAGON_CATALOG[0]
+              speciesData
             };
           }
         }
@@ -5975,33 +5939,8 @@ class RPGApplication {
   }
 
   interactWithDragon(dragon) {
-    if (!dragon) return;
-    // Fase 3 & 4: Se estiver sem roupa e falar com Cromos, abre direto o Empório para se vestir!
-    if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
-      this.cromosShop?.open('outfits');
-      return;
-    }
-
-    // Fase 5: Side Quests dos 8 Heróis Secundários
-    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
-      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
-        inventorySystem: this.inventorySystem,
-        dragonManager: this.dragonManager,
-        craftingSystem: this.craftingSystem,
-        blocklySystem: this.blocklySystem,
-        cromosShop: this.cromosShop
-      });
-      if (sqRes.found && !sqRes.alreadyClaimed) {
-        if (sqRes.completed) {
-          soundFX.playPop(1.3);
-          this.player.spawnCraftPoof?.();
-          this.updateGlobalWalletPills?.();
-          this.triggerAutoSave();
-        }
-        this.showToast(sqRes.message, 4800);
-        if (sqRes.completed) return;
-      }
-    }
+    // Apenas o dragão companheiro do próprio jogador pode ser interagido
+    if (!dragon || !dragon.isCompanion) return;
 
     this.player.isDialogueActive = true;
     this.player.resetKeys();
@@ -6545,6 +6484,48 @@ class RPGApplication {
         if (this.inventorySystem) {
           this.inventorySystem.renderBackpack?.();
         }
+      };
+
+      // Duelos de Sintonia: acalmar os guardiões das 4 ilhas restaura os 4 Cristais de Código
+      this.dragonManager.onWildDragonDefeated = (wild) => {
+        const GUARDIAN_CRYSTALS = {
+          dragon_land_boulder: { id: 'crystal_code_harmony', name: 'Cristal da Harmonia', gold: 120, xp: 150, item: { id: 'iron_ore', name: 'Minério de Ferro', count: 2 } },
+          dragon_water_frost: { id: 'crystal_code_ice', name: 'Cristal de Gelo', gold: 180, xp: 200, item: { id: 'blue_pearl', name: 'Pérola Azul', count: 2 } },
+          dragon_land_magma: { id: 'crystal_code_magma', name: 'Cristal de Magma', gold: 220, xp: 250, item: { id: 'fire_stone', name: 'Pedra de Fogo', count: 2 } },
+          dragon_fly_storm: { id: 'crystal_code_thunder', name: 'Cristal do Trovão', gold: 260, xp: 300, item: { id: 'celestial_essence', name: 'Essência Celestial', count: 1 } }
+        };
+
+        const guardian = GUARDIAN_CRYSTALS[wild?.tileId];
+        const goldReward = guardian?.gold || 80;
+        const xpReward = guardian?.xp || 100;
+
+        if (this.blocklySystem) {
+          this.blocklySystem.playerGold = (this.blocklySystem.playerGold || 0) + goldReward;
+          this.blocklySystem.playerXP = (this.blocklySystem.playerXP || 0) + xpReward;
+        }
+        if (guardian?.item && this.inventorySystem) {
+          this.inventorySystem.addItem(guardian.item.id, guardian.item.count, {
+            name: guardian.item.name,
+            category: 'misc'
+          });
+        }
+
+        const grantedCrystal = guardian && this.storyManager ? this.storyManager.grantCrystal(guardian.id) : false;
+        soundFX.playSuccess?.();
+        this.updateGlobalWalletPills?.();
+
+        if (grantedCrystal) {
+          const total = this.storyManager.collectedCrystals.size;
+          if (this.storyManager.canTriggerTakunaClimax()) {
+            this.showToast(`Duelo de Sintonia vencido! ${guardian.name} restaurado (4/4)! Vá ao Altar Lunar na Ilha Lua para despertar Astra!`, 6500);
+          } else {
+            this.showToast(`Duelo de Sintonia vencido! ${wild.name} se acalmou e você restaurou o ${guardian.name} (${total}/4)! +${goldReward} Moedas`, 5500);
+          }
+        } else {
+          this.showToast(`Duelo de Sintonia vencido contra ${wild?.name || 'Dragão'}! +${xpReward} XP e +${goldReward} Moedas!`, 4000);
+        }
+
+        this.triggerAutoSave();
       };
     }
   }

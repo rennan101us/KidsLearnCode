@@ -2773,10 +2773,10 @@
           2
         ],
         "areaVisivelPx": [
-          8,
-          10,
-          112,
-          106
+          0,
+          0,
+          128,
+          128
         ]
       }
     ]
@@ -2873,6 +2873,329 @@
           16,
           40,
           38
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_top": {
+    "nome": "Penhasco Vulcânico (Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_top",
+        "arquivo": "cenario/tile_cliff_volcanic_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_base": {
+    "nome": "Penhasco Vulcânico (Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_base",
+        "arquivo": "cenario/tile_cliff_volcanic_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_left_top": {
+    "nome": "Penhasco Vulcânico (Canto Esq. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_left_top",
+        "arquivo": "cenario/tile_cliff_volcanic_left_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_left_base": {
+    "nome": "Penhasco Vulcânico (Canto Esq. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_left_base",
+        "arquivo": "cenario/tile_cliff_volcanic_left_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_right_top": {
+    "nome": "Penhasco Vulcânico (Canto Dir. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_right_top",
+        "arquivo": "cenario/tile_cliff_volcanic_right_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_right_base": {
+    "nome": "Penhasco Vulcânico (Canto Dir. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_right_base",
+        "arquivo": "cenario/tile_cliff_volcanic_right_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_rim_n": {
+    "nome": "Borda Norte de Platô Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_rim_n",
+        "arquivo": "cenario/tile_cliff_volcanic_rim_n.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_rim_w": {
+    "nome": "Borda Oeste de Platô Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_rim_w",
+        "arquivo": "cenario/tile_cliff_volcanic_rim_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_rim_e": {
+    "nome": "Borda Leste de Platô Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_rim_e",
+        "arquivo": "cenario/tile_cliff_volcanic_rim_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_rim_nw": {
+    "nome": "Canto NO de Platô Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_rim_nw",
+        "arquivo": "cenario/tile_cliff_volcanic_rim_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_rim_ne": {
+    "nome": "Canto NE de Platô Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_rim_ne",
+        "arquivo": "cenario/tile_cliff_volcanic_rim_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_coast_s": {
+    "nome": "Falésia Costeira Vulcânica (Sul)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_coast_s",
+        "arquivo": "cenario/tile_cliff_volcanic_coast_s.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_coast_sw": {
+    "nome": "Falésia Costeira Vulcânica (SO)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_coast_sw",
+        "arquivo": "cenario/tile_cliff_volcanic_coast_sw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic_coast_se": {
+    "nome": "Falésia Costeira Vulcânica (SE)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic_coast_se",
+        "arquivo": "cenario/tile_cliff_volcanic_coast_se.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_cliff_shadow": {
+    "nome": "Sombra de Base de Penhasco",
+    "cenario": [
+      {
+        "variante": "tile_decor_cliff_shadow",
+        "arquivo": "cenario/tile_decor_cliff_shadow.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_stairs_volcanic_north": {
+    "nome": "Escada Esculpida em Basalto",
+    "cenario": [
+      {
+        "variante": "struct_stairs_volcanic_north",
+        "arquivo": "cenario/struct_stairs_volcanic_north.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          128
+        ]
+      }
+    ]
+  },
+  "tile_ground_volcanic_path": {
+    "nome": "Trilha de Lajes Vulcânicas",
+    "cenario": [
+      {
+        "variante": "tile_ground_volcanic_path",
+        "arquivo": "cenario/tile_ground_volcanic_path.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
         ]
       }
     ]

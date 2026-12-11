@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic cliff wall top</title>
+  <rect x="0" y="0" width="64" height="64" fill="#463f52"/>
+  <!-- Vertical basalt strata & faceted rock planes -->
+  <path d="M0 16 L18 16 L16 64 L0 64 Z" fill="#564e66" opacity="0.55"/>
+  <path d="M22 18 L44 16 L42 64 L20 64 Z" fill="#352f40" opacity="0.55"/>
+  <path d="M46 16 L64 16 L64 64 L48 64 Z" fill="#564e66" opacity="0.4"/>
+  <!-- Rock ledges / cracks -->
+  <path d="M4 34 L19 31 L22 44 L6 46 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M28 28 L46 26 L49 39 L30 41 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M50 42 L64 40 V54 L52 56 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M0 42 L6 40 L4 54 L0 56 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M16 50 L36 48 L38 62 L18 63 Z" fill="#463f52" stroke="#262030" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Subtle magma glow vein -->
+  <path d="M24 38 L27 46 L25 56" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+  <!-- Cast shadow under top lip -->
+  <path d="M0 15 Q8 22 16 15 Q24 22 32 15 Q40 22 48 15 Q56 22 64 15 V23 Q56 29 48 23 Q40 29 32 23 Q24 29 16 23 Q8 29 0 23 Z" fill="#241f2d" opacity="0.5"/>
+  <!-- Top basalt plateau lip (seamless horizontal scallops) -->
+  <path d="M0 0 H64 V14 Q56 21 48 14 Q40 21 32 14 Q24 21 16 14 Q8 21 0 14 Z" fill="#5b5369"/>
+  <path d="M0 0 H64 V9 Q56 15 48 9 Q40 15 32 9 Q24 15 16 9 Q8 15 0 9 Z" fill="#6e657d"/>
+  <path d="M0 0 H64 V3 H0 Z" fill="#3e3947" opacity="0.85"/>
+  <path d="M0 14 Q8 21 16 14 Q24 21 32 14 Q40 21 48 14 Q56 21 64 14" fill="none" stroke="#262030" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

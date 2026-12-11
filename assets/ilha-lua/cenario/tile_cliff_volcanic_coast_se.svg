@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic coastal ledge southeast</title>
+  <path d="M0 44 H22 Q44 44 44 18 V0 H52 V18 Q52 52 20 52 H0 Z" fill="#80deea" opacity="0.55"/>
+  <path d="M0 41 H22 Q42 41 42 16 V0 H48 V16 Q48 48 20 48 H0 Z" fill="#e0f7fa" opacity="0.82"/>
+  <path d="M0 0 H42 V18 Q42 42 22 42 H0 Z" fill="#463f52"/>
+  <path d="M8 14 L32 14 L30 36 L6 36 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M0 0 H42 V6 Q34 14 22 11 Q12 16 0 11 Z" fill="#5b5369"/>
+  <path d="M0 0 H38 V2 Q32 8 22 6 Q12 10 0 6 Z" fill="#6e657d"/>
+  <path d="M42 0 V18 Q42 42 22 42 H0" fill="none" stroke="#262030" stroke-width="2.8"/>
+</svg>

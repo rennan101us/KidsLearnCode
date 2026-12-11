@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic plateau nw corner rim</title>
+  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
+  <path d="M6 64 V28 Q6 16 18 16 H64 V26 H18 Q14 26 14 30 V64 Z" fill="#14101a" opacity="0.35"/>
+  <path d="M14 64 V32 Q14 24 22 24 H64 V38 H32 V64 Z" fill="#352f40"/>
+  <path d="M22 64 V34 Q22 26 30 26 H64 V38 H33 V64 Z" fill="#5b5369"/>
+  <path d="M26 64 V35 Q26 29 32 29 H64 V34 H32 V64 Z" fill="#6e657d"/>
+  <path d="M14 64 V32 Q14 24 22 24 H64" fill="none" stroke="#262030" stroke-width="3"/>
+  <path d="M32 64 V38 H64" fill="none" stroke="#262030" stroke-width="1.8"/>
+</svg>

@@ -773,6 +773,7 @@ export class DragonManager {
     this.damageNumbers = [];
     this.defeatAnimations = [];
     this.onDragonDefeated = null;
+    this.onWildDragonDefeated = null;
     this.combatCooldown = 0;
 
     // Training Targets in World (placed dynamically by ADM in Edit Mode)
@@ -1261,7 +1262,13 @@ export class DragonManager {
           });
 
           if (wild.hp <= 0) {
-            // Dragon defeated/fainted - rests and recovers
+            // Duelo de Sintonia vencido: dragão se acalma, concede XP/Cristal e descansa
+            if (typeof this.addExperienceToActive === 'function') {
+              this.addExperienceToActive(60);
+            }
+            if (typeof this.onWildDragonDefeated === 'function') {
+              this.onWildDragonDefeated(wild, dragon);
+            }
             wild.fsmState = 'sleep';
             wild.stateTimer = 10.0;
             wild.emote = { type: 'zzz', timer: 5.0 };
@@ -2133,7 +2140,9 @@ export class DragonManager {
 
       for (const [coordKey, cell] of layer.entries()) {
         const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
-        if (tileId && typeof tileId === 'string' && (tileId.startsWith('dragon_') || tileId.includes('dragon'))) {
+        // Apenas dragões oficiais do DRAGON_CATALOG (assets/Dragon) — nunca ninhos, ovos ou incubadoras
+        const catalogItem = (tileId && typeof tileId === 'string') ? DRAGON_CATALOG.find(d => d.id === tileId) : null;
+        if (catalogItem) {
           const uniqueKey = `${layerName}_${coordKey}`;
           currentKeys.add(uniqueKey);
 
@@ -2143,14 +2152,6 @@ export class DragonManager {
 
           let entity = this.wildDragons.get(uniqueKey);
           if (!entity) {
-            const catalogItem = DRAGON_CATALOG.find(d => d.id === tileId) || {
-              id: tileId,
-              name: 'Dragão Selvagem',
-              category: 'land',
-              color: '#38bdf8',
-              secondaryColor: '#fef08a'
-            };
-
             const elem = catalogItem.element || '';
             const isAggressive = catalogItem.id.includes('ignis') || catalogItem.id.includes('nox') || catalogItem.id.includes('boulder') || catalogItem.id.includes('volt') || elem.includes('Fogo') || elem.includes('Sombra') || elem.includes('Terra');
             const isTimid = catalogItem.id.includes('hydra') || catalogItem.id.includes('fae') || catalogItem.id.includes('frost') || catalogItem.id.includes('zephyr') || elem.includes('Água') || elem.includes('Natureza') || elem.includes('Gelo');
@@ -2162,6 +2163,7 @@ export class DragonManager {
               layerName,
               coordKey,
               name: catalogItem.name,
+              element: catalogItem.element || 'Místico',
               catalog: catalogItem,
               category: catalogItem.category || 'land',
               color: catalogItem.color || '#38bdf8',

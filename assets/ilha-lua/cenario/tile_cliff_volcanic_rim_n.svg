@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic plateau north rim</title>
+  <!-- Lower ground visible north -->
+  <rect x="0" y="0" width="64" height="26" fill="#3e3947"/>
+  <!-- North bevel drop shadow -->
+  <rect x="0" y="16" width="64" height="8" fill="#14101a" opacity="0.35"/>
+  <!-- Elevated plateau basalt on south side -->
+  <rect x="0" y="24" width="64" height="40" fill="#3e3947"/>
+  <!-- Beveled stone rim ridge -->
+  <path d="M0 24 Q16 20 32 24 Q48 20 64 24 V38 Q48 42 32 38 Q16 42 0 38 Z" fill="#5b5369"/>
+  <path d="M0 27 Q16 23 32 27 Q48 23 64 27 V34 Q48 37 32 34 Q16 37 0 34 Z" fill="#6e657d"/>
+  <path d="M0 24 Q16 20 32 24 Q48 20 64 24" fill="none" stroke="#262030" stroke-width="2.8"/>
+  <path d="M0 38 Q16 42 32 38 Q48 42 64 38" fill="none" stroke="#262030" stroke-width="2"/>
+</svg>

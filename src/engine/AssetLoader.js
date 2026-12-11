@@ -2321,7 +2321,11 @@ export class AssetLoader {
       { id: 'struct_dragon_nest_magma', name: 'Ninho Vulcânico de Obsidiana', eggType: 'dragon_land_magma', eggName: 'Ovo de Magma Ardente', eggIcon: 'magma', twig: '#451a03' },
       { id: 'struct_dragon_nest_frost', name: 'Ninho Glacial dos Recifes', eggType: 'dragon_water_frost', eggName: 'Ovo Glacial dos Icebergs', eggIcon: 'frost', twig: '#0284c7' },
       { id: 'struct_dragon_nest_forest', name: 'Ninho Silvestre de Musgo', eggType: 'dragon_land_forest', eggName: 'Ovo da Floresta', eggIcon: 'flora', twig: '#15803d' },
-      { id: 'struct_dragon_nest_generic', name: 'Ninho de Gravetos Rústico', eggType: 'dragon_fly_zephyr', eggName: 'Ovo dos Ventos', eggIcon: 'zephyr', twig: '#78350f' }
+      { id: 'struct_dragon_nest_abyss', name: 'Ninho Abissal Noturno', eggType: 'dragon_water_abyss', eggName: 'Ovo Abissal de Nox', eggIcon: 'abyss', twig: '#312e81' },
+      { id: 'struct_dragon_nest_generic', name: 'Ninho de Gravetos Rústico', eggType: 'dragon_fly_zephyr', eggName: 'Ovo dos Ventos', eggIcon: 'zephyr', twig: '#78350f' },
+      { id: 'dragon_egg_earth', name: 'Ovo de Dragão Terrestre (Terran)', eggType: 'dragon_land_boulder', eggName: 'Ovo de Terran', eggIcon: 'earth', twig: '#78350f' },
+      { id: 'dragon_egg_tide', name: 'Ovo de Dragão Aquático (Coralis)', eggType: 'dragon_water_coral', eggName: 'Ovo de Coralis', eggIcon: 'tide', twig: '#0e7490' },
+      { id: 'dragon_egg_wind', name: 'Ovo de Dragão Voador (Zephyra)', eggType: 'dragon_fly_zephyr', eggName: 'Ovo de Zephyra', eggIcon: 'zephyr', twig: '#047857' }
     ];
 
     for (const nest of dragonNests) {

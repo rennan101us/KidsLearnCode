@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic cliff wall base</title>
+  <rect x="0" y="0" width="64" height="58" fill="#463f52"/>
+  <!-- Vertical strata continuing from top -->
+  <path d="M0 0 L16 0 L14 56 L0 56 Z" fill="#564e66" opacity="0.45"/>
+  <path d="M20 0 L42 0 L40 56 L18 56 Z" fill="#352f40" opacity="0.6"/>
+  <path d="M48 0 L64 0 L64 56 L46 56 Z" fill="#564e66" opacity="0.35"/>
+  <!-- Lower basalt boulders anchored at base -->
+  <path d="M2 10 L21 8 L23 26 L4 28 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M27 12 L49 10 L51 28 L29 30 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M8 34 L28 32 L30 52 L6 53 Z" fill="#463f52" stroke="#262030" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M35 34 L58 32 L60 52 L34 53 Z" fill="#352f40" stroke="#262030" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Subtle ember glint -->
+  <ellipse cx="48" cy="24" rx="2.6" ry="1.3" fill="#f97316" opacity="0.7"/>
+  <!-- Darkened base occlusion + crisp ground contact edge -->
+  <rect x="0" y="44" width="64" height="13" fill="#241f2d" opacity="0.38"/>
+  <path d="M0 55 Q16 58 32 55 Q48 58 64 55 V59 H0 Z" fill="#262030"/>
+  <!-- Soft cast shadow onto ground below -->
+  <rect x="0" y="59" width="64" height="5" fill="#14101a" opacity="0.42"/>
+</svg>

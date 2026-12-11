@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic cliff wall left top</title>
+  <!-- Ground visible on outer-left -->
+  <rect x="0" y="0" width="16" height="64" fill="#3e3947"/>
+  <!-- Cast shadow to the left -->
+  <rect x="8" y="0" width="8" height="64" fill="#14101a" opacity="0.32"/>
+  <!-- Main cliff face starting at x=14 -->
+  <path d="M14 0 H64 V64 H12 L14 0 Z" fill="#463f52"/>
+  <!-- Lit left bevel slope -->
+  <path d="M14 0 H26 V64 H12 Z" fill="#352f40"/>
+  <path d="M28 24 L48 22 L50 38 L29 40 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M34 46 L58 44 L60 60 L35 61 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Shadow under top lip -->
+  <path d="M14 14 Q24 21 32 15 Q40 22 48 15 Q56 22 64 15 V23 Q56 29 48 23 Q40 29 32 23 Q24 28 14 21 Z" fill="#241f2d" opacity="0.5"/>
+  <!-- Top basalt lip curving from west rim -->
+  <path d="M14 0 H64 V14 Q56 21 48 14 Q40 21 32 14 Q23 20 14 12 Z" fill="#5b5369"/>
+  <path d="M16 0 H64 V9 Q56 15 48 9 Q40 15 32 9 Q23 14 16 7 Z" fill="#6e657d"/>
+  <path d="M14 12 Q23 20 32 14 Q40 21 48 14 Q56 21 64 14" fill="none" stroke="#262030" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Outer-left cliff outline -->
+  <path d="M14 0 L12 64" fill="none" stroke="#262030" stroke-width="3"/>
+</svg>

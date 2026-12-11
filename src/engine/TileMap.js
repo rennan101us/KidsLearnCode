@@ -2206,8 +2206,15 @@ export class TileMap {
       }
 
       const proceduralWaveCells = [];
+      const waterBackdropCells = [];
       const magmaCells = [];
       const regularGroundCells = [];
+      const groundMap = this.layers.ground;
+
+      const isWaterCellAt = (tx, ty) => {
+        const nb = groundMap.get(this.getKey(tx, ty));
+        return nb && (nb.tileId === 'water-wind-waker' || nb.tileId === 'water-animated');
+      };
 
       this.forEachVisibleCell('ground', startCol, endCol, startRow, endRow, (cell, x, y) => {
         if (cell.tileId === 'water-wind-waker') {
@@ -2215,11 +2222,25 @@ export class TileMap {
         } else if (cell.tileId === 'magma-animated' || cell.tileId === 'magma-stylized') {
           magmaCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
         } else {
+          const tid = cell.tileId || '';
+          const underlayId = cell.underlay?.tileId;
+          if (underlayId === 'water-wind-waker' || (/_(edge|outer_corner|inner_corner|coast)/.test(tid) && (
+            isWaterCellAt(x, y - 1) || isWaterCellAt(x, y + 1) || isWaterCellAt(x - 1, y) || isWaterCellAt(x + 1, y) ||
+            isWaterCellAt(x - 1, y - 1) || isWaterCellAt(x + 1, y - 1) || isWaterCellAt(x - 1, y + 1) || isWaterCellAt(x + 1, y + 1)
+          ))) {
+            waterBackdropCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
+          } else if (underlayId === 'magma-animated' || underlayId === 'magma-stylized') {
+            magmaCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
+          }
           regularGroundCells.push({ x, y, cell });
         }
       });
 
-      if (proceduralWaveCells.length > 0) {
+      const allWaterShaderCells = waterBackdropCells.length > 0
+        ? proceduralWaveCells.concat(waterBackdropCells)
+        : proceduralWaveCells;
+
+      if (allWaterShaderCells.length > 0) {
         let renderedWithWebGL = false;
         const config = this.waterWaveRenderer ? this.waterWaveRenderer.getConfig() : {};
 
@@ -2230,8 +2251,8 @@ export class TileMap {
           if (shaderCanvas) {
             ctx.save();
             ctx.beginPath();
-            for (let i = 0; i < proceduralWaveCells.length; i++) {
-              const w = proceduralWaveCells[i];
+            for (let i = 0; i < allWaterShaderCells.length; i++) {
+              const w = allWaterShaderCells[i];
               ctx.rect(w.x, w.y, w.tileSize + 0.5, w.tileSize + 0.5);
             }
             ctx.clip();
@@ -2242,7 +2263,7 @@ export class TileMap {
         }
 
         if (!renderedWithWebGL && this.waterWaveRenderer) {
-          this.waterWaveRenderer.renderBatch(ctx, proceduralWaveCells, this.waterWaveTime || performance.now());
+          this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now());
         }
 
         // Render Dynamic Water Reflections (Flying Player, Dragons, NPCs, Shoreline Trees/Rocks)
