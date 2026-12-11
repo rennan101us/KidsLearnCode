@@ -123,13 +123,42 @@ export class IndoorSceneManager {
     for (let y = 0; y < tpl.height; y++) {
       for (let x = 0; x < tpl.width; x++) {
         const key = `${x},${y}`;
-        ground[key] = { tileId: tpl.floorTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+        let floor = tpl.floorTile;
+        // Caverna Gelada: puzzle completo estilo Ice Path (Pokémon Silver)
+        if (tpl.id === 'cave_glacial') {
+          floor = (y === 1 || y >= 8) ? 'tile_ground_snow' : 'tile_ground_ice';
+        }
+        ground[key] = { tileId: floor, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         const isBorder = (x === 0 || y === 0 || x === tpl.width - 1 || y === tpl.height - 1);
         const isExitDoor = (x === tpl.exitTx && y === tpl.exitTy);
         if (isBorder && !isExitDoor) {
           solid[key] = { tileId: tpl.wallTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         }
       }
+    }
+
+    // Rochas do Puzzle Ice Path (100% solucionável: de (6,8) -> N até (6,4) -> L até (9,4) -> N até (9,2) -> O até (3,2) -> N até neve (3,1)!)
+    if (tpl.id === 'cave_glacial') {
+      const iceRocks = [
+        [6, 3], [10, 4], [9, 1], [2, 2], [4, 6], [8, 6]
+      ];
+      for (const [rx, ry] of iceRocks) {
+        solid[`${rx},${ry}`] = { tileId: 'nature_rock_ice', isRoot: true, rootX: rx, rootY: ry, rotation: 0, flipX: false };
+      }
+      // Tesouro / Ninho Glacial no destino final do puzzle
+      solid['5,1'] = { tileId: 'struct_dragon_nest_frost', isRoot: true, rootX: 5, rootY: 1, rotation: 0, flipX: false };
+    }
+
+    // Caldeira Vulcânica: lago de magma central + braseiros
+    if (tpl.id === 'cave_volcanic') {
+      for (let y = 3; y <= 5; y++) {
+        for (let x = 4; x <= 7; x++) {
+          ground[`${x},${y}`] = { tileId: 'magma-animated', isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+        }
+      }
+      solid['2,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 2, rootY: 2, rotation: 0, flipX: false };
+      solid['9,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 9, rootY: 2, rotation: 0, flipX: false };
+      solid['6,1'] = { tileId: 'struct_dragon_nest_magma', isRoot: true, rootX: 6, rootY: 1, rotation: 0, flipX: false };
     }
 
     return {
@@ -150,6 +179,14 @@ export class IndoorSceneManager {
       const indoorJSON = this.buildIndoorMapJSON(tpl.id);
       tileMap.fromJSON(indoorJSON);
       tileMap.invalidateSpatialCaches();
+
+      // Desmonta automaticamente qualquer dragão ao entrar em interiores (garante puzzles justos sem voo)
+      if (player.isMounted && player.dragonManager) {
+        player.isMounted = false;
+        player.dragonManager.mode = 'follow';
+        player.dragonManager.flightAltitude = 0;
+        player.dragonManager.targetFlightAltitude = 0;
+      }
 
       player.x = tpl.spawnTx * (tileMap.tileSize || 64);
       player.y = tpl.spawnTy * (tileMap.tileSize || 64);

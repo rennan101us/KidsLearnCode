@@ -40,6 +40,8 @@ export class Player {
     this.clothingState = 'intact'; // 'intact' | 'torn' | 'undressed'
     this.hitFlashTimer = 0;
     this.invulnTimer = 0;
+    this.isSlidingOnIce = false;
+    this.iceSlideDir = null;
     this.direction = 'south'; // 4-way: 'south', 'east', 'north', 'west'
 
     // Crafting timer & cloud poof effect
@@ -355,6 +357,34 @@ export class Player {
       activeDir = this.moveStack[this.moveStack.length - 1];
     }
 
+    // Mecânica de Gelo Deslizável (estilo Ice Path de Pokémon Silver) — ativa apenas a pé!
+    let onIceTile = false;
+    if (!isMounted && tileMap) {
+      const ts = tileMap.tileSize || 64;
+      const footTx = Math.floor((this.x + 32) / ts);
+      const footTy = Math.floor((this.y + 52) / ts);
+      const groundCell = tileMap.getTile('ground', footTx, footTy);
+      onIceTile = Boolean(groundCell && groundCell.tileId === 'tile_ground_ice');
+    }
+
+    if (onIceTile) {
+      if (this.isSlidingOnIce && this.iceSlideDir) {
+        activeDir = this.iceSlideDir;
+      } else if (activeDir) {
+        this.isSlidingOnIce = true;
+        this.iceSlideDir = activeDir;
+      }
+      if (this.isSlidingOnIce) {
+        this.speed = this.baseSpeed * 1.35;
+      }
+    } else {
+      this.isSlidingOnIce = false;
+      this.iceSlideDir = null;
+    }
+
+    const prevXForIce = this.x;
+    const prevYForIce = this.y;
+
     let vx = 0;
     let vy = 0;
 
@@ -386,6 +416,10 @@ export class Player {
       if (!this.checkCollision(nextX, nextY, tileMap, assetLoader, npcManager, multiplayerClient)) {
         this.x = nextX;
         this.y = nextY;
+      } else if (this.isSlidingOnIce) {
+        // Bateu numa rocha ou parede durante o deslize no gelo -> para limpo (estilo Pokémon Silver!)
+        this.isSlidingOnIce = false;
+        this.iceSlideDir = null;
       }
     } else {
       this.isMoving = false;

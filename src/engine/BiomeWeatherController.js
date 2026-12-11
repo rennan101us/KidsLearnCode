@@ -70,11 +70,11 @@ export class BiomeWeatherController {
     this.targetBiomeId = 'ilha_lua';
     this.onBiomeChange = options.onBiomeChange || null;
 
-    // Retângulos opcionais de bioma (em coordenadas de tile) para áreas sem tiles pintados
+    // Retângulos de bioma alinhados ao Overworld Contínuo das 4 ilhas (~40 tiles de mar aberto)
     this.zoneBounds = options.zoneBounds || {
-      ilha_glacial: { minTx: -40, maxTx: 80, minTy: 75, maxTy: 180 },
-      ilha_vulcanica: { minTx: -160, maxTx: -45, minTy: -60, maxTy: 70 },
-      ilha_tempestade: { minTx: 85, maxTx: 200, minTy: -60, maxTy: 70 }
+      ilha_glacial: { minTx: 6, maxTx: 62, minTy: 45, maxTy: 98 },
+      ilha_vulcanica: { minTx: -86, maxTx: -26, minTy: -30, maxTy: 24 },
+      ilha_tempestade: { minTx: 92, maxTx: 154, minTy: -30, maxTy: 24 }
     };
 
     // Interpolação suave de tintura e intensidade (evita corte brusco ao voar entre ilhas)

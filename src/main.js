@@ -1650,6 +1650,11 @@ class RPGApplication {
             this.interactWithPlacedNest(nearbyNest);
             return;
           }
+
+          // 3b. World Structures: Indoor Doors/Caves, Cromos Shop, Barnabé Ferry & Lunar Altar
+          if (this.tryInteractWithWorldStructure?.()) {
+            return;
+          }
         }
 
         // Key E: Flight Ascend (when mounted on flying dragon) OR Interact with NPC / Wild Nest / Field Move
@@ -1679,6 +1684,11 @@ class RPGApplication {
           const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 90);
           if (nearbyNest) {
             this.interactWithPlacedNest(nearbyNest);
+            return;
+          }
+
+          // 3b. World Structures: Indoor Doors/Caves, Cromos Shop, Barnabé Ferry & Lunar Altar
+          if (this.tryInteractWithWorldStructure?.()) {
             return;
           }
 
@@ -5548,6 +5558,129 @@ class RPGApplication {
       }
     }
     return nearest;
+  }
+
+  tryInteractWithWorldStructure() {
+    if (!this.tileMap || !this.player) return false;
+    const ts = this.tileMap.tileSize || 64;
+    const ptx = Math.floor((this.player.x + 32) / ts);
+    const pty = Math.floor((this.player.y + 40) / ts);
+
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const cell = this.tileMap.getTile('solid', ptx + dx, pty + dy);
+        if (!cell) continue;
+        const tid = String(cell.tileId || '');
+
+        // 1. Empório & Ateliê do Cromos
+        if (tid === 'struct_cromos_shop') {
+          soundFX.playPop(1.1);
+          this.cromosShop?.open('outfits');
+          return true;
+        }
+
+        // 2. Balsa Real do Barnabé (Menu de Portos entre as 4 Ilhas)
+        if (tid === 'struct_barnabe_ferry' || tid === 'struct_wooden_pier') {
+          soundFX.playPop(1.1);
+          this.openFerryPortMenu();
+          return true;
+        }
+
+        // 3. Altar dos 4 Cristais (Santuário Lunar — Takuna & Astra)
+        if (tid === 'struct_lunar_altar') {
+          const sm = this.storyManager;
+          if (sm?.astraAwakened) {
+            this.showToast('O Santuário Lunar brilha em paz! Astra já acompanha sua jornada.', 4000);
+            return true;
+          }
+          if (sm?.canTriggerTakunaClimax()) {
+            this.showToast('Os 4 Cristais brilham! Takuna surge no horizonte — complete o Script Mestre da Lua Plena!', 5000);
+            this.openCodingChallengeModal('takuna_final_harmony');
+          } else {
+            const count = sm?.collectedCrystals?.size || 0;
+            this.showToast(`Altar dos 4 Cristais (${count}/4 restaurados). Restaure os Cristais das 4 ilhas para despertar Astra!`, 4500);
+          }
+          return true;
+        }
+
+        // 4. Entradas Indoor (Casas e Cavernas)
+        if (cell.indoorTarget) {
+          soundFX.playPop(1.0);
+          this.indoorSceneManager?.enterIndoor(cell.indoorTarget, this.tileMap, this.player, () => {
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+          });
+          return true;
+        }
+        if (tid === 'house-1' || tid === 'prop_house_cottage') {
+          soundFX.playPop(1.0);
+          this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+          });
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  openFerryPortMenu() {
+    if (typeof document === 'undefined') return;
+    let modal = document.getElementById('ferry-port-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'ferry-port-modal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9650;display:none;align-items:center;justify-content:center;background:rgba(42,30,18,0.55);font-family:Nunito,Outfit,sans-serif;';
+      document.body.appendChild(modal);
+    }
+
+    const ports = [
+      { id: 'ilha_lua', name: 'Ilha Lua (Ato 1)', sub: 'Vila Central & Santuário Lunar', tx: 32, ty: 9 },
+      { id: 'ilha_glacial', name: 'Ilha Glacial (Ato 2)', sub: 'Pico dos Icebergs & Puzzle de Gelo', tx: 32, ty: 54 },
+      { id: 'ilha_vulcanica', name: 'Ilha Vulcânica (Ato 3)', sub: 'Forja de Magma & Caldeira', tx: -36, ty: -2 },
+      { id: 'ilha_tempestade', name: 'Ilha da Tempestade (Ato 4)', sub: 'Arquipélago dos Trovões & Farol', tx: 104, ty: -2 }
+    ];
+
+    modal.innerHTML = `
+      <div style="width:min(460px,92vw);background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;box-shadow:0 10px 0 #5c3c26;padding:20px 22px;color:#794f27;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0;font-family:Cinzel,serif;font-size:1.2rem;color:#794f27;">Balsa Real do Barnabé</h3>
+            <span style="font-size:0.82rem;color:#8a7b66;font-weight:700;">Escolha o porto do arquipélago para zarpar</span>
+          </div>
+          <button id="btn-close-ferry-menu" style="background:#ea580c;color:#fdfbf7;border:none;border-radius:50px;width:34px;height:34px;cursor:pointer;box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${ports.map(p => `
+            <button data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}" style="text-align:left;padding:12px 16px;border-radius:18px;border:2px solid #0f8e83;background:#e6f9f6;color:#794f27;cursor:pointer;box-shadow:0 4px 0 #0f8e83;">
+              <div style="font-weight:800;font-size:0.98rem;">${p.name}</div>
+              <div style="font-size:0.8rem;color:#725d42;font-weight:600;">${p.sub}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    modal.style.display = 'flex';
+    modal.querySelector('#btn-close-ferry-menu')?.addEventListener('click', () => { modal.style.display = 'none'; });
+    modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.style.display = 'none'; });
+    modal.querySelectorAll('[data-port-tx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tx = Number(btn.dataset.portTx);
+        const ty = Number(btn.dataset.portTy);
+        const name = btn.dataset.portName;
+        modal.style.display = 'none';
+        soundFX.playPop(1.2);
+        this.indoorSceneManager?.playFadeTransition(() => {
+          const ts = this.tileMap?.tileSize || 64;
+          this.player.x = tx * ts;
+          this.player.y = ty * ts;
+          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+          this.triggerAutoSave();
+        }, { message: `Navegando para ${name}...`, holdSeconds: 0.35 });
+      });
+    });
   }
 
   interactWithNPC(npc) {
