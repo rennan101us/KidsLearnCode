@@ -32,6 +32,8 @@ import { CloudShadowsOverlay } from './engine/CloudShadowsOverlay.js';
 import { VFXSettingsController } from './engine/VFXSettingsController.js';
 import { BiomeWeatherController } from './engine/BiomeWeatherController.js';
 import { IndoorSceneManager } from './engine/IndoorSceneManager.js';
+import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
+import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 
 function waitForGameFrame() {
@@ -61,6 +63,13 @@ class RPGApplication {
       }
     });
     this.indoorSceneManager = new IndoorSceneManager();
+    this.featureUnlockManager = new FeatureUnlockManager({
+      onUnlock: (_id, meta) => {
+        this.featureUnlockManager.applyToHUD(this.mode);
+        if (meta?.toast) this.showToast?.(meta.toast, 4800);
+      }
+    });
+    this.liveLuaExecutor = new LiveLuaWorldExecutor();
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -2420,6 +2429,7 @@ class RPGApplication {
           playerGold: this.blocklySystem.playerGold
         },
         indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
+        unlockedFeatures: this.featureUnlockManager ? this.featureUnlockManager.exportState() : [],
         activeHero: this.player.heroId,
         customAvatar: this.player.customAvatarConfig || null,
         savedAt: Date.now()
@@ -2696,6 +2706,13 @@ class RPGApplication {
         // 5b. Restaurar Interiores (Casa do Jogador)
         if (data.indoorMaps && this.indoorSceneManager) {
           this.indoorSceneManager.importSavedIndoors(data.indoorMaps);
+        }
+        if (this.featureUnlockManager) {
+          if (Array.isArray(data.unlockedFeatures)) {
+            this.featureUnlockManager.importState(data.unlockedFeatures);
+          }
+          this.featureUnlockManager.syncFromProgress(this.blocklySystem, this.inventorySystem, this.dragonManager, true);
+          this.featureUnlockManager.applyToHUD(this.mode);
         }
 
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
@@ -7780,6 +7797,21 @@ class RPGApplication {
       if (res.success) {
         this.showToast(res.message, 4500);
         this.tutorialManager?.onCodingChallengeCompleted();
+        const completedLessonId = this.blocklySystem.getCurrentLesson()?.id;
+        if (completedLessonId) {
+          this.featureUnlockManager?.onLessonCompleted(completedLessonId);
+          this.featureUnlockManager?.applyToHUD(this.mode);
+          const liveRes = this.liveLuaExecutor?.executeForLesson(completedLessonId, {
+            tileMap: this.tileMap,
+            player: this.player,
+            soundFX,
+            onStep: () => this.player.spawnCraftPoof?.(),
+            onComplete: () => this.triggerAutoSave()
+          });
+          if (liveRes?.triggered && liveRes.description) {
+            this.showToast(liveRes.description, 4500);
+          }
+        }
 
         const currentLesson = this.blocklySystem.getCurrentLesson();
         const xpAmount = res.rewardXP !== undefined ? res.rewardXP : (currentLesson?.rewardXP || 0);
