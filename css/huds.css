@@ -604,10 +604,20 @@ header.app-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   color: #794f27;
   transition: transform 0.15s ease;
+}
+
+.dragon-skill-icon-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dragon-skill-btn:hover:not(.on-cooldown) .dragon-skill-icon-wrap {
+  transform: scale(1.08);
 }
 
 .dragon-skill-btn.dodge-skill .dragon-skill-icon-wrap {

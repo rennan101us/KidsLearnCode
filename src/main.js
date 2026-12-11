@@ -36,6 +36,7 @@ import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
 import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 import { CromosShopModal } from './ui/CromosShopModal.js';
+import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
 
 function waitForGameFrame() {
@@ -6272,34 +6273,6 @@ class RPGApplication {
     let lastFormationState = '';
     let lastSkillDragonId = '';
 
-    const getSkillSvgIcon = (type, element) => {
-      if (type === 'dodge') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>`;
-      }
-      if (element === 'Fogo') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`;
-      }
-      if (element === 'Água' || element === 'Gelo') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>`;
-      }
-      if (element === 'Vento') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path></svg>`;
-      }
-      if (element === 'Terra' || element === 'Terra / Rocha') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 22 22 22"></polygon><polygon points="12 9 6 22 18 22"></polygon></svg>`;
-      }
-      if (element === 'Elétrico') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`;
-      }
-      if (element === 'Natureza') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>`;
-      }
-      if (element === 'Sombra') {
-        return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
-      }
-      return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
-    };
-
     this.updateDragonQuickHUD = () => {
       if (!quickHud || !this.dragonManager) return;
       if (this.mode !== 'play') {
@@ -6415,7 +6388,7 @@ class RPGApplication {
           skillBtn.innerHTML = `
             <span class="dragon-skill-key-badge">${i + 1}</span>
             <div class="dragon-skill-icon-wrap">
-              ${getSkillSvgIcon(skill.type, activeDragon.element)}
+              ${getDragonSkillIconSvg(skill, activeDragon, { size: 32 })}
             </div>
             <span class="dragon-skill-name-label">${skill.name.split(' ')[0]}</span>
             <div class="dragon-skill-cooldown-overlay" id="dragon-skill-cd-${i}" style="display: none;">
@@ -7330,6 +7303,7 @@ class RPGApplication {
             ${skills.map((s, idx) => `
               <div class="pocket-skill-row" title="${s.desc || s.name}">
                 <span class="pocket-skill-key">${s.key || (idx + 1)}</span>
+                <span class="pocket-skill-icon">${getDragonSkillIconSvg(s, drag, { size: 20 })}</span>
                 <span class="pocket-skill-name">${s.name}</span>
                 <span class="pocket-skill-tag" style="${s.type === 'dodge' ? 'background: #fef3c7; color: #d97706;' : (s.type === 'ultimate' ? 'background: #ede9fe; color: #7c3aed;' : '')}">${s.type === 'dodge' ? 'Esquiva' : (s.type === 'ultimate' ? 'Ult' : (s.type === 'terrain' ? 'Terreno' : 'Ataque'))}</span>
               </div>
