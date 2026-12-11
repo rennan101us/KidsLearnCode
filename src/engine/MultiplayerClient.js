@@ -8,7 +8,7 @@ import { loadDragonFrames } from './DragonSprites.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
-import { DRAGON_CATALOG, getDragonMountLayout } from './DragonManager.js';
+import { DRAGON_CATALOG, getDragonMountLayout, getDragonSpriteLayout } from './DragonManager.js';
 import { P2PManager } from './P2PManager.js';
 import { MAX_PLAYERS_PER_ISLAND } from '../config/firebase.js';
 
@@ -596,7 +596,6 @@ export class MultiplayerClient {
   renderRemoteDragonVisual(ctx, dragonId, drawX, drawY, dir, alt, animTimer, isMounted, assetLoader, isReflection = false) {
     const dragonData = DRAGON_CATALOG ? DRAGON_CATALOG.find(d => d.id === dragonId) : null;
     const isWest = dir === 'west';
-    const isFrontOrBack = dir === 'north' || dir === 'south';
     const bounce = Math.sin((animTimer || 0) * (alt > 10 ? 8 : 4)) * (alt > 10 ? 6 : 4);
     const dgDrawY = drawY + bounce - alt;
 
@@ -633,9 +632,8 @@ export class MultiplayerClient {
           if (isWest) {
             ctx.scale(-1, 1);
           }
-          const spriteSize = isFrontOrBack ? 104 : 112;
-          const halfSize = spriteSize / 2;
-          ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+          const sprite = getDragonSpriteLayout(dragonId, dir, isMounted);
+          ctx.drawImage(frameImg, sprite.left, sprite.top, sprite.width, sprite.height);
           ctx.restore();
           return;
         }
@@ -739,7 +737,6 @@ export class MultiplayerClient {
   // Renderização Unificada do Par Dragão + Cavaleiro Remoto com camadas por direção (South, North, East/West)
   renderRemoteMountedUnified(ctx, player, dragonId, drawX, drawY, dir, alt, animTimer, assetLoader, isReflection = false) {
     const isWest = dir === 'west';
-    const isFrontOrBack = dir === 'north' || dir === 'south';
     const bounce = Math.sin((animTimer || 0) * (alt > 10 ? 8 : 4)) * (alt > 10 ? 6 : 4);
     const dgDrawY = Math.round(drawY + bounce - alt);
 
@@ -779,8 +776,7 @@ export class MultiplayerClient {
         const frameImg = frames[frameIdx];
 
         if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-          const spriteSize = mount.size;
-          const halfSize = spriteSize / 2;
+          const { left, top, width, height } = mount.sprite;
 
           if (dir === 'south') {
             // South (de frente): Cavaleiro atrás, Dragão na frente
@@ -788,13 +784,13 @@ export class MultiplayerClient {
 
             ctx.save();
             ctx.translate(dragonCenterX, dragonCenterY);
-            ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+            ctx.drawImage(frameImg, left, top, width, height);
             ctx.restore();
           } else if (dir === 'north') {
             // North (de costas): Dragão atrás, Cavaleiro na frente
             ctx.save();
             ctx.translate(dragonCenterX, dragonCenterY);
-            ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+            ctx.drawImage(frameImg, left, top, width, height);
             ctx.restore();
 
             this.renderRemoteRider(ctx, player, assetLoader, riderCenterX, riderCenterY, 'north', riderScale);
@@ -809,7 +805,7 @@ export class MultiplayerClient {
               ctx.save();
               ctx.translate(dragonCenterX, dragonCenterY);
               if (isWest) ctx.scale(-1, 1);
-              ctx.drawImage(backImg, -halfSize, -halfSize, spriteSize, spriteSize);
+              ctx.drawImage(backImg, left, top, width, height);
               ctx.restore();
 
               this.renderRemoteRider(ctx, player, assetLoader, riderCenterX, riderCenterY, dir, riderScale);
@@ -817,13 +813,13 @@ export class MultiplayerClient {
               ctx.save();
               ctx.translate(dragonCenterX, dragonCenterY);
               if (isWest) ctx.scale(-1, 1);
-              ctx.drawImage(frontImg, -halfSize, -halfSize, spriteSize, spriteSize);
+              ctx.drawImage(frontImg, left, top, width, height);
               ctx.restore();
             } else {
               ctx.save();
               ctx.translate(dragonCenterX, dragonCenterY);
               if (isWest) ctx.scale(-1, 1);
-              ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+              ctx.drawImage(frameImg, left, top, width, height);
               ctx.restore();
 
               this.renderRemoteRider(ctx, player, assetLoader, riderCenterX, riderCenterY, dir, riderScale);

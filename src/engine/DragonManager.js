@@ -20,15 +20,59 @@ const mountProfiles = {
   dragon_water_coral: { side: 176, front: 120, x: 6, y: 2 }
 };
 
-export function getDragonMountLayout(id, direction) {
-  const profile = mountProfiles[id] || (
-    id === 'dragon_mythic_lua' ? mountProfiles.dragon_fly_solar : mountProfiles.dragon_water_coral
-  );
-  const side = direction === 'east' || direction === 'west';
+// SVG canvas width, canvas height, visible height and baseline in source pixels.
+const dragonArtworkBounds = {
+  dragon_fly_storm: { side: [440, 440, 346, 394], south: [440, 480, 370, 417], north: [440, 480, 370, 417] },
+  dragon_fly_zephyr: { side: [440, 440, 415, 439], south: [138, 150, 136, 143], north: [440, 540, 459, 464] },
+  dragon_fly_solar: { side: [440, 440, 375, 407], south: [440, 480, 407, 444], north: [440, 480, 407, 444] },
+  dragon_land_boulder: { side: [440, 440, 359, 399], south: [440, 480, 372, 427], north: [440, 480, 372, 426] },
+  dragon_land_magma: { side: [440, 440, 374, 407], south: [440, 480, 372, 426], north: [440, 480, 370, 425] },
+  dragon_land_forest: { side: [440, 440, 355, 398], south: [440, 480, 373, 426], north: [440, 480, 373, 427] },
+  dragon_water_coral: { side: [440, 440, 235, 337], south: [440, 480, 373, 426], north: [440, 480, 371, 425] },
+  dragon_water_abyss: { side: [440, 440, 331, 385], south: [440, 480, 372, 427], north: [440, 480, 370, 425] },
+  dragon_water_frost: { side: [440, 440, 304, 373], south: [440, 480, 372, 426], north: [440, 480, 373, 428] }
+};
+
+function dragonMountProfile(id) {
+  const artworkId = id === 'dragon_mythic_lua' ? 'dragon_fly_solar' : id;
+  return mountProfiles[artworkId] || mountProfiles.dragon_water_coral;
+}
+
+export function getDragonSpriteLayout(id, direction, mounted = false) {
+  const artworkId = id === 'dragon_mythic_lua' ? 'dragon_fly_solar' : id;
+  const view = direction === 'north' || direction === 'south' ? direction : 'side';
+  const bounds = dragonArtworkBounds[artworkId];
+  const profile = dragonMountProfile(id);
+  const sideAdjustment = mounted && view === 'side' ? 0.9 : 1;
+  if (!bounds) {
+    const size = view === 'side'
+      ? (mounted ? profile.side : 112) * sideAdjustment
+      : (mounted ? profile.front : 104);
+    return { left: -size / 2, top: -size / 2, width: size, height: size };
+  }
+
+  const [sideWidth, sideHeight, sideVisibleHeight, sideBaseline] = bounds.side;
+  const [width, height, visibleHeight, baseline] = bounds[view];
+  const sideScale = profile.side / sideWidth;
+  const scale = sideScale * sideVisibleHeight / visibleHeight * sideAdjustment;
   return {
-    size: side ? profile.side : profile.front,
-    x: side ? profile.x * (direction === 'west' ? -1 : 1) : 0,
-    y: side ? profile.y : direction === 'north' ? 8 : -3,
+    left: -width * scale / 2,
+    top: (sideBaseline - sideHeight / 2) * sideScale - baseline * scale,
+    width: width * scale,
+    height: height * scale
+  };
+}
+
+export function getDragonMountLayout(id, direction) {
+  const profile = dragonMountProfile(id);
+  const side = direction !== 'north' && direction !== 'south';
+  const sprite = getDragonSpriteLayout(id, direction, true);
+  const originalY = side ? profile.y : direction === 'north' ? 8 : -3;
+  const originalSize = side ? profile.side : profile.front;
+  return {
+    sprite,
+    x: side ? profile.x * sprite.width / originalSize * (direction === 'west' ? -1 : 1) : 0,
+    y: sprite.top + sprite.height * (0.5 + originalY / originalSize),
     scale: 1.03
   };
 }
@@ -2536,7 +2580,6 @@ export class DragonManager {
 
     if (spriteSet) {
       let frames = spriteSet.flying_side || spriteSet.flying;
-      const isFrontOrBack = dir === 'north' || dir === 'south';
       if (dir === 'north' && spriteSet.flying_north?.length) {
         frames = spriteSet.flying_north;
       } else if (dir === 'south' && spriteSet.flying_south?.length) {
@@ -2552,9 +2595,8 @@ export class DragonManager {
         if (isWest) {
           ctx.scale(-1, 1);
         }
-        const spriteSize = isFrontOrBack ? 104 : 112;
-        const halfSize = spriteSize / 2;
-        ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+        const sprite = getDragonSpriteLayout(dragonId, dir);
+        ctx.drawImage(frameImg, sprite.left, sprite.top, sprite.width, sprite.height);
         ctx.restore();
         ctx.restore();
         return;
@@ -2872,7 +2914,6 @@ export class DragonManager {
 
     const dir = player.direction || this.direction || 'south';
     const isWest = dir === 'west';
-    const isFrontOrBack = (dir === 'north' || dir === 'south');
     const alt = this.flightAltitude || 0;
     const bounce = Math.sin(this.floatTimer * (alt > 10 ? 8 : 4)) * (alt > 10 ? 6 : 4);
     const drawX = Math.round(this.x);
@@ -2926,8 +2967,7 @@ export class DragonManager {
       const frameImg = frames[frameIdx];
 
       if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-        const spriteSize = mount.size;
-        const halfSize = spriteSize / 2;
+        const { left, top, width, height } = mount.sprite;
 
         if (dir === 'south') {
           // South (voando para o sul / de frente): O Dragão fica NA FRENTE do jogador (jogador atrás do dragão)
@@ -2935,13 +2975,13 @@ export class DragonManager {
 
           ctx.save();
           ctx.translate(dragonCenterX, dragonCenterY);
-          ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+          ctx.drawImage(frameImg, left, top, width, height);
           ctx.restore();
         } else if (dir === 'north') {
           // North (voando para o norte / de costas): O Jogador fica NA LAYER À FRENTE do dragão (dragão atrás)
           ctx.save();
           ctx.translate(dragonCenterX, dragonCenterY);
-          ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+          ctx.drawImage(frameImg, left, top, width, height);
           ctx.restore();
 
           player.renderAsRider(ctx, assetLoader, riderCenterX, riderCenterY, 'north', riderScale);
@@ -2960,7 +3000,7 @@ export class DragonManager {
             if (isWest) {
               ctx.scale(-1, 1);
             }
-            ctx.drawImage(backImg, -halfSize, -halfSize, spriteSize, spriteSize);
+            ctx.drawImage(backImg, left, top, width, height);
             ctx.restore();
 
             // 2. Cavaleiro Montado na Sela (Meio)
@@ -2972,7 +3012,7 @@ export class DragonManager {
             if (isWest) {
               ctx.scale(-1, 1);
             }
-            ctx.drawImage(frontImg, -halfSize, -halfSize, spriteSize, spriteSize);
+            ctx.drawImage(frontImg, left, top, width, height);
             ctx.restore();
           } else {
             // Fallback se as imagens de camada ainda estiverem carregando
@@ -2981,7 +3021,7 @@ export class DragonManager {
             if (isWest) {
               ctx.scale(-1, 1);
             }
-            ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+            ctx.drawImage(frameImg, left, top, width, height);
             ctx.restore();
 
             player.renderAsRider(ctx, assetLoader, riderCenterX, riderCenterY, dir, riderScale);
@@ -3224,7 +3264,6 @@ export class DragonManager {
     if (spriteSet) {
       const stormSet = spriteSet;
       let frames = stormSet.flying_side || stormSet.flying;
-      const isFrontOrBack = dir === 'north' || dir === 'south';
       if (dir === 'north' && stormSet.flying_north?.length) {
         frames = stormSet.flying_north;
       } else if (dir === 'south' && stormSet.flying_south?.length) {
@@ -3240,9 +3279,8 @@ export class DragonManager {
         if (isWest) {
           ctx.scale(-1, 1);
         }
-        const spriteSize = isFrontOrBack ? 104 : 112;
-        const halfSize = spriteSize / 2;
-        ctx.drawImage(frameImg, -halfSize, -halfSize, spriteSize, spriteSize);
+        const sprite = getDragonSpriteLayout(dragon.id, dir);
+        ctx.drawImage(frameImg, sprite.left, sprite.top, sprite.width, sprite.height);
         ctx.restore();
         ctx.restore();
         return;
