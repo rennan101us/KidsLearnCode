@@ -2583,16 +2583,24 @@ class RPGApplication {
     try {
       let data = await this.storageManager.loadGame();
 
-      // Executa carregamento pessoal do jogador e do Mapa Global em paralelo para inicialização ultrarrápida
+      // Busca o mapa oficial empacotado (sempre sem cache HTTP) em paralelo com nuvem/Firestore
+      let defaultMap = null;
+      const defaultMapPromise = fetch('src/data/defaultWorldMap.json', { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+
+      let globalOnlineMap = null;
       if (this.supabaseClient) {
         const isUserLoggedIn = !this.supabaseClient.user?.isGuest;
-        const [cloudDataResult, globalMapResult] = await Promise.allSettled([
+        const [cloudDataResult, globalMapResult, defaultMapResult] = await Promise.allSettled([
           isUserLoggedIn ? this.supabaseClient.loadCloudGame() : Promise.resolve(null),
-          this.supabaseClient.loadGlobalWorldMap()
+          this.supabaseClient.loadGlobalWorldMap(),
+          defaultMapPromise
         ]);
 
         const cloudData = cloudDataResult.status === 'fulfilled' ? cloudDataResult.value : null;
-        const globalOnlineMap = globalMapResult.status === 'fulfilled' ? globalMapResult.value : null;
+        globalOnlineMap = globalMapResult.status === 'fulfilled' ? globalMapResult.value : null;
+        defaultMap = defaultMapResult.status === 'fulfilled' ? defaultMapResult.value : null;
 
         if (cloudData) {
           if (!data) {
@@ -2607,50 +2615,48 @@ class RPGApplication {
             if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
           }
         }
-
-        // REGRA DE OURO DO MMO: O Mapa Global Oficial Compartilhado tem prioridade máxima
-        if (globalOnlineMap && globalOnlineMap.map) {
-          console.log('[MMO] Mapa Global Oficial sincronizado da nuvem com sucesso!');
-          if (!data) {
-            data = {
-              id: 'active_save',
-              map: globalOnlineMap.map,
-              player: { x: globalOnlineMap.map.spawnPoint?.x || 320, y: globalOnlineMap.map.spawnPoint?.y || 320 },
-              activeHero: 'char_wolf_hunter_m',
-              savedAt: globalOnlineMap.updatedAt || Date.now()
-            };
-          } else {
-            data.map = globalOnlineMap.map;
-            data.savedAt = Math.max(data.savedAt || 0, globalOnlineMap.updatedAt || Date.now());
-          }
-          await this.storageManager.saveGame(data);
-        }
+      } else {
+        defaultMap = await defaultMapPromise;
       }
 
+      // VERSIONAMENTO AUTOMÁTICO DO MAPA (worldVersion):
+      // A maior versão vence automaticamente entre [Cache Local, Firestore Global, defaultWorldMap.json],
+      // garantindo que TODOS os usuários recebam atualizações sem limpar cache local e sem perder progresso!
       const isMapEmpty = !data || !data.map || !data.map.layers || !data.map.layers.ground || (data.map.layers.ground instanceof Map ? data.map.layers.ground.size === 0 : (typeof data.map.layers.ground === 'object' && Object.keys(data.map.layers.ground).length === 0));
+      const localVersion = isMapEmpty ? 0 : Number(data?.map?.worldVersion || 1);
+      const cloudGlobalVersion = globalOnlineMap?.map ? Number(globalOnlineMap.worldVersion || globalOnlineMap.map.worldVersion || 1) : 0;
+      const defaultVersion = defaultMap ? Number(defaultMap.worldVersion || 1) : 0;
 
-      if (isMapEmpty) {
-        // Se nenhum save local ou nuvem existir ou o mapa estiver vazio, restaura o mapa oficial padrão construído pelo usuário
-        try {
-          const resp = await fetch('src/data/defaultWorldMap.json');
-          if (resp.ok) {
-            const defaultMap = await resp.json();
-            if (!data) {
-              data = {
-                id: 'active_save',
-                map: defaultMap,
-                player: defaultMap.spawnPoint ? { x: defaultMap.spawnPoint.x, y: defaultMap.spawnPoint.y, scale: 1.0 } : { x: 2048, y: 0, scale: 1.0 },
-                activeHero: 'char_wolf_hunter_m',
-                savedAt: Date.now()
-              };
-            } else {
-              data.map = defaultMap;
-            }
-            await this.storageManager.saveGame(data);
-            console.log('[Game] Mapa original base defaultWorldMap.json restaurado com sucesso no IndexedDB.');
-          }
-        } catch (fetchErr) {
-          console.warn('[Game] Falha ao carregar defaultWorldMap.json:', fetchErr);
+      let chosenMap = null;
+      let chosenSource = null;
+
+      if (globalOnlineMap?.map && cloudGlobalVersion >= defaultVersion && cloudGlobalVersion >= localVersion) {
+        chosenMap = globalOnlineMap.map;
+        chosenSource = 'firestore_global';
+      } else if (defaultMap && (defaultVersion > localVersion || isMapEmpty)) {
+        chosenMap = defaultMap;
+        chosenSource = 'default_world_update';
+      }
+
+      if (chosenMap) {
+        console.log(`[WorldSync] Mapa atualizado automaticamente via ${chosenSource} (v${chosenMap.worldVersion || 1} > local v${localVersion})`);
+        if (!data) {
+          data = {
+            id: 'active_save',
+            map: chosenMap,
+            player: chosenMap.spawnPoint ? { x: chosenMap.spawnPoint.x, y: chosenMap.spawnPoint.y, scale: 1.0 } : { x: 2048, y: 0, scale: 1.0 },
+            activeHero: 'char_wolf_hunter_m',
+            savedAt: Date.now()
+          };
+        } else {
+          data.map = chosenMap;
+          data.savedAt = Math.max(data.savedAt || 0, Date.now());
+        }
+        await this.storageManager.saveGame(data);
+
+        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore, publica automaticamente na nuvem para todos!
+        if (chosenSource === 'default_world_update' && this.supabaseClient?.user?.role === 'admin' && defaultVersion > cloudGlobalVersion) {
+          this.supabaseClient.saveGlobalWorldMap(chosenMap, 'Admin (Auto-Sync)').catch(() => {});
         }
       }
 

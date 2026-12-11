@@ -1011,9 +1011,11 @@ export class FirebaseClient {
     }
 
     try {
-      const serialized = JSON.stringify(mapData);
-      const totalChunks = Math.max(1, Math.ceil(serialized.length / MAP_CHUNK_SIZE));
       const version = Date.now();
+      const worldVersion = Math.max(2, Number(mapData.worldVersion || 1));
+      const payloadToSave = { ...mapData, worldVersion };
+      const serialized = JSON.stringify(payloadToSave);
+      const totalChunks = Math.max(1, Math.ceil(serialized.length / MAP_CHUNK_SIZE));
       const senderName = updatedBy || this.profile?.nickname || this.user?.nickname || 'Admin';
 
       const batch = writeBatch(this.db);
@@ -1030,6 +1032,7 @@ export class FirebaseClient {
       const metaRef = doc(this.db, 'world_maps', 'global');
       batch.set(metaRef, {
         version,
+        worldVersion,
         chunkCount: totalChunks,
         byteLength: serialized.length,
         updatedBy: senderName,
@@ -1038,7 +1041,7 @@ export class FirebaseClient {
       });
 
       await batch.commit();
-      return { success: true, version, chunkCount: totalChunks };
+      return { success: true, version, worldVersion, chunkCount: totalChunks };
     } catch (err) {
       console.error('[FirebaseClient] Erro ao salvar Ilha Oficial:', err);
       return { success: false, reason: err?.message || 'firestore_error' };
@@ -1077,8 +1080,11 @@ export class FirebaseClient {
       if (!fullJson) return null;
 
       const parsedMap = JSON.parse(fullJson);
+      const worldVersion = Number(meta.worldVersion || parsedMap.worldVersion || 1);
+      parsedMap.worldVersion = worldVersion;
       return {
         map: parsedMap,
+        worldVersion,
         updatedAt: meta.version || Date.now(),
         updatedBy: meta.updatedBy || 'Admin'
       };

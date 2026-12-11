@@ -92,6 +92,7 @@ export class TileMap {
     // Play Mode Global Camera Zoom & Visual Lens Effects (Configured by admin in World Editor)
     this.playCameraZoom = 1.0;
     this.tiltShiftBlur = 5; // Desfoque miniatura 2.5D (px)
+    this.worldVersion = 1;
   }
 
   setPlayCameraZoom(zoom) {
@@ -2318,6 +2319,7 @@ export class TileMap {
 
     return {
       version: '3.4',
+      worldVersion: this.worldVersion || 1,
       tileSize: this.tileSize,
       spawnPoint: this.spawnPoint,
       playCameraZoom: this.playCameraZoom || 1.0,
@@ -2340,6 +2342,9 @@ export class TileMap {
   fromJSON(data) {
     if (!data || !data.layers) return false;
     this.tileSize = data.tileSize || TILE_SIZE;
+    if (data.worldVersion !== undefined) {
+      this.worldVersion = Number(data.worldVersion) || 1;
+    }
     if (data.spawnPoint) {
       this.spawnPoint = {
         x: data.spawnPoint.x ?? 300,
