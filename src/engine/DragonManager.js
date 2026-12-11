@@ -53,11 +53,14 @@ export function getDragonSpriteLayout(id, direction, mounted = false) {
 
   const [sideWidth, sideHeight, sideVisibleHeight, sideBaseline] = bounds.side;
   const [width, height, visibleHeight, baseline] = bounds[view];
+  const mountedAdjustment = mounted ? 0.9 : 1;
   const sideScale = profile.side / sideWidth;
-  const scale = sideScale * sideVisibleHeight / visibleHeight * sideAdjustment;
+  const scale = view === 'side'
+    ? sideScale * mountedAdjustment
+    : (profile.front * 0.77 / visibleHeight) * mountedAdjustment;
   return {
     left: -width * scale / 2,
-    top: (sideBaseline - sideHeight / 2) * sideScale - baseline * scale,
+    top: (sideBaseline - sideHeight / 2) * sideScale * mountedAdjustment - baseline * scale,
     width: width * scale,
     height: height * scale
   };
