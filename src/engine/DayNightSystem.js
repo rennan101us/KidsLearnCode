@@ -1,4 +1,4 @@
-// Day / Night Cycle and Action Points (AP) System (Brasília Time: 06h-17h Day / 17h01-05h59 Night)
+// Day / Night Cycle (Brasília Time: 06h-17h Day / 17h01-05h59 Night)
 
 export class DayNightSystem {
   constructor(options = {}) {
@@ -7,12 +7,6 @@ export class DayNightSystem {
     this.useSimulatedTime = options.useSimulatedTime || false;
     this.simulatedHour = options.simulatedHour || 10;
     this.simulatedMinute = options.simulatedMinute || 0;
-
-    // Action Points Configuration
-    this.maxBaseAP = 5;
-    this.maxUnlockedAP = 10;
-    this.currentMaxAP = options.currentMaxAP || 5;
-    this.currentAP = options.currentAP !== undefined ? options.currentAP : 5;
 
     // Active character context
     this.activeHeroId = options.activeHeroId || 'custom_avatar';
@@ -137,47 +131,6 @@ export class DayNightSystem {
     let offsetMinutes = totalMinutes - (6 * 60);
     if (offsetMinutes < 0) offsetMinutes += 24 * 60;
     return offsetMinutes / (24 * 60);
-  }
-
-  // Action Points Management
-  getTotalAvailableAP() {
-    return this.currentAP;
-  }
-
-  canPerformAction() {
-    if (this.getTotalAvailableAP() <= 0) {
-      return { allowed: false, reason: 'Pontos de Ação (AP) esgotados! Suas ações diárias se renovam no próximo ciclo às 06h de Brasília.' };
-    }
-    return { allowed: true };
-  }
-
-  consumeAction(amount = 1) {
-    const check = this.canPerformAction();
-    if (!check.allowed) return check;
-
-    this.currentAP = Math.max(0, this.currentAP - amount);
-    this.notify();
-    return { allowed: true, remainingAP: this.getTotalAvailableAP() };
-  }
-
-  restoreAP(amount = 1) {
-    this.currentAP = Math.min(this.currentMaxAP, this.currentAP + amount);
-    this.notify();
-  }
-
-  resetDailyAP() {
-    this.currentAP = this.currentMaxAP;
-    this.notify();
-  }
-
-  upgradeMaxAP() {
-    if (this.currentMaxAP < this.maxUnlockedAP) {
-      this.currentMaxAP++;
-      this.currentAP = this.currentMaxAP;
-      this.notify();
-      return true;
-    }
-    return false;
   }
 
   // Get ambient lighting tint based on time of day

@@ -13,12 +13,14 @@
 
 **Takuna** deixa para trás o formato de "quiz isolado para ganhar um item" e adota um **Core Loop de Causa → Código → Transformação Visível no Mundo → Nova Descoberta**.
 
-### 1.1. Remoção Oficial do Sistema de AP (Pontos de Ação)
-- **Por que remover o AP:** Travar a criança quando uma barra diária zera interrompe justamente o momento em que ela está mais curiosa para programar, construir ou explorar.
-- **O que entra no lugar:**
-  - **Programar e explorar nunca têm limite de ações.**
-  - O ritmo e a progressão passam a ser guiados por **Ferramentas**, **Roupas Climáticas** (compradas na Loja), **Field Moves dos Dragões** e **Domínio de Conceitos Lua**.
-  - O controle saudável de tempo de tela fica centralizado no **Portal de Pais e Educadores** (`ParentPortal`), sem punir a criança dentro da gameplay.
+### 1.1. Remoção Oficial do AP e das Ferramentas Manuais
+- **Sem AP (Pontos de Ação):** Programar, construir e explorar nunca têm limite diário artificial. O controle saudável de tempo de tela fica no **Portal de Pais e Educadores** (`ParentPortal`).
+- **Sem Ferramentas Manuais (Pá, Machado, Picareta, Regador, Vara, Rede):** Todo o ciclo de coleta é movido pelos **poderes (*Field Moves* / Skills) dos Dragões** (quebrar rochas/minerar com `Terran`, derrubar árvores e germinar plantas com `Sylva`/`Zephyra`/`Ignis`, pescar e navegar com `Coralis`/`Glacius`, revelar tesouros com `Nox`).
+- **Início 100% Zerado com Desbloqueio Progressivo de HUD:** O jogador começa sem itens nem sobrecarga visual; **Mochila, Moedas, Bancada DIY, Loja do Cromos, Formação de Dragões e Convidar Amigos (Multiplayer)** são desbloqueados gradualmente durante as missões do Ato 1.
+
+### 1.2. Arquitetura do Mundo (Overworld Contínuo + Interiores)
+- **1 Único Overworld Contínuo:** As 4 ilhas (Ilha Lua, Glacial, Vulcânica e Tempestade) existem no mesmo mapa aberto separadas pelo oceano, permitindo voar de dragão entre elas sem tela de loading — com *chunk culling*, streaming otimizado de CPU/GPU/memória e transição suave de shaders climáticos por região.
+- **Carregamento apenas em *Indoors*:** Transições de tela acontecem somente ao entrar em **interiores de casas, cavernas ou fundo do mar**.
 
 ### 1.2. Micro-Loop (Ciclos de 2 a 5 minutos)
 
@@ -34,8 +36,8 @@ flowchart LR
 1. **Explorar e Encontrar um Obstáculo Real:** Uma ponte quebrada impede atravessar o rio; uma rocha bloqueia a caverna; um ninho está frio; um dragão selvagem agitado bloqueia o farol.
 2. **Programar a Solução (Blocos → Lua):** A criança monta os blocos no Estúdio de Código e vê a tradução real em **Lua**.
 3. **Transformação ao Vivo no Cenário:** Ao rodar o código com sucesso, o efeito acontece diante dos olhos dela — um laço `para i = 1, 4` faz 4 tábuas da ponte surgirem em sequência sobre o rio; um `se temperatura >= 38` faz o ovo tremer e rachar no ninho.
-4. **Agir com Dragões e Ferramentas:** Atravessar a área liberada, usar ferramentas (pá, machado, picareta, regador, vara de pesca, rede) e *Field Moves* dos dragões, além de enfrentar **Duelos de Sintonia**.
-5. **Coletar, Construir e Comprar:** Usar recursos unificados na Bancada DIY para decorar a ilha/casa e gastar **Moedas da Ilha** no **Empório & Ateliê do Cromos** (roupas, trajes climáticos, materiais e melhorias).
+4. **Agir com Dragões:** Atravessar a área liberada, coletar recursos usando os poderes (*Field Moves* / Skills) dos dragões e enfrentar **Duelos de Sintonia**.
+5. **Coletar, Construir e Comprar:** Usar recursos unificados na Bancada DIY para decorar a Ilha Lua / interior da casa (e acampamentos pontuais nas ilhas elementais) e gastar **Moedas da Ilha** no **Empório & Ateliê do Cromos** (roupas, reposição de roupas rasgadas, trajes climáticos e materiais).
 
 ### 1.3. Meta-Loop (Progressão de Longo Prazo)
 
@@ -286,10 +288,15 @@ flowchart TD
 - **Regra 1 — Derrota do Dragão (*Reverse Hatch*, já implementado em `DragonManager.triggerDragonDefeat`):**
   - Nenhum dragão morre ou é perdido. Ao zerar o HP, ele se envolve em luz mágica, desmonta o herói com segurança e retorna à forma de **Ovo Protetor** na Mochila, preservando **todo seu nível e XP**.
   - Para trazê-lo de volta à equipe, basta levá-lo ao **Ninho Incubador** (na Ilha Lua ou portátil) ou usar um **Aquecedor / Fruta Solar** da Loja.
-- **Regra 2 — Desmaio do Jogador (A Pé):**
-  - Se o jogador **não estiver montado** em um dragão (por opção, por ter desmontado ou porque todos os dragões da equipe viraram ovo), os ataques dos dragões selvagens atingem diretamente o herói.
-  - Ao zerar a energia do herói, ele **desmaia**: o controle trava suavemente, **toda a tela esmaece** em *fade-out* completo e uma mensagem acolhedora aparece (ex.: *"Você ficou sem forças! Barnabé e Mestre Casco trouxeram você em segurança para a Ilha Lua."*).
-  - A tela reabre (*fade-in*) no **Spawn Point da Ilha Lua**, com o jogador descansado, **sem perder itens, moedas, ovos ou progresso**.
+- **Regra 2 — Dano na Roupa & Desmaio do Jogador (A Pé, sem barra de corações):**
+  - Se o jogador **não estiver montado** em um dragão, o dano de dragões selvagens é 100% visual no avatar:
+    1. **1º Golpe:** o jogador pisca em vermelho e sua **roupa fica rasgada**.
+    2. **2º Golpe:** o jogador pisca em vermelho e **fica sem roupa** (traje básico neutro estilo desenho animado). Nesse estado, **nenhum NPC conversa com o jogador** — todos pedem com bom humor que ele vá se vestir decentemente na **Loja do Cromos** (o único que sempre atende, com venda rápida de recursos / opção básica acessível para evitar *softlock*).
+    3. **3º Golpe:** o jogador **desmaia** — o controle trava suavemente, **toda a tela esmaece** em *fade-out* completo e transiciona de volta ao **Spawn Point da Ilha Lua**, sem perder itens, moedas, ovos ou progresso.
+- **Regra 3 — Construção & Multiplayer Co-op:**
+  - Cada jogador possui seu próprio save de mundo (Firestore/IndexedDB).
+  - É possível construir e modificar livremente **toda a Ilha Lua + interior da casa**, além de **acampamentos pontuais** nas ilhas elementais.
+  - No Multiplayer (desbloqueado no Ato 1), **amigos convidados podem construir e modificar a ilha do host** em tempo real.
 
 ---
 

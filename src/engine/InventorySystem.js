@@ -7,32 +7,9 @@ export class InventorySystem {
   constructor() {
     this.maxSlots = 20;
 
-    // Sessão 1: Itens e Recursos da Bolsa (ACNH 20 Pockets)
-    this.items = [
-      { id: 'wood', name: 'Madeira Maciça', iconKey: 'wood', count: 24, category: 'resource', desc: 'Madeira nobre colhida dos pinheiros e carvalhos da ilha.' },
-      { id: 'stone', name: 'Pedra Polida', iconKey: 'stone', count: 18, category: 'resource', desc: 'Pedras resistentes para construção e forja.' },
-      { id: 'iron_ore', name: 'Minério de Ferro', iconKey: 'iron_ore', count: 12, category: 'resource', desc: 'Ferro puro para ferramentas e armaduras.' },
-      { id: 'gold_coin', name: 'Moedas da Ilha', iconKey: 'coin', count: 150, category: 'currency', desc: 'A moeda oficial (Bells) de comércio na Ilha Lua.' },
-      { id: 'pumpkin_seed', name: 'Semente de Abóbora', iconKey: 'seed', count: 5, category: 'seed', desc: 'Sementes prontas para plantio na terra arada.' },
-      { id: 'sea_bass', name: 'Robalo Prateado', iconKey: 'fish', count: 3, category: 'fish', desc: 'Peixe fresco pescado nos recifes de corais.' },
-      { id: 'magic_flower', name: 'Flor Astral', iconKey: 'flower', count: 8, category: 'nature', desc: 'Flor medicinal rara que floresce sob a luz da lua.' }
-    ];
-
-    // Sessão 2: Ferramentas (Durabilidade & Equipadas)
-    this.tools = [
-      { id: 'tool_axe', name: 'Machado de Ferro', iconKey: 'tool_axe', type: 'axe', durability: 100, maxDurability: 100, power: 1.5, desc: 'Corta árvores e troncos para coletar madeira.' },
-      { id: 'tool_pickaxe', name: 'Picareta Mágica', iconKey: 'tool_pickaxe', type: 'pickaxe', durability: 95, maxDurability: 100, power: 2.0, desc: 'Quebra rochas e extrai minérios de ferro e ouro.' },
-      { id: 'tool_rod', name: 'Vara de Bambu', iconKey: 'tool_rod', type: 'rod', durability: 100, maxDurability: 100, power: 1.2, desc: 'Pesca peixes raros e tesouros nas águas da ilha.' },
-      { id: 'tool_watering_can', name: 'Regador de Cobre', iconKey: 'tool_watering_can', type: 'watering', durability: 100, maxDurability: 100, power: 1.0, desc: 'Rega canteiros e acelera o crescimento de plantações.' }
-    ];
-
-    this.equippedToolId = 'tool_pickaxe';
-
-    // Sessão 3: Ovos de Dragão & Incubação
-    this.eggs = [
-      { id: 'egg_solar_01', name: 'Ovo Solar da Aurora', iconKey: 'egg_solar', speciesId: 'dragon_fly_solar', warmth: 60, maxWarmth: 100, desc: 'Ovo quente e radiante. Pronto para incubação com carinho.' },
-      { id: 'egg_frost_01', name: 'Ovo Glacial dos Icebergs', iconKey: 'egg_frost', speciesId: 'dragon_water_frost', warmth: 30, maxWarmth: 100, desc: 'Ovo cristalino que emite vapor gelado suave.' }
-    ];
+    // Início 100% zerado: tudo é conquistado durante o Ato 1 e coletado via poderes dos dragões.
+    this.items = [];
+    this.eggs = [];
 
     this.listeners = [];
   }
@@ -50,26 +27,8 @@ export class InventorySystem {
     return slots;
   }
 
-  getTools() {
-    return this.tools;
-  }
-
   getEggs() {
     return this.eggs;
-  }
-
-  getEquippedTool() {
-    return this.tools.find(t => t.id === this.equippedToolId) || this.tools[0] || null;
-  }
-
-  equipTool(toolId) {
-    const found = this.tools.find(t => t.id === toolId);
-    if (found) {
-      this.equippedToolId = toolId;
-      this.notify();
-      return { success: true, tool: found };
-    }
-    return { success: false, reason: 'Ferramenta não encontrada.' };
   }
 
   getStackKey(itemId, metadata = {}) {
@@ -149,7 +108,6 @@ export class InventorySystem {
   }
 
   inferIconKey(itemId) {
-    if (itemId.startsWith('tool_')) return itemId;
     if (itemId.startsWith('prop_chair') || itemId.startsWith('prop_table') || itemId.startsWith('prop_bed') || itemId.startsWith('prop_tent') || itemId.startsWith('prop_house')) return 'furniture';
     if (itemId.startsWith('struct_fence') || itemId.startsWith('struct_bridge') || itemId.startsWith('struct_gate') || itemId.startsWith('struct_lantern') || itemId.startsWith('struct_well')) return 'structure';
     if (itemId.startsWith('tile_ground')) return 'tile';
@@ -176,6 +134,11 @@ export class InventorySystem {
       return true;
     }
     return false;
+  }
+
+  getItemCount(itemId) {
+    const item = this.items.find(i => i.id === itemId);
+    return item ? (item.count || 0) : 0;
   }
 
   hasItem(itemId, count = 1) {

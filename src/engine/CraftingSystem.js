@@ -1,7 +1,8 @@
-// Crafting System (Workbench interaction, recipes, AP consumption, poof cloud particles)
+// Crafting System (Workbench interaction, recipes, poof cloud particles)
 
 export const CRAFTING_MATERIAL_NAMES = {
   wood_log: 'Tora',
+  wood_pine: 'Madeira de Pinheiro',
   iron_ore: 'Minério de ferro',
   soft_hay: 'Palha',
   fire_stone: 'Pedra de fogo',
@@ -10,8 +11,9 @@ export const CRAFTING_MATERIAL_NAMES = {
 };
 
 export class CraftingSystem {
-  constructor(dayNightSystem) {
-    this.dayNightSystem = dayNightSystem;
+  constructor(inventorySystem) {
+    // Fonte única de materiais: o mesmo InventorySystem usado pela Mochila.
+    this.inventorySystem = inventorySystem;
     this.unlockedRecipeIds = new Set(['prop_wood_stump']);
 
     this.recipes = [
@@ -21,7 +23,6 @@ export class CraftingSystem {
         assetId: 'prop_wood_stump',
         name: 'Cepo de Madeira',
         category: 'furniture',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }],
         description: 'Cepo de madeira para decorar a ilha.'
       },
@@ -30,7 +31,6 @@ export class CraftingSystem {
         assetId: 'prop_chair_wood',
         name: 'Cadeira de Madeira Rústica',
         category: 'furniture',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 3 }],
         description: 'Móvel confortável de carvalho para descansar o avatar.'
       },
@@ -39,7 +39,6 @@ export class CraftingSystem {
         assetId: 'prop_table_crafting',
         name: 'Mesa de Trabalho / Estudos',
         category: 'furniture',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 5 }],
         description: 'Mesa robusta de estudos com espaço para mapas e pergaminhos.'
       },
@@ -48,7 +47,6 @@ export class CraftingSystem {
         assetId: 'prop_bed_straw',
         name: 'Cama Rústica de Palha e Peles',
         category: 'furniture',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 4 }, { item: 'soft_hay', count: 4 }],
         description: 'Cama aconchegante para recuperar energia durante a noite.'
       },
@@ -57,7 +55,6 @@ export class CraftingSystem {
         assetId: 'prop_bed_canopy',
         name: 'Cama Real com Dossel',
         category: 'furniture',
-        apCost: 2,
         materials: [{ item: 'wood_log', count: 8 }, { item: 'leather', count: 4 }],
         description: 'Cama nobre espaçosa com cortinas de veludo e acabamento refinado.'
       },
@@ -66,7 +63,6 @@ export class CraftingSystem {
         assetId: 'prop_tent_adventurer',
         name: 'Tenda de Acampamento',
         category: 'furniture',
-        apCost: 2,
         materials: [{ item: 'wood_log', count: 6 }, { item: 'leather', count: 6 }],
         description: 'Acampamento móvel para erguer em qualquer bioma da ilha.'
       },
@@ -75,7 +71,6 @@ export class CraftingSystem {
         assetId: 'prop_house_cottage',
         name: 'Casa Pequena de Enxaimel',
         category: 'furniture',
-        apCost: 3,
         materials: [{ item: 'wood_log', count: 12 }, { item: 'iron_ore', count: 6 }],
         description: 'Residência medieval completa com telhado de barro e lareira.'
       },
@@ -86,7 +81,6 @@ export class CraftingSystem {
         assetId: 'tool_shovel_iron',
         name: 'Pá de Ferro Rústica',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 2 }],
         description: 'Cava buracos no chão, desenterra ovos de dragão e prepara solo.'
       },
@@ -95,7 +89,6 @@ export class CraftingSystem {
         assetId: 'tool_axe_woodcutter',
         name: 'Machado de Lenhador',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 3 }],
         description: 'Corta árvores e troncos para coletar madeira nobre.'
       },
@@ -104,7 +97,6 @@ export class CraftingSystem {
         assetId: 'tool_pickaxe_miner',
         name: 'Picareta de Mineração',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 4 }],
         description: 'Quebra rochas sólidas e extrai minérios raros nos penhascos.'
       },
@@ -113,7 +105,6 @@ export class CraftingSystem {
         assetId: 'tool_watering_can',
         name: 'Regador de Cobre',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'iron_ore', count: 3 }],
         description: 'Rega canteiros e acelera o florescimento de mudas.'
       },
@@ -122,7 +113,6 @@ export class CraftingSystem {
         assetId: 'tool_fishing_rod',
         name: 'Vara de Pescar de Bambu',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 3 }],
         description: 'Pesca peixes raros e itens nas águas da ilha.'
       },
@@ -131,7 +121,6 @@ export class CraftingSystem {
         assetId: 'tool_bug_net',
         name: 'Rede de Captura',
         category: 'tools',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }],
         description: 'Captura insetos mágicos e pequenos animais na ilha.'
       },
@@ -142,7 +131,6 @@ export class CraftingSystem {
         assetId: 'struct_fence_wood_segment',
         name: 'Cerca de Madeira Rústica',
         category: 'structures',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }],
         description: 'Delimita áreas, caminhos e protege quintais na vila.'
       },
@@ -151,7 +139,6 @@ export class CraftingSystem {
         assetId: 'struct_fence_wood_gate',
         name: 'Portão de Cerca de Madeira',
         category: 'structures',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 2 }],
         description: 'Portão articulado com trinco para cercados.'
       },
@@ -160,7 +147,6 @@ export class CraftingSystem {
         assetId: 'struct_bridge_wood_horiz',
         name: 'Ponte de Madeira (Horizontal)',
         category: 'structures',
-        apCost: 2,
         materials: [{ item: 'wood_log', count: 6 }],
         description: 'Permite transposição segura sobre rios de leste a oeste.'
       },
@@ -169,7 +155,6 @@ export class CraftingSystem {
         assetId: 'struct_bridge_wood_vert',
         name: 'Ponte de Madeira (Vertical)',
         category: 'structures',
-        apCost: 2,
         materials: [{ item: 'wood_log', count: 6 }],
         description: 'Conecta margens norte-sul sobre canais e riachos.'
       },
@@ -178,7 +163,6 @@ export class CraftingSystem {
         assetId: 'struct_lantern_post',
         name: 'Poste de Iluminação Medieval',
         category: 'structures',
-        apCost: 1,
         materials: [{ item: 'iron_ore', count: 2 }, { item: 'fire_stone', count: 1 }],
         description: 'Poste de ferro com candeeiro luminoso para clarear a noite.'
       },
@@ -187,7 +171,6 @@ export class CraftingSystem {
         assetId: 'struct_water_well',
         name: 'Poço de Pedra da Vila',
         category: 'structures',
-        apCost: 2,
         materials: [{ item: 'iron_ore', count: 4 }, { item: 'wood_log', count: 4 }],
         description: 'Ponto de encontro comunitário com água pura.'
       },
@@ -196,7 +179,6 @@ export class CraftingSystem {
         assetId: 'struct_stairs_wood',
         name: 'Escada de Madeira Nobre',
         category: 'structures',
-        apCost: 1,
         materials: [{ item: 'wood_log', count: 4 }],
         description: 'Conecta andares, varandas e desníveis com degraus firmes.'
       },
@@ -205,7 +187,6 @@ export class CraftingSystem {
         assetId: 'struct_ramp_stone',
         name: 'Rampa de Pedra / Acesso',
         category: 'structures',
-        apCost: 2,
         materials: [{ item: 'iron_ore', count: 6 }],
         description: 'Rampa de subida em pedra talhada para conectar colinas.'
       },
@@ -216,7 +197,6 @@ export class CraftingSystem {
         assetId: 'prop_dragon_incubator',
         name: 'Ninho Incubador de Dragão',
         category: 'dragons',
-        apCost: 2,
         materials: [{ item: 'soft_hay', count: 5 }, { item: 'fire_stone', count: 1 }],
         description: 'Estrutura aquecida essencial para chocar ovos de dragão.'
       },
@@ -225,21 +205,26 @@ export class CraftingSystem {
         assetId: 'dragon_whistle_call',
         name: 'Apito de Chamado de Dragão',
         category: 'dragons',
-        apCost: 2,
         materials: [{ item: 'leather', count: 2 }, { item: 'bronze_buckle', count: 2 }],
         description: 'Apito esculpido para invocar seu companheiro dragão.'
       }
     ];
 
-    // Player Inventory
-    this.inventory = new Map([
-      ['wood_log', 24],
-      ['iron_ore', 18],
-      ['soft_hay', 16],
-      ['fire_stone', 4],
-      ['leather', 12],
-      ['bronze_buckle', 6]
-    ]);
+  }
+
+  getMaterialCount(itemId) {
+    return this.inventorySystem?.getItemCount(itemId) ?? 0;
+  }
+
+  // Devolve os materiais de uma receita (ex.: mochila cheia ao receber o item fabricado).
+  refundMaterials(recipe) {
+    if (!recipe || !this.inventorySystem) return;
+    for (const req of recipe.materials) {
+      this.inventorySystem.addItem(req.item, req.count, {
+        name: CRAFTING_MATERIAL_NAMES[req.item] || req.item,
+        category: 'resource'
+      });
+    }
   }
 
   getRecipes() {
@@ -261,8 +246,7 @@ export class CraftingSystem {
 
   hasMaterials(recipe) {
     for (const req of recipe.materials) {
-      const current = this.inventory.get(req.item) || 0;
-      if (current < req.count) return false;
+      if (this.getMaterialCount(req.item) < req.count) return false;
     }
     return true;
   }
@@ -277,8 +261,7 @@ export class CraftingSystem {
 
     // Deduct Materials
     for (const req of recipe.materials) {
-      const current = this.inventory.get(req.item) || 0;
-      this.inventory.set(req.item, current - req.count);
+      this.inventorySystem.removeItem(req.item, req.count);
     }
 
     // Trigger player standing craft animation (moving arms up and down)
@@ -293,7 +276,7 @@ export class CraftingSystem {
     return {
       success: true,
       item: recipe,
-      message: `Você fabricou "${recipe.name}" com sucesso! (-${recipe.apCost} AP)`
+      message: `Você fabricou "${recipe.name}" com sucesso!`
     };
   }
 }

@@ -52,9 +52,9 @@ class RPGApplication {
     // Subsystems
     this.dayNightSystem = new DayNightSystem();
     this.dialogueSystem = new DialogueAndChatSystem();
-    this.craftingSystem = new CraftingSystem(this.dayNightSystem);
-    this.dragonManager = new DragonManager();
     this.inventorySystem = new InventorySystem();
+    this.craftingSystem = new CraftingSystem(this.inventorySystem);
+    this.dragonManager = new DragonManager();
     this.blocklySystem = new BlocklyLuaSystem();
     if (typeof window !== 'undefined') {
       window.gameBlocklySystem = this.blocklySystem;
@@ -106,7 +106,7 @@ class RPGApplication {
       getItemVisual: (item) => this.getInventoryItemVisual(item),
       getConfirmedBalances: () => ({
         xp: this.blocklySystem?.playerXP !== undefined ? this.blocklySystem.playerXP : 0,
-        gold: this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 150
+        gold: this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 0
       }),
       onDisplayUpdate: () => this.updateGlobalWalletPills()
     });
@@ -1414,7 +1414,7 @@ class RPGApplication {
       this.editorController.resetKeys();
     });
 
-    // Keyboard input handling for Play (Geralt) and Edit (Camera Pan & Shortcuts)
+    // Keyboard input handling for Play (Player) and Edit (Camera Pan & Shortcuts)
     window.addEventListener('keydown', (e) => {
       if (e.target && e.target.tagName === 'INPUT') return;
 
@@ -1444,7 +1444,7 @@ class RPGApplication {
             return;
           }
           if (pickupRes && pickupRes.success) {
-            this.showToast(`+${pickupRes.item.count} ${pickupRes.item.name} coletada! [Bolsa B]`);
+            this.showToast(`+${pickupRes.item.count} ${pickupRes.item.name} coletado! [Bolsa B]`);
             if (pickupRes.inventoryResult?.success) {
               this.grantReward({
                 xp: 0,
@@ -1813,7 +1813,7 @@ class RPGApplication {
         this.updateCanvasDimensions();
       }
 
-      // Snap camera directly onto Geralt so playmode never starts on empty black space
+      // Snap camera directly onto Player so playmode never starts on empty black space
       this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
       this.updateAdminAndModeUI();
 
@@ -1854,7 +1854,7 @@ class RPGApplication {
         this.updateCanvasDimensions();
       }
 
-      // Center camera immediately on Geralt in Editor Mode so player is 100% visible and centered
+      // Center camera immediately on Player in Editor Mode so player is 100% visible and centered
       this.editorController.focusPlayer();
       this.updateAdminAndModeUI();
       this.saveGameToStorage(true);
@@ -2094,7 +2094,7 @@ class RPGApplication {
   }
 
   updateGlobalWalletPills() {
-    const confirmedGold = this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 150;
+    const confirmedGold = this.blocklySystem?.playerGold !== undefined ? this.blocklySystem.playerGold : 0;
     const confirmedXP = this.blocklySystem?.playerXP !== undefined ? this.blocklySystem.playerXP : 0;
     const offsets = this.rewardBubbleSystem?.getPendingOffsets?.() || { pendingXP: 0, pendingGold: 0 };
 
@@ -2394,9 +2394,7 @@ class RPGApplication {
         },
         inventory: {
           items: this.inventorySystem.getItems(),
-          tools: this.inventorySystem.getTools(),
-          eggs: this.inventorySystem.getEggs(),
-          equippedToolId: this.inventorySystem.equippedToolId
+          eggs: this.inventorySystem.getEggs()
         },
         dragons: {
           party: this.dragonManager.getParty(),
@@ -2624,14 +2622,8 @@ class RPGApplication {
           if (data.inventory.items && Array.isArray(data.inventory.items)) {
             this.inventorySystem.items = data.inventory.items;
           }
-          if (data.inventory.tools && Array.isArray(data.inventory.tools)) {
-            this.inventorySystem.tools = data.inventory.tools;
-          }
           if (data.inventory.eggs && Array.isArray(data.inventory.eggs)) {
             this.inventorySystem.eggs = data.inventory.eggs;
-          }
-          if (data.inventory.equippedToolId) {
-            this.inventorySystem.equippedToolId = data.inventory.equippedToolId;
           }
           this.inventorySystem.notify();
         }
@@ -5026,7 +5018,7 @@ class RPGApplication {
               }
             }
 
-            // 3. Player entity (Geralt) Y-Sort Base Position (Feet center)
+            // 3. Player entity Y-Sort Base Position (Feet center)
             const playerFeet = this.player.getFeetBox();
             const playerBaseY = playerFeet.y + playerFeet.h;
             pushYSort('player', null, 0, 0, null, null, null, playerBaseY);
@@ -5584,12 +5576,11 @@ class RPGApplication {
       }
       case 'feature_farming_system': {
         if (this.openBackpackModal) this.openBackpackModal();
-        this.showToast('Agricultura Ativa: Use o Regador Real e Sementes nos canteiros da ilha!');
+        this.showToast('Agricultura Ativa: use o poder do seu dragão nos canteiros da ilha!');
         break;
       }
       case 'feature_fishing_minigame': {
-        this.inventorySystem.equipTool('tool_rod');
-        this.showToast('Vara de Pesca Pronta! Aproxime-se das margens ou recifes para pescar.');
+        this.showToast('Pesca: monte um dragão aquático e aproxime-se das margens ou recifes.');
         break;
       }
       case 'feature_water_mount': {
@@ -5735,7 +5726,7 @@ class RPGApplication {
         item.className = 'ac-diy-recipe-card';
         const iconHtml = this.getInventoryItemVisual(rec);
         const materialsHtml = rec.materials.map(({ item: id, count }) => {
-          const available = this.craftingSystem.inventory.get(id) ?? 0;
+          const available = this.craftingSystem.getMaterialCount(id);
           const name = CRAFTING_MATERIAL_NAMES[id];
           return `
             <li class="ac-diy-material ${available < count ? 'is-short' : ''}">
@@ -5752,7 +5743,6 @@ class RPGApplication {
             <div class="ac-diy-recipe-icon">${iconHtml}</div>
             <div>
               <div class="ac-diy-recipe-title">${rec.name}</div>
-              <span style="font-size: 0.72rem; color: #f59e0b; font-weight: 700;">Custo: ${rec.apCost} AP</span>
             </div>
           </div>
           <div class="ac-diy-recipe-desc">${rec.description}</div>
@@ -5803,6 +5793,13 @@ class RPGApplication {
           }
 
           const addRes = this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
+          if (!addRes.success) {
+            // Mochila cheia: devolve os materiais para não perder recursos.
+            this.craftingSystem.refundMaterials(rec);
+            soundFX.playErrorBuzz();
+            this.showToast(addRes.reason || 'Sua mochila está cheia! Materiais devolvidos.');
+            return;
+          }
           craftingModal.style.display = 'none';
           this.player.spawnCraftPoof();
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
@@ -6556,7 +6553,6 @@ class RPGApplication {
     const walletXp = document.getElementById('pocket-wallet-xp');
 
     let selectedItem = null;
-    let selectedTool = null;
     let selectedEgg = null;
     let selectedDragon = null;
     let currentTab = 'items';
@@ -6648,120 +6644,6 @@ class RPGApplication {
 
       const tileMeta = this.getInventoryPlacementTile(selectedItem);
       this.startPlacingItemFromInventory(selectedItem, tileMeta.id, tileMeta, false);
-    });
-
-    // ==========================================
-    // TAB 2: FERRAMENTAS
-    // ==========================================
-    const toolsGrid = document.getElementById('backpack-tools-grid');
-    const toolDetailIcon = document.getElementById('pocket-tools-icon');
-    const toolDetailName = document.getElementById('pocket-tools-name');
-    const toolDetailDesc = document.getElementById('pocket-tools-desc');
-    const toolDetailStats = document.getElementById('pocket-tools-stats');
-    const toolDetailActions = document.getElementById('pocket-tools-actions');
-    const btnEquipTool = document.getElementById('btn-pocket-equip-tool');
-    const btnEquipLabel = document.getElementById('btn-pocket-equip-label');
-
-    const updateToolDetailPanel = (tool) => {
-      if (!tool) {
-        if (toolDetailName) toolDetailName.innerText = 'Selecione uma ferramenta';
-        if (toolDetailDesc) toolDetailDesc.innerText = 'Clique em uma ferramenta para equipar e ver detalhes.';
-        if (toolDetailIcon) toolDetailIcon.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>`;
-        if (toolDetailStats) toolDetailStats.style.display = 'none';
-        if (toolDetailActions) toolDetailActions.style.display = 'none';
-        return;
-      }
-
-      const equipped = this.inventorySystem.getEquippedTool();
-      const isEquipped = equipped?.id === tool.id;
-      const iconHtml = this.getInventoryItemVisual(tool);
-
-      if (toolDetailIcon) toolDetailIcon.innerHTML = iconHtml;
-      if (toolDetailName) toolDetailName.innerText = `${tool.name} ${isEquipped ? '(Equipado)' : ''}`;
-      if (toolDetailDesc) toolDetailDesc.innerText = `${tool.desc} • Poder: ${tool.power}x`;
-
-      if (toolDetailStats) {
-        const durability = tool.durability || 100;
-        toolDetailStats.style.display = 'block';
-        toolDetailStats.innerHTML = `
-          <div class="ac-pocket-progress-wrap">
-            <div class="ac-pocket-progress-label">
-              <span>Durabilidade</span>
-              <span>${durability}%</span>
-            </div>
-            <div class="ac-pocket-progress-bar">
-              <div class="ac-pocket-progress-fill" style="width: ${durability}%;"></div>
-            </div>
-          </div>
-        `;
-      }
-
-      if (toolDetailActions) {
-        toolDetailActions.style.display = 'flex';
-        if (btnEquipLabel) btnEquipLabel.innerText = isEquipped ? 'Equipado' : 'Equipar Ferramenta';
-        if (btnEquipTool) {
-          btnEquipTool.classList.toggle('secondary', isEquipped);
-        }
-      }
-    };
-
-    const renderToolsTab = () => {
-      if (!toolsGrid) return;
-      toolsGrid.innerHTML = '';
-
-      const tools = this.inventorySystem.getTools();
-      const equipped = this.inventorySystem.getEquippedTool();
-      const slotsCount = Math.max(20, Math.ceil(Math.max(1, tools.length + 1) / 5) * 5);
-
-      for (let i = 0; i < slotsCount; i++) {
-        const tool = tools[i] || null;
-        const isEquipped = tool && equipped?.id === tool.id;
-        const isSelected = selectedTool?.id === tool?.id && tool;
-
-        const slotEl = document.createElement('div');
-        slotEl.className = `ac-pocket-slot ${tool ? 'filled' : 'empty'} ${isSelected ? 'selected' : ''} ${isEquipped ? 'equipped' : ''}`;
-        slotEl.dataset.slot = i;
-
-        if (tool) {
-          const iconHtml = this.getInventoryItemVisual(tool);
-          slotEl.innerHTML = `
-            <div class="ac-pocket-slot-icon">${iconHtml}</div>
-            ${isEquipped ? `<span class="ac-pocket-slot-badge" style="background: #10b981; border-color: #34d399;">Ativo</span>` : ''}
-          `;
-          slotEl.title = `${tool.name}${isEquipped ? ' (Equipado)' : ''}`;
-
-          slotEl.addEventListener('click', () => {
-            selectedTool = tool;
-            renderToolsTab();
-            updateToolDetailPanel(tool);
-          });
-        } else {
-          slotEl.title = `Bolso Vazio ${i + 1}`;
-          slotEl.addEventListener('click', () => {
-            selectedTool = null;
-            renderToolsTab();
-            updateToolDetailPanel(null);
-          });
-        }
-
-        slotEl.addEventListener('mouseenter', () => {
-          soundFX.playPop(1.0 + (i % 5) * 0.04);
-        });
-
-        toolsGrid.appendChild(slotEl);
-      }
-
-      updateWalletBar();
-    };
-
-    btnEquipTool?.addEventListener('click', () => {
-      if (!selectedTool) return;
-      this.inventorySystem.equipTool(selectedTool.id);
-      this.player.spawnCraftPoof();
-      soundFX.playPop(1.3);
-      this.showToast(`${selectedTool.name} equipado com sucesso!`);
-      renderToolsTab();
-      updateToolDetailPanel(selectedTool);
     });
 
     // ==========================================
@@ -7311,7 +7193,7 @@ class RPGApplication {
         t.classList.toggle('active', t.dataset.tab === tabName);
       });
 
-      const contents = ['items', 'tools', 'eggs', 'dragons'];
+      const contents = ['items', 'eggs', 'dragons'];
       contents.forEach(name => {
         const el = document.getElementById(`tab-content-${name}`);
         if (el) el.style.display = (name === tabName) ? 'flex' : 'none';
@@ -7320,9 +7202,6 @@ class RPGApplication {
       if (tabName === 'items') {
         renderItemsTab();
         updateItemDetailPanel(selectedItem);
-      } else if (tabName === 'tools') {
-        renderToolsTab();
-        updateToolDetailPanel(selectedTool);
       } else if (tabName === 'eggs') {
         renderEggsTab();
         updateEggDetailPanel(selectedEgg);
@@ -7354,7 +7233,6 @@ class RPGApplication {
 
     const compactTabs = [
       { id: 'items', label: 'Itens' },
-      { id: 'tools', label: 'Ferram.' },
       { id: 'eggs', label: 'Ovos' }
     ];
 
@@ -7423,40 +7301,6 @@ class RPGApplication {
 
       const activeTabMeta = compactTabs.find(t => t.id === currentTab) || compactTabs[0];
       if (compactTabLabel) compactTabLabel.innerText = activeTabMeta.label;
-
-      if (activeTabMeta.id === 'tools') {
-        const tools = this.inventorySystem.getTools();
-        const equipped = this.inventorySystem.getEquippedTool();
-        const slotsCount = Math.max(8, tools.length);
-        for (let i = 0; i < slotsCount; i++) {
-          const tool = tools[i] || null;
-          const isEquipped = tool && equipped?.id === tool.id;
-          const slotEl = document.createElement('div');
-          slotEl.className = `ac-dock-slot ${tool ? 'filled' : 'empty'} ${isEquipped ? 'selected' : ''}`;
-          if (tool) {
-            slotEl.innerHTML = `
-              <div class="ac-dock-slot-icon">${this.getInventoryItemVisual(tool)}</div>
-              ${isEquipped ? `<span class="ac-dock-slot-badge">Ativo</span>` : ''}
-            `;
-            slotEl.addEventListener('click', () => {
-              this.inventorySystem.equipTool(tool.id);
-              selectedTool = tool;
-              renderCompactBar();
-              soundFX.playPop(1.1);
-            });
-            slotEl.addEventListener('mouseenter', () => {
-              soundFX.playPop(0.95 + (i % 6) * 0.035);
-              showDockTooltip(slotEl, tool, isEquipped ? 'Ferramenta equipada' : 'Clique para equipar');
-            });
-            slotEl.addEventListener('mouseleave', hideDockTooltip);
-          } else {
-            slotEl.title = `Espaço Vazio ${i + 1}`;
-          }
-          horizontalSlots.appendChild(slotEl);
-        }
-        updateWalletBar();
-        return;
-      }
 
       if (activeTabMeta.id === 'eggs') {
         const eggs = this.inventorySystem.getEggs();
@@ -7617,7 +7461,6 @@ class RPGApplication {
       renderCompactBar();
       if (modal?.dataset.dockState === 'expanded') {
         if (currentTab === 'items') renderItemsTab();
-        else if (currentTab === 'tools') renderToolsTab();
         else if (currentTab === 'eggs') renderEggsTab();
         else if (currentTab === 'dragons') renderDragonsTab();
       }

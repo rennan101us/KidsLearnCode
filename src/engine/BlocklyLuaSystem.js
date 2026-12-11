@@ -895,7 +895,7 @@ export class BlocklyLuaSystem {
     this.completedLessons = new Set();
     this.unlockedAssets = new Set();
     this.playerXP = 0;
-    this.playerGold = 100;
+    this.playerGold = 0;
   }
 
   getCurrentLesson() {

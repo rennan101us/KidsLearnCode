@@ -730,44 +730,15 @@ export class DragonManager {
     this.dragonCatalog = DRAGON_CATALOG;
 
     // Player Bag B (Party up to 6 dragons)
-    this.dragonParty = [
-      {
-        ...this.dragonCatalog[0], // Zephyra
-        level: 5,
-        xp: 120,
-        maxXp: 300,
-        hp: 120,
-        maxHp: 120,
-        energy: 100,
-        maxEnergy: 100,
-        bond: 85,
-        status: 'ready'
-      },
-      {
-        ...this.dragonCatalog[3], // Terran
-        level: 4,
-        xp: 80,
-        maxXp: 250,
-        hp: 150,
-        maxHp: 150,
-        energy: 90,
-        maxEnergy: 100,
-        bond: 70,
-        status: 'ready'
-      }
-    ];
+    // Início zerado: nenhum dragão na bolsa. Dragões surgem de ovos chocados.
+    this.dragonParty = [];
 
     // 4-Slot Battle Formation (Slots 0, 1, 2, 3)
-    this.activeFormation = [
-      'dragon_fly_zephyr',
-      'dragon_land_boulder',
-      null,
-      null
-    ];
+    this.activeFormation = [null, null, null, null];
 
     // Active state: companion (follows player) or mount (player rides)
-    this.activeDragonId = 'dragon_fly_zephyr';
-    this.mode = 'follow'; // 'follow', 'mounted', 'none'
+    this.activeDragonId = null;
+    this.mode = 'none'; // 'follow', 'mounted', 'none'
     
     // Skill Cooldown Timers for Slots [1], [2], [3], [4]
     this.skillCooldowns = [0, 0, 0, 0];
