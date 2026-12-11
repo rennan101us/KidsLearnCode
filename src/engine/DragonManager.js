@@ -43,24 +43,21 @@ export function getDragonSpriteLayout(id, direction, mounted = false) {
   const view = direction === 'north' || direction === 'south' ? direction : 'side';
   const bounds = dragonArtworkBounds[artworkId];
   const profile = dragonMountProfile(id);
-  const sideAdjustment = mounted && view === 'side' ? 0.9 : 1;
+  const mountedAdjustment = mounted ? 0.9 : 1;
   if (!bounds) {
-    const size = view === 'side'
-      ? (mounted ? profile.side : 112) * sideAdjustment
-      : (mounted ? profile.front : 104);
+    const size = (mounted ? profile.front : 104) * mountedAdjustment;
     return { left: -size / 2, top: -size / 2, width: size, height: size };
   }
 
-  const [sideWidth, sideHeight, sideVisibleHeight, sideBaseline] = bounds.side;
+  const [, sideHeight, sideVisibleHeight, sideBaseline] = bounds.side;
   const [width, height, visibleHeight, baseline] = bounds[view];
-  const mountedAdjustment = mounted ? 0.9 : 1;
-  const sideScale = profile.side / sideWidth;
-  const scale = view === 'side'
-    ? sideScale * mountedAdjustment
-    : (profile.front * 0.77 / visibleHeight) * mountedAdjustment;
+  // Normaliza todos os ângulos (perfil, frente e costas) pela mesma altura visível
+  const targetVisibleHeight = profile.front * 0.77 * mountedAdjustment;
+  const scale = targetVisibleHeight / visibleHeight;
+  const sideScale = targetVisibleHeight / sideVisibleHeight;
   return {
     left: -width * scale / 2,
-    top: (sideBaseline - sideHeight / 2) * sideScale * mountedAdjustment - baseline * scale,
+    top: (sideBaseline - sideHeight / 2) * sideScale - baseline * scale,
     width: width * scale,
     height: height * scale
   };

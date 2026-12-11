@@ -1,13 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" role="img">
-  <title>storm lighthouse</title>
-  <ellipse cx="64" cy="178" rx="48" ry="10" fill="#513d3f" opacity=".26"/>
-  <path d="M26 172 L36 74 H92 L102 172 Z" fill="#f8fafc" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M31 136 H97 L99 156 H29 Z" fill="#4f46e5"/>
-  <path d="M34 98 H94 L96 116 H32 Z" fill="#4f46e5"/>
-  <rect x="52" y="144" width="24" height="28" rx="10" fill="#7a583e" stroke="#472d1c" stroke-width="3"/>
-  <rect x="28" y="64" width="72" height="12" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/>
-  <rect x="40" y="34" width="48" height="30" rx="4" fill="#fef08a" stroke="#1e293b" stroke-width="3"/>
-  <circle cx="64" cy="49" r="10" fill="#ffffff" opacity=".85"/>
-  <path d="M34 34 L64 10 L94 34 Z" fill="#312e81" stroke="#1e1b4b" stroke-width="3.5" stroke-linejoin="round"/>
-  <path d="M64 10 V2" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 256 384" role="img">
+  <title>giant storm lighthouse</title>
+  <!-- Ground shadow -->
+  <ellipse cx="128" cy="364" rx="108" ry="18" fill="#513d3f" opacity=".28"/>
+  <!-- Rocky coastal foundation -->
+  <path d="M20 356 L40 318 L86 308 L170 308 L216 318 L236 356 L196 372 L60 372 Z" fill="#475569" stroke="#1e293b" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M40 318 L86 308 L170 308 L216 318 L194 344 L62 344 Z" fill="#64748b"/>
+  <!-- Lighthouse tower body -->
+  <path d="M64 334 L84 128 H172 L192 334 Z" fill="#f8fafc" stroke="#293548" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Indigo storm stripes -->
+  <path d="M70 270 H186 L189 304 H67 Z" fill="#4f46e5"/>
+  <path d="M75 204 H181 L184 236 H72 Z" fill="#4f46e5"/>
+  <path d="M80 144 H176 L179 172 H77 Z" fill="#4f46e5"/>
+  <!-- Subtle right-side shading for 3D depth -->
+  <path d="M142 128 H172 L192 334 H154 Z" fill="#1e293b" opacity=".14"/>
+  <!-- Stone steps & arched oak entrance door -->
+  <rect x="96" y="328" width="64" height="14" rx="4" fill="#94a3b8" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="104" y="280" width="48" height="52" rx="22" fill="#8c5630" stroke="#472a15" stroke-width="4.5"/>
+  <circle cx="140" cy="308" r="4" fill="#fef08a"/>
+  <!-- Tower arched windows -->
+  <rect x="114" y="218" width="28" height="34" rx="14" fill="#fef08a" stroke="#1e293b" stroke-width="3.5"/>
+  <rect x="116" y="156" width="24" height="28" rx="12" fill="#fef08a" stroke="#1e293b" stroke-width="3.5"/>
+  <!-- Observation balcony & railing -->
+  <rect x="64" y="114" width="128" height="16" rx="5" fill="#475569" stroke="#1e293b" stroke-width="4"/>
+  <path d="M72 114 V96 H184 V114 M94 96 V114 M116 96 V114 M140 96 V114 M162 96 V114" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Light beams radiating outward -->
+  <path d="M84 74 L6 42 V106 Z" fill="#fef08a" opacity=".28"/>
+  <path d="M172 74 L250 42 V106 Z" fill="#fef08a" opacity=".28"/>
+  <!-- Lantern glass room -->
+  <rect x="86" y="54" width="84" height="60" rx="6" fill="#fef08a" stroke="#1e293b" stroke-width="4.5"/>
+  <circle cx="128" cy="84" r="20" fill="#ffffff" opacity=".88"/>
+  <path d="M106 54 V114 M150 54 V114" stroke="#334155" stroke-width="3"/>
+  <!-- Conical indigo dome roof -->
+  <path d="M74 56 L128 16 L182 56 Z" fill="#312e81" stroke="#1e1b4b" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Lightning rod & electric spark at top -->
+  <path d="M128 16 V4" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="128" cy="6" r="5" fill="#fde047" stroke="#0284c7" stroke-width="2"/>
 </svg>

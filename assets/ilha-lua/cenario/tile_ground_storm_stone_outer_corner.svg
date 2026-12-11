@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground storm stone outer corner</title>
+  <defs><clipPath id="c_tile_ground_storm_stone_o"><path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z"/></clipPath></defs>
+  <path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z" fill="#293548"/>
+  <g transform="translate(3 3)"><path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z" fill="#475569"/></g>
+  <g clip-path="url(#c_tile_ground_storm_stone_o)" opacity=".85">
+  <path d="M8 10 L24 8 L28 24 L10 26 Z" fill="#64748b" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M36 10 L54 12 L56 26 L36 24 Z" fill="#526278" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M10 36 L26 34 L28 52 L10 54 Z" fill="#526278" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M38 38 L56 36 L54 54 L38 52 Z" fill="#64748b" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
+  <ellipse cx="22" cy="44" rx="6.5" ry="3" fill="#38bdf8" opacity=".4"/>
+  <ellipse cx="46" cy="18" rx="5" ry="2.2" fill="#38bdf8" opacity=".32"/>
+  </g>
+</svg>

@@ -1203,21 +1203,30 @@
     "cenario": [
       {
         "areaVisivelPx": [
-          14,
-          14,
-          164,
-          106
+          20,
+          18,
+          290,
+          166
         ],
         "arquivo": "cenario/struct_barnabe_ferry.svg",
         "grade": [
-          3,
-          2
+          5,
+          3
         ],
         "variante": "struct_barnabe_ferry"
       }
     ],
     "icone": "icones/struct_barnabe_ferry.svg",
-    "nome": "Balsa Real do Barnabé"
+    "nome": "Balsa Real do Barnabé",
+    "animacao": {
+      "arquivo": "animacoes/struct_barnabe_ferry.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        320,
+        192
+      ],
+      "quadros": 6
+    }
   },
   "struct_bridge_wood_horiz": {
     "areaVisivelIconePx": [
@@ -1728,15 +1737,15 @@
     "cenario": [
       {
         "areaVisivelPx": [
-          16,
-          2,
-          96,
-          186
+          20,
+          4,
+          216,
+          372
         ],
         "arquivo": "cenario/struct_storm_lighthouse.svg",
         "grade": [
-          2,
-          3
+          4,
+          6
         ],
         "variante": "struct_storm_lighthouse"
       }
@@ -1961,6 +1970,48 @@
           1
         ],
         "variante": "tile_ground_basalt"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_basalt_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_basalt_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_basalt_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_inner_corner"
       }
     ],
     "icone": "icones/tile_ground_basalt.svg",
@@ -2104,6 +2155,48 @@
           1
         ],
         "variante": "tile_ground_ice"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_ice_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_ice_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_ice_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_ice_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_ice_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_ice_inner_corner"
       }
     ],
     "icone": "icones/tile_ground_ice.svg",
@@ -2130,6 +2223,48 @@
           1
         ],
         "variante": "tile_ground_magma_cracks"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_magma_cracks_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_magma_cracks_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_magma_cracks_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_magma_cracks_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_magma_cracks_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_magma_cracks_inner_corner"
       }
     ],
     "icone": "icones/tile_ground_magma_cracks.svg",
@@ -2223,6 +2358,48 @@
           1
         ],
         "variante": "tile_ground_snow"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_snow_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_snow_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_snow_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_snow_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_snow_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_snow_inner_corner"
       }
     ],
     "icone": "icones/tile_ground_snow.svg",
@@ -2274,6 +2451,48 @@
           1
         ],
         "variante": "tile_ground_storm_stone"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_storm_stone_edge.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_storm_stone_edge"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_storm_stone_outer_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_storm_stone_outer_corner"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_storm_stone_inner_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_storm_stone_inner_corner"
       }
     ],
     "icone": "icones/tile_ground_storm_stone.svg",

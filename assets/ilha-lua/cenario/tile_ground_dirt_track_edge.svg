@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>tile ground dirt track edge</title>
-  <g transform="scale(1 1)">
-  <rect x="0" y="0" width="64" height="64" rx="0" fill="#61be63"/>
-  <path d="M0 26Q12 23 24 28T48 27Q55 24 64 26V64H0Z" fill="#887e4d"/>
-  <g transform="translate(0 4)">
-  <path d="M0 26Q12 23 24 28T48 27Q55 24 64 26V64H0Z" fill="#be8253"/>
-  </g>
+  <rect x="0" y="0" width="64" height="64" fill="#61be63"/>
+  <defs><clipPath id="c_tile_ground_dirt_track_e"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z"/></clipPath></defs>
+  <path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#887e4d"/>
+  <g transform="translate(0 4)"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#be8253"/></g>
+  <g clip-path="url(#c_tile_ground_dirt_track_e)" opacity=".85">
+  <ellipse cx="16" cy="18" rx="6" ry="3.2" fill="#a86f43" opacity=".65"/>
+  <ellipse cx="46" cy="44" rx="7" ry="3.5" fill="#a86f43" opacity=".65"/>
+  <circle cx="24" cy="46" r="2.4" fill="#d49a6a"/>
+  <circle cx="48" cy="18" r="2.2" fill="#d49a6a"/>
+  <circle cx="34" cy="30" r="1.8" fill="#8f5c35"/>
   </g>
 </svg>

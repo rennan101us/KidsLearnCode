@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>tile ground basalt edge</title>
+  <defs><clipPath id="c_tile_ground_basalt_e"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z"/></clipPath></defs>
+  <path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#25202c"/>
+  <g transform="translate(0 4)"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#3e3947"/></g>
+  <g clip-path="url(#c_tile_ground_basalt_e)" opacity=".85">
+  <path d="M8 14 L22 10 L28 22 L14 26 Z" fill="#4d4759" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M36 12 L52 10 L56 24 L40 26 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M10 38 L26 36 L30 52 L14 54 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M38 38 L54 36 L56 54 L40 54 Z" fill="#514b5e" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="32" cy="31" r="2" fill="#2c2735"/>
+  </g>
+</svg>
