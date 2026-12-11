@@ -765,6 +765,10 @@ export class DragonManager {
     this.dodgeCooldown = 3.0;
     this.dodgeCooldownTimer = 0;
 
+    // Callbacks de Fase 3 (dano no jogador a pé & desmaio)
+    this.onPlayerHit = null;
+    this.onPlayerFaint = null;
+
     // Combat Entities & Particle Systems
     this.combatParticles = [];
     this.sakugaVfx = new DragonSkillVFX();
@@ -862,6 +866,24 @@ export class DragonManager {
 
     this.activeDragonId = targetId;
     return { success: true, switched: true, dragon };
+  }
+
+  /**
+   * Vantagem Elemental (+35% dano) para Duelos de Sintonia.
+   */
+  getElementalMultiplier(attackerElement = '', defenderElement = '') {
+    const atk = String(attackerElement || '').toLowerCase();
+    const def = String(defenderElement || '').toLowerCase();
+    const isWaterIce = (s) => s.includes('água') || s.includes('agua') || s.includes('gelo') || s.includes('sombra');
+    const isFireSolar = (s) => s.includes('fogo') || s.includes('magma') || s.includes('solar') || s.includes('luz');
+    const isEarthNature = (s) => s.includes('terra') || s.includes('rocha') || s.includes('natureza');
+    const isElectricWind = (s) => s.includes('elétrico') || s.includes('eletrico') || s.includes('trov') || s.includes('vento') || s.includes('ar');
+
+    if (isWaterIce(atk) && isFireSolar(def)) return 1.35;
+    if (isFireSolar(atk) && (isEarthNature(def) || def.includes('gelo'))) return 1.35;
+    if (isEarthNature(atk) && isElectricWind(def)) return 1.35;
+    if (isElectricWind(atk) && isWaterIce(def)) return 1.35;
+    return 1.0;
   }
 
   getParty() {
@@ -1227,13 +1249,15 @@ export class DragonManager {
         if (Math.hypot(wild.x + 32 - tile.x, wild.y + 32 - tile.y) < 54) {
           wild.x += kx * knockbackDist;
           wild.y += ky * knockbackDist;
-          wild.hp = Math.max(0, (wild.hp !== undefined ? wild.hp : (wild.maxHp || 100)) - finalDamage);
+          const elMult = this.getElementalMultiplier(dragon.element, wild.element);
+          const effectiveDmg = Math.round(finalDamage * elMult);
+          wild.hp = Math.max(0, (wild.hp !== undefined ? wild.hp : (wild.maxHp || 100)) - effectiveDmg);
 
           this.damageNumbers.push({
             x: wild.x + 32,
             y: wild.y - 14,
-            text: `HIT! -${finalDamage}`,
-            color: dragon.color || '#38bdf8',
+            text: elMult > 1 ? `SUPER! -${effectiveDmg}` : `HIT! -${effectiveDmg}`,
+            color: elMult > 1 ? '#f59e0b' : (dragon.color || '#38bdf8'),
             alpha: 1.0,
             life: 0,
             maxLife: 1.0
@@ -2345,21 +2369,44 @@ export class DragonManager {
               this.spawnAttackParticles(entity.x + 32, entity.y + 32, player.x + 24, player.y + 24, entity);
 
               if (!this.isDodging) {
-                const dmg = Math.floor(8 + (entity.level || 1) * 2 + Math.random() * 4);
+                const baseDmg = Math.floor(8 + (entity.level || 1) * 2 + Math.random() * 4);
                 const active = this.getActiveDragon();
-                if (active) {
-                  active.hp = Math.max(0, active.hp - dmg);
-                }
+                const isPlayerMounted = Boolean(player?.isMounted && this.isMounted() && active);
 
-                this.damageNumbers.push({
-                  x: player.x + 24,
-                  y: player.y - 18,
-                  text: `-${dmg}`,
-                  color: '#ef4444',
-                  alpha: 1.0,
-                  life: 0,
-                  maxLife: 1.0
-                });
+                if (isPlayerMounted) {
+                  const mult = this.getElementalMultiplier(entity.element, active.element);
+                  const dmg = Math.round(baseDmg * mult);
+                  active.hp = Math.max(0, active.hp - dmg);
+
+                  this.damageNumbers.push({
+                    x: player.x + 24,
+                    y: player.y - 18,
+                    text: mult > 1 ? `-${dmg}!` : `-${dmg}`,
+                    color: '#ef4444',
+                    alpha: 1.0,
+                    life: 0,
+                    maxLife: 1.0
+                  });
+                } else if (player && typeof player.takeWildDragonHit === 'function') {
+                  // Jogador a pé: 1º golpe rasga roupa, 2º fica sem roupa, 3º desmaia!
+                  const hitRes = player.takeWildDragonHit();
+                  if (!hitRes.ignored) {
+                    this.damageNumbers.push({
+                      x: player.x + 24,
+                      y: player.y - 18,
+                      text: hitRes.fainted ? 'DESMAIOU!' : (hitRes.clothingState === 'torn' ? 'RASGOU!' : 'SEM ROUPA!'),
+                      color: '#ef4444',
+                      alpha: 1.0,
+                      life: 0,
+                      maxLife: 1.2
+                    });
+                    if (hitRes.fainted) {
+                      this.onPlayerFaint?.(player, entity);
+                    } else {
+                      this.onPlayerHit?.(player, hitRes, entity);
+                    }
+                  }
+                }
               }
 
               entity.attackCooldown = 2.2 + Math.random() * 0.6;

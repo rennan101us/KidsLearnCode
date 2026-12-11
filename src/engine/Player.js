@@ -36,6 +36,10 @@ export class Player {
     this.isCelebrating = false;
     this.isMounted = false;
     this.isDialogueActive = false;
+    this.isFainting = false;
+    this.clothingState = 'intact'; // 'intact' | 'torn' | 'undressed'
+    this.hitFlashTimer = 0;
+    this.invulnTimer = 0;
     this.direction = 'south'; // 4-way: 'south', 'east', 'north', 'west'
 
     // Crafting timer & cloud poof effect
@@ -72,6 +76,33 @@ export class Player {
     // Animation frame timing
     this.animTimer = 0;
     this.currentFrame = 0;
+  }
+
+  takeWildDragonHit() {
+    if (this.isFainting || this.invulnTimer > 0) {
+      return { ignored: true, clothingState: this.clothingState, fainted: false };
+    }
+    this.hitFlashTimer = 0.55;
+    this.invulnTimer = 1.25;
+
+    if (this.clothingState === 'intact') {
+      this.clothingState = 'torn';
+      return { ignored: false, clothingState: 'torn', fainted: false };
+    }
+    if (this.clothingState === 'torn') {
+      this.clothingState = 'undressed';
+      return { ignored: false, clothingState: 'undressed', fainted: false };
+    }
+    // 3º golpe a pé: jogador desmaia!
+    this.isFainting = true;
+    this.resetKeys();
+    return { ignored: false, clothingState: 'undressed', fainted: true };
+  }
+
+  restoreClothing() {
+    this.clothingState = 'intact';
+    this.isFainting = false;
+    this.hitFlashTimer = 0;
   }
 
   setHero(heroId) {
@@ -242,9 +273,11 @@ export class Player {
   update(deltaTime, tileMap, assetLoader, npcManager = null, multiplayerClient = null) {
     const dt = Math.min(deltaTime / 1000, 0.1);
     this.animTimer += dt;
+    if (this.hitFlashTimer > 0) this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
-    // Se estiver em diálogo com NPC, trava o movimento imediatamente
-    if (this.isDialogueActive) {
+    // Se estiver em diálogo com NPC ou desmaiando, trava o movimento imediatamente
+    if (this.isDialogueActive || this.isFainting) {
       this.isMoving = false;
       this.moveStack = [];
       return;
@@ -633,6 +666,18 @@ export class Player {
       const targetX = drawX + (32 * s);
       const targetY = drawY + (60 * s) - (265 * avatarScale);
 
+      let renderAvatarCfg = heroAvatarCfg || DEFAULT_AVATAR_CONFIG;
+      if (this.clothingState === 'undressed') {
+        renderAvatarCfg = {
+          ...renderAvatarCfg,
+          topStyle: 'top_sleeveless',
+          topColorPrimary: '#f5efe2',
+          topColorSecondary: '#e2d8c3',
+          bottomStyle: 'shorts_praia',
+          bottomColor: '#e2d8c3'
+        };
+      }
+
       this.modularAvatarRenderer.render(
         ctx,
         targetX,
@@ -640,9 +685,35 @@ export class Player {
         renderDir,
         animState,
         animTime,
-        heroAvatarCfg || DEFAULT_AVATAR_CONFIG,
+        renderAvatarCfg,
         avatarScale
       );
+
+      // Efeito visual de roupa rasgada (1º golpe) e flash vermelho ao levar dano
+      if (!isReflection) {
+        if (this.clothingState === 'torn') {
+          ctx.save();
+          ctx.strokeStyle = '#7a583e';
+          ctx.lineWidth = 2;
+          const cx = drawX + 32 * s;
+          const cy = drawY + 34 * s;
+          ctx.beginPath();
+          ctx.moveTo(cx - 8 * s, cy - 3 * s);
+          ctx.lineTo(cx - 2 * s, cy + 2 * s);
+          ctx.lineTo(cx + 5 * s, cy - 2 * s);
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (this.hitFlashTimer > 0) {
+          ctx.save();
+          const pulse = Math.min(0.6, (this.hitFlashTimer / 0.55) * 0.65);
+          ctx.fillStyle = `rgba(239, 68, 68, ${pulse.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(drawX + 32 * s, drawY + 34 * s, 22 * s, 30 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // Efeito de Nuvem Poof de Construção no Workbench estilo Animal Crossing
       if (this.isCrafting && this.poofParticles.length > 0 && !isReflection) {

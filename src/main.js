@@ -110,6 +110,37 @@ class RPGApplication {
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
     this.player = new Player(320, 320);
     this.player.dragonManager = this.dragonManager;
+    if (this.dragonManager) {
+      this.dragonManager.onPlayerHit = (_player, hitRes) => {
+        soundFX.playErrorBuzz();
+        if (hitRes.clothingState === 'torn') {
+          this.showToast('Ai! Sua roupa rasgou com o ataque! Monte um dragão ou passe no Cromos.', 4000);
+        } else if (hitRes.clothingState === 'undressed') {
+          this.showToast('Você ficou sem roupa! Vá ao Empório do Cromos se vestir antes de falar com os moradores!', 4800);
+        }
+        this.triggerAutoSave();
+      };
+      this.dragonManager.onPlayerFaint = () => {
+        soundFX.playErrorBuzz();
+        this.indoorSceneManager?.playFadeTransition(() => {
+          if (this.indoorSceneManager.isInIndoorScene()) {
+            this.indoorSceneManager.exitIndoor(this.tileMap, this.player);
+          }
+          const sp = this.tileMap?.spawnPoint || { x: 320, y: 320 };
+          this.player.x = sp.x;
+          this.player.y = sp.y;
+          this.player.isFainting = false;
+          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+          this.triggerAutoSave();
+        }, {
+          message: 'Você desmaiou! Retornando em segurança para a Ilha Lua...',
+          holdSeconds: 0.75,
+          onComplete: () => {
+            this.showToast('Você acordou na Ilha Lua! Passe no Empório do Cromos para trocar de roupa.', 4500);
+          }
+        });
+      };
+    }
     this.tallGrassSystem = new TallGrassSystem(this.tileMap);
     this.tileMap.tallGrassSystem = this.tallGrassSystem;
     this.player.tallGrassSystem = this.tallGrassSystem;
@@ -2409,7 +2440,8 @@ class RPGApplication {
           scale: this.player.scale || 1.0,
           heroId: this.player.heroId || 'char_wolf_hunter_m',
           onboardingCompleted: this.player.onboardingCompleted ?? true,
-          tutorialCompleted: this.player.tutorialCompleted ?? true
+          tutorialCompleted: this.player.tutorialCompleted ?? true,
+          clothingState: this.player.clothingState || 'intact'
         },
         inventory: {
           items: this.inventorySystem.getItems(),
@@ -2626,6 +2658,9 @@ class RPGApplication {
             try {
               localStorage.setItem('kidslearn_custom_avatar', JSON.stringify(loadedCustomAvatar));
             } catch (e) {}
+          }
+          if (data.player.clothingState) {
+            this.player.clothingState = data.player.clothingState;
           }
           const hId = data.activeHero || data.player.heroId || (this.player.customAvatarConfig ? 'custom_avatar' : 'char_wolf_hunter_m');
           if (hId === 'custom_avatar' && this.player.customAvatarConfig) {
@@ -5470,6 +5505,20 @@ class RPGApplication {
 
   interactWithNPC(npc) {
     if (!npc) return;
+
+    // Fase 3: Se o jogador estiver sem roupa, apenas o Cromos conversa (os outros pedem para se vestir!)
+    if (this.player?.clothingState === 'undressed' && npc.id !== 'npc_chameleon_magician') {
+      soundFX.playPop(0.8);
+      const npcName = npc.name || 'Morador';
+      this.dialogueSystem?.addSpeechBubble?.(
+        npc.id,
+        'Ei! Vá se vestir decentemente lá no Empório do Cromos antes de conversarmos!',
+        { x: npc.x ?? this.player.x, y: npc.y ?? this.player.y }
+      );
+      this.showToast(`${npcName}: "Vá se vestir decentemente lá no Empório do Cromos!"`, 4200);
+      return;
+    }
+
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
