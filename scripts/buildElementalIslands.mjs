@@ -473,9 +473,10 @@ function buildZeldaVolcanicMountain(layers, rect, {
     setCell(layers, 'solid', x, baseY, 'tile_cliff_volcanic_base');
 
     if (lavaSet.has(x)) {
-      // Cascata de lava 3-segmentos (topo -> corpo -> base na bacia em shadowY)
-      setCell(layers, 'decor', x, topY, 'tile_animated_lavafall_topo');
-      setCell(layers, 'decor', x, baseY, 'tile_animated_lavafall_corpo');
+      // Cascata de lava 3-segmentos: topo e corpo em 'overhead' (por cima do paredão 'solid')
+      // e base em 'decor' desaguando diretamente na piscina/rio de magma em shadowY
+      setCell(layers, 'overhead', x, topY, 'tile_animated_lavafall_topo');
+      setCell(layers, 'overhead', x, baseY, 'tile_animated_lavafall_corpo');
       setCell(layers, 'decor', x, shadowY, 'tile_animated_lavafall_base');
     } else {
       // Sombra suave projetada na base do paredão
@@ -505,7 +506,7 @@ function buildVolcanicIsland(layers) {
   const landSet = paintOrganicLand(layers, r, isLand, 'tile_ground_basalt');
   const hasLand = (x, y) => landSet.has(keyOf(x, y));
 
-  // --- Costa com Relevo estilo Zelda: falésia de basalto caindo no mar nas bordas sul ---
+  // --- Costa com Relevo estilo Zelda: falésia de basalto rente à costa sul (sem frestas nas diagonais) ---
   for (let y = r.minY; y <= r.maxY; y++) {
     for (let x = r.minX; x <= r.maxX; x++) {
       if (!hasLand(x, y)) continue;
@@ -515,16 +516,20 @@ function buildVolcanicIsland(layers) {
       const s = hasLand(x, y + 1);
       const w = hasLand(x - 1, y);
       const e = hasLand(x + 1, y);
-      if (!s) {
-        // Transforma a célula abaixo (água) em falésia costeira sobre water-wind-waker
-        const wy = y + 1;
-        if (wy <= r.maxY && !hasLand(x, wy)) {
-          setCell(layers, 'ground', x, wy, 'water-wind-waker');
-          let coastTile = 'tile_cliff_volcanic_coast_s';
-          if (!w && e) coastTile = 'tile_cliff_volcanic_coast_sw';
-          else if (!e && w) coastTile = 'tile_cliff_volcanic_coast_se';
-          setCell(layers, 'solid', x, wy, coastTile);
-        }
+      const sw = hasLand(x - 1, y + 1);
+      const se = hasLand(x + 1, y + 1);
+      const wy = y + 1;
+
+      // Só aplica falésia costeira em segmentos horizontais contínuos da costa sul (evita blocos soltos nas diagonais)
+      if (!s && w && e && wy <= r.maxY && !hasLand(x, wy)) {
+        // Fecha a borda sul do tile de terra com basalto cheio para encaixar 100% rente à falésia abaixo
+        setCell(layers, 'ground', x, y, 'tile_ground_basalt');
+        setCell(layers, 'ground', x, wy, 'water-wind-waker');
+        let coastTile = 'tile_cliff_volcanic_coast_s';
+        if (sw && !se) coastTile = 'tile_cliff_volcanic_coast_s';
+        else if (!hasLand(x - 2, y) && !sw) coastTile = 'tile_cliff_volcanic_coast_sw';
+        else if (!hasLand(x + 2, y) && !se) coastTile = 'tile_cliff_volcanic_coast_se';
+        setCell(layers, 'solid', x, wy, coastTile);
       }
     }
   }
