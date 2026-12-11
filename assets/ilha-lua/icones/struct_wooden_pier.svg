@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>wooden pier icon</title>
-  <rect x="8" y="40" width="8" height="14" rx="2" fill="#6e4222" stroke="#452712" stroke-width="2"/>
-  <rect x="48" y="40" width="8" height="14" rx="2" fill="#6e4222" stroke="#452712" stroke-width="2"/>
-  <rect x="5" y="20" width="54" height="22" rx="3" fill="#c4874b" stroke="#5c3519" stroke-width="2.4"/>
-  <path d="M18 20 V42 M32 20 V42 M46 20 V42" stroke="#7a4b25" stroke-width="2"/>
-  <rect x="8" y="12" width="8" height="10" rx="3" fill="#8c542b" stroke="#452712" stroke-width="2"/>
-  <rect x="48" y="12" width="8" height="10" rx="3" fill="#8c542b" stroke="#452712" stroke-width="2"/>
+  <ellipse cx="32" cy="58" rx="26" ry="4" fill="#0f766e" opacity=".24"/>
+  <path d="M9 46 H17 V58 H9 Z M28 46 H36 V58 H28 Z M47 46 H55 V58 H47 Z" fill="#934a3e" stroke="#713c38" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M4 42 H60 V49 H4 Z" fill="#934a3e" stroke="#713c38" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M4 12 H60 V44 H4 Z" fill="#c77341" stroke="#713c38" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M14 12 V44 M24 12 V44 M34 12 V44 M44 12 V44 M54 12 V44" stroke="#713c38" stroke-width="1.8"/>
+  <path d="M6 7 H14 V16 H6 Z M50 7 H58 V16 H50 Z" fill="#eda65a" stroke="#713c38" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M14 11 Q32 16 50 11" fill="none" stroke="#f9dfb1" stroke-width="2" stroke-linecap="round"/>
 </svg>

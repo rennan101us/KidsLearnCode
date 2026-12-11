@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>magma brazier</title>
-  <ellipse cx="32" cy="56" rx="20" ry="4.5" fill="#513d3f" opacity=".25"/>
-  <path d="M18 52 L22 38 H42 L46 52 Z" fill="#4b4254" stroke="#261f2e" stroke-width="2.6" stroke-linejoin="round"/>
-  <path d="M12 28 H52 L46 40 H18 Z" fill="#63576e" stroke="#261f2e" stroke-width="2.6" stroke-linejoin="round"/>
-  <ellipse cx="32" cy="28" rx="18" ry="5" fill="#ea580c" stroke="#261f2e" stroke-width="2.2"/>
-  <path d="M32 7 C40 15 44 21 39 28 C36 31 28 31 25 28 C20 21 24 15 32 7 Z" fill="#f97316" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M32 14 C36 19 37 23 34 27 C32.8 28.5 31.2 28.5 30 27 C27 23 28 19 32 14 Z" fill="#fde047"/>
+  <g transform="translate(0 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="0.92"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q19 21 25 16 Q26 20 32 5 Q39 15 40 16 Q45 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 32 13 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 32 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="22" y="13" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="43" y="9" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
 </svg>

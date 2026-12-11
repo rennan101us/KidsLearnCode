@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="64" viewBox="0 0 384 64" role="img">
+  <title>magma brazier animated</title>
+  <g transform="translate(0 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="0.92"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q19 21 25 16 Q26 20 32 5 Q39 15 40 16 Q45 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 32 13 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 32 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="22" y="13" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="43" y="9" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+  <g transform="translate(64 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="1"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q20 21 25 15 Q26 20 35 4 Q39 15 40 15 Q46 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 34 12 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 34 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="24" y="9" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="45" y="13" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+  <g transform="translate(128 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="0.95"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q18 21 25 17 Q26 20 34 6 Q39 15 40 17 Q45 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 33 14 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 33 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="26" y="6" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="41" y="10" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+  <g transform="translate(192 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="0.9"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q19 21 25 16 Q26 20 31 5 Q39 15 40 16 Q44 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 31 13 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 31 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="21" y="11" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="44" y="6" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+  <g transform="translate(256 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="1"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q18 21 25 15 Q26 20 29 4 Q39 15 40 15 Q44 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 30 12 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 30 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="19" y="8" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="42" y="12" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+  <g transform="translate(320 0)">
+    <ellipse cx="32" cy="57" rx="20" ry="4" fill="#513d3f" opacity=".23"/>
+    <!-- Pedestal & bowl in 3/4 perspective -->
+    <path d="M16 54 L21 40 H43 L48 54 Z" fill="#697e97" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 50 H46 L48 54 H16 Z" fill="#536880"/>
+    <path d="M12 28 H52 L45 42 H19 Z" fill="#86758b" stroke="#3c5063" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- 3/4 elliptical bowl rim with glowing coals -->
+    <ellipse cx="32" cy="28" rx="20" ry="6" fill="#ea580c" stroke="#3c5063" stroke-width="3.2"/>
+    <ellipse cx="32" cy="28" rx="14" ry="3.5" fill="#f8bd4d" opacity="0.94"/>
+    <!-- Animated 3-layer flame (prop_animated_campfire palette) -->
+    <path d="M21 29 Q20 21 25 17 Q26 20 30 6 Q39 15 40 17 Q45 22 43 29 Q32 33 21 29 Z" fill="#f17b42" stroke="#b34c4b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 29 Q23 22 29 19 Q31 15 31 14 Q39 20 39 29 Q32 31 25 29 Z" fill="#f8bd4d"/>
+    <path d="M28 29 Q28 24 31 21 Q36 24 36 29 Z" fill="#fff1a5"/>
+    <!-- Rising glowing embers -->
+    <rect x="23" y="14" width="3" height="3" rx="1" fill="#fff1a5" opacity=".9"/>
+    <rect x="39" y="7" width="2.5" height="2.5" rx="0.8" fill="#f8bd4d" opacity=".85"/>
+  </g>
+</svg>

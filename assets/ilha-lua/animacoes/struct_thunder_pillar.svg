@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="128" viewBox="0 0 384 128" role="img">
+  <title>thunder pillar animated</title>
+  <g transform="translate(0 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.1575"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M14 14 L21 18 L17 26 L23 32" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M14 14 L21 18 L17 26 L23 32" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 11 L42 18 L47 24 L41 33" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M48 11 L42 18 L47 24 L41 33" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="50" y="18" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+  <g transform="translate(64 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.24750000000000003"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M11 22 L19 19 L16 11 L24 8" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M11 22 L19 19 L16 11 L24 8" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M43 34 L50 28 L45 22 L52 16" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M43 34 L50 28 L45 22 L52 16" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="12" y="31" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+  <g transform="translate(128 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.2025"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M20 7 L27 12 L22 18 L15 24" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M20 7 L27 12 L22 18 L15 24" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 9 L46 15 L41 21 L49 27" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M40 9 L46 15 L41 21 L49 27" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="32" y="3" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+  <g transform="translate(192 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.27"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M15 33 L22 27 L16 21 L21 14" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M15 33 L22 27 L16 21 L21 14" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M49 32 L43 26 L48 19 L43 12" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M49 32 L43 26 L48 19 L43 12" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="49" y="29" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+  <g transform="translate(256 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.225"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M13 17 L20 22 L14 29 L22 36" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M13 17 L20 22 L14 29 L22 36" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M38 6 L44 12 L51 10 L46 19" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M38 6 L44 12 L51 10 L46 19" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="14" y="10" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+  <g transform="translate(320 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.18000000000000002"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M18 10 L13 18 L20 24 L15 32" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M18 10 L13 18 L20 24 L15 32" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 16 L51 21 L44 27 L49 35" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M44 16 L51 21 L44 27 L49 35" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="32" y="42" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
+</svg>

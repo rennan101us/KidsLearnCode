@@ -28,6 +28,9 @@ import {
   BOTTOM_OPTIONS,
   SHOES_OPTIONS,
   GLASSES_OPTIONS,
+  STARTER_TOP_IDS,
+  STARTER_BOTTOM_IDS,
+  normalizeTopId,
   getHeadSvg,
   getEyeSvg,
   getNoseSvg,
@@ -56,8 +59,39 @@ export class CharacterCreator {
     this.isOnboarding = false;
     this.onSaveCallback = options.onSave || null;
     this.onCloseCallback = options.onClose || null;
+    this.getOwnedClothesCallback = typeof options.getOwnedClothes === 'function' ? options.getOwnedClothes : null;
+    this.ownedClothesOverride = null;
 
     this.ensureStylesLoaded();
+  }
+
+  getOwnedClothesSet() {
+    const owned = new Set([...STARTER_TOP_IDS, ...STARTER_BOTTOM_IDS]);
+    const extra = this.ownedClothesOverride || (this.getOwnedClothesCallback ? this.getOwnedClothesCallback() : null);
+    if (extra) {
+      for (const id of extra) {
+        if (!id) continue;
+        owned.add(id);
+        owned.add(normalizeTopId(id));
+      }
+    }
+    if (this.currentConfig?.topStyle) {
+      owned.add(normalizeTopId(this.currentConfig.topStyle));
+    }
+    if (this.currentConfig?.bottomStyle) {
+      owned.add(this.currentConfig.bottomStyle);
+    }
+    return owned;
+  }
+
+  getAvailableTops() {
+    const owned = this.getOwnedClothesSet();
+    return TOP_OPTIONS.filter(opt => owned.has(opt.id));
+  }
+
+  getAvailableBottoms() {
+    const owned = this.getOwnedClothesSet();
+    return BOTTOM_OPTIONS.filter(opt => owned.has(opt.id));
   }
 
   ensureStylesLoaded() {
@@ -83,6 +117,10 @@ export class CharacterCreator {
     }
 
     this.isOnboarding = Boolean(options.isOnboarding);
+    this.ownedClothesOverride = options.ownedClothes || null;
+    if (options.initialCategory) {
+      this.currentCategory = options.initialCategory;
+    }
     this.isOpen = true;
     this.renderModal();
     this.startPreviewLoop();
@@ -281,7 +319,10 @@ export class CharacterCreator {
     overlay.querySelector('#cc-btn-random')?.addEventListener('click', () => {
       const nameInput = overlay.querySelector('#cc-name-input');
       const currentName = nameInput ? nameInput.value : this.currentConfig.name;
-      this.currentConfig = randomizeAvatarConfig(currentName);
+      this.currentConfig = randomizeAvatarConfig(currentName, {
+        allowedTops: this.getAvailableTops().map(t => t.id),
+        allowedBottoms: this.getAvailableBottoms().map(b => b.id)
+      });
       this.renderCategoryContent();
     });
 
@@ -528,6 +569,7 @@ export class CharacterCreator {
   }
 
   renderTopTab(container) {
+    const availableTops = this.getAvailableTops();
     const topDef = SVG_TOPS.find(t => t.id === this.currentConfig.topStyle || t.baseId === this.currentConfig.topStyle) || SVG_TOPS[0];
     const isOriginalColor = !this.currentConfig.topColorPrimary || (topDef && this.currentConfig.topColorPrimary.toLowerCase() === topDef.primaryColor?.toLowerCase());
     const section = document.createElement('div');
@@ -552,9 +594,12 @@ export class CharacterCreator {
         `).join('')}
       </div>
 
-      <div class="cc-section-title" style="margin-top: 18px;">Estilo da Camisa / Roupa Superior</div>
+      <div class="cc-section-title" style="margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <span>Estilo da Camisa / Roupa Superior (${availableTops.length}/${TOP_OPTIONS.length})</span>
+        ${availableTops.length < TOP_OPTIONS.length ? `<span style="font-size: 0.78rem; font-weight: 700; color: #8a7b66;">Mais modelos no Empório do Cromos</span>` : ''}
+      </div>
       <div class="cc-items-grid">
-        ${TOP_OPTIONS.map(opt => `
+        ${availableTops.map(opt => `
           <button class="cc-item-card ${(this.currentConfig.topStyle === opt.id || (this.currentConfig.topStyle === opt.baseId && opt.variantIndex === 1)) ? 'active' : ''}" data-top="${opt.id}" title="${opt.name}" aria-label="${opt.name}">
             ${getTopSvg(opt.id)}
           </button>
@@ -594,6 +639,7 @@ export class CharacterCreator {
   }
 
   renderBottomTab(container) {
+    const availableBottoms = this.getAvailableBottoms();
     const section = document.createElement('div');
     section.innerHTML = `
       <div class="cc-section-title">Cor da Calça / Shorts</div>
@@ -606,9 +652,12 @@ export class CharacterCreator {
         `).join('')}
       </div>
 
-      <div class="cc-section-title" style="margin-top: 18px;">Modelo Inferior</div>
+      <div class="cc-section-title" style="margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <span>Modelo Inferior (${availableBottoms.length}/${BOTTOM_OPTIONS.length})</span>
+        ${availableBottoms.length < BOTTOM_OPTIONS.length ? `<span style="font-size: 0.78rem; font-weight: 700; color: #8a7b66;">Mais modelos no Empório do Cromos</span>` : ''}
+      </div>
       <div class="cc-items-grid">
-        ${BOTTOM_OPTIONS.map(opt => `
+        ${availableBottoms.map(opt => `
           <button class="cc-item-card ${this.currentConfig.bottomStyle === opt.id ? 'active' : ''}" data-bottom="${opt.id}" title="${opt.name}" aria-label="${opt.name}">
             ${getBottomSvg(opt.id, this.currentConfig.bottomColor)}
           </button>

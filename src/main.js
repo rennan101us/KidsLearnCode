@@ -91,7 +91,8 @@ class RPGApplication {
     }
     this.tutorialManager = new TutorialManager(this);
     this.characterCreator = new CharacterCreator({
-      onSave: (config, wasOnboarding) => this.handleCustomAvatarSave(config, wasOnboarding)
+      onSave: (config, wasOnboarding) => this.handleCustomAvatarSave(config, wasOnboarding),
+      getOwnedClothes: () => this.cromosShop?.getOwnedClothes()
     });
     this.firstTimeOnboarding = new FirstTimeOnboarding({
       onNameConfirmed: (chosenName) => {
@@ -2593,6 +2594,7 @@ class RPGApplication {
             if (cloudData.codingProgress) data.codingProgress = cloudData.codingProgress;
             if (cloudData.activeHero) data.activeHero = cloudData.activeHero;
             if (cloudData.customAvatar) data.customAvatar = cloudData.customAvatar;
+            if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
           }
         }
 
@@ -2783,8 +2785,11 @@ class RPGApplication {
           this.featureUnlockManager.applyToHUD(this.mode);
         }
 
-        if (Array.isArray(data.ownedOutfits) && this.cromosShop) {
-          this.cromosShop.importState(data.ownedOutfits);
+        if (this.cromosShop) {
+          if (Array.isArray(data.ownedOutfits)) {
+            this.cromosShop.importState(data.ownedOutfits);
+          }
+          this.cromosShop.ensureEquippedClothesOwned(this.player?.customAvatarConfig);
         }
         if (data.storyProgress && this.storyManager) {
           this.storyManager.importState(data.storyProgress);

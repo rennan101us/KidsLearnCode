@@ -1,33 +1,73 @@
 /**
  * CromosShopModal.js - Empório & Ateliê do Cromos (Takuna - Ilha Lua)
  * Modal no padrão visual Animal Island UI (sem emojis, apenas SVGs limpos).
- * 4 Abas: Roupas & Trajes Climáticos, Materiais & Dragões, Decoração, Vender Recursos.
- * Inclui proteção anti-softlock (Camiseta Reserva da Vila gratuita se sem roupa e sem moedas).
+ * 4 Abas: Roupas (mesmo catálogo de Personalizar Personagem), Materiais, Decoração, Vender.
+ * - Comprar roupa envia a peça diretamente para a tela Personalizar Personagem.
+ * - Comprar outros itens envia cada item para o inventário correto (Itens, Ovos ou Dragões).
+ * - Inclui proteção anti-softlock caso o jogador fique sem roupa e sem moedas.
  */
 
+import {
+  STARTER_CLOTHING_IDS,
+  CROMOS_SHOP_TOPS,
+  CROMOS_SHOP_BOTTOMS,
+  getTopSvg,
+  getBottomSvg,
+  normalizeTopId
+} from './CharacterCreatorAssets.js';
+
+const TOP_PRICE_BY_BASE = {
+  top_tee: 35,
+  top_sleeveless: 40,
+  top_crop_top: 45,
+  top_long_sleeve: 55,
+  top_sweater: 65,
+  top_puffy_sleeve: 75,
+  top_cupcake_dress: 90
+};
+
+const BOTTOM_PRICE_BY_ID = {
+  shorts_esporte: 40,
+  shorts_praia: 40,
+  skinny_jeans: 55,
+  wide_leg: 60,
+  calca_jogger: 60,
+  saia_longa: 65
+};
+
+const SHOP_CLOTHING_ITEMS = [
+  ...CROMOS_SHOP_TOPS.map(top => ({
+    id: top.id,
+    baseId: top.baseId,
+    name: top.name,
+    price: TOP_PRICE_BY_BASE[top.baseId] || 50,
+    clothingSlot: 'top',
+    desc: `${top.desc}. Vai para Personalizar Personagem.`
+  })),
+  ...CROMOS_SHOP_BOTTOMS.map(bottom => ({
+    id: bottom.id,
+    name: bottom.name,
+    price: BOTTOM_PRICE_BY_ID[bottom.id] || 50,
+    clothingSlot: 'bottom',
+    desc: `${bottom.desc}. Vai para Personalizar Personagem.`
+  }))
+];
+
 export const SHOP_CATALOG = {
-  outfits: [
-    { id: 'top_tee', name: 'Camiseta Reserva da Vila', price: 25, freeWhenUndressedAndBroke: true, icon: 'assets/ilha-lua/icones/velvet.svg', desc: 'Camiseta confortável da Ilha Lua. Restaura sua roupa imediatamente.' },
-    { id: 'top_sweater', name: 'Suéter Aconchegante', price: 60, icon: 'assets/ilha-lua/icones/silk_thread.svg', desc: 'Suéter macio tecido pelo Cromos.' },
-    { id: 'top_cupcake_dress', name: 'Vestido Festivo da Ilha', price: 85, icon: 'assets/ilha-lua/icones/velvet.svg', desc: 'Traje colorido de celebração da vila.' },
-    { id: 'top_climate_polar', name: 'Casaco Polar (Ilha Glacial)', price: 140, icon: 'assets/ilha-lua/icones/top_climate_polar.svg', desc: 'Protege contra nevascas na Ilha Glacial (remove lentidão do frio).' },
-    { id: 'top_climate_volcanic', name: 'Capa Ignífuga (Ilha Vulcânica)', price: 180, icon: 'assets/ilha-lua/icones/top_climate_volcanic.svg', desc: 'Protege contra o calor extremo na Forja de Magma.' },
-    { id: 'top_climate_storm', name: 'Capa Corta-Vento (Tempestade)', price: 220, icon: 'assets/ilha-lua/icones/top_climate_storm.svg', desc: 'Estabiliza o passo sob ventos e chuvas da Ilha da Tempestade.' },
-    { id: 'top_climate_lunar', name: 'Manto Lunar de Astra', price: 320, icon: 'assets/ilha-lua/icones/top_climate_lunar.svg', desc: 'Traje cerimonial tecido com fios estelares do Santuário Lunar.' }
-  ],
+  outfits: SHOP_CLOTHING_ITEMS,
   materials: [
-    { id: 'wood_log', name: 'Tora de Madeira', price: 12, count: 2, category: 'resource', icon: 'assets/ilha-lua/icones/wood_log.svg', desc: 'Madeira firme para receitas da Bancada DIY.' },
-    { id: 'iron_ore', name: 'Minério de Ferro', price: 18, count: 2, category: 'resource', icon: 'assets/ilha-lua/icones/iron_ore.svg', desc: 'Ferro bruto para peças da forja do Brutus.' },
-    { id: 'soft_hay', name: 'Palha Macia', price: 10, count: 2, category: 'resource', icon: 'assets/ilha-lua/icones/soft_hay.svg', desc: 'Palha seca para camas, ninhos e frutas.' },
-    { id: 'leather', name: 'Couro Curtido', price: 22, count: 2, category: 'resource', icon: 'assets/ilha-lua/icones/leather.svg', desc: 'Couro resistente para tendas e selas.' },
-    { id: 'fire_stone', name: 'Pedra de Fogo', price: 45, count: 1, category: 'resource', icon: 'assets/ilha-lua/icones/fire_stone.svg', desc: 'Brasa mineral rara para braseiros e aquecedores.' },
-    { id: 'item_energy_berry', name: 'Fruta Energética', price: 30, count: 1, category: 'nature', icon: 'assets/ilha-lua/icones/item_energy_berry.svg', desc: 'Revigora a energia do seu dragão em campo.' },
-    { id: 'item_portable_warmer', name: 'Aquecedor Portátil de Metal', price: 65, count: 1, category: 'dragons', icon: 'assets/ilha-lua/icones/item_portable_warmer.svg', desc: 'Reaquece rapidamente ovos protetores após batalhas.' }
+    { id: 'wood_log', name: 'Tora de Madeira', price: 12, count: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/wood_log.svg', desc: 'Madeira firme para receitas da Bancada DIY.' },
+    { id: 'iron_ore', name: 'Minério de Ferro', price: 18, count: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/iron_ore.svg', desc: 'Ferro bruto para peças da forja do Brutus.' },
+    { id: 'soft_hay', name: 'Palha Macia', price: 10, count: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/soft_hay.svg', desc: 'Palha seca para camas, ninhos e frutas.' },
+    { id: 'leather', name: 'Couro Curtido', price: 22, count: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/leather.svg', desc: 'Couro resistente para tendas e selas.' },
+    { id: 'fire_stone', name: 'Pedra de Fogo', price: 45, count: 1, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/fire_stone.svg', desc: 'Brasa mineral rara para braseiros e aquecedores.' },
+    { id: 'item_energy_berry', name: 'Fruta Energética', price: 30, count: 1, category: 'nature', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/item_energy_berry.svg', desc: 'Revigora a energia do seu dragão em campo.' },
+    { id: 'item_portable_warmer', name: 'Aquecedor Portátil de Metal', price: 65, count: 1, category: 'dragons', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/item_portable_warmer.svg', desc: 'Reaquece rapidamente ovos protetores após batalhas.' }
   ],
   decor: [
-    { id: 'struct_lantern_post', name: 'Poste de Iluminação Medieval', price: 75, count: 1, category: 'structures', icon: 'assets/ilha-lua/icones/struct_lantern_post.svg', desc: 'Ilumina trilhas e praças da Ilha Lua à noite.' },
-    { id: 'struct_water_well', name: 'Poço de Pedra da Vila', price: 110, count: 1, category: 'structures', icon: 'assets/ilha-lua/icones/struct_water_well.svg', desc: 'Decoração clássica para o centro da sua ilha.' },
-    { id: 'prop_bed_canopy', name: 'Cama Real com Dossel', price: 150, count: 1, category: 'furniture', icon: 'assets/ilha-lua/icones/prop_bed_canopy.svg', desc: 'Cama nobre para o interior da sua casa.' }
+    { id: 'struct_lantern_post', name: 'Poste de Iluminação Medieval', price: 75, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_lantern_post.svg', desc: 'Ilumina trilhas e praças da Ilha Lua à noite.' },
+    { id: 'struct_water_well', name: 'Poço de Pedra da Vila', price: 110, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_water_well.svg', desc: 'Decoração clássica para o centro da sua ilha.' },
+    { id: 'prop_bed_canopy', name: 'Cama Real com Dossel', price: 150, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_bed_canopy.svg', desc: 'Cama nobre para o interior da sua casa.' }
   ]
 };
 
@@ -49,7 +89,8 @@ export class CromosShopModal {
   constructor(game) {
     this.game = game;
     this.activeTab = 'outfits';
-    this.ownedOutfits = new Set(['top_tee']);
+    this.outfitFilter = 'all'; // 'all' | 'top' | 'bottom'
+    this.ownedOutfits = new Set(STARTER_CLOTHING_IDS);
     this.modalEl = null;
   }
 
@@ -64,44 +105,84 @@ export class CromosShopModal {
     this.game.updateGlobalWalletPills?.();
   }
 
-  getEffectiveOutfitPrice(item) {
-    const isUndressed = this.game.player?.clothingState === 'undressed';
-    if (item.freeWhenUndressedAndBroke && isUndressed && this.getGold() < item.price) {
-      return 0;
+  ensureEquippedClothesOwned(avatarConfig) {
+    if (!avatarConfig) return;
+    if (avatarConfig.topStyle) {
+      this.ownedOutfits.add(normalizeTopId(avatarConfig.topStyle));
     }
+    if (avatarConfig.bottomStyle) {
+      this.ownedOutfits.add(avatarConfig.bottomStyle);
+    }
+  }
+
+  getOwnedClothes() {
+    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
+    return this.ownedOutfits;
+  }
+
+  restoreFreeEmergencyOutfit() {
+    if (!this.game.player) return { success: false, reason: 'Jogador indisponível.' };
+    this.game.player.restoreClothing?.();
+    this.game.player.spawnCraftPoof?.();
+    this.game.triggerAutoSave?.();
+    return {
+      success: true,
+      price: 0,
+      message: 'Sua roupa foi restaurada gratuitamente pelo Cromos!'
+    };
+  }
+
+  getEffectiveOutfitPrice(item) {
     return item.price;
   }
 
   buyOrEquipOutfit(outfitId) {
     const item = SHOP_CATALOG.outfits.find(o => o.id === outfitId);
-    if (!item) return { success: false, reason: 'Traje não encontrado.' };
+    if (!item) return { success: false, reason: 'Roupa não encontrada.' };
 
     const alreadyOwned = this.ownedOutfits.has(outfitId);
-    const needsReplacement = this.game.player?.clothingState !== 'intact';
-    const price = (alreadyOwned && !needsReplacement) ? 0 : this.getEffectiveOutfitPrice(item);
+    if (alreadyOwned) {
+      if (this.game.player && this.game.player.clothingState !== 'intact') {
+        this.game.player.restoreClothing?.();
+        this.game.player.spawnCraftPoof?.();
+        this.game.triggerAutoSave?.();
+      }
+      const targetCategory = item.clothingSlot === 'bottom' ? 'bottom' : 'top';
+      this.close();
+      this.game.openCharacterCreator?.(this.game.player?.customAvatarConfig, {
+        initialCategory: targetCategory
+      });
+      return {
+        success: true,
+        price: 0,
+        openedCustomizer: true,
+        message: `${item.name} já está disponível em Personalizar Personagem!`
+      };
+    }
 
+    const price = this.getEffectiveOutfitPrice(item);
     if (this.getGold() < price) {
       return { success: false, reason: `Você precisa de ${price} Moedas da Ilha.` };
     }
 
     if (price > 0) this.setGold(this.getGold() - price);
-    this.ownedOutfits.add(outfitId);
+    this.ownedOutfits.add(item.id);
 
-    if (this.game.player) {
-      if (this.game.player.customAvatarConfig) {
-        this.game.player.customAvatarConfig.topStyle = outfitId;
-      }
+    if (this.game.player && this.game.player.clothingState !== 'intact') {
       this.game.player.restoreClothing?.();
       this.game.player.spawnCraftPoof?.();
+    }
+
+    if (this.game.characterCreator?.isOpen) {
+      this.game.characterCreator.renderCategoryContent?.();
     }
 
     this.game.triggerAutoSave?.();
     return {
       success: true,
       price,
-      message: price === 0
-        ? `${item.name} equipado! Você está bem vestido novamente.`
-        : `${item.name} comprado e equipado (-${price} Moedas)!`
+      sentToCustomizer: true,
+      message: `${item.name} comprado e enviado para Personalizar Personagem (-${price} Moedas)!`
     };
   }
 
@@ -112,9 +193,53 @@ export class CromosShopModal {
     if (this.getGold() < item.price) {
       return { success: false, reason: `Moedas insuficientes (precisa de ${item.price}).` };
     }
-    const addRes = this.game.inventorySystem?.addItem(item.id, item.count || 1, {
+
+    const target = item.inventoryTarget || (
+      item.category === 'egg' || item.id.startsWith('egg_')
+        ? 'eggs'
+        : (item.category === 'dragon' ? 'dragons' : 'items')
+    );
+
+    if (target === 'eggs') {
+      const inv = this.game.inventorySystem;
+      if (!inv) return { success: false, reason: 'Inventário indisponível.' };
+      const egg = {
+        id: `${item.id}_${Date.now()}`,
+        name: item.name,
+        iconKey: inv.inferIconKey(item.id),
+        speciesId: item.speciesId || item.id,
+        dragonLevel: item.dragonLevel || 1,
+        warmth: 0,
+        maxWarmth: 100,
+        desc: item.desc || 'Ovo adquirido no Empório do Cromos.'
+      };
+      inv.eggs.push(egg);
+      inv.notify();
+      this.setGold(this.getGold() - item.price);
+      this.game.triggerAutoSave?.();
+      return { success: true, inventoryTarget: 'eggs', message: `${item.name} guardado na aba Ovos da Mochila!` };
+    }
+
+    if (target === 'dragons') {
+      const dm = this.game.dragonManager;
+      if (!dm || typeof dm.adoptHatchedDragon !== 'function') {
+        return { success: false, reason: 'Bolsa de Dragões indisponível.' };
+      }
+      const adoptRes = dm.adoptHatchedDragon(item.speciesId || item.id);
+      if (adoptRes?.success === false) {
+        return { success: false, reason: adoptRes.reason || 'Sua Bolsa de Dragões está cheia!' };
+      }
+      this.setGold(this.getGold() - item.price);
+      this.game.triggerAutoSave?.();
+      return { success: true, inventoryTarget: 'dragons', message: `${item.name} adicionado à Bolsa de Dragões!` };
+    }
+
+    const inv = this.game.inventorySystem;
+    const addRes = inv?.addItem(item.id, item.count || 1, {
+      assetId: item.assetId || item.id,
       name: item.name,
       category: item.category || 'misc',
+      iconKey: inv?.inferIconKey(item.id),
       desc: item.desc
     });
     if (!addRes?.success) {
@@ -122,7 +247,11 @@ export class CromosShopModal {
     }
     this.setGold(this.getGold() - item.price);
     this.game.triggerAutoSave?.();
-    return { success: true, message: `+${item.count || 1} ${item.name} guardado na Mochila!` };
+    return {
+      success: true,
+      inventoryTarget: 'items',
+      message: `+${item.count || 1} ${item.name} guardado na Mochila (Itens)!`
+    };
   }
 
   sellInventoryItem(itemId, count = 1) {
@@ -139,14 +268,28 @@ export class CromosShopModal {
   }
 
   exportState() {
+    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
     return Array.from(this.ownedOutfits);
   }
 
   importState(list) {
-    this.ownedOutfits = new Set(['top_tee']);
+    this.ownedOutfits = new Set(STARTER_CLOTHING_IDS);
     if (Array.isArray(list)) {
-      for (const id of list) this.ownedOutfits.add(id);
+      for (const id of list) {
+        if (!id) continue;
+        this.ownedOutfits.add(id);
+        this.ownedOutfits.add(normalizeTopId(id));
+      }
     }
+    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
+  }
+
+  getClothingPreviewHtml(item) {
+    if (item.clothingSlot === 'bottom') {
+      const color = this.game.player?.customAvatarConfig?.bottomColor || '#2563eb';
+      return getBottomSvg(item.id, color);
+    }
+    return getTopSvg(item.id);
   }
 
   ensureDOM() {
@@ -155,11 +298,14 @@ export class CromosShopModal {
     overlay.id = 'cromos-shop-modal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:9600;display:none;align-items:center;justify-content:center;background:rgba(42,30,18,0.55);font-family:Nunito,Outfit,sans-serif;';
     overlay.innerHTML = `
-      <div style="width:min(760px,94vw);max-height:86vh;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;box-shadow:0 12px 0 #5c3c26;display:flex;flex-direction:column;overflow:hidden;color:#794f27;">
+      <style>
+        #cromos-shop-modal .cc-preview-icon { width: 100%; height: 100%; object-fit: contain; display: block; }
+      </style>
+      <div style="width:min(820px,94vw);max-height:88vh;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;box-shadow:0 12px 0 #5c3c26;display:flex;flex-direction:column;overflow:hidden;color:#794f27;">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:#f7f3df;border-bottom:2px solid #c4b89e;">
           <div>
             <h3 style="margin:0;font-family:Cinzel,serif;font-size:1.25rem;color:#794f27;">Empório & Ateliê do Cromos</h3>
-            <span id="cromos-shop-subtitle" style="font-size:0.84rem;color:#8a7b66;font-weight:700;">Roupas, trajes climáticos e materiais da Ilha Lua</span>
+            <span id="cromos-shop-subtitle" style="font-size:0.84rem;color:#8a7b66;font-weight:700;">Roupas exclusivas para Personalizar Personagem, materiais e decoração</span>
           </div>
           <div style="display:flex;align-items:center;gap:12px;">
             <span id="cromos-shop-gold" style="background:#fef3c7;border:2px solid #f59e0b;border-radius:50px;padding:6px 14px;font-weight:800;color:#92400e;">0 Moedas</span>
@@ -168,7 +314,8 @@ export class CromosShopModal {
             </button>
           </div>
         </div>
-        <div id="cromos-shop-tabs" style="display:flex;gap:8px;padding:12px 20px;background:#f8f8f0;border-bottom:2px solid #e5dcc5;flex-wrap:wrap;"></div>
+        <div id="cromos-shop-tabs" style="display:flex;gap:8px;padding:12px 20px;background:#f8f8f0;border-bottom:2px solid #e5dcc5;flex-wrap:wrap;align-items:center;"></div>
+        <div id="cromos-shop-subbar" style="display:none;gap:8px;padding:10px 20px;background:#fdfbf7;border-bottom:1px solid #e5dcc5;flex-wrap:wrap;align-items:center;justify-content:space-between;"></div>
         <div id="cromos-shop-grid" style="padding:18px 20px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;"></div>
       </div>
     `;
@@ -197,7 +344,7 @@ export class CromosShopModal {
     if (goldEl) goldEl.textContent = `${this.getGold()} Moedas`;
 
     const tabs = [
-      { id: 'outfits', label: 'Roupas & Clima' },
+      { id: 'outfits', label: 'Roupas' },
       { id: 'materials', label: 'Materiais' },
       { id: 'decor', label: 'Decoração' },
       { id: 'sell', label: 'Vender' }
@@ -213,7 +360,37 @@ export class CromosShopModal {
       });
     });
 
+    const subbarEl = this.modalEl.querySelector('#cromos-shop-subbar');
     const gridEl = this.modalEl.querySelector('#cromos-shop-grid');
+
+    if (this.activeTab === 'outfits') {
+      const topsCount = SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'top').length;
+      const bottomsCount = SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'bottom').length;
+      const filters = [
+        { id: 'all', label: `Todas (${SHOP_CATALOG.outfits.length})` },
+        { id: 'top', label: `Camisas (${topsCount})` },
+        { id: 'bottom', label: `Calças & Shorts (${bottomsCount})` }
+      ];
+      subbarEl.style.display = 'flex';
+      subbarEl.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${filters.map(f => `
+            <button data-outfit-filter="${f.id}" style="padding:6px 14px;border-radius:50px;border:2px solid ${this.outfitFilter === f.id ? '#7a583e' : '#d6cbb5'};background:${this.outfitFilter === f.id ? '#7a583e' : '#f8f8f0'};color:${this.outfitFilter === f.id ? '#fdfbf7' : '#794f27'};font-size:0.82rem;font-weight:800;cursor:pointer;">${f.label}</button>
+          `).join('')}
+        </div>
+        <span style="font-size:0.78rem;color:#8a7b66;font-weight:700;">Roupas compradas vão para Personalizar Personagem</span>
+      `;
+      subbarEl.querySelectorAll('[data-outfit-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.outfitFilter = btn.dataset.outfitFilter;
+          this.render();
+        });
+      });
+    } else {
+      subbarEl.style.display = 'none';
+      subbarEl.innerHTML = '';
+    }
+
     if (this.activeTab === 'sell') {
       const items = this.game.inventorySystem?.getItems() || [];
       if (items.length === 0) {
@@ -240,23 +417,53 @@ export class CromosShopModal {
       return;
     }
 
-    const list = SHOP_CATALOG[this.activeTab] || [];
-    gridEl.innerHTML = list.map(item => {
+    const rawList = SHOP_CATALOG[this.activeTab] || [];
+    const list = this.activeTab === 'outfits' && this.outfitFilter !== 'all'
+      ? rawList.filter(item => item.clothingSlot === this.outfitFilter)
+      : rawList;
+
+    const needsEmergencyRestore = this.activeTab === 'outfits' && this.game.player?.clothingState === 'undressed';
+    const emergencyBanner = needsEmergencyRestore ? `
+      <div style="grid-column:1/-1;background:#fef3c7;border:2px solid #f59e0b;border-radius:18px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div style="font-size:0.86rem;color:#794f27;font-weight:700;">Sua roupa rasgou na aventura! Cromos pode costurar sua roupa atual de graça.</div>
+        <button id="btn-cromos-free-restore" style="padding:8px 16px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0f8e83;">Restaurar Roupa (Grátis)</button>
+      </div>
+    ` : '';
+
+    gridEl.innerHTML = emergencyBanner + list.map(item => {
       const isOutfit = this.activeTab === 'outfits';
       const price = isOutfit ? this.getEffectiveOutfitPrice(item) : item.price;
-      const owned = isOutfit && this.ownedOutfits.has(item.id) && this.game.player?.clothingState === 'intact';
-      const btnText = owned ? 'Equipar' : (price === 0 ? 'Pegar Grátis' : `Comprar (${price})`);
+      const owned = isOutfit && this.ownedOutfits.has(item.id);
+      const btnText = owned ? 'Em Personalizar' : `Comprar (${price})`;
+      const btnBg = owned ? '#7a583e' : '#19c8b9';
+      const btnShadow = owned ? '#5c3c26' : '#0f8e83';
+      const previewHtml = isOutfit
+        ? `<div style="width:52px;height:52px;flex-shrink:0;background:#fdfbf7;border:2px solid #e5dcc5;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;">${this.getClothingPreviewHtml(item)}</div>`
+        : `<img src="${item.icon}" alt="${item.name}" style="width:42px;height:42px;object-fit:contain;flex-shrink:0;" />`;
+      const slotBadge = isOutfit
+        ? `<span style="display:inline-block;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:50px;background:${item.clothingSlot === 'bottom' ? '#e6f9f6' : '#f7f3df'};color:${item.clothingSlot === 'bottom' ? '#0f8e83' : '#794f27'};border:1px solid ${item.clothingSlot === 'bottom' ? '#19c8b9' : '#c4b89e'};">${item.clothingSlot === 'bottom' ? 'Calça / Shorts' : 'Camisa'}</span>`
+        : '';
+
       return `
-        <div style="background:#f8f8f0;border:2px solid #c4b89e;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="background:#f8f8f0;border:2px solid ${owned ? '#19c8b9' : '#c4b89e'};border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;gap:10px;">
-            <img src="${item.icon}" alt="${item.name}" style="width:42px;height:42px;object-fit:contain;" />
-            <strong style="font-size:0.92rem;color:#794f27;">${item.name}</strong>
+            ${previewHtml}
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:0.9rem;color:#794f27;line-height:1.25;">${item.name}</strong>
+              ${slotBadge}
+            </div>
           </div>
           <p style="margin:0;font-size:0.78rem;color:#725d42;line-height:1.35;">${item.desc}</p>
-          <button data-buy-id="${item.id}" style="margin-top:auto;padding:8px 12px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #0f8e83;">${btnText}</button>
+          <button data-buy-id="${item.id}" style="margin-top:auto;padding:8px 12px;border-radius:50px;border:none;background:${btnBg};color:#fdfbf7;font-weight:800;cursor:pointer;box-shadow:0 3px 0 ${btnShadow};">${btnText}</button>
         </div>
       `;
     }).join('');
+
+    gridEl.querySelector('#btn-cromos-free-restore')?.addEventListener('click', () => {
+      const res = this.restoreFreeEmergencyOutfit();
+      this.game.showToast?.(res.message || res.reason);
+      this.render();
+    });
 
     gridEl.querySelectorAll('[data-buy-id]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -264,7 +471,9 @@ export class CromosShopModal {
           ? this.buyOrEquipOutfit(btn.dataset.buyId)
           : this.buyItem(btn.dataset.buyId, this.activeTab);
         this.game.showToast?.(res.message || res.reason);
-        this.render();
+        if (!res.openedCustomizer) {
+          this.render();
+        }
       });
     });
   }

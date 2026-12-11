@@ -1,13 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>cromos shop icon</title>
-  <ellipse cx="32" cy="57" rx="24" ry="4" fill="#513d3f" opacity=".23"/>
-  <rect x="10" y="28" width="44" height="28" rx="4" fill="#fdfbf7" stroke="#6e472b" stroke-width="2.4"/>
-  <path d="M6 29 L14 10 H50 L58 29 Z" fill="#19c8b9" stroke="#0f6b63" stroke-width="2.4" stroke-linejoin="round"/>
-  <rect x="8" y="29" width="48" height="8" rx="3" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
-  <rect x="26" y="40" width="12" height="16" rx="5" fill="#8c5630" stroke="#523018" stroke-width="2"/>
-  <rect x="13" y="41" width="9" height="9" rx="2" fill="#bae6fd" stroke="#6e472b" stroke-width="1.8"/>
-  <rect x="42" y="41" width="9" height="9" rx="2" fill="#bae6fd" stroke="#6e472b" stroke-width="1.8"/>
-  <circle cx="26" cy="19" r="3" fill="#f43f5e"/>
-  <circle cx="32" cy="19" r="3" fill="#fde047"/>
-  <circle cx="38" cy="19" r="3" fill="#e0f2fe"/>
+  <g id="escala-visual" transform="matrix(1.16000000 0 0 1.16000000 -5.12000000 -3.38000000)">
+  <g transform="translate(5 5) scale(0.84375 0.84375)">
+  <ellipse cx="32" cy="57" rx="28" ry="4" fill="#513d3f" opacity=".23"/>
+  <path d="M9 28H55V55H9Z" fill="#f9dfb1" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 36H53V41H11Z" fill="#ce9c76"/>
+  <path d="M10 54H54M11 35V55M53 35V55" fill="none" stroke="#934a3e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="25" y="40" width="14" height="15" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <rect x="13.5" y="42" width="7.5" height="7" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <rect x="43" y="42" width="7.5" height="7" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <path d="M8 31H56V37H8Z" fill="#eda65a" stroke="#713c38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 32V36M26 32V36M38 32V36M50 32V36" fill="none" stroke="#fdfbf7" stroke-width="3.2"/>
+  <path d="M4 31 14 11H50L60 31 56 34H8Z" fill="#19c8b9" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 30H58L55 33H9Z" fill="#0f8e83"/>
+  <rect x="22" y="16" width="20" height="9" rx="1.5" fill="#f9dfb1" stroke="#713c38" stroke-width="2"/>
+  <path d="M25.5 19.2H38.5M25.5 22H38.5" fill="none" stroke="#c77341" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  </g>
 </svg>

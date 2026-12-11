@@ -122,6 +122,42 @@ export const BOTTOM_OPTIONS = [
   { id: 'shorts_praia', name: 'Shorts de Praia', desc: 'Shorts leve de verão' }
 ];
 
+// Exatamente 10 camisas e 4 opções de calças/shorts disponíveis por padrão em Personalizar Personagem.
+// Todo o restante do catálogo fica disponível para compra no Empório do Cromos.
+export const STARTER_TOP_IDS = [
+  'top_tee_01',
+  'top_tee_02',
+  'top_tee_03',
+  'top_long_sleeve_01',
+  'top_long_sleeve_02',
+  'top_sweater_01',
+  'top_sweater_02',
+  'top_sleeveless_01',
+  'top_crop_top_01',
+  'top_cupcake_dress_01'
+];
+
+export const STARTER_BOTTOM_IDS = [
+  'shorts_denim',
+  'pants_cargo',
+  'skirt_pleated',
+  'shorts_bermuda'
+];
+
+export const STARTER_CLOTHING_IDS = [...STARTER_TOP_IDS, ...STARTER_BOTTOM_IDS];
+
+export function normalizeTopId(topId) {
+  if (!topId) return 'top_tee_01';
+  const match = SVG_TOPS.find(t => t.id === topId || (t.baseId === topId && t.variantIndex === 1));
+  return match ? match.id : topId;
+}
+
+const STARTER_TOP_SET = new Set(STARTER_TOP_IDS);
+const STARTER_BOTTOM_SET = new Set(STARTER_BOTTOM_IDS);
+
+export const CROMOS_SHOP_TOPS = TOP_OPTIONS.filter(t => !STARTER_TOP_SET.has(t.id));
+export const CROMOS_SHOP_BOTTOMS = BOTTOM_OPTIONS.filter(b => !STARTER_BOTTOM_SET.has(b.id));
+
 export const SHOES_OPTIONS = [
   { id: 'sneakers_classic', name: 'Tênis de Passeio', desc: 'Tênis confortável' },
   { id: 'boots_hunter', name: 'Botas de Trilha', desc: 'Botas resistentes' },

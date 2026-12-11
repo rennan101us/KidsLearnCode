@@ -1,12 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img">
   <title>lunar sanctuary altar</title>
-  <ellipse cx="96" cy="158" rx="84" ry="24" fill="#513d3f" opacity=".24"/>
-  <ellipse cx="96" cy="144" rx="78" ry="30" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
-  <ellipse cx="96" cy="136" rx="64" ry="22" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
-  <ellipse cx="96" cy="134" rx="36" ry="12" fill="#312e81" stroke="#818cf8" stroke-width="3"/>
-  <path d="M104 38 C76 42 64 70 76 94 C86 114 112 118 126 104 C104 108 88 92 90 70 C91 56 97 45 104 38 Z" fill="#fef08a" stroke="#b45309" stroke-width="3.5" stroke-linejoin="round"/>
-  <circle cx="42" cy="126" r="11" fill="#19c8b9" stroke="#0f5e57" stroke-width="3"/>
-  <circle cx="150" cy="126" r="11" fill="#56c7ff" stroke="#1d4f7a" stroke-width="3"/>
-  <circle cx="58" cy="158" r="11" fill="#f97316" stroke="#7c2d12" stroke-width="3"/>
-  <circle cx="134" cy="158" r="11" fill="#818cf8" stroke="#312e81" stroke-width="3"/>
+  <ellipse cx="96" cy="172" rx="80" ry="12" fill="#513d3f" opacity=".23"/>
+  <!-- Tier 1: Wide straight stone base with 3/4 top step plane -->
+  <path d="M18 148 H174 V170 H18 Z" fill="#697e97" stroke="#3c5063" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 148 L28 134 H164 L174 148 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M22 160 H170 V166 H22 Z" fill="#536880"/>
+  <!-- Tier 2: Upper stone dais with 3/4 top plane -->
+  <path d="M36 126 H156 V144 H36 Z" fill="#86758b" stroke="#3c5063" stroke-width="7.5" stroke-linejoin="round"/>
+  <path d="M36 126 L46 114 H146 L156 126 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
+  <!-- Central sanctuary plinth -->
+  <path d="M64 106 H128 V124 H64 Z" fill="#4f5d95" stroke="#3c5063" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M64 106 L72 98 H120 L128 106 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Side stone pillars with 3/4 caps -->
+  <path d="M30 98 H48 V142 H30 Z" fill="#86758b" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M144 98 H162 V142 H144 Z" fill="#86758b" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
+  <path d="M26 90 H52 V100 H26 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M140 90 H166 V100 H140 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Lunar Crescent Crest -->
+  <path d="M106 28 C74 33 60 62 73 88 C84 110 113 114 128 98 C104 103 87 86 89 62 C90 47 97 35 106 28 Z" fill="#f8bd4d" stroke="#713c38" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

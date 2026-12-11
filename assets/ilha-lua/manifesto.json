@@ -1288,10 +1288,10 @@
     "cenario": [
       {
         "areaVisivelPx": [
+          4,
           16,
-          44,
-          224,
-          206
+          248,
+          234
         ],
         "arquivo": "cenario/struct_cromos_shop.svg",
         "grade": [
@@ -1619,7 +1619,16 @@
       }
     ],
     "icone": "icones/struct_magma_brazier.svg",
-    "nome": "Braseiro de Magma"
+    "nome": "Braseiro de Magma",
+    "animacao": {
+      "arquivo": "animacoes/struct_magma_brazier.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        64,
+        64
+      ],
+      "quadros": 6
+    }
   },
   "struct_ramp_stone": {
     "areaVisivelIconePx": [
@@ -1751,7 +1760,16 @@
       }
     ],
     "icone": "icones/struct_storm_lighthouse.svg",
-    "nome": "Farol da Tempestade"
+    "nome": "Farol da Tempestade",
+    "animacao": {
+      "arquivo": "animacoes/struct_storm_lighthouse.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        256,
+        384
+      ],
+      "quadros": 8
+    }
   },
   "struct_thunder_pillar": {
     "areaVisivelIconePx": [
@@ -1777,7 +1795,16 @@
       }
     ],
     "icone": "icones/struct_thunder_pillar.svg",
-    "nome": "Pilar Condutivo de Trovão"
+    "nome": "Pilar Condutivo de Trovão",
+    "animacao": {
+      "arquivo": "animacoes/struct_thunder_pillar.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        64,
+        128
+      ],
+      "quadros": 6
+    }
   },
   "struct_water_well": {
     "areaVisivelIconePx": [
@@ -1814,15 +1841,15 @@
     "cenario": [
       {
         "areaVisivelPx": [
-          2,
+          4,
           6,
-          124,
-          56
+          120,
+          118
         ],
         "arquivo": "cenario/struct_wooden_pier.svg",
         "grade": [
           2,
-          1
+          2
         ],
         "variante": "struct_wooden_pier"
       }

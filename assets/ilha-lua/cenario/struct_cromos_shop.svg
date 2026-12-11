@@ -1,20 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img">
   <title>cromos atelier and shop</title>
-  <ellipse cx="128" cy="236" rx="108" ry="14" fill="#513d3f" opacity=".23"/>
-  <rect x="30" y="114" width="196" height="118" rx="14" fill="#fdfbf7" stroke="#6e472b" stroke-width="5"/>
-  <rect x="30" y="204" width="196" height="28" rx="8" fill="#d6c6a8" stroke="#6e472b" stroke-width="4"/>
-  <path d="M16 118 L48 44 H208 L240 118 Z" fill="#19c8b9" stroke="#0f6b63" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M48 44 H208 L224 82 H32 Z" fill="#3dd4c6" opacity=".55"/>
-  <path d="M26 118 H230 V142 C220 152 204 152 194 142 C184 152 168 152 158 142 C148 152 132 152 122 142 C112 152 96 152 86 142 C76 152 60 152 50 142 C40 152 26 148 26 142 Z" fill="#f59e0b" stroke="#78350f" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M60 118 V146 M104 118 V146 M152 118 V146 M196 118 V146" stroke="#fdfbf7" stroke-width="10"/>
-  <rect x="104" y="160" width="48" height="72" rx="22" fill="#8c5630" stroke="#523018" stroke-width="4"/>
-  <circle cx="142" cy="198" r="4.5" fill="#fef08a"/>
-  <rect x="46" y="162" width="44" height="36" rx="8" fill="#bae6fd" stroke="#6e472b" stroke-width="4"/>
-  <rect x="166" y="162" width="44" height="36" rx="8" fill="#bae6fd" stroke="#6e472b" stroke-width="4"/>
-  <path d="M58 188 L68 172 L78 188 Z" fill="#f472b6" stroke="#831843" stroke-width="2.2"/>
-  <circle cx="188" cy="180" r="10" fill="#fde047" stroke="#92400e" stroke-width="2.5"/>
-  <rect x="86" y="64" width="84" height="36" rx="14" fill="#fdfbf7" stroke="#6e472b" stroke-width="4"/>
-  <circle cx="110" cy="82" r="8" fill="#f43f5e"/>
-  <circle cx="128" cy="82" r="8" fill="#f59e0b"/>
-  <circle cx="146" cy="82" r="8" fill="#19c8b9"/>
+  <g id="escala-visual" transform="matrix(1.05982906 0 0 1.13333333 -7.65811966 -6.13333333)">
+  <g transform="scale(4 4)">
+  <!-- Flat ground shadow (matching prop_house_cottage) -->
+  <ellipse cx="32" cy="57" rx="28" ry="4" fill="#513d3f" opacity=".23"/>
+  <!-- Main rectangular timber-framed wall (straight base, no round corners) -->
+  <path d="M9 28H55V55H9Z" fill="#f9dfb1" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 36H53V41H11Z" fill="#ce9c76"/>
+  <path d="M10 54H54M11 35V55M53 35V55M23 36V55M41 36V55" fill="none" stroke="#934a3e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Oak entrance door -->
+  <rect x="25" y="40" width="14" height="15" rx="1.5" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M32 41V54" fill="none" stroke="#934a3e" stroke-width="1.2"/>
+  <rect x="35" y="47" width="2" height="2.2" rx="0.6" fill="#f8bd4d"/>
+  <!-- Left & right shop display windows (clean glass panes, no triangles or balls) -->
+  <rect x="13.5" y="42" width="7.5" height="7" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <path d="M17.25 42V49M13.5 45.5H21" fill="none" stroke="#713c38" stroke-width="1.1"/>
+  <rect x="12.5" y="49" width="9.5" height="2.2" rx="0.6" fill="#c77341" stroke="#713c38" stroke-width="1.2"/>
+  <rect x="43" y="42" width="7.5" height="7" rx="1" fill="#82ccc7" stroke="#713c38" stroke-width="2"/>
+  <path d="M46.75 42V49M43 45.5H50.5" fill="none" stroke="#713c38" stroke-width="1.1"/>
+  <rect x="42" y="49" width="9.5" height="2.2" rx="0.6" fill="#c77341" stroke="#713c38" stroke-width="1.2"/>
+  <!-- Cozy striped shop awning under eaves -->
+  <path d="M8 31H56V37H8Z" fill="#eda65a" stroke="#713c38" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 32V36M26 32V36M38 32V36M50 32V36" fill="none" stroke="#fdfbf7" stroke-width="3.2"/>
+  <path d="M8 37H56" fill="none" stroke="#713c38" stroke-width="2"/>
+  <!-- Pitched mint-teal roof (same trapezoid silhouette & chunky outline as cottage) -->
+  <path d="M4 31 14 11H50L60 31 56 34H8Z" fill="#19c8b9" stroke="#713c38" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6 30H58L55 33H9Z" fill="#0f8e83"/>
+  <path d="M12 22H52M16 15H48M22 13 18 29M32 13V29M42 13 46 29" fill="none" stroke="#63e2d6" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Wooden atelier signboard on roof (clean timber board with woven cloth stripes, no balls/triangles) -->
+  <rect x="22" y="16" width="20" height="9" rx="1.5" fill="#f9dfb1" stroke="#713c38" stroke-width="2"/>
+  <path d="M25.5 19.2H38.5M25.5 22H38.5" fill="none" stroke="#c77341" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Chimney on right roof -->
+  <path d="M42 14V6H50V14Z" fill="#86758b" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="41" y="4.5" width="10" height="3.5" rx="0.8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2"/>
+  </g>
+  </g>
 </svg>

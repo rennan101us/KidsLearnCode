@@ -11,7 +11,7 @@ const LEGACY_ITEM_ICONS = {
   coin: 'gold_coin', seed: 'pumpkin_seed', fish: 'sea_bass', flower: 'magic_flower'
 };
 
-const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|prop_animated_campfire$|tile_animated_waterfall$)/;
+const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|struct_wooden_pier$|prop_animated_campfire$|tile_animated_waterfall$)/;
 
 function getTileCategory(id, previous) {
   if (previous) return previous.category;
@@ -25,7 +25,7 @@ function getTileCategory(id, previous) {
 function getTileLayer(id, previous) {
   if (previous) return previous.layer;
   if (id.startsWith('tile_ground_') || /^(struct_(ramp|stairs)_)/.test(id)) return 'ground';
-  if (id === 'tile_animated_waterfall' || id === 'prop_animated_campfire') return 'decor';
+  if (id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier') return 'decor';
   return 'solid';
 }
 

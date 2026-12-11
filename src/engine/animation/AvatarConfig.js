@@ -99,7 +99,7 @@ export function createDefaultAvatarConfig(name = 'Aventureiro') {
   };
 }
 
-export function randomizeAvatarConfig(currentName) {
+export function randomizeAvatarConfig(currentName, options = {}) {
   const skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
   const hairC = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
   const eyeC = EYE_COLORS[Math.floor(Math.random() * EYE_COLORS.length)];
@@ -126,16 +126,20 @@ export function randomizeAvatarConfig(currentName) {
   ];
   const cheekShapes = ['blush_1', 'blush_3', 'none'];
 
-  const topStyles = [
-    'top_tee', 'top_cupcake_dress', 'top_sweater',
-    'top_long_sleeve', 'top_puffy_sleeve', 'top_sleeveless', 'top_crop_top'
-  ];
+  const topStyles = (Array.isArray(options.allowedTops) && options.allowedTops.length > 0)
+    ? options.allowedTops
+    : [
+      'top_tee_01', 'top_tee_02', 'top_tee_03',
+      'top_long_sleeve_01', 'top_long_sleeve_02',
+      'top_sweater_01', 'top_sweater_02',
+      'top_sleeveless_01', 'top_crop_top_01', 'top_cupcake_dress_01'
+    ];
 
-  const bottomStyles = [
-    'shorts_denim', 'pants_cargo', 'skirt_pleated',
-    'shorts_bermuda', 'shorts_esporte', 'skinny_jeans',
-    'wide_leg', 'saia_longa', 'calca_jogger', 'shorts_praia'
-  ];
+  const bottomStyles = (Array.isArray(options.allowedBottoms) && options.allowedBottoms.length > 0)
+    ? options.allowedBottoms
+    : [
+      'shorts_denim', 'pants_cargo', 'skirt_pleated', 'shorts_bermuda'
+    ];
   const shoeStyles = ['sneakers_classic', 'boots_hunter', 'sandals_beach'];
   const glassesStyles = [
     'none', 'none', 'none',

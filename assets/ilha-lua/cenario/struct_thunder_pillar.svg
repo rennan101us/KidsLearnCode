@@ -1,9 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128" role="img">
   <title>thunder pillar</title>
-  <ellipse cx="32" cy="118" rx="22" ry="6" fill="#513d3f" opacity=".25"/>
-  <rect x="14" y="102" width="36" height="14" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/>
-  <rect x="20" y="34" width="24" height="70" rx="4" fill="#64748b" stroke="#1e293b" stroke-width="3"/>
-  <path d="M24 52 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
-  <path d="M32 8 L46 24 L32 40 L18 24 Z" fill="#818cf8" stroke="#312e81" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#fde047"/>
+  <g transform="translate(0 0)">
+    <ellipse cx="32" cy="120" rx="23" ry="5" fill="#513d3f" opacity=".23"/>
+    <!-- 3/4 top-down stone pedestal base -->
+    <path d="M12 106 H52 V120 H12 Z" fill="#697e97" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M12 106 L17 98 H47 L52 106 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="3.6" stroke-linejoin="round"/>
+    <!-- Stone pillar shaft -->
+    <path d="M19 38 H45 V102 H19 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M36 38 H45 V102 H36 Z" fill="#697e97" opacity=".35"/>
+    <!-- Pulsing conductive runes -->
+    <path d="M24 54 H40 M24 72 H40 M24 90 H40" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    <!-- Crystal glow halo -->
+    <ellipse cx="32" cy="24" rx="20" ry="18" fill="#38bdf8" opacity="0.1575"/>
+    <!-- Top conductive crystal -->
+    <path d="M32 7 L46 24 L32 41 L18 24 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M34 15 L26 25 H32 L30 33 L38 23 H32 Z" fill="#f8bd4d"/>
+    <!-- Animated crackling lightning arcs around crystal -->
+    <path d="M14 14 L21 18 L17 26 L23 32" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M14 14 L21 18 L17 26 L23 32" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 11 L42 18 L47 24 L41 33" fill="none" stroke="#38bdf8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+    <path d="M48 11 L42 18 L47 24 L41 33" fill="none" stroke="#fef9c3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="50" y="18" width="3.5" height="3.5" rx="1" fill="#fef08a"/>
+  </g>
 </svg>
