@@ -36,6 +36,7 @@ import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
 import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 import { CromosShopModal } from './ui/CromosShopModal.js';
+import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
 
 function waitForGameFrame() {
   return new Promise((resolve) => {
@@ -72,6 +73,7 @@ class RPGApplication {
     });
     this.liveLuaExecutor = new LiveLuaWorldExecutor();
     this.cromosShop = new CromosShopModal(this);
+    this.storyManager = new StoryProgressionManager();
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -211,6 +213,27 @@ class RPGApplication {
     if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
       this.cromosShop?.open('outfits');
       return;
+    }
+
+    // Fase 5: Side Quests dos 8 Heróis Secundários
+    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
+      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
+        inventorySystem: this.inventorySystem,
+        dragonManager: this.dragonManager,
+        craftingSystem: this.craftingSystem,
+        blocklySystem: this.blocklySystem,
+        cromosShop: this.cromosShop
+      });
+      if (sqRes.found && !sqRes.alreadyClaimed) {
+        if (sqRes.completed) {
+          soundFX.playPop(1.3);
+          this.player.spawnCraftPoof?.();
+          this.updateGlobalWalletPills?.();
+          this.triggerAutoSave();
+        }
+        this.showToast(sqRes.message, 4800);
+        if (sqRes.completed) return;
+      }
     }
 
     this.player.isDialogueActive = true;
@@ -2471,6 +2494,7 @@ class RPGApplication {
         indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
         unlockedFeatures: this.featureUnlockManager ? this.featureUnlockManager.exportState() : [],
         ownedOutfits: this.cromosShop ? this.cromosShop.exportState() : ['top_tee'],
+        storyProgress: this.storyManager ? this.storyManager.exportState() : {},
         activeHero: this.player.heroId,
         customAvatar: this.player.customAvatarConfig || null,
         savedAt: Date.now()
@@ -2761,6 +2785,9 @@ class RPGApplication {
 
         if (Array.isArray(data.ownedOutfits) && this.cromosShop) {
           this.cromosShop.importState(data.ownedOutfits);
+        }
+        if (data.storyProgress && this.storyManager) {
+          this.storyManager.importState(data.storyProgress);
         }
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
         this.updateSaveIndicator('saved', isCloud ? 'Nuvem + DB' : (this.storageManager.useFallback ? 'localStorage' : 'IndexedDB'));
@@ -5537,6 +5564,27 @@ class RPGApplication {
       return;
     }
 
+    // Fase 5: Side Quests dos 8 Heróis Secundários
+    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
+      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
+        inventorySystem: this.inventorySystem,
+        dragonManager: this.dragonManager,
+        craftingSystem: this.craftingSystem,
+        blocklySystem: this.blocklySystem,
+        cromosShop: this.cromosShop
+      });
+      if (sqRes.found && !sqRes.alreadyClaimed) {
+        if (sqRes.completed) {
+          soundFX.playPop(1.3);
+          this.player.spawnCraftPoof?.();
+          this.updateGlobalWalletPills?.();
+          this.triggerAutoSave();
+        }
+        this.showToast(sqRes.message, 4800);
+        if (sqRes.completed) return;
+      }
+    }
+
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
@@ -5695,6 +5743,27 @@ class RPGApplication {
     if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
       this.cromosShop?.open('outfits');
       return;
+    }
+
+    // Fase 5: Side Quests dos 8 Heróis Secundários
+    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
+      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
+        inventorySystem: this.inventorySystem,
+        dragonManager: this.dragonManager,
+        craftingSystem: this.craftingSystem,
+        blocklySystem: this.blocklySystem,
+        cromosShop: this.cromosShop
+      });
+      if (sqRes.found && !sqRes.alreadyClaimed) {
+        if (sqRes.completed) {
+          soundFX.playPop(1.3);
+          this.player.spawnCraftPoof?.();
+          this.updateGlobalWalletPills?.();
+          this.triggerAutoSave();
+        }
+        this.showToast(sqRes.message, 4800);
+        if (sqRes.completed) return;
+      }
     }
 
     this.player.isDialogueActive = true;
@@ -7879,7 +7948,17 @@ class RPGApplication {
             player: this.player,
             soundFX,
             onStep: () => this.player.spawnCraftPoof?.(),
-            onComplete: () => this.triggerAutoSave()
+            onComplete: (ev) => {
+              if (ev?.lessonId === 'takuna_final_harmony' && this.storyManager) {
+                const climaxRes = this.storyManager.completeTakunaClimax(this.dragonManager);
+                if (climaxRes.success) {
+                  this.showToast(climaxRes.message, 6000);
+                  this.updateDragonQuickHUD?.();
+                  this.updateDragonSkillBar?.();
+                }
+              }
+              this.triggerAutoSave();
+            }
           });
           if (liveRes?.triggered && liveRes.description) {
             this.showToast(liveRes.description, 4500);

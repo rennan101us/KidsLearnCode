@@ -885,6 +885,30 @@ export const LUA_LESSONS = [
     rewardXP: 450,
     rewardGold: 250,
     rewardDesc: '+450 XP, +250 Moedas e Ovo de Dragão Voador'
+  },
+  // =========================================================================
+  // ATO 5: CLÍMAX — SCRIPT MESTRE DA LUA PLENA (TAKUNA & ASTRA)
+  // =========================================================================
+  {
+    id: 'takuna_final_harmony',
+    npcId: 'npc_turtle_elder',
+    title: 'Ato Final: Script Mestre da Lua Plena',
+    concept: 'Variáveis, Loops, Condicionais e Funções',
+    mentor: 'Mestre Casco',
+    mentorRole: 'Guardião Ancestral',
+    unlockedAssetId: 'dragon_mythic_lua',
+    unlockedAssetName: 'Astra, o Dragão Guardião da Lua',
+    unlockedCategory: 'dragons',
+    description: 'Ative os 4 Cristais de Código em sequência para restaurar a Lua Plena, acalmar Takuna e despertar Astra!',
+    starterBlocks: [
+      { type: 'for_loop', count: 4, action: 'ativar_cristal(i)' },
+      { type: 'call_action', action: 'restaurar_lua', param: '"astra"' }
+    ],
+    starterLua: '-- Ato Final: Ative os 4 Cristais e desperte Astra\nlocal cristais = 4\npara i = 1, cristais faca\n  ativar_cristal(i)\nfim\nse cristais >= 4 entao\n  restaurar_lua("astra")\nfim',
+    expectedOutput: ['cristal_ativado:1', 'cristal_ativado:2', 'cristal_ativado:3', 'cristal_ativado:4', 'lua_restaurada:astra'],
+    rewardXP: 1000,
+    rewardGold: 500,
+    rewardDesc: '+1000 XP, +500 Moedas e Despertar de Astra, o Dragão Guardião da Lua!'
   }
 ];
 
@@ -1114,6 +1138,8 @@ export class BlocklyLuaSystem {
         aguardar_energia: () => logs.push('aguardando_energia'),
         polir_ovo_tide: (item, esc) => logs.push(`ovo_desperto:${item}:${esc}`),
         canalizar_voo_sagrado: (item, tipo) => logs.push(`ovo_sagrado_desperto:${item}:${tipo}`),
+        ativar_cristal: (i) => logs.push(`cristal_ativado:${i}`),
+        restaurar_lua: (nome) => logs.push(`lua_restaurada:${nome}`),
 
         avancar: () => logs.push('avanco'),
         print: (...args) => logs.push(args.join(' '))
