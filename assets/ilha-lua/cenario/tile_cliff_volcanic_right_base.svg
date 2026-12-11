@@ -1,11 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic cliff wall right base</title>
-  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
-  <path d="M0 58 H50 V0 H58 V58 Q58 64 52 64 H0 Z" fill="#14101a" opacity="0.42"/>
-  <path d="M0 0 H52 L53 52 Q53 58 48 58 H0 Z" fill="#463f52"/>
-  <path d="M38 0 H52 L53 51 Q53 56 48 56 H38 Z" fill="#352f40"/>
-  <path d="M8 10 L32 8 L34 28 L10 30 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M12 35 L36 33 L38 52 L12 53 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <rect x="0" y="44" width="52" height="12" fill="#241f2d" opacity="0.35"/>
-  <path d="M52 0 L53 52 Q53 58 46 58 H0" fill="none" stroke="#262030" stroke-width="3.2" stroke-linecap="round"/>
+  <title>hexagonal basalt cliff right base</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <path d="M0 58 H50 V0 H58 V58 Q58 64 52 64 H0 Z" fill="#09131c" opacity="0.44"/>
+  <rect x="0" y="0" width="50" height="58" fill="#19334a"/>
+  <g>
+    <path d="M0 2 L8 -2 L16 2 V56 H0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8 4 L16 2 V56 H8 Z" fill="#19334a"/>
+    <path d="M0 2 L8 -2 L16 2 L8 6 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M16 5 L25 1 L34 5 V56 H16 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M25 7 L34 5 V56 H25 Z" fill="#19334a"/>
+    <path d="M16 5 L25 1 L34 5 L25 9 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M34 2 L42 -2 L50 2 V56 H34 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M42 4 L50 2 V56 H42 Z" fill="#19334a"/>
+    <path d="M34 2 L42 -2 L50 2 L42 6 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M8 26 L16 22 L24 26 V57 H8 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M16 28 L24 26 V57 H16 Z" fill="#19334a"/>
+    <path d="M8 26 L16 22 L24 26 L16 30 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M28 24 L36 20 L44 24 V57 H28 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M36 26 L44 24 V57 H36 Z" fill="#19334a"/>
+    <path d="M28 24 L36 20 L44 24 L36 28 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <path d="M50 0 V56 Q50 59 45 59 H0" fill="none" stroke="#0e1f2e" stroke-width="3"/>
 </svg>

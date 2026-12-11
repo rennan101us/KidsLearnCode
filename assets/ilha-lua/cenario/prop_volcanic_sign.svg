@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic trail signpost</title>
+  <ellipse cx="32" cy="56" rx="12" ry="4" fill="#09131c" opacity="0.42"/>
+  <rect x="28" y="28" width="8" height="28" fill="#5c2d0c" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M12 14 H46 L54 22 L46 30 H12 Z" fill="#b45f24" stroke="#0e1f2e" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M18 20 H42 M18 25 H36" stroke="#5c2d0c" stroke-width="2.2" stroke-linecap="round"/>
+</svg>

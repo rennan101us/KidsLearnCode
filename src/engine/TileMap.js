@@ -1104,10 +1104,11 @@ export class TileMap {
             if (cell && cell.tileId) {
               const id = cell.tileId.toLowerCase();
 
-              // Stage 1: Large Rock / Boulder -> Break into Smaller Rock ('rock-2')
+              // Stage 1: Large Rock / Boulder -> Break into Smaller Rock
               if (id === 'rock-1' || id.includes('boulder') || id.includes('rock_large') || id.includes('rock-large')) {
-                this.setTile(layerName, tx, ty, 'rock-2');
-                affected.push({ x: cx, y: cy, from: cell.tileId, to: 'rock-2', stage: 1 });
+                const nextRock = id.includes('volcanic') ? 'nature_rock_volcanic' : 'rock-2';
+                this.setTile(layerName, tx, ty, nextRock);
+                affected.push({ x: cx, y: cy, from: cell.tileId, to: nextRock, stage: 1 });
 
                 // Dust and pebble particles
                 for (let k = 0; k < 6; k++) {

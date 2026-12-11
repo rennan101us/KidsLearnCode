@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>expedition wooden barrel</title>
+  <ellipse cx="32" cy="54" rx="18" ry="6" fill="#09131c" opacity="0.45"/>
+  <path d="M18 16 Q14 34 18 50 Q32 55 46 50 Q50 34 46 16 Q32 12 18 16 Z" fill="#8b4513" stroke="#0e1f2e" stroke-width="2.4"/>
+  <ellipse cx="32" cy="16" rx="14" ry="5" fill="#b45f24" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M16 26 Q32 30 48 26 M16 40 Q32 44 48 40" fill="none" stroke="#94a3b8" stroke-width="3.5"/>
+</svg>

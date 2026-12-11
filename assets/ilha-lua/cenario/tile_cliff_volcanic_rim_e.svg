@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic plateau east rim</title>
-  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
-  <!-- Drop shadow to the east -->
-  <rect x="49" y="0" width="9" height="64" fill="#14101a" opacity="0.4"/>
-  <!-- Sloped east rock face -->
-  <path d="M34 0 H50 V64 H34 Z" fill="#352f40"/>
-  <path d="M31 0 H42 V64 H31 Z" fill="#5b5369"/>
-  <path d="M33 0 H38 V64 H33 Z" fill="#6e657d"/>
-  <path d="M40 16 L50 18 M40 36 L50 38 M40 54 L50 56" stroke="#262030" stroke-width="1.6"/>
-  <path d="M50 0 V64" fill="none" stroke="#262030" stroke-width="3"/>
-  <path d="M32 0 V64" fill="none" stroke="#262030" stroke-width="1.8"/>
+  <title>basalt plateau east rim</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <rect x="49" y="0" width="9" height="64" fill="#09131c" opacity="0.42"/>
+  <path d="M34 0 H50 V64 H34 L36 48 L33 32 L36 16 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M35 0 H44 V64 H35 Z" fill="#234663"/>
+  <path d="M36 6 L41 10 L39 22 L35 18 Z M36 28 L41 32 L39 44 L35 40 Z M36 50 L41 54 L39 62 L35 60 Z" fill="#3d6f96"/>
 </svg>

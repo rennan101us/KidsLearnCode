@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>dead volcanic gnarled tree</title>
+  <ellipse cx="64" cy="112" rx="34" ry="10" fill="#09131c" opacity="0.45"/>
+  <!-- Gnarled roots & trunk -->
+  <path d="M40 116 L54 102 L52 68 L22 46 L14 34 L28 42 L44 50 L32 24 L42 36 L54 48 L56 18 L64 36 L74 16 L72 44 L94 24 L84 44 L112 36 L92 54 L76 68 L74 102 L88 116 L72 108 L64 118 L56 108 Z" fill="#4a2e19" stroke="#1a0e07" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- Bark highlights -->
+  <path d="M58 102 L58 66 L44 48 M66 98 L68 62 L84 44" fill="none" stroke="#6b4426" stroke-width="3" stroke-linecap="round"/>
+  <path d="M52 72 L30 50 M74 66 L102 44" fill="none" stroke="#2b190d" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

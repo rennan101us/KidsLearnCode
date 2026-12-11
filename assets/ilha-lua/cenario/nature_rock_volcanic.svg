@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic rock</title>
-  <ellipse cx="32" cy="55" rx="24" ry="5" fill="#513d3f" opacity=".28"/>
-  <path d="M8 47 L14 23 L30 11 L49 18 L57 44 L45 54 L18 53 Z" fill="#453d4f" stroke="#251f2b" stroke-width="2.8" stroke-linejoin="round"/>
-  <path d="M30 11 L49 18 L57 44 L45 54 L36 33 Z" fill="#2f2938"/>
-  <path d="M18 39 L28 29 L36 35 L46 25" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M18 39 L28 29 L36 35 L46 25" fill="none" stroke="#fde047" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <title>volcanic basalt rock</title>
+  <ellipse cx="32" cy="52" rx="22" ry="7" fill="#09131c" opacity="0.45"/>
+  <polygon points="12,48 18,22 36,16 52,28 50,50 28,54" fill="#234663" stroke="#0e1f2e" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="36,16 52,28 50,50 34,52" fill="#19334a"/>
+  <polygon points="18,22 36,16 32,30 16,32" fill="#3d6f96"/>
 </svg>

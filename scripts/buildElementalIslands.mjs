@@ -26,7 +26,7 @@ for (const entry of Object.values(manifest)) {
 
 const REGIONS = {
   ilha_glacial: { minX: 6, maxX: 62, minY: 46, maxY: 96 },
-  ilha_vulcanica: { minX: -84, maxX: -25, minY: -28, maxY: 22 },
+  ilha_vulcanica: { minX: -112, maxX: -24, minY: -44, maxY: 34 },
   ilha_tempestade: { minX: 94, maxX: 152, minY: -28, maxY: 22 }
 };
 
@@ -485,191 +485,424 @@ function buildZeldaVolcanicMountain(layers, rect, {
   }
 }
 
+/**
+ * Pinta o contorno escalonado 100% fechado da Ilha Vulcânica:
+ * - Usa blocos ortogonais escalonados (mínimo 5 tiles por segmento) para evitar 100% os degraus diagonais de 1 tile.
+ * - Aplica inner_corner, outer_corner e edge perfeitamente alinhados nas bordas N/L/O.
+ * - Aplica falésia costeira de basalto (tile_cliff_volcanic_coast_*) 100% rente em TODA a borda sul (exceto na enseada do píer).
+ */
+function paintSteppedVolcanicCoast(layers, region, isLandFn) {
+  const landSet = new Set();
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (isLandFn(x, y)) landSet.add(keyOf(x, y));
+    }
+  }
+  const has = (x, y) => landSet.has(keyOf(x, y));
+  const inPierCove = (x, y) => x >= -36 && y >= -6 && y <= 1;
+
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (!has(x, y)) {
+        setCell(layers, 'ground', x, y, 'water-wind-waker');
+        continue;
+      }
+
+      const n = has(x, y - 1);
+      const s = has(x, y + 1);
+      const w = has(x - 1, y);
+      const e = has(x + 1, y);
+      const nw = has(x - 1, y - 1);
+      const ne = has(x + 1, y - 1);
+      const sw = has(x - 1, y + 1);
+      const se = has(x + 1, y + 1);
+
+      let tileId = 'tile_ground_basalt';
+      let rotation = 0;
+
+      // Borda Sul com falésia costeira: mantém o tile de terra cheio na parte inferior para encaixe 100% rente!
+      if (!s && !inPierCove(x, y)) {
+        if (!w) { tileId = 'tile_ground_basalt_edge'; rotation = 270; }
+        else if (!e) { tileId = 'tile_ground_basalt_edge'; rotation = 90; }
+        else { tileId = 'tile_ground_basalt'; rotation = 0; }
+        setCell(layers, 'ground', x, y, tileId, { rotation });
+        continue;
+      }
+
+      // Cantos externos (2 lados adjacentes são água)
+      if (!n && !w && s && e) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 0; }
+      else if (!n && !e && s && w) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 90; }
+      else if (!s && !e && n && w) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 180; }
+      else if (!s && !w && n && e) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 270; }
+      // Bordas retas N/L/S/O
+      else if (!n && s) { tileId = 'tile_ground_basalt_edge'; rotation = 0; }
+      else if (!e && w) { tileId = 'tile_ground_basalt_edge'; rotation = 90; }
+      else if (!s && n) { tileId = 'tile_ground_basalt_edge'; rotation = 180; }
+      else if (!w && e) { tileId = 'tile_ground_basalt_edge'; rotation = 270; }
+      // Cantos internos (todos 4 lados são terra, mas 1 diagonal é água!)
+      else if (n && s && w && e) {
+        if (!nw) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 0; }
+        else if (!ne) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 90; }
+        else if (!se) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 180; }
+        else if (!sw) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 270; }
+      }
+
+      setCell(layers, 'ground', x, y, tileId, { rotation });
+    }
+  }
+
+  // Falésia costeira contínua em TODA a borda sul sobre water-wind-waker (sem nenhuma fresta!)
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (!has(x, y) || inPierCove(x, y)) continue;
+      if (!has(x, y + 1)) {
+        const wy = y + 1;
+        if (wy <= region.maxY && !has(x, wy)) {
+          setCell(layers, 'ground', x, wy, 'water-wind-waker');
+          const w = has(x - 1, y);
+          const e = has(x + 1, y);
+          let coastTile = 'tile_cliff_volcanic_coast_s';
+          if (!w && e) coastTile = 'tile_cliff_volcanic_coast_sw';
+          else if (!e && w) coastTile = 'tile_cliff_volcanic_coast_se';
+          setCell(layers, 'solid', x, wy, coastTile);
+        }
+      }
+    }
+  }
+
+  return landSet;
+}
+
+/**
+ * Pinta um conjunto de células de Magma Cel-Shaded com transição orgânica de crosta de lava nas bordas
+ * (elimina o visual quadrado 90° entre magma e basalto!).
+ */
+function paintOrganicMagma(layers, magmaCoords, skipDecorSet = new Set()) {
+  const magmaSet = new Set(magmaCoords.map(([x, y]) => keyOf(x, y)));
+  const isM = (x, y) => magmaSet.has(keyOf(x, y));
+
+  for (const [x, y] of magmaCoords) {
+    setCell(layers, 'ground', x, y, 'magma-animated');
+  }
+  for (const [x, y] of magmaCoords) {
+    const k = keyOf(x, y);
+    if (skipDecorSet.has(k) || layers.decor[k]) continue;
+    const n = isM(x, y - 1);
+    const s = isM(x, y + 1);
+    const w = isM(x - 1, y);
+    const e = isM(x + 1, y);
+    // Aplica orla orgânica de basalto+crosta brilhante onde o magma toca terra sólida
+    if (!n) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_n');
+    else if (!s) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_s');
+    else if (!w) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_w');
+    else if (!e) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_e');
+  }
+}
+
 function buildVolcanicIsland(layers) {
   const r = REGIONS.ilha_vulcanica;
   clearRegion(layers, r);
 
-  // Silhueta orgânica vulcânica com maciço NW, enseada leste abrigada e esporão sul
+  // Silhueta escalonada limpa (~88x78) sem degraus diagonais de 1 tile — encaixe 100% perfeito!
   const isLand = (x, y) => {
-    const mainBody = Math.hypot((x + 58) / 21.5, (y + 3.5) / 20.5) <= 1.0;
-    const nwMassif = Math.hypot((x + 63) / 16.5, (y + 14.5) / 12.5) <= 1.0;
-    const eastLanding = Math.hypot((x + 39) / 7.2, (y + 1.5) / 9.5) <= 1.0;
-    const southSpur = Math.hypot((x + 58) / 14.5, (y - 10.5) / 7.8) <= 1.0;
+    const mainMassif = (x >= -102 && x <= -46 && y >= -35 && y <= 16);
+    const northCrown = (x >= -94 && x <= -56 && y >= -40 && y <= -35);
+    const westOutcrop = (x >= -108 && x <= -102 && y >= -20 && y <= 6);
+    const eastNpcCamp = (x >= -46 && x <= -34 && y >= -12 && y <= 10);
+    const southSpur = (x >= -92 && x <= -50 && y >= 16 && y <= 26);
 
     // Enseada abrigada do píer do Barnabé a leste
-    const eastCove = (x >= -34 && x <= -27 && y >= -5 && y <= 1);
+    const eastCove = (x >= -35 && x <= -34 && y >= -5 && y <= 0);
     if (eastCove) return false;
 
-    return mainBody || nwMassif || eastLanding || southSpur;
+    return mainMassif || northCrown || westOutcrop || eastNpcCamp || southSpur;
   };
 
-  const landSet = paintOrganicLand(layers, r, isLand, 'tile_ground_basalt');
+  const landSet = paintSteppedVolcanicCoast(layers, r, isLand);
   const hasLand = (x, y) => landSet.has(keyOf(x, y));
-
-  // --- Costa com Relevo estilo Zelda: falésia de basalto rente à costa sul (sem frestas nas diagonais) ---
-  for (let y = r.minY; y <= r.maxY; y++) {
-    for (let x = r.minX; x <= r.maxX; x++) {
-      if (!hasLand(x, y)) continue;
-      // Mantém a enseada do porto (x >= -37, y entre -6 e 2) como praia baixa acessível
-      if (x >= -37 && y >= -6 && y <= 2) continue;
-
-      const s = hasLand(x, y + 1);
-      const w = hasLand(x - 1, y);
-      const e = hasLand(x + 1, y);
-      const sw = hasLand(x - 1, y + 1);
-      const se = hasLand(x + 1, y + 1);
-      const wy = y + 1;
-
-      // Só aplica falésia costeira em segmentos horizontais contínuos da costa sul (evita blocos soltos nas diagonais)
-      if (!s && w && e && wy <= r.maxY && !hasLand(x, wy)) {
-        // Fecha a borda sul do tile de terra com basalto cheio para encaixar 100% rente à falésia abaixo
-        setCell(layers, 'ground', x, y, 'tile_ground_basalt');
-        setCell(layers, 'ground', x, wy, 'water-wind-waker');
-        let coastTile = 'tile_cliff_volcanic_coast_s';
-        if (sw && !se) coastTile = 'tile_cliff_volcanic_coast_s';
-        else if (!hasLand(x - 2, y) && !sw) coastTile = 'tile_cliff_volcanic_coast_sw';
-        else if (!hasLand(x + 2, y) && !se) coastTile = 'tile_cliff_volcanic_coast_se';
-        setCell(layers, 'solid', x, wy, coastTile);
+  const placeIfFree = (layer, x, y, tileId, opts = {}) => {
+    const [gw, gh] = opts.size || TILE_SIZES.get(tileId) || [1, 1];
+    for (let dy = 0; dy < gh; dy++) {
+      for (let dx = 0; dx < gw; dx++) {
+        const tx = x + dx, ty = y + dy;
+        if (!hasLand(tx, ty)) return false;
+        const k = keyOf(tx, ty);
+        if (layers.solid[k] || layers.characters[k]) return false;
+        const g = layers.ground[k]?.tileId;
+        if (g === 'magma-animated' || g === 'water-wind-waker' || g === 'tile_ground_volcanic_path' || g === 'struct_stairs_volcanic_north') return false;
       }
     }
-  }
+    setCell(layers, layer, x, y, tileId, opts);
+    return true;
+  };
 
-  // --- Porto do Barnabé na Enseada Leste (Coordenada fixa de desembarque: -36, -2) ---
+  // ==========================================================================
+  // NÍVEL 0 (Leste): PORTO DO BARNABÉ & ACAMPAMENTO DEDICADO DOS 4 NPCs
+  // ==========================================================================
   setCell(layers, 'solid', -34, -3, 'struct_wooden_pier');
   setCell(layers, 'solid', -32, -3, 'struct_barnabe_ferry');
 
-  // --- Nível 0 (Leste): Acampamento de Expedição do Dr. Arquimedes ---
-  paintLine(layers, -35, -2, -41, -2, 'tile_ground_volcanic_path');
-  paintLine(layers, -41, -2, -41, 7, 'tile_ground_volcanic_path');
-  paintLine(layers, -41, 7, -50, 7, 'tile_ground_volcanic_path');
-  paintLine(layers, -49, 7, -49, 6, 'tile_ground_volcanic_path');
-  paintLine(layers, -50, 7, -50, 6, 'tile_ground_volcanic_path');
-  setCell(layers, 'solid', -40, -7, 'prop_tent_adventurer');
-  setCell(layers, 'decor', -40, -4, 'prop_animated_campfire');
-  setCell(layers, 'solid', -37, -5, 'struct_lantern_post');
-  setCell(layers, 'characters', -39, -3, 'npc_owl_professor'); // Dr. Arquimedes
-
-  // --- Nível 1 (Encosta / Platô da Forja Antiga): minX=-73..maxX=-46, minY=-10..maxY=3 ---
-  // Paredão sul de 2 tiles em y=4..5, escada esculpida em x=-50..-49, lavafall dupla em x=-64..-63
-  buildZeldaVolcanicMountain(layers, { minX: -73, maxX: -46, minY: -10, maxY: 3 }, {
-    stairsXs: [-50, -49],
-    lavafallXs: [-64, -63],
-    skipNorthFromX: -73,
-    skipNorthToX: -51
-  });
-
-  // --- Nível 2 (Cume / Cratera do Vulcão): minX=-72..maxX=-52, minY=-22..maxY=-13 ---
-  // Paredão sul de 2 tiles em y=-12..-11 (ergue-se direto da metade norte do Nível 1!)
-  // Entrada da Caverna Vulcânica (2x2) ESCAVADA na parede da montanha em x=-66..-65, y=-12..-11!
-  // Escada esculpida subindo para a Cratera em x=-56..-55, y=-12..-11!
-  // Lavafall da Cratera em x=-70, caindo numa bacia de magma contida em y=-10..-9!
-  buildZeldaVolcanicMountain(layers, { minX: -72, maxX: -52, minY: -22, maxY: -13 }, {
-    stairsXs: [-56, -55],
-    lavafallXs: [-70],
-    cave: { x: -66, tileId: 'struct_cave_volcanic', indoorTarget: 'cave_volcanic' }
-  });
-
-  // --- Bacia de Magma Contida no Nível 1 (recebe a Lavafall do Cume em -70,-10) ---
-  for (let y = -10; y <= -8; y++) {
-    for (let x = -71; x <= -69; x++) {
-      setCell(layers, 'ground', x, y, 'magma-animated');
-    }
-  }
-  // Canal estreito de fendas quentes alimentando a lavafall do Nível 1 (x=-64..-63, y=2..3)
-  for (let y = 2; y <= 3; y++) {
-    setCell(layers, 'ground', -64, y, 'magma-animated');
-    setCell(layers, 'ground', -63, y, 'magma-animated');
-  }
-
-  // --- Pátio da Forja Antiga no Nível 1 (Brutus, Ragnar, Lyra + caminhos para Caverna e Cume) ---
-  for (let y = -5; y <= 1; y++) {
-    for (let x = -61; x <= -52; x++) {
+  // Praça central do Acampamento dos NPCs (cada um com sua própria tenda!)
+  for (let y = -5; y <= 3; y++) {
+    for (let x = -44; x <= -37; x++) {
       setCell(layers, 'ground', x, y, 'tile_ground_volcanic_path');
     }
   }
-  // Fendas de magma decorativas ao redor da forja
-  for (const [mx, my] of [[-62, -4], [-62, -3], [-62, -2], [-51, -4], [-51, -3], [-61, 2], [-60, 2]]) {
-    setCell(layers, 'ground', mx, my, 'tile_ground_magma_cracks');
+  paintLine(layers, -36, -2, -37, -2, 'tile_ground_volcanic_path');
+  paintLine(layers, -44, -1, -48, -1, 'tile_ground_volcanic_path');
+  paintLine(layers, -48, -1, -48, 12, 'tile_ground_volcanic_path');
+  paintLine(layers, -48, 12, -55, 12, 'tile_ground_volcanic_path');
+
+  // Fogueira central, lanternas, barris e placa de trilha
+  setCell(layers, 'decor', -41, -1, 'prop_animated_campfire');
+  setCell(layers, 'solid', -37, -4, 'struct_lantern_post');
+  setCell(layers, 'solid', -44, 1, 'struct_lantern_post');
+  setCell(layers, 'solid', -38, -1, 'prop_volcanic_barrel');
+  setCell(layers, 'solid', -43, 0, 'prop_volcanic_barrel');
+  setCell(layers, 'solid', -46, -2, 'prop_volcanic_sign');
+
+  // Tenda 1: Dr. Arquimedes (Norte-Leste)
+  setCell(layers, 'solid', -39, -9, 'prop_tent_adventurer');
+  setCell(layers, 'characters', -39, -4, 'npc_owl_professor');
+
+  // Tenda 2: Brutus da Bigorna + Forja de Expedição (Norte-Oeste)
+  setCell(layers, 'solid', -45, -10, 'prop_tent_adventurer');
+  setCell(layers, 'solid', -45, -5, 'struct_forge_ruin');
+  setCell(layers, 'characters', -43, -3, 'npc_bull_blacksmith');
+
+  // Tenda 3: Ragnar, o Caçador (Sul-Oeste)
+  setCell(layers, 'solid', -45, 5, 'prop_tent_adventurer');
+  setCell(layers, 'characters', -43, 2, 'char_wolf_hunter_m');
+
+  // Tenda 4: Lyra, a Rastreadora (Sul-Leste)
+  setCell(layers, 'solid', -39, 5, 'prop_tent_adventurer');
+  setCell(layers, 'characters', -38, 2, 'char_wolf_hunter_f');
+
+  // ==========================================================================
+  // NÍVEL 1 (Campos de Basalto & Pontes sobre Magma): minX=-98..maxX=-52, minY=-8..maxY=9
+  // Paredão sul de 2 tiles em y=10..11 | Escada principal em x=-55..-54
+  // ==========================================================================
+  buildZeldaVolcanicMountain(layers, { minX: -98, maxX: -52, minY: -8, maxY: 9 }, {
+    stairsXs: [-55, -54],
+    lavafallXs: [-72, -71],
+    skipNorthFromX: -95,
+    skipNorthToX: -55
+  });
+
+  // ==========================================================================
+  // NÍVEL 2 (Encosta da Caverna Vulcânica): minX=-94..maxX=-56, minY=-22..maxY=-11
+  // Paredão sul de 2 tiles em y=-10..-9 | Escada principal (-64..-63) + Atalho Oeste (-91..-90)
+  // ==========================================================================
+  buildZeldaVolcanicMountain(layers, { minX: -94, maxX: -56, minY: -22, maxY: -11 }, {
+    stairsXs: [-64, -63, -91, -90],
+    lavafallXs: [-82],
+    skipNorthFromX: -91,
+    skipNorthToX: -61
+  });
+
+  // ==========================================================================
+  // NÍVEL 3 (Cume da Caldeira do Vulcão — Boss Ignis): minX=-90..maxX=-62, minY=-36..maxY=-25
+  // Paredão sul em y=-24..-23 | Caverna ESCAVADA no paredão (-78..-77) | Escada Cume (-68..-67)
+  // ==========================================================================
+  buildZeldaVolcanicMountain(layers, { minX: -90, maxX: -62, minY: -36, maxY: -25 }, {
+    stairsXs: [-68, -67],
+    lavafallXs: [-84],
+    cave: { x: -78, tileId: 'struct_cave_volcanic', indoorTarget: 'cave_volcanic' }
+  });
+
+  // ==========================================================================
+  // MAGMA CEL-SHADED ORGÂNICO + PONTES DE PEDRAS VULCÂNICAS + LAVAFALLS EM CASCATA
+  // ==========================================================================
+
+  // 1) Fonte de Magma no Nível 3 (Cume) alimentando Lavafall em x=-84
+  paintOrganicMagma(layers, [
+    [-85, -26], [-84, -26], [-83, -26],
+    [-85, -25], [-84, -25], [-83, -25]
+  ]);
+
+  // 2) Piscina de Magma no Nível 2 (recebe Lavafall do Nível 3 em -84,-22 e alimenta Lavafall em -82,-10!)
+  const tier2Magma = [];
+  for (let y = -22; y <= -18; y++) {
+    for (let x = -86; x <= -81; x++) tier2Magma.push([x, y]);
   }
-  // Trilhas ligando Escada Sul -> Forja -> Caverna (x=-65,-10) e Escada do Cume (x=-56,-10)
-  paintLine(layers, -50, 3, -50, -1, 'tile_ground_volcanic_path');
-  paintLine(layers, -50, -1, -52, -1, 'tile_ground_volcanic_path');
-  paintLine(layers, -56, -5, -56, -10, 'tile_ground_volcanic_path');
-  paintLine(layers, -55, -5, -55, -10, 'tile_ground_volcanic_path');
-  paintLine(layers, -56, -8, -65, -8, 'tile_ground_volcanic_path');
-  paintLine(layers, -65, -8, -65, -10, 'tile_ground_volcanic_path');
-  paintLine(layers, -66, -8, -66, -10, 'tile_ground_volcanic_path');
+  for (let y = -13; y <= -11; y++) {
+    tier2Magma.push([-83, y], [-82, y]);
+  }
+  paintOrganicMagma(layers, tier2Magma, new Set([keyOf(-84, -22)]));
 
-  setCell(layers, 'solid', -58, -5, 'struct_forge_ruin');
-  setCell(layers, 'solid', -61, -4, 'struct_magma_brazier');
-  setCell(layers, 'solid', -53, -4, 'struct_magma_brazier');
-  setCell(layers, 'characters', -56, -2, 'npc_bull_blacksmith'); // Brutus
-  setCell(layers, 'characters', -60, 0, 'char_wolf_hunter_m'); // Ragnar
-  setCell(layers, 'characters', -53, 0, 'char_wolf_hunter_f'); // Lyra
+  // 3) Canal de Magma no Nível 1 (recebe Lavafall do Nível 2 em -82,-8 e cruza até alimentar Lavafall em -72..-71!)
+  const tier1Magma = [];
+  for (let y = -8; y <= -4; y++) {
+    for (let x = -85; x <= -79; x++) tier1Magma.push([x, y]);
+  }
+  for (let y = -3; y <= 6; y++) {
+    for (let x = -83; x <= -78; x++) tier1Magma.push([x, y]);
+  }
+  // Bacia que alimenta a lavafall dupla sul em x=-72..-71
+  for (let y = 7; y <= 9; y++) {
+    for (let x = -74; x <= -70; x++) tier1Magma.push([x, y]);
+  }
+  paintOrganicMagma(layers, tier1Magma, new Set([keyOf(-82, -8)]));
 
-  // --- Arena da Cratera no Nível 2 (Boss Ignis + Ninho de Obsidiana + Braseiros) ---
-  for (let y = -20; y <= -15; y++) {
-    for (let x = -65; x <= -57; x++) {
+  // Ponte de Pedras Vulcânicas Horizontal atravessando o Canal de Magma do Nível 1 (y=1..2)!
+  for (let x = -83; x <= -78; x++) {
+    delete layers.decor[keyOf(x, 1)];
+    delete layers.decor[keyOf(x, 2)];
+    setCell(layers, 'ground', x, 1, 'struct_bridge_volcanic_horiz');
+    setCell(layers, 'ground', x, 2, 'struct_bridge_volcanic_horiz');
+  }
+  // Pico Vulcânico emergindo da lava no Nível 1!
+  setCell(layers, 'solid', -82, -7, 'nature_spire_lava');
+
+  // 4) Grande Rio de Magma no Nível 0 (Sul: y=12..16, x=-96..-52) recebendo a Lavafall dupla (-72..-71, 12)!
+  const tier0Magma = [];
+  for (let y = 12; y <= 16; y++) {
+    for (let x = -94; x <= -56; x++) {
+      // Recorte orgânico nas pontas do rio
+      if ((y === 12 || y === 16) && (x < -91 || x > -58)) continue;
+      tier0Magma.push([x, y]);
+    }
+  }
+  paintOrganicMagma(layers, tier0Magma, new Set([keyOf(-72, 12), keyOf(-71, 12)]));
+
+  // Ponte de Pedras Vulcânicas Vertical cruzando o Grande Rio de Magma para o Esporão Sul (x=-63..-62)!
+  for (let y = 12; y <= 16; y++) {
+    delete layers.decor[keyOf(-63, y)];
+    delete layers.decor[keyOf(-62, y)];
+    setCell(layers, 'ground', -63, y, 'struct_bridge_volcanic_vert');
+    setCell(layers, 'ground', -62, y, 'struct_bridge_volcanic_vert');
+  }
+  // Picos Vulcânicos emergindo da lava no Grande Rio!
+  setCell(layers, 'solid', -86, 13, 'nature_spire_lava');
+  setCell(layers, 'solid', -77, 13, 'nature_spire_lava');
+
+  // ==========================================================================
+  // TRILHAS PRINCIPAIS, ARENA DO BOSS & 3 ROTAS BLOQUEADAS POR PEDRAS QUEBRÁVEIS
+  // ==========================================================================
+
+  // Trilhas no Nível 1: Escada Sul (-55..-54, 9) -> Escada Nível 2 (-64..-63, -8) & Ponte de Lava -> Atalho Oeste
+  paintLine(layers, -55, 9, -55, 1, 'tile_ground_volcanic_path');
+  paintLine(layers, -54, 9, -54, 1, 'tile_ground_volcanic_path');
+  paintLine(layers, -55, 1, -77, 1, 'tile_ground_volcanic_path');
+  paintLine(layers, -64, 1, -64, -8, 'tile_ground_volcanic_path');
+  paintLine(layers, -63, 1, -63, -8, 'tile_ground_volcanic_path');
+  paintLine(layers, -84, 1, -91, 1, 'tile_ground_volcanic_path');
+  paintLine(layers, -91, 1, -91, -8, 'tile_ground_volcanic_path');
+  paintLine(layers, -90, 1, -90, -8, 'tile_ground_volcanic_path');
+
+  // ROTA QUEBRÁVEL #1 (Atalho Oeste no Nível 1): barreira de rochas vulcânicas quebráveis bloqueando o atalho!
+  for (let x = -94; x <= -89; x++) {
+    setCell(layers, 'solid', x, -2, 'nature_rock_volcanic_boulder');
+  }
+  setCell(layers, 'solid', -88, -2, 'nature_rock_volcanic');
+  setCell(layers, 'solid', -95, -2, 'nature_rock_volcanic');
+  setCell(layers, 'solid', -86, 0, 'prop_volcanic_sign');
+
+  // Trilhas no Nível 2: Escada (-64..-63, -11) -> Caverna (-78..-77, -22) & Escada do Cume (-68..-67, -22)
+  paintLine(layers, -64, -11, -64, -18, 'tile_ground_volcanic_path');
+  paintLine(layers, -63, -11, -63, -18, 'tile_ground_volcanic_path');
+  paintLine(layers, -64, -18, -77, -18, 'tile_ground_volcanic_path');
+  paintLine(layers, -78, -18, -78, -22, 'tile_ground_volcanic_path');
+  paintLine(layers, -77, -18, -77, -22, 'tile_ground_volcanic_path');
+  paintLine(layers, -68, -18, -68, -22, 'tile_ground_volcanic_path');
+  paintLine(layers, -67, -18, -67, -22, 'tile_ground_volcanic_path');
+  // Conexão do Atalho Oeste no Nível 2
+  paintLine(layers, -91, -11, -91, -16, 'tile_ground_volcanic_path');
+  paintLine(layers, -91, -16, -78, -16, 'tile_ground_volcanic_path');
+
+  // ROTA QUEBRÁVEL #2 (Mirante Secreto do Ninho de Obsidiana — Leste do Nível 2, x=-61..-57, y=-21..-12)
+  for (let y = -16; y <= -13; y++) {
+    setCell(layers, 'solid', -61, y, 'nature_rock_volcanic_boulder');
+  }
+  setCell(layers, 'solid', -61, -17, 'nature_rock_volcanic');
+  setCell(layers, 'solid', -61, -12, 'nature_rock_volcanic');
+  setCell(layers, 'ground', -58, -19, 'tile_ground_magma_cracks');
+  setCell(layers, 'solid', -58, -18, 'struct_dragon_nest_magma');
+  setCell(layers, 'solid', -58, -15, 'prop_volcanic_crystal_purple');
+  setCell(layers, 'solid', -57, -19, 'prop_volcanic_crystal_red');
+
+  // Nível 3 — Arena Monumental da Cratera do Boss Ignis!
+  for (let y = -33; y <= -27; y++) {
+    for (let x = -81; x <= -69; x++) {
       setCell(layers, 'ground', x, y, 'tile_ground_volcanic_path');
     }
   }
-  // Moldura de fendas incandescentes na borda da arena
-  for (let x = -65; x <= -57; x++) {
-    setCell(layers, 'ground', x, -21, 'tile_ground_magma_cracks');
+  for (let x = -81; x <= -69; x++) {
+    setCell(layers, 'ground', x, -34, 'tile_ground_magma_cracks');
   }
-  paintLine(layers, -56, -13, -56, -15, 'tile_ground_volcanic_path');
-  paintLine(layers, -55, -13, -55, -15, 'tile_ground_volcanic_path');
-  // Fonte de lava no topo oeste alimentando a lavafall em x=-70
-  setCell(layers, 'ground', -70, -14, 'magma-animated');
-  setCell(layers, 'ground', -70, -13, 'magma-animated');
-
-  for (const [bx, by] of [[-66, -20], [-56, -20], [-66, -15], [-56, -15]]) {
+  paintLine(layers, -68, -25, -68, -27, 'tile_ground_volcanic_path');
+  paintLine(layers, -67, -25, -67, -27, 'tile_ground_volcanic_path');
+  for (const [bx, by] of [[-82, -33], [-68, -33], [-82, -27], [-68, -27]]) {
     setCell(layers, 'solid', bx, by, 'struct_magma_brazier');
   }
-  // Ninho de Obsidiana escondido na aba oeste da cratera
-  setCell(layers, 'ground', -70, -19, 'tile_ground_magma_cracks');
-  setCell(layers, 'solid', -70, -18, 'struct_dragon_nest_magma');
-  // Boss Ignis no centro da Cratera!
-  setCell(layers, 'characters', -61, -17, 'dragon_land_magma');
+  setCell(layers, 'characters', -75, -30, 'dragon_land_magma'); // Boss Ignis!
 
-  // --- Nível 0 (Sul): Rio de Magma Contido (recebe Lavafall #2 em -64,6 e -63,6!) ---
-  for (let x = -71; x <= -55; x++) {
-    const ry = 6 + (x < -66 ? 1 : 0);
-    for (let dy = 0; dy <= 2; dy++) {
-      if (hasLand(x, ry + dy)) {
-        setCell(layers, 'ground', x, ry + dy, 'magma-animated');
-      }
-    }
-  }
-  // Margem de basalto trincado emoldurando o rio de magma
-  for (let x = -70; x <= -55; x++) {
-    const sy = 9 + (x < -66 ? 1 : 0);
-    if (hasLand(x, sy)) {
-      setCell(layers, 'ground', x, sy, 'tile_ground_magma_cracks');
-    }
-  }
-  // Travessia natural de pedra vulcânica para o Esporão Sul (x=-54..-53)
-  for (let y = 6; y <= 11; y++) {
-    setCell(layers, 'ground', -54, y, 'tile_ground_volcanic_path');
-    setCell(layers, 'ground', -53, y, 'tile_ground_volcanic_path');
-  }
-  paintLine(layers, -53, 7, -50, 7, 'tile_ground_volcanic_path');
+  // Esporão Sul (Nível 0) + ROTA QUEBRÁVEL #3 (Clareira Secreta de Cristais & Baú Raro!)
+  paintLine(layers, -55, 12, -55, 18, 'tile_ground_volcanic_path');
+  paintLine(layers, -55, 18, -62, 18, 'tile_ground_volcanic_path');
+  paintLine(layers, -62, 17, -62, 21, 'tile_ground_volcanic_path');
+  paintLine(layers, -62, 21, -76, 21, 'tile_ground_volcanic_path');
+  setCell(layers, 'characters', -67, 20, 'dragon_land_boulder'); // Patrulha de Terran
 
-  // --- Esporão Sul (Patrulha de Terran + Baú Escondido) ---
-  setCell(layers, 'characters', -58, 12, 'dragon_land_boulder');
-  setCell(layers, 'solid', -65, 13, 'struct_treasure_chest_rare', {
-    extra: { chestId: 'chest_volcanic_ridge', rewardGold: 250, rewardItem: { id: 'iron_ore', name: 'Minério de Ferro', count: 4 } }
+  // Barreira de rochas quebráveis fechando a Clareira de Cristais no extremo sudoeste (x=-77, y=19..23)
+  for (let y = 19; y <= 23; y++) {
+    setCell(layers, 'solid', -77, y, 'nature_rock_volcanic_boulder');
+  }
+  setCell(layers, 'solid', -77, 18, 'nature_rock_volcanic');
+  setCell(layers, 'solid', -77, 24, 'nature_rock_volcanic');
+  setCell(layers, 'solid', -84, 21, 'struct_treasure_chest_rare', {
+    extra: { chestId: 'chest_volcanic_ridge', rewardGold: 300, rewardItem: { id: 'iron_ore', name: 'Minério de Ferro', count: 5 } }
   });
+  setCell(layers, 'solid', -87, 20, 'prop_volcanic_crystal_blue');
+  setCell(layers, 'solid', -82, 19, 'prop_volcanic_crystal_red');
+  setCell(layers, 'solid', -85, 23, 'prop_volcanic_crystal_purple');
 
-  // --- Rochas vulcânicas posicionadas com intenção (enquadrando caminhos e bordas) ---
-  const volcanicRocks = [
-    [-44, -10], [-47, -14], [-49, -18], [-44, 1], [-44, 5],
-    [-47, 10], [-51, 13], [-62, 14], [-68, 13], [-68, 11],
-    [-38, -8], [-39, 3], [-48, -9], [-68, -6], [-68, -2]
+  // ==========================================================================
+  // COMPLEXIDADE AMBIENTAL: ÁRVORES MORTAS, PICOS, ROCHAS, CRISTAIS, CRÂNIOS E CAPIM SECO
+  // ==========================================================================
+  const deadTrees = [
+    [-48, -10], [-48, 4], [-36, 7], [-52, 21], [-70, 22], [-88, 19],
+    [-68, 4], [-94, 5], [-88, -14], [-72, -14], [-88, -33], [-65, -34],
+    [-105, -14], [-105, 0]
   ];
-  for (const [rx, ry] of volcanicRocks) {
-    if (hasLand(rx, ry) && !layers.solid[keyOf(rx, ry)] && !layers.characters[keyOf(rx, ry)]) {
-      setCell(layers, 'solid', rx, ry, 'nature_rock_volcanic');
+  for (const [tx, ty] of deadTrees) placeIfFree('solid', tx, ty, 'nature_tree_dead_volcanic');
+
+  const rockSpires = [
+    [-49, -22], [-50, -30], [-98, -32], [-99, -22], [-106, -6],
+    [-95, -5], [-60, 5], [-89, -20], [-87, -29], [-65, -30], [-74, 23]
+  ];
+  for (const [sx, sy] of rockSpires) placeIfFree('solid', sx, sy, 'nature_spire_volcanic');
+
+  const skulls = [
+    [-58, 3], [-74, -4], [-86, -12], [-72, 19], [-82, -29], [-47, 8]
+  ];
+  for (const [kx, ky] of skulls) placeIfFree('solid', kx, ky, 'prop_volcanic_skull');
+
+  const crystals = [
+    [-93, 6, 'prop_volcanic_crystal_purple'], [-75, 5, 'prop_volcanic_crystal_red'],
+    [-59, -5, 'prop_volcanic_crystal_blue'], [-92, -19, 'prop_volcanic_crystal_red'],
+    [-85, -34, 'prop_volcanic_crystal_blue'], [-64, -34, 'prop_volcanic_crystal_purple'],
+    [-52, 23, 'prop_volcanic_crystal_red'], [-73, 22, 'prop_volcanic_crystal_blue']
+  ];
+  for (const [cx, cy, tid] of crystals) placeIfFree('solid', cx, cy, tid);
+
+  const scatteredRocks = [
+    [-47, -6], [-49, 1], [-51, 8], [-58, 7], [-66, 7], [-68, -2], [-75, -6],
+    [-88, 5], [-95, 2], [-96, -7], [-92, -13], [-74, -12], [-66, -14],
+    [-87, -31], [-65, -26], [-80, -35], [-72, -35], [-57, 22], [-64, 23],
+    [-71, 18], [-80, 23], [-89, 23], [-103, -18], [-104, -10], [-103, 3],
+    [-49, -16], [-52, -25], [-97, -28], [-37, -11], [-42, -11], [-36, 9]
+  ];
+  for (const [rx, ry] of scatteredRocks) placeIfFree('solid', rx, ry, 'nature_rock_volcanic');
+
+  const burntGrass = [
+    [-42, -7], [-37, 1], [-47, 3], [-57, 4], [-61, -3], [-70, 2], [-86, 4],
+    [-93, -5], [-74, -16], [-65, -15], [-84, -30], [-67, -28], [-60, 20],
+    [-70, 21], [-81, 20], [-51, 19], [-49, -4], [-58, -6], [-90, -18]
+  ];
+  for (const [gx, gy] of burntGrass) {
+    if (hasLand(gx, gy) && !layers.decor[keyOf(gx, gy)] && !layers.solid[keyOf(gx, gy)]) {
+      setCell(layers, 'decor', gx, gy, 'tile_decor_burnt_grass');
     }
   }
 }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>organic magma bank north</title>
+  <!-- Glowing yellow-orange lava foam crust -->
+  <path d="M0 14 Q10 26 20 20 Q32 30 44 21 Q54 28 64 18 V0 H0 Z" fill="#fde047" opacity="0.85"/>
+  <path d="M0 10 Q12 20 22 15 Q34 23 46 15 Q56 21 64 13 V0 H0 Z" fill="#ff7300"/>
+  <!-- Faceted basalt bank overhanging top -->
+  <path d="M0 0 H64 V11 L52 15 L40 10 L26 16 L12 11 L0 14 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M0 0 H64 V6 L50 9 L36 5 L22 9 L8 5 L0 7 Z" fill="#234663"/>
+  <!-- Small floating crust stones -->
+  <ellipse cx="18" cy="24" rx="5" ry="3" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+  <ellipse cx="48" cy="23" rx="4.5" ry="2.6" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+</svg>

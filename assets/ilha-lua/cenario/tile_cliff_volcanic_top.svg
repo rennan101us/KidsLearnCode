@@ -1,23 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic cliff wall top</title>
-  <rect x="0" y="0" width="64" height="64" fill="#463f52"/>
-  <!-- Vertical basalt strata & faceted rock planes -->
-  <path d="M0 16 L18 16 L16 64 L0 64 Z" fill="#564e66" opacity="0.55"/>
-  <path d="M22 18 L44 16 L42 64 L20 64 Z" fill="#352f40" opacity="0.55"/>
-  <path d="M46 16 L64 16 L64 64 L48 64 Z" fill="#564e66" opacity="0.4"/>
-  <!-- Rock ledges / cracks -->
-  <path d="M4 34 L19 31 L22 44 L6 46 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M28 28 L46 26 L49 39 L30 41 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M50 42 L64 40 V54 L52 56 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M0 42 L6 40 L4 54 L0 56 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M16 50 L36 48 L38 62 L18 63 Z" fill="#463f52" stroke="#262030" stroke-width="1.4" stroke-linejoin="round"/>
-  <!-- Subtle magma glow vein -->
-  <path d="M24 38 L27 46 L25 56" fill="none" stroke="#ea580c" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-  <!-- Cast shadow under top lip -->
-  <path d="M0 15 Q8 22 16 15 Q24 22 32 15 Q40 22 48 15 Q56 22 64 15 V23 Q56 29 48 23 Q40 29 32 23 Q24 29 16 23 Q8 29 0 23 Z" fill="#241f2d" opacity="0.5"/>
-  <!-- Top basalt plateau lip (seamless horizontal scallops) -->
-  <path d="M0 0 H64 V14 Q56 21 48 14 Q40 21 32 14 Q24 21 16 14 Q8 21 0 14 Z" fill="#5b5369"/>
-  <path d="M0 0 H64 V9 Q56 15 48 9 Q40 15 32 9 Q24 15 16 9 Q8 15 0 9 Z" fill="#6e657d"/>
-  <path d="M0 0 H64 V3 H0 Z" fill="#3e3947" opacity="0.85"/>
-  <path d="M0 14 Q8 21 16 14 Q24 21 32 14 Q40 21 48 14 Q56 21 64 14" fill="none" stroke="#262030" stroke-width="2.6" stroke-linecap="round"/>
+  <title>hexagonal basalt cliff top</title>
+  <rect width="64" height="64" fill="#19334a"/>
+  <!-- Top plateau bevel -->
+  <rect x="0" y="0" width="64" height="10" fill="#264966"/>
+  <g>
+    <path d="M0 10 L8 6 L16 10 V64 H0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8 12 L16 10 V64 H8 Z" fill="#19334a"/>
+    <path d="M0 10 L8 6 L16 10 L8 14 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M14 14 L23 10 L32 14 V64 H14 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M23 16 L32 14 V64 H23 Z" fill="#19334a"/>
+    <path d="M14 14 L23 10 L32 14 L23 18 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M30 9 L39 5 L48 9 V64 H30 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M39 11 L48 9 V64 H39 Z" fill="#19334a"/>
+    <path d="M30 9 L39 5 L48 9 L39 13 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M46 13 L55 9 L64 13 V64 H46 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M55 15 L64 13 V64 H55 Z" fill="#19334a"/>
+    <path d="M46 13 L55 9 L64 13 L55 17 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <!-- Front tier shorter columns for layered 3D depth -->
+  <g>
+    <path d="M4 34 L12 30 L20 34 V64 H4 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 36 L20 34 V64 H12 Z" fill="#19334a"/>
+    <path d="M4 34 L12 30 L20 34 L12 38 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M22 30 L31 26 L40 30 V64 H22 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M31 32 L40 30 V64 H31 Z" fill="#19334a"/>
+    <path d="M22 30 L31 26 L40 30 L31 34 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M42 36 L51 32 L60 36 V64 H42 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M51 38 L60 36 V64 H51 Z" fill="#19334a"/>
+    <path d="M42 36 L51 32 L60 36 L51 40 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
 </svg>

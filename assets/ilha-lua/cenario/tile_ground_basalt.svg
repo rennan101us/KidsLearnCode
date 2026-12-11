@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>tile ground basalt</title>
-  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
-  <path d="M8 14 L22 10 L28 22 L14 26 Z" fill="#4d4759" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M36 12 L52 10 L56 24 L40 26 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M10 38 L26 36 L30 52 L14 54 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M38 38 L54 36 L56 54 L40 54 Z" fill="#514b5e" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <circle cx="32" cy="31" r="2" fill="#2c2735"/>
+  <title>blue slate volcanic basalt ground</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <!-- Subtle organic basalt ripples & dimples like reference -->
+  <path d="M8 14 Q14 11 20 14 Q14 16 8 14 Z" fill="#1e3a52" opacity="0.75"/>
+  <path d="M38 10 Q46 7 54 11 Q46 13 38 10 Z" fill="#325e82" opacity="0.5"/>
+  <path d="M12 44 Q20 40 28 45 Q20 47 12 44 Z" fill="#325e82" opacity="0.45"/>
+  <path d="M40 48 Q48 45 55 49 Q48 51 40 48 Z" fill="#1e3a52" opacity="0.75"/>
+  <ellipse cx="32" cy="28" rx="4.5" ry="2.2" fill="#1e3a52" opacity="0.65"/>
+  <circle cx="16" cy="28" r="1.6" fill="#152a3d" opacity="0.6"/>
+  <circle cx="50" cy="30" r="1.8" fill="#152a3d" opacity="0.55"/>
+  <circle cx="29" cy="54" r="1.5" fill="#152a3d" opacity="0.5"/>
 </svg>

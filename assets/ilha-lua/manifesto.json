@@ -3199,5 +3199,328 @@
         ]
       }
     ]
+  },
+  "tile_decor_magma_edge_n": {
+    "nome": "Orla Orgânica de Magma (Norte)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_edge_n",
+        "arquivo": "cenario/tile_decor_magma_edge_n.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_edge_s": {
+    "nome": "Orla Orgânica de Magma (Sul)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_edge_s",
+        "arquivo": "cenario/tile_decor_magma_edge_s.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_edge_w": {
+    "nome": "Orla Orgânica de Magma (Oeste)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_edge_w",
+        "arquivo": "cenario/tile_decor_magma_edge_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_edge_e": {
+    "nome": "Orla Orgânica de Magma (Leste)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_edge_e",
+        "arquivo": "cenario/tile_decor_magma_edge_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_bridge_volcanic_horiz": {
+    "nome": "Ponte de Pedras sobre Magma (Horiz.)",
+    "cenario": [
+      {
+        "variante": "struct_bridge_volcanic_horiz",
+        "arquivo": "cenario/struct_bridge_volcanic_horiz.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_bridge_volcanic_vert": {
+    "nome": "Ponte de Pedras sobre Magma (Vert.)",
+    "cenario": [
+      {
+        "variante": "struct_bridge_volcanic_vert",
+        "arquivo": "cenario/struct_bridge_volcanic_vert.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "nature_tree_dead_volcanic": {
+    "nome": "Árvore Morta Vulcânica",
+    "cenario": [
+      {
+        "variante": "nature_tree_dead_volcanic",
+        "arquivo": "cenario/nature_tree_dead_volcanic.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          128,
+          128
+        ]
+      }
+    ]
+  },
+  "nature_spire_volcanic": {
+    "nome": "Picos de Basalto Vulcânico",
+    "cenario": [
+      {
+        "variante": "nature_spire_volcanic",
+        "arquivo": "cenario/nature_spire_volcanic.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          128,
+          128
+        ]
+      }
+    ]
+  },
+  "nature_spire_lava": {
+    "nome": "Picos Vulcânicos na Lava",
+    "cenario": [
+      {
+        "variante": "nature_spire_lava",
+        "arquivo": "cenario/nature_spire_lava.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          128,
+          128
+        ]
+      }
+    ]
+  },
+  "nature_rock_volcanic_boulder": {
+    "nome": "Rocha Vulcânica Quebrável",
+    "cenario": [
+      {
+        "variante": "nature_rock_volcanic_boulder",
+        "arquivo": "cenario/nature_rock_volcanic_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_crystal_red": {
+    "nome": "Cristal Vulcânico Rubi",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_crystal_red",
+        "arquivo": "cenario/prop_volcanic_crystal_red.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_crystal_purple": {
+    "nome": "Cristal Vulcânico Ametista",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_crystal_purple",
+        "arquivo": "cenario/prop_volcanic_crystal_purple.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_crystal_blue": {
+    "nome": "Cristal Vulcânico Safira",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_crystal_blue",
+        "arquivo": "cenario/prop_volcanic_crystal_blue.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_skull": {
+    "nome": "Crânio Ancestral Vulcânico",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_skull",
+        "arquivo": "cenario/prop_volcanic_skull.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_barrel": {
+    "nome": "Barril de Expedição",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_barrel",
+        "arquivo": "cenario/prop_volcanic_barrel.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_volcanic_sign": {
+    "nome": "Placa de Trilha Vulcânica",
+    "cenario": [
+      {
+        "variante": "prop_volcanic_sign",
+        "arquivo": "cenario/prop_volcanic_sign.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_burnt_grass": {
+    "nome": "Tufos de Vegetação Seca",
+    "cenario": [
+      {
+        "variante": "tile_decor_burnt_grass",
+        "arquivo": "cenario/tile_decor_burnt_grass.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

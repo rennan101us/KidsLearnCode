@@ -1,13 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>tile ground basalt outer corner</title>
-  <defs><clipPath id="c_tile_ground_basalt_o"><path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z"/></clipPath></defs>
-  <path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z" fill="#25202c"/>
-  <g transform="translate(3 3)"><path d="M64 26 V64 H26 Q28 46 39 36 Q49 27 64 26 Z" fill="#3e3947"/></g>
-  <g clip-path="url(#c_tile_ground_basalt_o)" opacity=".85">
-  <path d="M8 14 L22 10 L28 22 L14 26 Z" fill="#4d4759" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M36 12 L52 10 L56 24 L40 26 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M10 38 L26 36 L30 52 L14 54 Z" fill="#484252" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M38 38 L54 36 L56 54 L40 54 Z" fill="#514b5e" stroke="#2c2735" stroke-width="1.6" stroke-linejoin="round"/>
-  <circle cx="32" cy="31" r="2" fill="#2c2735"/>
-  </g>
+  <title>basalt shoreline outer corner</title>
+  <path d="M10 64 V20 Q10 10 20 10 H64 V18 H20 Q18 18 18 20 V64 Z" fill="#e0f7fa" opacity="0.65"/>
+  <path d="M14 64 V22 Q14 14 22 14 H64 V64 Z" fill="#264966"/>
+  <path d="M12 64 V20 Q12 12 20 12 H64 V22 H24 Q22 22 22 24 V64 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 58 V22 Q16 15 23 15 H60 V19 H23 Q20 19 20 22 V58 Z" fill="#3d6f96"/>
+  <ellipse cx="42" cy="42" rx="5" ry="2.4" fill="#1e3a52" opacity="0.65"/>
 </svg>

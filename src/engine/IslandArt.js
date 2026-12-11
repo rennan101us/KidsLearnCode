@@ -24,7 +24,7 @@ function getTileCategory(id, previous) {
 
 function getTileLayer(id, previous) {
   if (previous) return previous.layer;
-  if (id.startsWith('tile_ground_') || /^(struct_(ramp|stairs)_)/.test(id)) return 'ground';
+  if (id.startsWith('tile_ground_') || /^(struct_(ramp|stairs|bridge_volcanic)_)/.test(id)) return 'ground';
   if (id.startsWith('tile_decor_') || id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier') return 'decor';
   return 'solid';
 }
@@ -74,8 +74,8 @@ export function registerIslandArt(loader, manifest, names) {
         collider: getCollider(id, variant, previous),
         isIslandArt: true,
         isBuilding: id.startsWith('prop_house_'),
-        isTree: /^nature_(oak|pine)_tree$/.test(id),
-        isRock: id === 'nature_rock_boulder',
+        isTree: /^nature_(oak|pine|tree_dead)_/.test(id),
+        isRock: /^nature_rock_/.test(id),
         isFloor: id.startsWith('tile_ground_'),
         ...(id === 'tile_animated_waterfall' && {
           waterfall: 'water', waterfallSegment: tileId.slice(id.length + 1), editorHidden: true

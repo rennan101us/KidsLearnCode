@@ -1,10 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic coastal ledge southwest</title>
-  <path d="M12 18 Q12 52 44 52 H64 V44 H42 Q20 44 20 18 V0 H12 Z" fill="#80deea" opacity="0.55"/>
-  <path d="M16 16 Q16 48 44 48 H64 V41 H42 Q22 41 22 16 V0 H16 Z" fill="#e0f7fa" opacity="0.82"/>
-  <path d="M22 0 H64 V42 H42 Q22 42 22 18 Z" fill="#463f52"/>
-  <path d="M32 14 L56 14 L58 36 L34 36 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M22 0 H64 V11 Q52 16 42 11 Q30 14 22 6 Z" fill="#5b5369"/>
-  <path d="M26 0 H64 V6 Q52 10 42 6 Q32 8 26 2 Z" fill="#6e657d"/>
-  <path d="M22 0 V18 Q22 42 42 42 H64" fill="none" stroke="#262030" stroke-width="2.8"/>
+  <title>basalt coastal cliff sw</title>
+  <path d="M8 0 V24 Q8 54 38 54 H64 V44 H38 Q16 44 16 24 V0 Z" fill="#7dd3fc" opacity="0.58"/>
+  <path d="M12 0 V22 Q12 49 38 49 H64 V42 H38 Q18 42 18 22 V0 Z" fill="#e0f7fa" opacity="0.88"/>
+  <path d="M14 0 H64 V44 H36 Q14 44 14 22 Z" fill="#19334a"/>
+  <g>
+    <path d="M16 4 L24 0 L32 4 V40 H16 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M24 6 L32 4 V40 H24 Z" fill="#19334a"/>
+    <path d="M16 4 L24 0 L32 4 L24 8 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M32 4 L40 0 L48 4 V44 H32 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M40 6 L48 4 V44 H40 Z" fill="#19334a"/>
+    <path d="M32 4 L40 0 L48 4 L40 8 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M48 6 L56 2 L64 6 V44 H48 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M56 8 L64 6 V44 H56 Z" fill="#19334a"/>
+    <path d="M48 6 L56 2 L64 6 L56 10 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <path d="M14 0 V22 Q14 44 36 44 H64" fill="none" stroke="#0e1f2e" stroke-width="2.8"/>
 </svg>

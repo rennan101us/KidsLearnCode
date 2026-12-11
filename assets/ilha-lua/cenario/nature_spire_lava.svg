@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>volcanic spires rising from magma</title>
+  <!-- Glowing lava ring around base -->
+  <ellipse cx="64" cy="108" rx="50" ry="14" fill="#fde047" opacity="0.9"/>
+  <ellipse cx="64" cy="108" rx="44" ry="10" fill="#ff7300"/>
+  <!-- Spires with glowing magma veins -->
+  <polygon points="20,108 36,44 54,108" fill="#234663" stroke="#0e1f2e" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="36,44 54,108 40,108" fill="#19334a"/>
+  <polygon points="74,108 92,50 108,108" fill="#234663" stroke="#0e1f2e" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="92,50 108,108 94,108" fill="#19334a"/>
+  <polygon points="40,112 64,14 88,112" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="64,14 88,112 68,112" fill="#19334a"/>
+  <!-- Glowing orange veins on rock -->
+  <path d="M56 76 L62 94 M72 64 L78 86 M36 82 L40 96" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>organic magma bank west</title>
+  <path d="M0 0 H18 Q28 16 20 32 Q28 48 16 64 H0 Z" fill="#fde047" opacity="0.85"/>
+  <path d="M0 0 H13 Q21 16 15 32 Q21 48 12 64 H0 Z" fill="#ff7300"/>
+  <path d="M0 0 H12 L15 16 L10 32 L15 48 L11 64 H0 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="23" cy="22" rx="3" ry="4.5" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+</svg>

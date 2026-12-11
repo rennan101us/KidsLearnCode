@@ -15,7 +15,7 @@ function hexToRgbVec(hex) {
 export const MAGMA_PALETTES = {
   'classic-magma': {
     id: 'classic-magma',
-    name: 'Magma Primordial (MinionsArt)',
+    name: 'Magma Cel-Shaded',
     crustDark: '#4a0308',      // Fundo Vermelho Rubro Escuro
     crustLight: '#6e0710',     // Fundo Vermelho Rubro Intermediário
     coolingCrimson: '#990c17', // Borda Vermelho Rubro Vivo

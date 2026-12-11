@@ -39,23 +39,47 @@ export function drawWaterfall(ctx, x, y, size, segment, timeMs, palette, lava, m
   ctx.clip();
   ctx.fillStyle = dark;
   ctx.fillRect(0, 0, 64, 64);
-  ctx.fillStyle = body;
+  ctx.fillStyle = lava ? bright : body;
   ctx.fillRect(11, 0, 42, 64);
-  ctx.fillStyle = bright;
+  ctx.fillStyle = lava ? crest : bright;
   ctx.fillRect(17, 0, 29, 64);
 
-  // The falling streaks repeat every tile and cross both sides of each seam in phase.
-  for (let i = 0; i < 7; i++) {
-    const column = 12 + i * 6;
-    const offset = (time * (lava ? 58 : 112) + i * 29) % 64;
-    const length = 15 + (i * 11) % 23;
-    ctx.fillStyle = i % 3 === 0 ? body : crest;
-    for (const start of [offset - 64, offset]) {
-      ctx.beginPath();
-      ctx.moveTo(column, start);
-      ctx.quadraticCurveTo(column + 5, start + length * 0.38, column + 1, start + length);
-      ctx.quadraticCurveTo(column - 2, start + length * 0.56, column, start);
-      ctx.fill();
+  if (lava) {
+    // Magma Cel-Shaded cellular crust plates & glowing gold veins flowing downward
+    for (let i = 0; i < 6; i++) {
+      const colX = 14 + (i % 3) * 14 + (i >= 3 ? 4 : 0);
+      const offset = (time * 48 + i * 23) % 64;
+      const rx = 5 + (i % 2) * 2.5;
+      const ry = 7 + (i % 3) * 2;
+      for (const cy of [offset - 64, offset]) {
+        ctx.fillStyle = highlight;
+        ctx.beginPath();
+        ctx.ellipse(colX, cy, rx + 2.2, ry + 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.ellipse(colX, cy, rx + 0.8, ry + 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = dark;
+        ctx.beginPath();
+        ctx.ellipse(colX, cy, rx - 1.2, ry - 1.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else {
+    // The falling streaks repeat every tile and cross both sides of each seam in phase.
+    for (let i = 0; i < 7; i++) {
+      const column = 12 + i * 6;
+      const offset = (time * 112 + i * 29) % 64;
+      const length = 15 + (i * 11) % 23;
+      ctx.fillStyle = i % 3 === 0 ? body : crest;
+      for (const start of [offset - 64, offset]) {
+        ctx.beginPath();
+        ctx.moveTo(column, start);
+        ctx.quadraticCurveTo(column + 5, start + length * 0.38, column + 1, start + length);
+        ctx.quadraticCurveTo(column - 2, start + length * 0.56, column, start);
+        ctx.fill();
+      }
     }
   }
 

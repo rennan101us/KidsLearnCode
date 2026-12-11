@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>organic magma bank south</title>
+  <path d="M0 50 Q12 38 24 45 Q36 36 48 44 Q58 38 64 46 V64 H0 Z" fill="#fde047" opacity="0.85"/>
+  <path d="M0 54 Q14 44 26 50 Q38 42 50 50 Q58 45 64 52 V64 H0 Z" fill="#ff7300"/>
+  <path d="M0 64 H64 V53 L50 49 L36 54 L22 49 L10 54 L0 51 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M0 64 H64 V58 L48 56 L32 59 L16 56 L0 58 Z" fill="#264966"/>
+  <ellipse cx="22" cy="40" rx="4.5" ry="2.6" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+  <ellipse cx="46" cy="41" rx="5" ry="2.8" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+</svg>

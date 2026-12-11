@@ -73,7 +73,7 @@ export class BiomeWeatherController {
     // Retângulos de bioma alinhados ao Overworld Contínuo das 4 ilhas (~40 tiles de mar aberto)
     this.zoneBounds = options.zoneBounds || {
       ilha_glacial: { minTx: 6, maxTx: 62, minTy: 45, maxTy: 98 },
-      ilha_vulcanica: { minTx: -86, maxTx: -26, minTy: -30, maxTy: 24 },
+      ilha_vulcanica: { minTx: -114, maxTx: -24, minTy: -46, maxTy: 36 },
       ilha_tempestade: { minTx: 92, maxTx: 154, minTy: -30, maxTy: 24 }
     };
 

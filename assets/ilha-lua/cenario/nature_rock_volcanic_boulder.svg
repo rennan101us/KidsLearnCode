@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>breakable cracked volcanic boulder</title>
+  <ellipse cx="32" cy="54" rx="26" ry="8" fill="#09131c" opacity="0.5"/>
+  <polygon points="6,48 12,16 32,8 54,18 58,48 34,56" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="2.8" stroke-linejoin="round"/>
+  <polygon points="32,8 54,18 58,48 34,56" fill="#19334a"/>
+  <polygon points="12,16 32,8 30,26 10,30" fill="#3d6f96"/>
+  <!-- Distinct glowing fracture lines signaling it can be smashed! -->
+  <path d="M20 20 L30 32 L24 46 M30 32 L46 28 M30 32 L42 44" fill="none" stroke="#ff7300" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 20 L30 32 L46 28" fill="none" stroke="#fde047" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

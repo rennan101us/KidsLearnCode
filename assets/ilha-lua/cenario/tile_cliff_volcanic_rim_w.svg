@@ -1,14 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic plateau west rim</title>
-  <rect x="0" y="0" width="64" height="64" fill="#3e3947"/>
-  <!-- Drop shadow to the west -->
-  <rect x="6" y="0" width="9" height="64" fill="#14101a" opacity="0.36"/>
-  <!-- Sloped west rock face -->
-  <path d="M14 0 H30 V64 H14 Z" fill="#352f40"/>
-  <path d="M22 0 H33 V64 H22 Z" fill="#5b5369"/>
-  <path d="M26 0 H31 V64 H26 Z" fill="#6e657d"/>
-  <!-- Rock facet ticks -->
-  <path d="M14 16 L24 18 M14 36 L24 38 M14 54 L24 56" stroke="#262030" stroke-width="1.6"/>
-  <path d="M14 0 V64" fill="none" stroke="#262030" stroke-width="3"/>
-  <path d="M32 0 V64" fill="none" stroke="#262030" stroke-width="1.8"/>
+  <title>basalt plateau west rim</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <rect x="6" y="0" width="9" height="64" fill="#09131c" opacity="0.38"/>
+  <path d="M14 0 H30 L28 16 L31 32 L28 48 L30 64 H14 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M20 0 H29 V64 H20 Z" fill="#234663"/>
+  <path d="M23 4 L28 8 L26 20 L22 18 Z M23 26 L28 30 L26 44 L22 40 Z M23 48 L28 52 L26 62 L22 60 Z" fill="#3d6f96"/>
 </svg>

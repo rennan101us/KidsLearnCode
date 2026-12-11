@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>volcanic basalt stepping stone bridge vertical</title>
+  <rect width="64" height="64" fill="#ff3b14"/>
+  <rect x="6" y="0" width="52" height="64" fill="#ff7300" opacity="0.85"/>
+  <rect x="10" y="0" width="44" height="64" fill="#fde047" opacity="0.55"/>
+  <polygon points="10,2 30,4 28,22 8,20" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="34,3 54,2 55,21 33,23" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="9,25 30,27 28,45 10,44" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="33,26 55,25 53,46 34,44" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="10,48 29,48 30,62 8,62" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="34,48 54,49 55,62 33,62" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+</svg>

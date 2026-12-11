@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>volcanic basalt rock spires</title>
+  <ellipse cx="64" cy="112" rx="46" ry="12" fill="#09131c" opacity="0.45"/>
+  <!-- Left spire -->
+  <polygon points="18,110 34,42 52,110" fill="#234663" stroke="#0e1f2e" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="34,42 52,110 38,110" fill="#19334a"/>
+  <polygon points="34,42 26,76 34,70" fill="#3d6f96"/>
+  <!-- Right spire -->
+  <polygon points="74,110 92,48 110,110" fill="#234663" stroke="#0e1f2e" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="92,48 110,110 96,110" fill="#19334a"/>
+  <!-- Tall center spire -->
+  <polygon points="40,114 64,12 88,114" fill="#2f5b7e" stroke="#0e1f2e" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="64,12 88,114 68,114" fill="#19334a"/>
+  <polygon points="64,12 52,64 64,54" fill="#3d6f96"/>
+  <!-- Small front boulder -->
+  <polygon points="48,118 60,90 74,118" fill="#3d6f96" stroke="#0e1f2e" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

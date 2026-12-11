@@ -1,14 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic cliff wall right top</title>
-  <rect x="48" y="0" width="16" height="64" fill="#3e3947"/>
-  <rect x="50" y="0" width="8" height="64" fill="#14101a" opacity="0.38"/>
-  <path d="M0 0 H50 L52 64 H0 Z" fill="#463f52"/>
-  <path d="M38 0 H50 L52 64 H38 Z" fill="#352f40"/>
-  <path d="M10 24 L32 22 L34 38 L12 40 Z" fill="#564e66" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M6 46 L28 44 L30 60 L6 61 Z" fill="#352f40" stroke="#262030" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M0 15 Q8 22 16 15 Q24 22 32 15 Q41 21 50 14 V21 Q41 28 32 23 Q24 29 16 23 Q8 29 0 23 Z" fill="#241f2d" opacity="0.5"/>
-  <path d="M0 0 H50 V12 Q41 20 32 14 Q24 21 16 14 Q8 21 0 14 Z" fill="#5b5369"/>
-  <path d="M0 0 H48 V7 Q41 14 32 9 Q24 15 16 9 Q8 15 0 9 Z" fill="#6e657d"/>
-  <path d="M0 14 Q8 21 16 14 Q24 21 32 14 Q41 20 50 12" fill="none" stroke="#262030" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M50 0 L52 64" fill="none" stroke="#262030" stroke-width="3"/>
+  <title>hexagonal basalt cliff right top</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <rect x="48" y="0" width="10" height="64" fill="#09131c" opacity="0.4"/>
+  <rect x="0" y="8" width="50" height="56" fill="#19334a"/>
+  <g>
+    <path d="M0 10 L8 6 L16 10 V64 H0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8 12 L16 10 V64 H8 Z" fill="#19334a"/>
+    <path d="M0 10 L8 6 L16 10 L8 14 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M16 13 L25 9 L34 13 V64 H16 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M25 15 L34 13 V64 H25 Z" fill="#19334a"/>
+    <path d="M16 13 L25 9 L34 13 L25 17 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M34 12 L42 8 L50 12 V64 H34 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M42 14 L50 12 V64 H42 Z" fill="#19334a"/>
+    <path d="M34 12 L42 8 L50 12 L42 16 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M6 34 L14 30 L22 34 V64 H6 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M14 36 L22 34 V64 H14 Z" fill="#19334a"/>
+    <path d="M6 34 L14 30 L22 34 L14 38 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M26 30 L35 26 L44 30 V64 H26 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M35 32 L44 30 V64 H35 Z" fill="#19334a"/>
+    <path d="M26 30 L35 26 L44 30 L35 34 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <path d="M50 0 V64" stroke="#0e1f2e" stroke-width="2.6"/>
 </svg>

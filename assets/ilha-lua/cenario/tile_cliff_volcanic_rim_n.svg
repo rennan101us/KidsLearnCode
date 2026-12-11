@@ -1,14 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>volcanic plateau north rim</title>
-  <!-- Lower ground visible north -->
-  <rect x="0" y="0" width="64" height="26" fill="#3e3947"/>
-  <!-- North bevel drop shadow -->
-  <rect x="0" y="16" width="64" height="8" fill="#14101a" opacity="0.35"/>
-  <!-- Elevated plateau basalt on south side -->
-  <rect x="0" y="24" width="64" height="40" fill="#3e3947"/>
-  <!-- Beveled stone rim ridge -->
-  <path d="M0 24 Q16 20 32 24 Q48 20 64 24 V38 Q48 42 32 38 Q16 42 0 38 Z" fill="#5b5369"/>
-  <path d="M0 27 Q16 23 32 27 Q48 23 64 27 V34 Q48 37 32 34 Q16 37 0 34 Z" fill="#6e657d"/>
-  <path d="M0 24 Q16 20 32 24 Q48 20 64 24" fill="none" stroke="#262030" stroke-width="2.8"/>
-  <path d="M0 38 Q16 42 32 38 Q48 42 64 38" fill="none" stroke="#262030" stroke-width="2"/>
+  <title>basalt plateau north rim</title>
+  <rect width="64" height="64" fill="#264966"/>
+  <rect x="0" y="14" width="64" height="8" fill="#09131c" opacity="0.35"/>
+  <path d="M0 22 L10 19 L22 23 L34 19 L46 23 L56 19 L64 22 V36 L52 39 L38 35 L24 39 L10 35 L0 37 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M2 23 L10 21 L20 25 L10 29 Z M24 23 L34 21 L44 25 L34 29 Z M46 23 L56 21 L63 23 V29 L50 29 Z" fill="#3d6f96"/>
 </svg>

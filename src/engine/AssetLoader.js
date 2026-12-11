@@ -69,7 +69,7 @@ export class AssetLoader {
       }))),
       {
             "id": "magma-animated",
-            "name": "Magma MinionsArt (Estilizado & Animado)",
+            "name": "Magma Cel-Shaded (Estilizado & Animado)",
             "category": "Terrenos",
             "layer": "ground",
             "isMagma": true,
