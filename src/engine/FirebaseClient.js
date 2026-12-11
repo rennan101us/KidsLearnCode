@@ -1012,7 +1012,8 @@ export class FirebaseClient {
 
     try {
       const version = Date.now();
-      const worldVersion = Math.max(2, Number(mapData.worldVersion || 1));
+      const baseVersion = Math.max(2, Number(mapData.worldVersion || 1));
+      const worldVersion = updatedBy === 'Admin (Auto-Sync)' ? baseVersion : baseVersion + 1;
       const payloadToSave = { ...mapData, worldVersion };
       const serialized = JSON.stringify(payloadToSave);
       const totalChunks = Math.max(1, Math.ceil(serialized.length / MAP_CHUNK_SIZE));
