@@ -29,13 +29,13 @@ flowchart TD
 ## Fase 0 — Fundação & Limpeza do Core Loop
 **Meta:** Eliminar redundâncias antigas (AP, ferramentas manuais, estoques duplicados) para o novo loop nascer limpo.
 
-- [ ] **Remover AP (Pontos de Ação):**
+- [x] **Remover AP (Pontos de Ação):**
   - Limpar `consumeAction` / `canPerformAction` / textos de `-AP` em [DayNightSystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/DayNightSystem.js), [CraftingSystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/CraftingSystem.js) e HUD em [play.html](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/play.html) / [src/main.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/main.js).
   - Manter o **Relógio Dia/Noite (Horário de Brasília)** intacto para aparição dos 8 Heróis diurnos/noturnos e iluminação ambiente.
-- [ ] **Remover Ferramentas Manuais:**
+- [x] **Remover Ferramentas Manuais:**
   - Remover a aba/seção `tools` e `equippedToolId` do [InventorySystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/InventorySystem.js) e da UI da Mochila.
   - Adaptar as lições de ferramentas de **Brutus**, **Flora** e **Pingo** em [BlocklyLuaSystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/BlocklyLuaSystem.js) para desbloquearem **estruturas, receitas de forja/plantio e poderes de coleta de dragões** (mantendo intacta a curva pedagógica de Variáveis → Condicionais → Loops → Funções).
-- [ ] **Unificar Inventário & Início Zerado:**
+- [x] **Unificar Inventário & Início Zerado:**
   - Remover os itens/ovos/moedas pré-populados do construtor de [InventorySystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/InventorySystem.js) para novos jogadores (começar zerado).
   - Remover o `Map` interno duplicado de [CraftingSystem.js](file:///Volumes/SSD%20FN501%20PRO/KidsLearnCode/src/engine/CraftingSystem.js) para que a Bancada DIY leia e desconte materiais **diretamente** do `InventorySystem`.
 
@@ -44,13 +44,13 @@ flowchart TD
 ## Fase 1 — Overworld Contínuo Otimizado (60fps) + Sistema de Interiores (*Indoors*)
 **Meta:** Suportar as 4 ilhas em 1 único mapa contínuo sem queda de FPS e adicionar carregamento apenas para interiores.
 
-- [ ] **Spatial Chunking no `TileMap.js`:**
+- [x] **Spatial Chunking no `TileMap.js`:**
   - Dividir o grid esparso em **chunks de 16×16 tiles** (`Map<chunkKey, ChunkData>`) para renderizar e testar colisões apenas nos chunks visíveis no viewport + margem de 1 chunk.
   - Pré-compilar cache offscreen de tiles estáticos de chão por chunk (reduzindo draw calls de CPU/GPU).
-- [ ] **Zonas de Bioma & Transição Suave de Clima:**
+- [x] **Zonas de Bioma & Transição Suave de Clima:**
   - Definir retângulos/polígonos de bioma no overworld: `ilha_lua` (centro), `ilha_glacial` (sul), `ilha_vulcanica` (oeste/noroeste), `ilha_tempestade` (leste/nordeste) e `mar_aberto`.
   - Criar `BiomeWeatherController.js` para interpolar suavemente partículas (neve, brasas/cinzas, chuva/raios), tintura de iluminação e efeitos climáticos (ex.: lentidão leve na nevasca sem Casaco Polar; aviso de calor no vulcão sem Capa Ignífuga).
-- [ ] **Sistema de Interiores (*Indoor Transitions*):**
+- [x] **Sistema de Interiores (*Indoor Transitions*):**
   - Criar `IndoorSceneManager.js` com fade-out/fade-in curto ao entrar em portas de casas (`prop_house_cottage`), entradas de cavernas (Glacial/Vulcânica) ou mergulhos no fundo do mar (`Coralis`/`Nox`).
   - Salvar layout interno da casa do jogador no mesmo perfil de save.
 
@@ -59,7 +59,7 @@ flowchart TD
 ## Fase 2 — Desbloqueio Progressivo de HUD, Ato 1 Guiado & Código Lua ao Vivo
 **Meta:** Fazer os primeiros 30 minutos de jogo serem mágicos, claros e sem sobrecarga visual.
 
-- [ ] **Progressão de Desbloqueio de Features (`FeatureUnlockManager`):**
+- [x] **Progressão de Desbloqueio de Features (`FeatureUnlockManager`):**
   - Novo jogador começa só com **Movimento (`WASD`) + Interação (`E`)**.
   - Conforme conclui marcos do Ato 1, desbloqueia com animação de celebração:
     1. `bambu_01_chair` → desbloqueia **Mochila (`B`/`I`)** e posicionamento no chão.
@@ -67,7 +67,7 @@ flowchart TD
     3. `cromos_01_dirt_track` → inaugura o **Empório & Ateliê do Cromos** (Loja).
     4. `casco_01_incubator` → desbloqueia **Ninho Incubador**, **Ovos** e **Formação de Dragões (`1`–`4` / `Espaço`)**.
     5. `barnabe_03_bridge_h` → desbloqueia **Balsa Real** e **Convidar Amigos (Multiplayer)**.
-- [ ] **Execução de Código Lua ao Vivo no Mapa (Missões-Chave):**
+- [x] **Execução de Código Lua ao Vivo no Mapa (Missões-Chave):**
   - Criar `LiveLuaWorldExecutor.js` para que missões-chave animem o resultado passo a passo no `TileMap`:
     - Ponte do Barnabé (`for i = 1, 4`): cada iteração do loop posiciona 1 segmento de `struct_bridge_wood_horiz` sobre o rio com som e partículas.
     - Ninho do Mestre Casco (`if temperatura >= 38`): acende o ninho e inicia animação de eclosão.
@@ -79,17 +79,17 @@ flowchart TD
 ## Fase 3 — Coleta via Dragões, Duelos de Sintonia, Dano na Roupa & Desmaio
 **Meta:** Conectar dragões a TODA a gameplay (exploração, coleta, combate e risco/recompensa).
 
-- [ ] **Coleta de Recursos pelos Poderes dos Dragões (`DragonManager.js`):**
+- [x] **Coleta de Recursos pelos Poderes dos Dragões (`DragonManager.js`):**
   - Ao usar skills de terreno (`castSkill`), tiles destrutíveis/coletáveis dropam recursos diretamente (ou voam em bolha para a Mochila):
     - `nature_rock_boulder` / `nature_rock_volcanic` / `nature_rock_ice` → `stone`, `iron_ore`, `fire_stone`.
     - `nature_oak_tree` / `nature_pine_tree` / `nature_pine_snow` → `wood_log`, `wood_pine`.
     - `nature_berry_bush` / água com `Coralis`/`Glacius` → `item_energy_berry`, `sea_bass`, `blue_pearl`.
     - `struct_eternal_ice_wall` → derretida apenas por `dragon_land_magma` (**Ignis**).
   - Recursos coletáveis regeneram após um tempo configurável (ex.: 3 minutos) para nunca faltar material na ilha.
-- [ ] **Duelos de Sintonia & Chefes de Ilha:**
+- [x] **Duelos de Sintonia & Chefes de Ilha:**
   - Implementar tabela de **vantagem elemental (+35% dano)** em `DragonManager.js`.
   - Criar 4 encontros de Chefe de Ilha (Terran no Cais, Glacius no Pico dos Icebergs, Ignis na Caldeira, Volt no Farol) com barra de Sintonia dedicada, recompensas de Cristal de Código e desbloqueio de área.
-- [ ] **Dano Progressivo na Roupa (3 Golpes) & Desmaio do Jogador a Pé:**
+- [x] **Dano Progressivo na Roupa (3 Golpes) & Desmaio do Jogador a Pé:**
   - Adicionar `clothingState: 'intact' | 'torn' | 'undressed'` no `Player.js` e no `ModularAvatarRenderer.js`:
     - **1º golpe a pé:** flash vermelho + invulnerabilidade breve (1.2s) + `clothingState = 'torn'` (overlay visual de rasgos na roupa).
     - **2º golpe a pé:** flash vermelho + `clothingState = 'undressed'` (traje básico neutro de desenho animado).
@@ -101,7 +101,7 @@ flowchart TD
 ## Fase 4 — Economia In-Game & Empório/Ateliê do Cromos
 **Meta:** Criar um ciclo econômico prazeroso onde Moedas da Ilha têm alto valor percebido.
 
-- [ ] **Modal da Loja do Cromos (Animal Island UI, sem emojis):**
+- [x] **Modal da Loja do Cromos (Animal Island UI, sem emojis):**
   - Acessível interagindo com **Cromos** ou com a fachada `struct_cromos_shop`.
   - **4 Abas:**
     1. **Roupas & Trajes Climáticos:** todos os `Tops`, calças, sapatos, óculos e paletas de `AvatarConfig.js` + os 4 conjuntos climáticos (`top_climate_polar`, `top_climate_volcanic`, `top_climate_storm`, `top_climate_lunar`). Comprar ou equipar uma roupa restaura `clothingState = 'intact'`.
@@ -115,14 +115,14 @@ flowchart TD
 ## Fase 5 — Level Design das 4 Ilhas, Side Quests & Clímax (Takuna + Astra)
 **Meta:** Montar o mapa contínuo completo e fechar toda a narrativa do Ato 1 ao Ato 5.
 
-- [ ] **Montagem do Overworld Contínuo (via World Editor + `defaultWorldMap.json`):**
+- [x] **Montagem do Overworld Contínuo (via World Editor + `defaultWorldMap.json`):**
   - **Ilha Lua (Centro):** Praça Central, Empório do Cromos, Vila dos Mestres, Rio + Ponte quebrada, Cais do Barnabé (`struct_wooden_pier` + `struct_barnabe_ferry`) e Santuário Lunar (`struct_lunar_altar`).
   - **Ilha Glacial (Sul):** `tile_ground_snow`, `tile_ground_ice`, `nature_pine_snow`, `nature_rock_ice`, `struct_eternal_ice_wall` + Caverna Gelada (*indoor*).
   - **Ilha Vulcânica (Oeste):** `tile_ground_basalt`, `tile_ground_magma_cracks`, `nature_rock_volcanic`, `struct_magma_brazier`, rios de magma + Caldeira (*indoor*).
   - **Ilha da Tempestade (Leste):** `tile_ground_storm_stone`, penhascos com rampas/escadas, `struct_thunder_pillar`, `struct_storm_lighthouse`.
-- [ ] **Side Quests dos 8 Heróis Secundários:**
+- [x] **Side Quests dos 8 Heróis Secundários:**
   - Implementar 8 missões opcionais curtas (4 diurnas: Ragnar, Lyra, Zephyr, Astra Arqueira; 4 noturnas: Vlad, Carmilla, Merlin, Luna) recompensando moedas, ovos raros e paletas exclusivas.
-- [ ] **Evento Clímax do Ato 5 (Takuna & Astra):**
+- [x] **Evento Clímax do Ato 5 (Takuna & Astra):**
   - Ao posicionar os 4 Cristais (`crystal_code_harmony`, `ice`, `magma`, `thunder`) no `struct_lunar_altar`, exibir **Takuna** (`takuna_eclipse.svg`) no oceano sob luz de eclipse.
   - Completar o **Script Mestre da Lua Plena** → cutscene leve no canvas despertando **Astra (`dragon_mythic_lua`)**, dissipando o eclipse e liberando Astra como montaria suprema.
 
@@ -131,12 +131,12 @@ flowchart TD
 ## Fase 6 — Multiplayer Co-op na Ilha do Host, Persistência & QA Final
 **Meta:** Garantir que o co-op, o save pessoal e a performance rodem sem falhas.
 
-- [ ] **Save Pessoal + Co-op na Ilha do Host:**
+- [x] **Save Pessoal + Co-op na Ilha do Host:**
   - Persistir progresso completo no `StorageManager` (IndexedDB + Firestore): mapa pessoal da Ilha Lua, interior da casa, acampamentos, inventário, `clothingState`, roupas compradas, features desbloqueadas, Cristais, Dragonpédia e Grimório Lua.
   - No `MultiplayerClient.js`, permitir que amigos convidados pelo código da sala editem tiles na Ilha Lua do host (sincronizando `tile_place` / `tile_remove` autoritativamente no save do host).
-- [ ] **Regras de Zona de Construção:**
+- [x] **Regras de Zona de Construção:**
   - Permitir posicionamento livre em toda a `ilha_lua` e no interior da casa; nas ilhas elementais, restringir a zonas de acampamento (ex.: fogueira, tenda, incubador).
-- [ ] **Checklist de QA Final:**
+- [x] **Checklist de QA Final:**
   - Testar jornada completa do minuto 0 (avatar zerado) até o Ato 5 (Astra despertado) sem travamentos nem softlocks.
   - Validar 60fps durante voo contínuo entre as 4 ilhas.
   - Validar `find src -name "*.js" -exec node --check {} +` e zero emojis na UI (`GEMINI.md`).

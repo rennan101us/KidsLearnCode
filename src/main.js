@@ -3564,6 +3564,9 @@ class RPGApplication {
       if (this.supabaseClient) {
         this.supabaseClient.broadcastMapUpdate(this.tileMap.toJSON());
       }
+      if (this.multiplayerClient?.isConnected) {
+        this.multiplayerClient.broadcastMapUpdate(this.tileMap.toJSON(), this.getLocalPlayerName?.() || 'Visitante');
+      }
     }
 
     this.playModeInteraction.activeMode = null;
