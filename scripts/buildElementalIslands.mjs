@@ -585,32 +585,13 @@ function paintSteppedVolcanicCoast(layers, region, isLandFn) {
 }
 
 /**
- * Pinta um conjunto de células de Magma Cel-Shaded com transição orgânica de crosta de lava nas bordas
- * (elimina o visual quadrado 90° entre magma e basalto!).
+ * Pinta um conjunto de células de Magma Cel-Shaded.
+ * As bordas orgânicas 8-vizinhos (todos os 256 casos, cantos externos/internos, canais estreitos e bicos de lavafall)
+ * são renderizadas automaticamente em tempo real por TileMap.renderMagmaBanks().
  */
-function paintOrganicMagma(layers, magmaCoords, skipDecorSet = new Set()) {
-  const magmaSet = new Set(magmaCoords.map(([x, y]) => keyOf(x, y)));
-  const isM = (x, y) => magmaSet.has(keyOf(x, y));
-
+function paintOrganicMagma(layers, magmaCoords) {
   for (const [x, y] of magmaCoords) {
     setCell(layers, 'ground', x, y, 'magma-animated');
-  }
-  for (const [x, y] of magmaCoords) {
-    const k = keyOf(x, y);
-    if (skipDecorSet.has(k) || layers.decor[k]) continue;
-    const n = isM(x, y - 1);
-    const s = isM(x, y + 1);
-    const w = isM(x - 1, y);
-    const e = isM(x + 1, y);
-    // 360° orgânico: prioriza os 4 cantos (NW/NE/SW/SE) antes das bordas retas!
-    if (!n && !w) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_nw');
-    else if (!n && !e) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_ne');
-    else if (!s && !w) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_sw');
-    else if (!s && !e) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_se');
-    else if (!n) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_n');
-    else if (!s) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_s');
-    else if (!w) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_w');
-    else if (!e) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_e');
   }
 }
 
@@ -797,6 +778,28 @@ function buildVolcanicIsland(layers) {
   // Picos Vulcânicos emergindo da lava no Grande Rio!
   setCell(layers, 'solid', -86, 13, 'nature_spire_lava');
   setCell(layers, 'solid', -77, 13, 'nature_spire_lava');
+
+  // 5) Magma Cel-Shaded na Parte Superior OESTE (flanco noroeste da montanha: x=-100..-93, y=-33..-14)
+  const upperWestMagma = [];
+  for (let y = -33; y <= -24; y++) {
+    for (let x = -100; x <= -95; x++) upperWestMagma.push([x, y]);
+  }
+  for (let y = -23; y <= -14; y++) {
+    for (let x = -101; x <= -97; x++) upperWestMagma.push([x, y]);
+  }
+  paintOrganicMagma(layers, upperWestMagma);
+  setCell(layers, 'solid', -98, -29, 'nature_spire_lava');
+
+  // 6) Magma Cel-Shaded na Parte Superior LESTE (flanco nordeste da montanha: x=-54..-48, y=-33..-14)
+  const upperEastMagma = [];
+  for (let y = -33; y <= -23; y++) {
+    for (let x = -54; x <= -48; x++) upperEastMagma.push([x, y]);
+  }
+  for (let y = -22; y <= -14; y++) {
+    for (let x = -52; x <= -48; x++) upperEastMagma.push([x, y]);
+  }
+  paintOrganicMagma(layers, upperEastMagma);
+  setCell(layers, 'solid', -52, -28, 'nature_spire_lava');
 
   // ==========================================================================
   // TRILHAS PRINCIPAIS, ARENA DO BOSS & 3 ROTAS BLOQUEADAS POR PEDRAS QUEBRÁVEIS

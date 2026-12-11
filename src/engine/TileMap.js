@@ -2290,7 +2290,7 @@ export class TileMap {
         }
       }
 
-      // MinionsArt Stylized Magma Batch Rendering
+      // Magma Cel-Shaded Batch Rendering
       if (magmaCells.length > 0) {
         let renderedMagmaWithWebGL = false;
         const magmaConfig = this.magmaRenderer ? this.magmaRenderer.getConfig() : {};
@@ -2319,6 +2319,9 @@ export class TileMap {
         if (!renderedMagmaWithWebGL && this.magmaRenderer) {
           this.magmaRenderer.renderBatch(ctx, magmaCells, nowMs);
         }
+
+        // Automatic 8-neighbor organic basalt/lava bank transitions (all 256 cases, works live in Editor too!)
+        this.renderMagmaBanks(ctx, magmaCells);
       }
 
       for (let i = 0; i < regularGroundCells.length; i++) {
@@ -2551,5 +2554,127 @@ export class TileMap {
 
     this.invalidateSpatialCaches();
     return true;
+  }
+
+  /**
+   * Automatic 8-neighbor organic basalt/lava bank renderer for Magma Cel-Shaded.
+   * Handles all 256 combinations (1-tile channels, dead-ends, 1x1 pits, rings,
+   * outer corners, inner diagonal corners, bridges, and lavafall spouts) live in Play & Editor!
+   */
+  renderMagmaBanks(ctx, magmaCells) {
+    const ground = this.layers.ground;
+    const overhead = this.layers.overhead;
+    const decor = this.layers.decor;
+    const S = this.tileSize;
+
+    const isMagmaNeighbor = (nx, ny, isSouthDirect = false) => {
+      const k = this.getKey(nx, ny);
+      const cell = ground.get(k);
+      if (cell && cell.tileId) {
+        const id = cell.tileId;
+        if (
+          id === 'magma-animated' ||
+          id === 'magma-stylized' ||
+          id === 'struct_bridge_volcanic_horiz' ||
+          id === 'struct_bridge_volcanic_vert'
+        ) {
+          return true;
+        }
+      }
+      if (isSouthDirect) {
+        const ov = overhead?.get(k);
+        const dc = decor?.get(k);
+        if (ov?.tileId?.startsWith('tile_animated_lavafall') || dc?.tileId?.startsWith('tile_animated_lavafall')) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const drawBand = (x, y, n, s, w, e, nw, ne, sw, se, padN, padS, padW, padE, rad, innerR, color) => {
+      const top = n ? -18 : padN;
+      const bottom = s ? -18 : padS;
+      const left = w ? -18 : padW;
+      const right = e ? -18 : padE;
+      const rx = x + left;
+      const ry = y + top;
+      const rw = Math.max(0, S - left - right);
+      const rh = Math.max(0, S - top - bottom);
+      const r = Math.min(rad, rw / 2, rh / 2);
+
+      ctx.fillStyle = color;
+      if (!n || !s || !w || !e) {
+        ctx.beginPath();
+        // Outer tile square (clockwise)
+        ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+        // Inner recessed magma opening (subtracted via evenodd)
+        if (rw > 0 && rh > 0) {
+          ctx.roundRect(rx, ry, rw, rh, r);
+        }
+        ctx.fill('evenodd');
+      }
+
+      // Inner diagonal corners (e.g. island/chest surrounded by magma)
+      if (n && w && !nw) {
+        ctx.beginPath();
+        ctx.moveTo(x - 0.6, y - 0.6);
+        ctx.arc(x, y, innerR, 0, Math.PI * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (n && e && !ne) {
+        ctx.beginPath();
+        ctx.moveTo(x + S + 0.6, y - 0.6);
+        ctx.arc(x + S, y, innerR, Math.PI * 0.5, Math.PI);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (s && w && !sw) {
+        ctx.beginPath();
+        ctx.moveTo(x - 0.6, y + S + 0.6);
+        ctx.arc(x, y + S, innerR, -Math.PI * 0.5, 0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (s && e && !se) {
+        ctx.beginPath();
+        ctx.moveTo(x + S + 0.6, y + S + 0.6);
+        ctx.arc(x + S, y + S, innerR, Math.PI, Math.PI * 1.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    };
+
+    for (let i = 0; i < magmaCells.length; i++) {
+      const m = magmaCells[i];
+      const { tx, ty, x, y } = m;
+      const n = isMagmaNeighbor(tx, ty - 1);
+      const s = isMagmaNeighbor(tx, ty + 1, true);
+      const w = isMagmaNeighbor(tx - 1, ty);
+      const e = isMagmaNeighbor(tx + 1, ty);
+      const nw = isMagmaNeighbor(tx - 1, ty - 1);
+      const ne = isMagmaNeighbor(tx + 1, ty - 1);
+      const sw = isMagmaNeighbor(tx - 1, ty + 1);
+      const se = isMagmaNeighbor(tx + 1, ty + 1);
+
+      if (n && s && w && e && nw && ne && sw && se) continue;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+      ctx.clip();
+
+      // 1. Hot gold outer cel-shaded lava foam glow
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 17, 13, 13, 13, 16, 15, 'rgba(253, 224, 71, 0.85)');
+      // 2. Vibrant orange cel-shaded lava crust
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 14, 10, 10, 10, 14, 12, '#ff6b00');
+      // 3. Dark outline + recessed 3D basalt cliff lip (deeper on north edge for top-down perspective!)
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 11, 7, 7, 7, 12, 9, '#0e1f2e');
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 9, 5.5, 5.5, 5.5, 11, 7.5, '#1b344a');
+      // 4. Outer blue-slate basalt ground blend (100% seamless with tile_ground_basalt!)
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#264966');
+
+      ctx.restore();
+    }
   }
 }
