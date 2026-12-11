@@ -113,28 +113,28 @@ export const VILLAGE_NPCS = [
   {
     id: "npc_bull_blacksmith",
     name: "Brutus da Bigorna",
-    role: "Ferreiro Real, Ferramentas & Minérios",
-    category: "tools",
+    role: "Ferreiro Real, Metal & Fogo",
+    category: "forge",
     avatarConfig: MASTER_NPC_CONFIGS.npc_bull_blacksmith,
     portrait: "assets/characters/char_wolf_hunter_f/portrait.jpg",
     questIds: [
-      'brutus_01_shovel',
-      'brutus_02_axe',
-      'brutus_03_pickaxe',
+      'brutus_01_training_dummy',
+      'brutus_02_warmer',
+      'brutus_03_brazier',
       'brutus_04_boulder'
     ],
-    greeting: "Humpf! Chegue mais perto da forja se aguenta o calor! Sou Brutus. Aqui as ferramentas só obedecem a quem sabe calcular as proporções exatas no código!",
-    masterDialogue: "Pelos chifres ancestrais! Suas ferramentas de ferro cortam, cavam e quebram tudo na ilha! Todas as forjas e veios de minério estão liberados!"
+    greeting: "Humpf! Chegue mais perto da forja se aguenta o calor! Sou Brutus. Aqui o ferro, o metal e o fogo só obedecem a quem sabe calcular as proporções exatas no código!",
+    masterDialogue: "Pelos chifres ancestrais! Suas peças de ferro e fogo vulcânico fortalecem seus dragões e iluminam a ilha! Todas as forjas e veios de minério estão liberados!"
   },
   {
     id: "npc_rabbit_farmer",
     name: "Flora dos Brotos",
-    role: "Herbalista, Sementes & Flora da Ilha",
+    role: "Herbalista, Frutas & Flora da Ilha",
     category: "nature",
     avatarConfig: MASTER_NPC_CONFIGS.npc_rabbit_farmer,
     portrait: "assets/characters/char_eagle_archer_f/portrait.jpg",
     questIds: [
-      'flora_01_watering_can',
+      'flora_01_energy_berry',
       'flora_02_wheat',
       'flora_03_berry_bush',
       'flora_04_oak_tree',
@@ -162,18 +162,18 @@ export const VILLAGE_NPCS = [
   {
     id: "npc_penguin_angler",
     name: "Pingo dos Icebergs",
-    role: "Pesca, Redes & Elementos Aquáticos",
+    role: "Guia Glacial, Gelo & Elementos Aquáticos",
     category: "animated",
     avatarConfig: MASTER_NPC_CONFIGS.npc_penguin_angler,
     portrait: "assets/characters/char_bat_vampire_f/portrait.jpg",
     questIds: [
-      'pingo_01_fishing_rod',
-      'pingo_02_bug_net',
+      'pingo_01_ice_tile',
+      'pingo_02_snow_pine',
       'pingo_03_water_flow',
       'pingo_04_waterfall'
     ],
-    greeting: "Brrr... Olá, amigo! Sou o Pingo! Vim dos mares do sul para ensinar você a forjar varas de pesca, redes e a desenhar riachos de água cristalina!",
-    masterDialogue: "SPLASH! Os peixes e insetos da ilha estão em festa! Suas varas, redes, rios e cachoeiras dão vida ao nosso arquipélago!"
+    greeting: "Brrr... Olá, amigo! Sou o Pingo! Vim dos mares gelados do sul para ensinar você a moldar pisos de gelo, pinheiros nevados e riachos de água cristalina!",
+    masterDialogue: "SPLASH! Os gelos e mares da ilha estão em festa! Seus pisos glaciais, pinheiros nevados, rios e cachoeiras dão vida ao nosso arquipélago!"
   },
   {
     id: "npc_chameleon_magician",
@@ -213,7 +213,7 @@ export const VILLAGE_NPCS = [
     id: "npc_owl_professor",
     name: "Dr. Arquimedes",
     role: "Grão-Mestre da Academia, Fogo & Terminal",
-    category: "tools",
+    category: "magic",
     avatarConfig: MASTER_NPC_CONFIGS.npc_owl_professor,
     portrait: "assets/characters/char_cat_witch_f/portrait.jpg",
     questIds: [

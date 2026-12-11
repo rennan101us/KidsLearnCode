@@ -134,68 +134,68 @@ export const LUA_LESSONS = [
   },
 
   // =========================================================================
-  // 2. BRUTUS DA BIGORNA (npc_bull_blacksmith) - Ferramentas & Minérios
+  // 2. BRUTUS DA BIGORNA (npc_bull_blacksmith) - Forja de Ferro, Metal & Fogo
   // =========================================================================
   {
-    id: 'brutus_01_shovel',
+    id: 'brutus_01_training_dummy',
     npcId: 'npc_bull_blacksmith',
-    title: 'Brutus 1: Pá de Ferro Rústica',
-    concept: 'Declaração de Ferramentas',
+    title: 'Brutus 1: Boneco de Treino Reforçado',
+    concept: 'Declaração de Metais',
     mentor: 'Brutus da Bigorna',
     mentorRole: 'Ferreiro Real',
-    unlockedAssetId: 'tool_shovel_iron',
-    unlockedAssetName: 'Pá de Ferro Rústica',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe o bloco 'Definir metal = ferro_puro'.\nPasso 2: Encaixe abaixo a ação 'Forjar Ferramenta' para forjar sua Pá de Ferro Rústica!",
+    unlockedAssetId: 'training_dummy_straw',
+    unlockedAssetName: 'Boneco de Treino Reforçado',
+    unlockedCategory: 'dragons',
+    description: "Passo 1: Encaixe o bloco 'Definir metal = ferro_puro'.\nPasso 2: Encaixe abaixo a ação 'Forjar Equipamento' para criar o Boneco de Treino Reforçado em ferro para seus dragões!",
     starterBlocks: [
       { type: 'set_var', name: 'metal', value: 'ferro_puro' },
-      { type: 'call_action', action: 'forjar_ferramenta', param: '"tool_shovel_iron", metal' }
+      { type: 'call_action', action: 'forjar_equipamento', param: '"training_dummy_straw", metal' }
     ],
-    starterLua: '-- Brutus 1: Forje sua primeira ferramenta de ferro\nlocal metal = "ferro_puro"\nforjar_ferramenta("tool_shovel_iron", metal)',
-    expectedOutput: ['ferramenta_forjada:tool_shovel_iron:ferro_puro'],
+    starterLua: '-- Brutus 1: Forje um boneco de treino reforçado em ferro\nlocal metal = "ferro_puro"\nforjar_equipamento("training_dummy_straw", metal)',
+    expectedOutput: ['equipamento_forjado:training_dummy_straw:ferro_puro'],
     rewardXP: 110,
     rewardGold: 55,
-    rewardDesc: '+110 XP, +55 Moedas e Ferramenta: Pá de Ferro Rústica'
+    rewardDesc: '+110 XP, +55 Moedas e Estrutura: Boneco de Treino Reforçado'
   },
   {
-    id: 'brutus_02_axe',
+    id: 'brutus_02_warmer',
     npcId: 'npc_bull_blacksmith',
-    title: 'Brutus 2: Machado de Lenhador',
-    concept: 'Validação de Propriedades',
+    title: 'Brutus 2: Aquecedor Portátil de Metal',
+    concept: 'Validação de Temperatura',
     mentor: 'Brutus da Bigorna',
     mentorRole: 'Ferreiro Real',
-    unlockedAssetId: 'tool_axe_woodcutter',
-    unlockedAssetName: 'Machado de Lenhador',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe a condição 'Se peso_lamina >= 3 Então'.\nPasso 2: Encaixe dentro dela o bloco 'Forjar Machado' para criar seu Machado de Lenhador!",
+    unlockedAssetId: 'item_portable_warmer',
+    unlockedAssetName: 'Aquecedor Portátil de Metal',
+    unlockedCategory: 'dragons',
+    description: "Passo 1: Encaixe a condição 'Se calor_metal >= 3 Então'.\nPasso 2: Encaixe dentro dela o bloco 'Forjar Aquecedor' para criar o Aquecedor Portátil de Ovos!",
     starterBlocks: [
-      { type: 'if_cond', condition: 'peso_lamina >= 3', thenAction: 'forjar_machado("tool_axe_woodcutter")', elseAction: 'ajustar_peso()' }
+      { type: 'if_cond', condition: 'calor_metal >= 3', thenAction: 'forjar_aquecedor("item_portable_warmer")', elseAction: 'ajustar_fornalha()' }
     ],
-    starterLua: '-- Brutus 2: Valide a lâmina de corte\nse peso_lamina >= 3 entao\n  forjar_machado("tool_axe_woodcutter")\nfim',
-    expectedOutput: ['machado_forjado:tool_axe_woodcutter'],
+    starterLua: '-- Brutus 2: Valide o calor da fornalha para o aquecedor\nse calor_metal >= 3 entao\n  forjar_aquecedor("item_portable_warmer")\nfim',
+    expectedOutput: ['aquecedor_forjado:item_portable_warmer'],
     rewardXP: 140,
     rewardGold: 70,
-    rewardDesc: '+140 XP, +70 Moedas e Ferramenta: Machado de Lenhador'
+    rewardDesc: '+140 XP, +70 Moedas e Item: Aquecedor Portátil de Metal'
   },
   {
-    id: 'brutus_03_pickaxe',
+    id: 'brutus_03_brazier',
     npcId: 'npc_bull_blacksmith',
-    title: 'Brutus 3: Picareta de Mineração',
+    title: 'Brutus 3: Braseiro de Magma',
     concept: 'Condicional se/senao de Minérios',
     mentor: 'Brutus da Bigorna',
     mentorRole: 'Ferreiro Real',
-    unlockedAssetId: 'tool_pickaxe_miner',
-    unlockedAssetName: 'Picareta de Mineração',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe a condição 'Se ferro >= 5 Então'.\nPasso 2: Encaixe dentro dela o bloco 'Forjar Picareta' para liberar sua Picareta de Mineração!",
+    unlockedAssetId: 'struct_magma_brazier',
+    unlockedAssetName: 'Braseiro de Magma',
+    unlockedCategory: 'structures',
+    description: "Passo 1: Encaixe a condição 'Se ferro >= 5 Então'.\nPasso 2: Encaixe dentro dela o bloco 'Forjar Braseiro' para forjar o Braseiro de Magma em ferro!",
     starterBlocks: [
-      { type: 'if_cond', condition: 'ferro >= 5', thenAction: 'forjar_picareta("tool_pickaxe_miner")', elseAction: 'fundir_minerios()' }
+      { type: 'if_cond', condition: 'ferro >= 5', thenAction: 'forjar_braseiro("struct_magma_brazier")', elseAction: 'fundir_minerios()' }
     ],
-    starterLua: '-- Brutus 3: Forje a picareta pesada\nse ferro >= 5 entao\n  forjar_picareta("tool_pickaxe_miner")\nsenao\n  fundir_minerios()\nfim',
-    expectedOutput: ['picareta_forjada:tool_pickaxe_miner'],
+    starterLua: '-- Brutus 3: Forje o braseiro de ferro e fogo vulcânico\nse ferro >= 5 entao\n  forjar_braseiro("struct_magma_brazier")\nsenao\n  fundir_minerios()\nfim',
+    expectedOutput: ['braseiro_forjado:struct_magma_brazier'],
     rewardXP: 180,
     rewardGold: 90,
-    rewardDesc: '+180 XP, +90 Moedas e Ferramenta: Picareta de Mineração'
+    rewardDesc: '+180 XP, +90 Moedas e Estrutura: Braseiro de Magma'
   },
   {
     id: 'brutus_04_boulder',
@@ -223,25 +223,25 @@ export const LUA_LESSONS = [
   // 3. FLORA DOS BROTOS (npc_rabbit_farmer) - Agricultura, Sementes & Árvores
   // =========================================================================
   {
-    id: 'flora_01_watering_can',
+    id: 'flora_01_energy_berry',
     npcId: 'npc_rabbit_farmer',
-    title: 'Flora 1: Regador de Cobre',
-    concept: 'Variáveis de Capacidade',
+    title: 'Flora 1: Fruta Energética',
+    concept: 'Variáveis de Energia',
     mentor: 'Flora dos Brotos',
     mentorRole: 'Herbalista da Vila',
-    unlockedAssetId: 'tool_watering_can',
-    unlockedAssetName: 'Regador de Cobre',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe o bloco 'Definir capacidade = 10'.\nPasso 2: Encaixe abaixo o bloco 'Forjar Regador' para obter o Regador de Cobre!",
+    unlockedAssetId: 'item_energy_berry',
+    unlockedAssetName: 'Fruta Energética',
+    unlockedCategory: 'nature',
+    description: "Passo 1: Encaixe o bloco 'Definir energia = 10'.\nPasso 2: Encaixe abaixo o bloco 'Cultivar Fruta Energética' para colher frutas que revigoram seus dragões!",
     starterBlocks: [
-      { type: 'set_var', name: 'capacidade', value: 10 },
-      { type: 'call_action', action: 'forjar_regador', param: '"tool_watering_can", capacidade' }
+      { type: 'set_var', name: 'energia', value: 10 },
+      { type: 'call_action', action: 'cultivar_fruta_energetica', param: '"item_energy_berry", energia' }
     ],
-    starterLua: '-- Flora 1: Prepare o regador para as plantas\nlocal capacidade = 10\nforjar_regador("tool_watering_can", capacidade)',
-    expectedOutput: ['regador_pronto:tool_watering_can:10'],
+    starterLua: '-- Flora 1: Cultive a fruta mágica que cura dragões\nlocal energia = 10\ncultivar_fruta_energetica("item_energy_berry", energia)',
+    expectedOutput: ['fruta_cultivada:item_energy_berry:10'],
     rewardXP: 100,
     rewardGold: 50,
-    rewardDesc: '+100 XP, +50 Moedas e Ferramenta: Regador de Cobre'
+    rewardDesc: '+100 XP, +50 Moedas e Item: Fruta Energética'
   },
   {
     id: 'flora_02_wheat',
@@ -414,49 +414,49 @@ export const LUA_LESSONS = [
   },
 
   // =========================================================================
-  // 5. PINGO DOS ICEBERGS (npc_penguin_angler) - Pesca, Redes & Elementos Aquáticos
+  // 5. PINGO DOS ICEBERGS (npc_penguin_angler) - Terreno Glacial & Águas
   // =========================================================================
   {
-    id: 'pingo_01_fishing_rod',
+    id: 'pingo_01_ice_tile',
     npcId: 'npc_penguin_angler',
-    title: 'Pingo 1: Vara de Pescar de Bambu',
-    concept: 'Vetores de Montagem',
+    title: 'Pingo 1: Piso de Gelo Translúcido',
+    concept: 'Vetores de Cristalização',
     mentor: 'Pingo dos Icebergs',
-    mentorRole: 'Pescador Polar',
-    unlockedAssetId: 'tool_fishing_rod',
-    unlockedAssetName: 'Vara de Pescar de Bambu',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe o bloco 'Definir varas = bambu_flexivel'.\nPasso 2: Encaixe abaixo o bloco 'Montar Vara' para obter a Vara de Pescar de Bambu!",
+    mentorRole: 'Guia Glacial',
+    unlockedAssetId: 'tile_ground_ice',
+    unlockedAssetName: 'Piso de Gelo Translúcido',
+    unlockedCategory: 'ground',
+    description: "Passo 1: Encaixe o bloco 'Definir cristais = gelo_puro'.\nPasso 2: Encaixe abaixo o bloco 'Congelar Piso' para moldar o Piso de Gelo Translúcido!",
     starterBlocks: [
-      { type: 'set_var', name: 'varas', value: '{"linha_seda", "bambu_flexivel"}' },
-      { type: 'call_action', action: 'montar_vara', param: '"tool_fishing_rod", varas[2]' }
+      { type: 'set_var', name: 'cristais', value: '{"neve_fofa", "gelo_puro"}' },
+      { type: 'call_action', action: 'congelar_piso', param: '"tile_ground_ice", cristais[2]' }
     ],
-    starterLua: '-- Pingo 1: Monte sua vara de pesca de bambu\nlocal varas = {"linha_seda", "bambu_flexivel"}\nmontar_vara("tool_fishing_rod", varas[2])',
-    expectedOutput: ['vara_montada:tool_fishing_rod:bambu_flexivel'],
+    starterLua: '-- Pingo 1: Molde um piso de gelo translúcido\nlocal cristais = {"neve_fofa", "gelo_puro"}\ncongelar_piso("tile_ground_ice", cristais[2])',
+    expectedOutput: ['piso_congelado:tile_ground_ice:gelo_puro'],
     rewardXP: 120,
     rewardGold: 60,
-    rewardDesc: '+120 XP, +60 Moedas e Ferramenta: Vara de Pescar de Bambu'
+    rewardDesc: '+120 XP, +60 Moedas e Piso: Piso de Gelo Translúcido'
   },
   {
-    id: 'pingo_02_bug_net',
+    id: 'pingo_02_snow_pine',
     npcId: 'npc_penguin_angler',
-    title: 'Pingo 2: Rede de Captura',
-    concept: 'Atribuição de Malha',
+    title: 'Pingo 2: Pinheiro Nevado',
+    concept: 'Atribuição de Bioma Glacial',
     mentor: 'Pingo dos Icebergs',
-    mentorRole: 'Pescador Polar',
-    unlockedAssetId: 'tool_bug_net',
-    unlockedAssetName: 'Rede de Captura',
-    unlockedCategory: 'tools',
-    description: "Passo 1: Encaixe o bloco 'Definir malha = fina_encantada'.\nPasso 2: Encaixe abaixo o bloco 'Tecer Rede' para criar a Rede de Captura de Insetos!",
+    mentorRole: 'Guia Glacial',
+    unlockedAssetId: 'nature_pine_snow',
+    unlockedAssetName: 'Pinheiro Nevado',
+    unlockedCategory: 'nature',
+    description: "Passo 1: Encaixe o bloco 'Definir clima = glacial'.\nPasso 2: Encaixe abaixo o bloco 'Plantar Pinheiro Nevado' para cultivar árvores da Ilha Glacial!",
     starterBlocks: [
-      { type: 'set_var', name: 'malha', value: 'fina_encantada' },
-      { type: 'call_action', action: 'tecer_rede', param: '"tool_bug_net", malha' }
+      { type: 'set_var', name: 'clima', value: 'glacial' },
+      { type: 'call_action', action: 'plantar_pinheiro_nevado', param: '"nature_pine_snow", clima' }
     ],
-    starterLua: '-- Pingo 2: Teça a rede de captura de insetos\nlocal malha = "fina_encantada"\ntecer_rede("tool_bug_net", malha)',
-    expectedOutput: ['rede_tecida:tool_bug_net:fina_encantada'],
+    starterLua: '-- Pingo 2: Cultive o pinheiro nevado dos icebergs\nlocal clima = "glacial"\nplantar_pinheiro_nevado("nature_pine_snow", clima)',
+    expectedOutput: ['pinheiro_nevado_plantado:nature_pine_snow:glacial'],
     rewardXP: 160,
     rewardGold: 80,
-    rewardDesc: '+160 XP, +80 Moedas e Ferramenta: Rede de Captura'
+    rewardDesc: '+160 XP, +80 Moedas e Natureza: Pinheiro Nevado'
   },
   {
     id: 'pingo_03_water_flow',
@@ -726,7 +726,7 @@ export const LUA_LESSONS = [
     mentorRole: 'Grão-Mestre da Academia',
     unlockedAssetId: 'feature_lua_terminal',
     unlockedAssetName: 'Grimório & Terminal Lua',
-    unlockedCategory: 'tools',
+    unlockedCategory: 'magic',
     description: "Passo 1: Encaixe o bloco 'Definir energia_astral = 100'.\nPasso 2: Encaixe abaixo o bloco 'Canalizar' para despertar o Grimório & Terminal Lua!",
     starterBlocks: [
       { type: 'set_var', name: 'energia_astral', value: 100 },
@@ -812,7 +812,7 @@ export const LUA_LESSONS = [
     mentorRole: 'Guardião Ancestral',
     unlockedAssetId: 'dragon_whistle_call',
     unlockedAssetName: 'Apito de Chamado de Dragão',
-    unlockedCategory: 'tools',
+    unlockedCategory: 'dragons',
     description: "Passo 1: Encaixe o bloco 'Definir frequencia = 440'.\nPasso 2: Encaixe abaixo o bloco 'Entalhar Apito' para criar o Apito de Chamado de Dragão!",
     starterBlocks: [
       { type: 'set_var', name: 'frequencia', value: 440 },
@@ -1041,9 +1041,9 @@ export class BlocklyLuaSystem {
         palha: mockContext.palha ?? 10,
         madeira: mockContext.madeira ?? 15,
         veludo: mockContext.veludo ?? 5,
-        peso_lamina: mockContext.peso_lamina ?? 4,
+        calor_metal: mockContext.calor_metal ?? 4,
         ferro: mockContext.ferro ?? 10,
-        capacidade: mockContext.capacidade ?? 10,
+        energia: mockContext.energia ?? 10,
         trinco: 'articulado',
         tipo_madeira: 'carvalho',
         horario: mockContext.horario ?? 20,
@@ -1064,15 +1064,14 @@ export class BlocklyLuaSystem {
         assentar_tijolos: () => logs.push('tijolos_assentados'),
         montar_telhado: (estilo) => logs.push('casa_concluida:prop_house_cottage'),
 
-        forjar_ferramenta: (item, mat) => logs.push(`ferramenta_forjada:${item}:${mat}`),
-        afiar_machado: () => logs.push('machado_forjado:tool_axe_woodcutter'),
-        forjar_machado: (item) => logs.push(`machado_forjado:${item}`),
-        ajustar_peso: () => logs.push('peso_invalido'),
-        forjar_picareta: (item) => logs.push(`picareta_forjada:${item}`),
+        forjar_equipamento: (item, mat) => logs.push(`equipamento_forjado:${item}:${mat}`),
+        forjar_aquecedor: (item) => logs.push(`aquecedor_forjado:${item}`),
+        ajustar_fornalha: () => logs.push('fornalha_fria'),
+        forjar_braseiro: (item) => logs.push(`braseiro_forjado:${item}`),
         fundir_minerios: () => logs.push('minerios_insuficientes'),
         materializar_rocha: (item, tipo) => logs.push(`rocha_materializada:${item}:${tipo}`),
 
-        forjar_regador: (item, cap) => logs.push(`regador_pronto:${item}:${cap}`),
+        cultivar_fruta_energetica: (item, en) => logs.push(`fruta_cultivada:${item}:${en}`),
         embalar_sementes: (item) => logs.push(`sementes_embaladas:${item}`),
         brotar_amora: (i) => logs.push(`amora_brotada:${i}`),
         plantar_arbusto: (item) => logs.push(`arbusto_plantado:${item}`),
@@ -1085,8 +1084,8 @@ export class BlocklyLuaSystem {
         estender_vigas_h: (item, vao) => logs.push(`ponte_h_construida:${item}:${vao}`),
         montar_ponte_v: (item, vao) => logs.push(`ponte_v_construida:${item}:${vao}`),
 
-        montar_vara: (item, mat) => logs.push(`vara_montada:${item}:${mat}`),
-        tecer_rede: (item, mat) => logs.push(`rede_tecida:${item}:${mat}`),
+        congelar_piso: (item, mat) => logs.push(`piso_congelado:${item}:${mat}`),
+        plantar_pinheiro_nevado: (item, clima) => logs.push(`pinheiro_nevado_plantado:${item}:${clima}`),
         animar_ondulacao: (item, f) => { logs.push(`agua_animada:${item}:${f}`); logs.push(`agua_animada:${item}:8`); },
         fluxo_vertical: (item, alt) => logs.push(`cachoeira_gerada:${item}:${alt}`),
 

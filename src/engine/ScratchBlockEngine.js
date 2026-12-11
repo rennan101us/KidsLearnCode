@@ -87,13 +87,13 @@ export const PT_BR_DICTIONARY = {
   terra_dourada: { name: 'Terra Dourada', desc: 'Chão batido aconchegante para trilhas.' },
   articulado: { name: 'Trinco Articulado', desc: 'Dobradiça reforçada com fechamento suave.' },
 
-  // Ferramentas
-  tool_shovel_iron: { name: 'Pá de Ferro Rústica', desc: 'Ferramenta forjada para escavar a terra e colher mudas.' },
-  tool_axe_woodcutter: { name: 'Machado de Lenhador', desc: 'Lâmina afiada para corte de madeira e desbaste.' },
-  tool_pickaxe_miner: { name: 'Picareta de Mineração', desc: 'Ferramenta pesada para extrair minérios e quebrar rochas.' },
-  tool_watering_can: { name: 'Regador de Cobre', desc: 'Regador durável para irrigar plantações e hortas.' },
-  tool_fishing_rod: { name: 'Vara de Pesca de Bambu', desc: 'Vara flexível para pescar peixes em rios e oceanos.' },
-  tool_bug_net: { name: 'Rede de Captura', desc: 'Rede encantada para capturar insetos raros.' },
+  // Forja de Ferro, Metal, Fogo & Glacial
+  training_dummy_straw: { name: 'Boneco de Treino Reforçado', desc: 'Alvo reforçado em ferro para treinar as habilidades dos dragões.' },
+  item_portable_warmer: { name: 'Aquecedor Portátil de Metal', desc: 'Aquecedor forjado em metal para reaquecer ovos de dragão.' },
+  struct_magma_brazier: { name: 'Braseiro de Magma', desc: 'Braseiro de ferro e fogo vulcânico para iluminar e aquecer acampamentos.' },
+  item_energy_berry: { name: 'Fruta Energética', desc: 'Fruta mágica que restaura a energia dos dragões em campo.' },
+  tile_ground_ice: { name: 'Piso de Gelo Translúcido', desc: 'Piso glacial brilhante moldado nos mares do sul.' },
+  nature_pine_snow: { name: 'Pinheiro Nevado', desc: 'Pinheiro coberto de neve típico da Ilha Glacial.' },
   feature_lua_terminal: { name: 'Grimório & Terminal Lua', desc: 'Terminal ancestral para execução de magias e códigos.' },
   dragon_whistle_call: { name: 'Apito de Dragão', desc: 'Apito sagrado para invocar e montar seu dragão.' },
 
@@ -262,14 +262,14 @@ export class ScratchBlockEngine {
         }
       },
       {
-        id: 'act_forjar_ferramenta',
+        id: 'act_forjar_equipamento',
         category: 'actions',
         type: 'statement',
-        label: 'Forjar Ferramenta: [TOOL]',
-        title: 'Ação de Ferraria: Forja ferramentas de trabalho resistentes para explorar e construir.',
-        defaultValues: { TOOL: 'tool_shovel_iron' },
-        options: { TOOL: ['tool_shovel_iron', 'tool_axe_woodcutter', 'tool_pickaxe_miner', 'tool_watering_can', 'tool_fishing_rod', 'tool_bug_net'] },
-        toLua: (b) => `forjar_ferramenta("${b.values.TOOL || 'tool_shovel_iron'}", "ferro")`
+        label: 'Forjar Equipamento: [EQUIP]',
+        title: 'Ação de Ferraria: Forja peças de ferro, metal e fogo para apoiar seus dragões.',
+        defaultValues: { EQUIP: 'training_dummy_straw' },
+        options: { EQUIP: ['training_dummy_straw', 'item_portable_warmer', 'struct_magma_brazier'] },
+        toLua: (b) => `forjar_equipamento("${b.values.EQUIP || 'training_dummy_straw'}", "ferro_puro")`
       },
       {
         id: 'act_plantar_arbusto',
@@ -597,23 +597,23 @@ export class ScratchBlockEngine {
                 return `fabricar_mesa(${tp}, ${pr})`;
               }
             });
-          } else if (actName === 'forjar_ferramenta') {
+          } else if (actName === 'forjar_equipamento') {
             const parts = rawArgs.split(',').map(s => s.trim());
-            const toolVal = parts[0] ? parts[0].replace(/^["']|["']$/g, '') : 'tool_shovel_iron';
+            const equipVal = parts[0] ? parts[0].replace(/^["']|["']$/g, '') : 'training_dummy_straw';
             const matVal = parts[1] || 'metal';
 
             derived.push({
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: `Forjar Ferramenta: [TOOL] com [MAT]`,
-              title: `Ação de Ferraria: Forja a ferramenta "${PT_BR_DICTIONARY[toolVal]?.name || toolVal}" na bigorna.`,
-              defaultValues: { TOOL: toolVal, MAT: matVal },
+              label: `Forjar Equipamento: [EQUIP] com [MAT]`,
+              title: `Ação de Ferraria: Forja "${PT_BR_DICTIONARY[equipVal]?.name || equipVal}" em ferro e fogo na bigorna.`,
+              defaultValues: { EQUIP: equipVal, MAT: matVal },
               options: {
-                TOOL: [toolVal, 'tool_shovel_iron', 'tool_axe_woodcutter', 'tool_pickaxe_miner', 'tool_watering_can', 'tool_fishing_rod', 'tool_bug_net'],
-                MAT: [matVal, 'metal', 'ferro', 'ouro', 'cobre']
+                EQUIP: [equipVal, 'training_dummy_straw', 'item_portable_warmer', 'struct_magma_brazier'],
+                MAT: [matVal, 'metal', 'ferro_puro', 'ouro', 'cobre']
               },
-              toLua: (b) => `forjar_ferramenta("${b.values.TOOL || toolVal}", ${b.values.MAT || matVal})`
+              toLua: (b) => `forjar_equipamento("${b.values.EQUIP || equipVal}", ${b.values.MAT || matVal})`
             });
           } else if (actName === 'assentar_piso') {
             const parts = rawArgs.split(',').map(s => s.trim());

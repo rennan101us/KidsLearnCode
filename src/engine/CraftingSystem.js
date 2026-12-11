@@ -75,54 +75,54 @@ export class CraftingSystem {
         description: 'Residência medieval completa com telhado de barro e lareira.'
       },
 
-      // 2. Ferramentas (Brutus & Flora & Pingo)
+      // 2. Forja de Dragões, Natureza & Glacial (Brutus, Flora & Pingo)
       {
-        id: 'tool_shovel_iron',
-        assetId: 'tool_shovel_iron',
-        name: 'Pá de Ferro Rústica',
-        category: 'tools',
+        id: 'training_dummy_straw',
+        assetId: 'training_dummy_straw',
+        name: 'Boneco de Treino Reforçado',
+        category: 'dragons',
         materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 2 }],
-        description: 'Cava buracos no chão, desenterra ovos de dragão e prepara solo.'
+        description: 'Alvo reforçado em ferro para treinar as habilidades dos seus dragões.'
       },
       {
-        id: 'tool_axe_woodcutter',
-        assetId: 'tool_axe_woodcutter',
-        name: 'Machado de Lenhador',
-        category: 'tools',
-        materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 3 }],
-        description: 'Corta árvores e troncos para coletar madeira nobre.'
+        id: 'item_portable_warmer',
+        assetId: 'item_portable_warmer',
+        name: 'Aquecedor Portátil de Metal',
+        category: 'dragons',
+        materials: [{ item: 'iron_ore', count: 3 }, { item: 'fire_stone', count: 1 }],
+        description: 'Aquecedor forjado em metal para reaquecer ovos de dragão rapidamente.'
       },
       {
-        id: 'tool_pickaxe_miner',
-        assetId: 'tool_pickaxe_miner',
-        name: 'Picareta de Mineração',
-        category: 'tools',
-        materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 4 }],
-        description: 'Quebra rochas sólidas e extrai minérios raros nos penhascos.'
+        id: 'struct_magma_brazier',
+        assetId: 'struct_magma_brazier',
+        name: 'Braseiro de Magma',
+        category: 'structures',
+        materials: [{ item: 'iron_ore', count: 4 }, { item: 'fire_stone', count: 2 }],
+        description: 'Braseiro de ferro com chama vulcânica que ilumina e aquece acampamentos.'
       },
       {
-        id: 'tool_watering_can',
-        assetId: 'tool_watering_can',
-        name: 'Regador de Cobre',
-        category: 'tools',
-        materials: [{ item: 'iron_ore', count: 3 }],
-        description: 'Rega canteiros e acelera o florescimento de mudas.'
+        id: 'item_energy_berry',
+        assetId: 'item_energy_berry',
+        name: 'Fruta Energética',
+        category: 'nature',
+        materials: [{ item: 'soft_hay', count: 2 }],
+        description: 'Fruta mágica cultivada que restaura a energia dos dragões em campo.'
       },
       {
-        id: 'tool_fishing_rod',
-        assetId: 'tool_fishing_rod',
-        name: 'Vara de Pescar de Bambu',
-        category: 'tools',
+        id: 'tile_ground_ice',
+        assetId: 'tile_ground_ice',
+        name: 'Piso de Gelo Translúcido',
+        category: 'ground',
+        materials: [{ item: 'iron_ore', count: 1 }],
+        description: 'Piso glacial brilhante inspirado nos mares gelados de Pingo.'
+      },
+      {
+        id: 'nature_pine_snow',
+        assetId: 'nature_pine_snow',
+        name: 'Pinheiro Nevado',
+        category: 'nature',
         materials: [{ item: 'wood_log', count: 3 }],
-        description: 'Pesca peixes raros e itens nas águas da ilha.'
-      },
-      {
-        id: 'tool_bug_net',
-        assetId: 'tool_bug_net',
-        name: 'Rede de Captura',
-        category: 'tools',
-        materials: [{ item: 'wood_log', count: 2 }],
-        description: 'Captura insetos mágicos e pequenos animais na ilha.'
+        description: 'Pinheiro coberto de neve típico da Ilha Glacial.'
       },
 
       // 3. Estruturas & Pontes (Barnabé & Kai)

@@ -2620,7 +2620,10 @@ class RPGApplication {
         // 3. Restaurar Inventário & Mochila
         if (data.inventory) {
           if (data.inventory.items && Array.isArray(data.inventory.items)) {
-            this.inventorySystem.items = data.inventory.items;
+            // Filtra ferramentas manuais legadas (removidas na Fase 0)
+            this.inventorySystem.items = data.inventory.items.filter(item =>
+              item && !String(item.id || '').startsWith('tool_') && !String(item.assetId || '').startsWith('tool_')
+            );
           }
           if (data.inventory.eggs && Array.isArray(data.inventory.eggs)) {
             this.inventorySystem.eggs = data.inventory.eggs;
@@ -2660,12 +2663,14 @@ class RPGApplication {
           }
           if (data.codingProgress.unlockedAssets && Array.isArray(data.codingProgress.unlockedAssets)) {
             data.codingProgress.unlockedAssets.forEach(id => {
+              if (String(id || '').startsWith('tool_')) return;
               this.blocklySystem.unlockedAssets.add(id);
               this.craftingSystem.unlockRecipe(id);
             });
           }
           if (data.codingProgress.unlockedRecipes && Array.isArray(data.codingProgress.unlockedRecipes)) {
             data.codingProgress.unlockedRecipes.forEach(id => {
+              if (String(id || '').startsWith('tool_')) return;
               this.craftingSystem.unlockRecipe(id);
             });
           }
@@ -5762,8 +5767,8 @@ class RPGApplication {
         item.querySelector('.ac-btn-diy-blocks')?.addEventListener('click', () => {
           craftingModal.style.display = 'none';
           let actionCall = `fabricar_movel("${rec.assetId}", material)`;
-          if (rec.id.startsWith('tool_') || rec.assetId.startsWith('tool_')) {
-            actionCall = `forjar_ferramenta("${rec.assetId}", "ferro")`;
+          if (rec.id === 'training_dummy_straw' || rec.id === 'item_portable_warmer' || rec.id === 'struct_magma_brazier') {
+            actionCall = `forjar_equipamento("${rec.assetId}", "ferro_puro")`;
           } else if (rec.id.startsWith('nature_') || rec.assetId.startsWith('nature_')) {
             actionCall = `plantar_arbusto("${rec.assetId}")`;
           } else if (rec.id.startsWith('tile_') || rec.assetId.startsWith('tile_')) {
