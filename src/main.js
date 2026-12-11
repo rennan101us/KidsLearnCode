@@ -35,6 +35,7 @@ import { IndoorSceneManager } from './engine/IndoorSceneManager.js';
 import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
 import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
+import { CromosShopModal } from './ui/CromosShopModal.js';
 
 function waitForGameFrame() {
   return new Promise((resolve) => {
@@ -70,6 +71,7 @@ class RPGApplication {
       }
     });
     this.liveLuaExecutor = new LiveLuaWorldExecutor();
+    this.cromosShop = new CromosShopModal(this);
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -205,7 +207,13 @@ class RPGApplication {
     this.activeDialogueNPC = null;
     this.dialogueSystem.setCameraRef?.(this.camera);
     this.dialogueSystem.onDialogueOpen = (npc) => {
-      this.player.isDialogueActive = true;
+      // Fase 3 & 4: Se estiver sem roupa e falar com Cromos, abre direto o Empório para se vestir!
+    if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
+      this.cromosShop?.open('outfits');
+      return;
+    }
+
+    this.player.isDialogueActive = true;
       this.player.resetKeys();
       this.activeDialogueNPC = npc;
 
@@ -2462,6 +2470,7 @@ class RPGApplication {
         },
         indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
         unlockedFeatures: this.featureUnlockManager ? this.featureUnlockManager.exportState() : [],
+        ownedOutfits: this.cromosShop ? this.cromosShop.exportState() : ['top_tee'],
         activeHero: this.player.heroId,
         customAvatar: this.player.customAvatarConfig || null,
         savedAt: Date.now()
@@ -2750,6 +2759,9 @@ class RPGApplication {
           this.featureUnlockManager.applyToHUD(this.mode);
         }
 
+        if (Array.isArray(data.ownedOutfits) && this.cromosShop) {
+          this.cromosShop.importState(data.ownedOutfits);
+        }
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
         this.updateSaveIndicator('saved', isCloud ? 'Nuvem + DB' : (this.storageManager.useFallback ? 'localStorage' : 'IndexedDB'));
       }
@@ -5519,6 +5531,12 @@ class RPGApplication {
       return;
     }
 
+    // Fase 3 & 4: Se estiver sem roupa e falar com Cromos, abre direto o Empório para se vestir!
+    if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
+      this.cromosShop?.open('outfits');
+      return;
+    }
+
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
@@ -5673,6 +5691,12 @@ class RPGApplication {
 
   interactWithDragon(dragon) {
     if (!dragon) return;
+    // Fase 3 & 4: Se estiver sem roupa e falar com Cromos, abre direto o Empório para se vestir!
+    if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
+      this.cromosShop?.open('outfits');
+      return;
+    }
+
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = dragon;
@@ -5723,7 +5747,7 @@ class RPGApplication {
         break;
       }
       case 'feature_color_dye_studio': {
-        this.showToast('Ateliê de Tinturas: Cores e personalização disponíveis.');
+        this.cromosShop?.open('outfits');
         break;
       }
       case 'feature_mythic_flight': {
