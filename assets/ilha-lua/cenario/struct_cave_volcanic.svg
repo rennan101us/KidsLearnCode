@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>volcanic cave entrance</title>
+  <!-- Maciço vulcânico mais quadrado com base reta (estilo RPG-overworld-tileset) -->
+  <path d="M10 118 V30 Q10 16 24 16 H104 Q118 16 118 30 V118 Z" fill="#4d4659" stroke="#2a2433" stroke-width="5.2" stroke-linejoin="round"/>
+  <!-- Sombra lateral direita em 2 tons limpos -->
+  <path d="M92 18 H104 Q116 18 116 30 V116 H92 Z" fill="#3a3445"/>
+  <!-- Topo de basalto claro em ondas suaves -->
+  <path d="M10 40 V30 Q10 16 24 16 H104 Q118 16 118 30 V40 Q104 46 90 40 Q77 46 64 40 Q51 46 38 40 Q24 46 10 40 Z" fill="#635a73" stroke="#2a2433" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- Linhas e bolinhas de magma pulsando nas laterais -->
+  <g>
+    <path d="M22 54 L26 70 L21 86 L26 100" fill="none" stroke="#f97316" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="opacity" values="0.45;1;0.45" dur="2.1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M22 54 L26 70 L21 86" fill="none" stroke="#fde047" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="opacity" values="0.25;0.95;0.25" dur="2.1s" repeatCount="indefinite"/>
+    </path>
+    <circle cx="24" cy="106" r="3.4" fill="#fb923c">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="1.7s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M106 52 L101 68 L106 84 L102 98" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="opacity" values="1;0.45;1" dur="2.1s" repeatCount="indefinite"/>
+    </path>
+    <path d="M106 52 L101 68 L106 84" fill="none" stroke="#fde047" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="opacity" values="0.95;0.25;0.95" dur="2.1s" repeatCount="indefinite"/>
+    </path>
+    <circle cx="104" cy="105" r="3.4" fill="#f97316">
+      <animate attributeName="opacity" values="1;0.4;1" dur="1.7s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <!-- Entrada profunda 100% preta proporcional ao player (~52x60px) -->
+  <path d="M38 118 V74 C38 56 90 56 90 74 V118 Z" fill="#18121c" stroke="#2a2433" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M43 118 V77 C43 62 85 62 85 77 V118 Z" fill="#070609"/>
+</svg>

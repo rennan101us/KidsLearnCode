@@ -30,6 +30,9 @@ function getTileLayer(id, previous) {
 }
 
 function getCollider(id, variant, previous) {
+  if (id.startsWith('tile_cliff_')) {
+    return { enabled: true, x: 0, y: 8, w: 64, h: 56 };
+  }
   if (variant === 'struct_fence_wood_gate_open') {
     return {
       enabled: true, x: 0, y: 10, w: 64, h: 45,

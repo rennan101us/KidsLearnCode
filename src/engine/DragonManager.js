@@ -1912,8 +1912,16 @@ export class DragonManager {
         if (act.action.includes('wind') || act.action.includes('air') || act.action.includes('vegetation') || act.action.includes('nature') || act.elem === 'wind' || act.elem === 'air' || act.elem === 'nature' || act.cat === 'fly') {
           tm.interactWindDragonAt(act.x, act.y, 40, this.assetLoader);
         }
-        if (act.action.includes('evaporate') || act.action.includes('fire') || act.action.includes('solar') || act.elem === 'fire') {
+        if (act.action.includes('evaporate') || act.action.includes('fire') || act.action.includes('magma') || act.action.includes('solar') || act.elem === 'fire' || act.elem === 'magma') {
           tm.evaporateWaterAt(act.x, act.y, 40);
+          if (typeof tm.interactFireDragonAt === 'function') {
+            tm.interactFireDragonAt(act.x, act.y, 64);
+          }
+        }
+        if (act.action.includes('thunder') || act.action.includes('storm') || act.action.includes('electric') || act.action.includes('volt') || act.elem === 'electric' || act.elem === 'thunder') {
+          if (typeof tm.interactElectricDragonAt === 'function') {
+            tm.interactElectricDragonAt(act.x, act.y, 64);
+          }
         }
         if (act.action.includes('freeze') || act.action.includes('ice') || act.action.includes('frost') || act.elem === 'ice') {
           tm.freezeWaterAt(act.x, act.y, 40, 10 + Math.min(15, act.level * 0.2));

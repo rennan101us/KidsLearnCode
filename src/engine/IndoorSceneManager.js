@@ -24,12 +24,12 @@ export const INDOOR_TEMPLATES = {
     name: 'Caverna dos Icebergs',
     floorTile: 'tile_ground_ice',
     wallTile: 'nature_rock_ice',
-    width: 12,
-    height: 10,
-    spawnTx: 6,
-    spawnTy: 8,
-    exitTx: 6,
-    exitTy: 9,
+    width: 16,
+    height: 12,
+    spawnTx: 7,
+    spawnTy: 10,
+    exitTx: 7,
+    exitTy: 11,
     allowBuilding: false
   },
   cave_volcanic: {
@@ -37,12 +37,25 @@ export const INDOOR_TEMPLATES = {
     name: 'Caldeira Vulcânica',
     floorTile: 'tile_ground_basalt',
     wallTile: 'nature_rock_volcanic',
-    width: 12,
-    height: 10,
-    spawnTx: 6,
-    spawnTy: 8,
-    exitTx: 6,
-    exitTy: 9,
+    width: 16,
+    height: 12,
+    spawnTx: 7,
+    spawnTy: 10,
+    exitTx: 7,
+    exitTy: 11,
+    allowBuilding: false
+  },
+  cave_storm: {
+    id: 'cave_storm',
+    name: 'Ruína Elétrica Subterrânea',
+    floorTile: 'tile_ground_storm_stone',
+    wallTile: 'tile_cliff_storm',
+    width: 16,
+    height: 12,
+    spawnTx: 7,
+    spawnTy: 10,
+    exitTx: 7,
+    exitTy: 11,
     allowBuilding: false
   },
   underwater: {
@@ -118,15 +131,18 @@ export class IndoorSceneManager {
 
     const tpl = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
     const ground = {};
+    const decor = {};
     const solid = {};
+    const characters = {};
 
     for (let y = 0; y < tpl.height; y++) {
       for (let x = 0; x < tpl.width; x++) {
         const key = `${x},${y}`;
         let floor = tpl.floorTile;
-        // Caverna Gelada: puzzle completo estilo Ice Path (Pokémon Silver)
+        // Caverna Gelada: puzzle completo estilo Ice Path + câmara secreta do Gelo Eterno
         if (tpl.id === 'cave_glacial') {
-          floor = (y === 1 || y >= 8) ? 'tile_ground_snow' : 'tile_ground_ice';
+          const isSecretRoom = (x >= 11 && x <= 14 && y >= 1 && y <= 2);
+          floor = (y === 1 || y >= 9 || isSecretRoom) ? 'tile_ground_snow' : 'tile_ground_ice';
         }
         ground[key] = { tileId: floor, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         const isBorder = (x === 0 || y === 0 || x === tpl.width - 1 || y === tpl.height - 1);
@@ -137,34 +153,84 @@ export class IndoorSceneManager {
       }
     }
 
-    // Rochas do Puzzle Ice Path (100% solucionável: de (6,8) -> N até (6,4) -> L até (9,4) -> N até (9,2) -> O até (3,2) -> N até neve (3,1)!)
+    // Caverna dos Icebergs: Puzzle Ice Path 100% solucionável + Câmara Secreta atrás do Gelo Eterno
+    // Solução: (7,9) -> N até (7,6) -> L até (11,6) -> N até (11,3) -> O até (4,3) -> N até neve (4,1)!
     if (tpl.id === 'cave_glacial') {
       const iceRocks = [
-        [6, 3], [10, 4], [9, 1], [2, 2], [4, 6], [8, 6]
+        [7, 5], [12, 6], [11, 2], [3, 3],
+        [2, 7], [5, 7], [9, 7], [13, 4], [12, 2], [13, 2], [14, 2]
       ];
       for (const [rx, ry] of iceRocks) {
         solid[`${rx},${ry}`] = { tileId: 'nature_rock_ice', isRoot: true, rootX: rx, rootY: ry, rotation: 0, flipX: false };
       }
-      // Tesouro / Ninho Glacial no destino final do puzzle
+      // Parede de Gelo Eterno selando a câmara secreta (derretida por Ignis no backtracking do Ato 3!)
+      solid['10,1'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 1, rotation: 0, flipX: false };
+      solid['10,2'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 2, rotation: 0, flipX: false };
+
+      // Ninho Glacial no destino do puzzle Ice Path + Baú Lendário na câmara secreta
       solid['5,1'] = { tileId: 'struct_dragon_nest_frost', isRoot: true, rootX: 5, rootY: 1, rotation: 0, flipX: false };
+      solid['13,1'] = {
+        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 13, rootY: 1, rotation: 0, flipX: false,
+        chestId: 'chest_glacial_eternal', rewardGold: 350, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
+      };
+      decor['2,9'] = { tileId: 'prop_animated_campfire', isRoot: true, rootX: 2, rootY: 9, rotation: 0, flipX: false };
+      characters['12,1'] = { tileId: 'dragon_water_abyss', isRoot: true, rootX: 12, rootY: 1, rotation: 0, flipX: false };
     }
 
-    // Caldeira Vulcânica: lago de magma central + braseiros
+    // Caldeira Vulcânica: fosso de magma + 2 braseiros que solidificam a ponte central (ou Glacius/Arquimedes)
     if (tpl.id === 'cave_volcanic') {
-      for (let y = 3; y <= 5; y++) {
-        for (let x = 4; x <= 7; x++) {
+      for (let y = 4; y <= 6; y++) {
+        for (let x = 1; x <= 14; x++) {
           ground[`${x},${y}`] = { tileId: 'magma-animated', isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         }
       }
-      solid['2,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 2, rootY: 2, rotation: 0, flipX: false };
-      solid['9,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 9, rootY: 2, rotation: 0, flipX: false };
-      solid['6,1'] = { tileId: 'struct_dragon_nest_magma', isRoot: true, rootX: 6, rootY: 1, rotation: 0, flipX: false };
+      // Fendas de magma decorativas ao redor da sala
+      for (const [mx, my] of [[2, 8], [3, 8], [12, 8], [13, 8], [5, 2], [10, 2]]) {
+        ground[`${mx},${my}`] = { tileId: 'tile_ground_magma_cracks', isRoot: true, rootX: mx, rootY: my, rotation: 0, flipX: false };
+      }
+      // Braseiros do puzzle no salão sul (acender ambos com E ou Ignis cria a ponte de basalto em x=7..8, y=4..6)
+      solid['4,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 4, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
+      solid['11,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 11, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
+      // Braseiros ornamentais no santuário norte
+      solid['3,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 3, rootY: 2, rotation: 0, flipX: false, lit: true };
+      solid['12,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 12, rootY: 2, rotation: 0, flipX: false, lit: true };
+      // Ninho de Obsidiana + Baú da Forja Antiga no santuário norte
+      solid['7,1'] = { tileId: 'struct_dragon_nest_magma', isRoot: true, rootX: 7, rootY: 1, rotation: 0, flipX: false };
+      solid['10,1'] = {
+        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 10, rootY: 1, rotation: 0, flipX: false,
+        chestId: 'chest_volcanic_forge', rewardGold: 300, rewardItem: { id: 'fire_stone', name: 'Pedra de Fogo', count: 3 }
+      };
+    }
+
+    // Ruína Elétrica Subterrânea: 4 Pilares Condutivos abrem a barreira central do santuário de Volt
+    if (tpl.id === 'cave_storm') {
+      for (let x = 1; x <= 14; x++) {
+        if (x === 7 || x === 8) {
+          solid[`${x},4`] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: x, rootY: 4, rotation: 0, flipX: false, barrierGroup: 'storm_ruin' };
+        } else {
+          solid[`${x},4`] = { tileId: 'tile_cliff_storm', isRoot: true, rootX: x, rootY: 4, rotation: 0, flipX: false };
+        }
+      }
+      // 4 Pilares Condutivos no salão sul (ativar todos com E ou Volt libera a barreira central!)
+      for (const [px, py] of [[3, 8], [12, 8], [4, 6], [11, 6]]) {
+        solid[`${px},${py}`] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: px, rootY: py, rotation: 0, flipX: false, puzzleGroup: 'storm_ruin', charged: false };
+      }
+      // Mosaico de pedra no centro do santuário norte
+      for (let x = 5; x <= 10; x++) {
+        ground[`${x},2`] = { tileId: 'tile_ground_stone_mosaic', isRoot: true, rootX: x, rootY: 2, rotation: 0, flipX: false };
+      }
+      // Ninho Elétrico + Baú da Tempestade no santuário norte
+      solid['6,1'] = { tileId: 'struct_dragon_nest_generic', isRoot: true, rootX: 6, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_fly_storm' };
+      solid['9,1'] = {
+        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 9, rootY: 1, rotation: 0, flipX: false,
+        chestId: 'chest_storm_ruin', rewardGold: 400, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
+      };
     }
 
     return {
       version: 3,
       spawnPoint: { x: tpl.spawnTx * 64, y: tpl.spawnTy * 64 },
-      layers: { ground, decor: {}, solid, characters: {}, overhead: {}, colliders: {} }
+      layers: { ground, decor, solid, characters, overhead: {}, colliders: {} }
     };
   }
 

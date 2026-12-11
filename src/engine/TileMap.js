@@ -1386,6 +1386,10 @@ export class TileMap {
                 expiresAt: Date.now() + durationSeconds * 1000
               });
               frozen.push({ x: cx, y: cy, tx, ty });
+            } else if (id === 'magma-animated' || id === 'magma-stylized') {
+              this.setTile('ground', tx, ty, 'tile_ground_basalt', true, tx, ty, 0, false);
+              this.invalidateSpatialCaches();
+              frozen.push({ x: cx, y: cy, tx, ty, cooledMagma: true });
             }
           }
         }
@@ -1418,6 +1422,61 @@ export class TileMap {
       }
     }
     return puddles;
+  }
+
+  // 6. Fire / Magma Dragon Field Move: Melt Eternal Ice Walls & Light Ancient Braziers
+  interactFireDragonAt(worldX, worldY, radius = 56) {
+    const result = { melted: [], litBraziers: [] };
+    const minTx = Math.floor((worldX - radius) / this.tileSize);
+    const maxTx = Math.floor((worldX + radius) / this.tileSize);
+    const minTy = Math.floor((worldY - radius) / this.tileSize);
+    const maxTy = Math.floor((worldY + radius) / this.tileSize);
+    let mutated = false;
+
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        const cx = tx * this.tileSize + 32;
+        const cy = ty * this.tileSize + 32;
+        if (Math.hypot(cx - worldX, cy - worldY) > radius) continue;
+        const key = this.getKey(tx, ty);
+        const solidCell = this.layers.solid?.get(key);
+        if (!solidCell) continue;
+        if (solidCell.tileId === 'struct_eternal_ice_wall') {
+          this.layers.solid.delete(key);
+          mutated = true;
+          result.melted.push({ tx, ty, x: cx, y: cy });
+        } else if (solidCell.tileId === 'struct_magma_brazier' && !solidCell.lit) {
+          solidCell.lit = true;
+          result.litBraziers.push({ tx, ty, x: cx, y: cy, puzzleGroup: solidCell.puzzleGroup });
+        }
+      }
+    }
+    if (mutated) this.invalidateSpatialCaches();
+    return result;
+  }
+
+  // 7. Electric / Storm Dragon Field Move: Charge Conductive Thunder Pillars
+  interactElectricDragonAt(worldX, worldY, radius = 56) {
+    const result = { chargedPillars: [] };
+    const minTx = Math.floor((worldX - radius) / this.tileSize);
+    const maxTx = Math.floor((worldX + radius) / this.tileSize);
+    const minTy = Math.floor((worldY - radius) / this.tileSize);
+    const maxTy = Math.floor((worldY + radius) / this.tileSize);
+
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        const cx = tx * this.tileSize + 32;
+        const cy = ty * this.tileSize + 32;
+        if (Math.hypot(cx - worldX, cy - worldY) > radius) continue;
+        const key = this.getKey(tx, ty);
+        const solidCell = this.layers.solid?.get(key);
+        if (solidCell && solidCell.tileId === 'struct_thunder_pillar' && solidCell.puzzleGroup && !solidCell.charged) {
+          solidCell.charged = true;
+          result.chargedPillars.push({ tx, ty, x: cx, y: cy, puzzleGroup: solidCell.puzzleGroup });
+        }
+      }
+    }
+    return result;
   }
 
   /**

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>storm ruin cave entrance</title>
+  <!-- Estrutura de pedra com base bem quadrada e firme -->
+  <path d="M10 118 V32 Q10 24 18 24 H110 Q118 24 118 32 V118 Z" fill="#5c7087" stroke="#334357" stroke-width="5.2" stroke-linejoin="round"/>
+  <!-- Sombra lateral direita limpa -->
+  <path d="M94 26 H110 Q116 26 116 32 V116 H94 Z" fill="#495b70"/>
+  <!-- Friso superior geométrico -->
+  <rect x="6" y="16" width="116" height="24" rx="4" fill="#7c91ab" stroke="#334357" stroke-width="4.8" stroke-linejoin="round"/>
+  <rect x="10" y="33" width="108" height="5" fill="#495b70"/>
+  <!-- Linhas azuis elétricas animadas (pulsando) -->
+  <g>
+    <rect x="21" y="50" width="8" height="52" rx="4" fill="#0284c7" opacity=".45"/>
+    <rect x="22.5" y="52" width="5" height="48" rx="2.5" fill="#38bdf8">
+      <animate attributeName="opacity" values="0.35;1;0.35" dur="1.8s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="24" y="56" width="2" height="40" rx="1" fill="#e0f2fe">
+      <animate attributeName="opacity" values="0.2;0.95;0.2" dur="1.8s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="99" y="50" width="8" height="52" rx="4" fill="#0284c7" opacity=".45"/>
+    <rect x="100.5" y="52" width="5" height="48" rx="2.5" fill="#38bdf8">
+      <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+    </rect>
+    <rect x="102" y="56" width="2" height="40" rx="1" fill="#e0f2fe">
+      <animate attributeName="opacity" values="0.95;0.2;0.95" dur="1.8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <!-- Raio elétrico detalhado em destaque no topo -->
+  <g>
+    <path d="M68 7 L52 26 H63 L56 44 L76 23 H65 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M66 12 L57 24 H64 L60 36 L71 25 H64 Z" fill="#fef9c3">
+      <animate attributeName="opacity" values="0.5;1;0.5" dur="1.5s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <!-- Entrada profunda 100% preta proporcional ao player (~52x60px) -->
+  <path d="M38 118 V74 C38 56 90 56 90 74 V118 Z" fill="#182333" stroke="#334357" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M43 118 V77 C43 62 85 62 85 77 V118 Z" fill="#070a10"/>
+</svg>

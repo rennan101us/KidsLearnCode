@@ -5611,19 +5611,107 @@ class RPGApplication {
           return true;
         }
 
-        // 4. Entradas Indoor (Casas e Cavernas)
-        if (cell.indoorTarget) {
+        // 4. Entradas Indoor (Casas e Cavernas das 3 Ilhas)
+        const caveByTileId = {
+          struct_cave_glacial: 'cave_glacial',
+          struct_cave_volcanic: 'cave_volcanic',
+          struct_cave_storm: 'cave_storm'
+        };
+        const targetIndoor = cell.indoorTarget || caveByTileId[tid] || ((tid === 'house-1' || tid === 'prop_house_cottage') ? 'house' : null);
+        if (targetIndoor) {
           soundFX.playPop(1.0);
-          this.indoorSceneManager?.enterIndoor(cell.indoorTarget, this.tileMap, this.player, () => {
+          this.indoorSceneManager?.enterIndoor(targetIndoor, this.tileMap, this.player, () => {
             this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           });
           return true;
         }
-        if (tid === 'house-1' || tid === 'prop_house_cottage') {
-          soundFX.playPop(1.0);
-          this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
-            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-          });
+
+        // 5. Parede de Gelo Eterno (derrete com Ignis na equipe — backtracking do Ato 3 -> Ato 2)
+        if (tid === 'struct_eternal_ice_wall') {
+          const party = this.dragonManager?.getParty?.() || [];
+          const hasIgnis = party.some(d => d.speciesId === 'dragon_land_magma' || d.id === 'dragon_land_magma');
+          if (hasIgnis) {
+            this.tileMap.layers.solid.delete(this.tileMap.getKey(ptx + dx, pty + dy));
+            this.tileMap.invalidateSpatialCaches();
+            soundFX.playPop(1.3);
+            this.showToast('Ignis derreteu a Parede de Gelo Eterno com seu calor vulcânico!', 4000);
+          } else {
+            this.showToast('Gelo Eterno! Apenas Ignis (Ilha Vulcânica) possui calor suficiente para derreter esta parede.', 4200);
+          }
+          return true;
+        }
+
+        // 6. Braseiros da Caldeira Vulcânica (acender ambos solidifica a ponte de basalto)
+        if (tid === 'struct_magma_brazier' && cell.puzzleGroup) {
+          if (!cell.lit) {
+            cell.lit = true;
+            soundFX.playPop(1.2);
+            const allInGroup = Array.from(this.tileMap.layers.solid.values())
+              .filter(c => c && c.tileId === 'struct_magma_brazier' && c.puzzleGroup === cell.puzzleGroup);
+            const litCount = allInGroup.filter(c => c.lit).length;
+            if (litCount >= allInGroup.length) {
+              for (let by = 4; by <= 6; by++) {
+                this.tileMap.setTile('ground', 7, by, 'tile_ground_basalt', true, 7, by, 0, false);
+                this.tileMap.setTile('ground', 8, by, 'tile_ground_basalt', true, 8, by, 0, false);
+              }
+              this.tileMap.invalidateSpatialCaches();
+              this.showToast('Todos os braseiros acesos! O magma central esfriou e formou uma ponte de basalto!', 4500);
+            } else {
+              this.showToast(`Braseiro aceso (${litCount}/${allInGroup.length}). Acenda todos para resfriar o canal de magma!`, 3500);
+            }
+          } else {
+            this.showToast('Este braseiro vulcânico já está aceso.', 2500);
+          }
+          return true;
+        }
+
+        // 7. Pilares Condutivos da Ruína Elétrica (carregar todos abre a barreira central)
+        if (tid === 'struct_thunder_pillar' && cell.puzzleGroup) {
+          if (!cell.charged) {
+            cell.charged = true;
+            soundFX.playPop(1.25);
+            const allInGroup = Array.from(this.tileMap.layers.solid.values())
+              .filter(c => c && c.tileId === 'struct_thunder_pillar' && c.puzzleGroup === cell.puzzleGroup);
+            const chargedCount = allInGroup.filter(c => c.charged).length;
+            if (chargedCount >= allInGroup.length) {
+              for (const [k, c] of Array.from(this.tileMap.layers.solid.entries())) {
+                if (c && c.barrierGroup === cell.puzzleGroup) {
+                  this.tileMap.layers.solid.delete(k);
+                }
+              }
+              this.tileMap.invalidateSpatialCaches();
+              this.showToast('Todos os pilares condutivos energizados! A barreira do santuário elétrico se abriu!', 4500);
+            } else {
+              this.showToast(`Pilar condutivo energizado (${chargedCount}/${allInGroup.length}). Ative todos para abrir a passagem!`, 3500);
+            }
+          } else {
+            this.showToast('Este pilar condutivo já está carregado com energia elétrica.', 2500);
+          }
+          return true;
+        }
+
+        // 8. Baú do Tesouro Lendário (recompensa única de cavernas e áreas secretas)
+        if (tid === 'struct_treasure_chest_rare') {
+          this.openedChests = this.openedChests || new Set();
+          const chestKey = cell.chestId || `${ptx + dx},${pty + dy}`;
+          if (!this.openedChests.has(chestKey)) {
+            this.openedChests.add(chestKey);
+            const gold = Number(cell.rewardGold) || 250;
+            if (this.blocklySystem) {
+              this.blocklySystem.playerGold = (this.blocklySystem.playerGold || 0) + gold;
+            }
+            if (cell.rewardItem && this.inventorySystem) {
+              this.inventorySystem.addItem(cell.rewardItem.id, cell.rewardItem.count || 1, {
+                name: cell.rewardItem.name,
+                category: 'misc'
+              });
+            }
+            this.tileMap.layers.solid.delete(this.tileMap.getKey(ptx + dx, pty + dy));
+            this.tileMap.invalidateSpatialCaches();
+            soundFX.playPop(1.4);
+            this.showToast(`Tesouro Lendário encontrado! +${gold} Moedas${cell.rewardItem ? ` e ${cell.rewardItem.count || 1}x ${cell.rewardItem.name}` : ''}!`, 4800);
+            this.triggerAutoSave();
+          }
           return true;
         }
       }

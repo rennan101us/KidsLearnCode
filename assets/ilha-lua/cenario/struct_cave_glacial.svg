@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>glacial cave entrance</title>
+  <!-- Bloco glacial mais quadrado com base reta (estilo RPG-overworld-tileset) -->
+  <path d="M10 118 V30 Q10 16 24 16 H104 Q118 16 118 30 V118 Z" fill="#6fb6e3" stroke="#3b7ba8" stroke-width="5.2" stroke-linejoin="round"/>
+  <!-- Sombra lateral direita em 2 tons limpos -->
+  <path d="M92 18 H104 Q116 18 116 30 V116 H92 Z" fill="#589fd0"/>
+  <!-- Neve fofa em ondas no topo -->
+  <path d="M10 42 V30 Q10 16 24 16 H104 Q118 16 118 30 V42 Q104 49 90 42 Q77 49 64 42 Q51 49 38 42 Q24 49 10 42 Z" fill="#eef8ff" stroke="#3b7ba8" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Manchas orgânicas suaves sem contorno -->
+  <ellipse cx="24" cy="76" rx="7" ry="4.5" fill="#86c6ed"/>
+  <ellipse cx="104" cy="78" rx="7" ry="4.5" fill="#4f94c4"/>
+  <ellipse cx="23" cy="98" rx="6" ry="3.8" fill="#589fd0"/>
+  <!-- Entrada profunda 100% preta proporcional ao player (~52x60px) -->
+  <path d="M38 118 V74 C38 56 90 56 90 74 V118 Z" fill="#101824" stroke="#3b7ba8" stroke-width="4.8" stroke-linejoin="round"/>
+  <path d="M43 118 V77 C43 62 85 62 85 77 V118 Z" fill="#070a0f"/>
+</svg>

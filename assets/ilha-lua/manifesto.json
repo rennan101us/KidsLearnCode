@@ -2685,5 +2685,196 @@
       47
     ],
     "icone": "icones/wood_solid.svg"
+  },
+  "tile_cliff_glacial": {
+    "nome": "Penhasco Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial",
+        "arquivo": "cenario/tile_cliff_glacial.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_volcanic": {
+    "nome": "Penhasco Vulcânico",
+    "cenario": [
+      {
+        "variante": "tile_cliff_volcanic",
+        "arquivo": "cenario/tile_cliff_volcanic.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm": {
+    "nome": "Penhasco da Tempestade",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm",
+        "arquivo": "cenario/tile_cliff_storm.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_cave_glacial": {
+    "nome": "Caverna dos Icebergs",
+    "cenario": [
+      {
+        "variante": "struct_cave_glacial",
+        "arquivo": "cenario/struct_cave_glacial.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          10,
+          12,
+          108,
+          104
+        ]
+      }
+    ]
+  },
+  "struct_cave_volcanic": {
+    "nome": "Entrada da Caldeira Vulcânica",
+    "cenario": [
+      {
+        "variante": "struct_cave_volcanic",
+        "arquivo": "cenario/struct_cave_volcanic.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          8,
+          10,
+          112,
+          106
+        ]
+      }
+    ]
+  },
+  "struct_cave_storm": {
+    "nome": "Ruína Elétrica Subterrânea",
+    "cenario": [
+      {
+        "variante": "struct_cave_storm",
+        "arquivo": "cenario/struct_cave_storm.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          12,
+          16,
+          104,
+          100
+        ]
+      }
+    ]
+  },
+  "struct_polar_igloo": {
+    "nome": "Iglu Polar do Acampamento",
+    "cenario": [
+      {
+        "variante": "struct_polar_igloo",
+        "arquivo": "cenario/struct_polar_igloo.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          16,
+          24,
+          96,
+          88
+        ]
+      }
+    ]
+  },
+  "struct_forge_ruin": {
+    "nome": "Ruína da Forja Antiga",
+    "cenario": [
+      {
+        "variante": "struct_forge_ruin",
+        "arquivo": "cenario/struct_forge_ruin.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          12,
+          20,
+          104,
+          94
+        ]
+      }
+    ]
+  },
+  "struct_storm_ruin_arch": {
+    "nome": "Arco da Torre Elétrica",
+    "cenario": [
+      {
+        "variante": "struct_storm_ruin_arch",
+        "arquivo": "cenario/struct_storm_ruin_arch.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          14,
+          22,
+          100,
+          92
+        ]
+      }
+    ]
+  },
+  "struct_treasure_chest_rare": {
+    "nome": "Baú do Tesouro Lendário",
+    "icone": "icones/chest.svg",
+    "cenario": [
+      {
+        "variante": "struct_treasure_chest_rare",
+        "arquivo": "cenario/struct_treasure_chest_rare.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          12,
+          16,
+          40,
+          38
+        ]
+      }
+    ]
   }
 }

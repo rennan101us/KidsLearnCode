@@ -107,7 +107,43 @@ export class LiveLuaWorldExecutor {
       };
     }
 
-    // 4. Script Mestre da Lua Plena (Ato 5 — acende os 4 Cristais e desperta Astra)
+    // 4. Cachoeira do Pingo (Ato 2 — descongela/cria fluxo de água à frente)
+    if (lessonId === 'pingo_04_waterfall') {
+      const tx = baseTx + dir.dx;
+      const ty = baseTy + dir.dy;
+      tileMap.setTile('decor', tx, ty, 'tile_animated_waterfall_topo', true, tx, ty, 0, false);
+      tileMap.setTile('decor', tx, ty + 1, 'tile_animated_waterfall_corpo', true, tx, ty + 1, 0, false);
+      tileMap.setTile('decor', tx, ty + 2, 'tile_animated_waterfall_base', true, tx, ty + 2, 0, false);
+      tileMap.invalidateSpatialCaches();
+      soundFX?.playPop?.(1.15);
+      onComplete?.({ lessonId, tx, ty });
+      return {
+        triggered: true,
+        description: 'A cachoeira glacial descongelou e voltou a fluir ao vivo!'
+      };
+    }
+
+    // 5. Infraestrutura do Kai (Ato 4 — Poste, Escada e Rampa ao vivo)
+    if (lessonId === 'kai_01_lantern_post' || lessonId === 'kai_03_stairs_wood' || lessonId === 'kai_04_ramp_stone') {
+      const tx = baseTx + dir.dx;
+      const ty = baseTy + dir.dy;
+      if (lessonId === 'kai_01_lantern_post') {
+        tileMap.setTile('solid', tx, ty, 'struct_lantern_post', true, tx, ty, 0, false);
+      } else if (lessonId === 'kai_03_stairs_wood') {
+        tileMap.setTile('ground', tx, ty, 'struct_stairs_wood_north', true, tx, ty, 0, false);
+      } else {
+        tileMap.setTile('ground', tx, ty, 'struct_ramp_stone_east', true, tx, ty, 0, false);
+      }
+      tileMap.invalidateSpatialCaches();
+      soundFX?.playPop?.(1.2);
+      onComplete?.({ lessonId, tx, ty });
+      return {
+        triggered: true,
+        description: 'Estrutura de infraestrutura construída ao vivo pelo seu código Lua!'
+      };
+    }
+
+    // 6. Script Mestre da Lua Plena (Ato 5 — acende os 4 Cristais e desperta Astra)
     if (lessonId === 'takuna_final_harmony') {
       const timer = setTimeout(() => {
         soundFX?.playPop?.(1.4);

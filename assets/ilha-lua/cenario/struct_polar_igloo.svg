@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>polar igloo</title>
+  <!-- Cúpula fofa e limpa no estilo RPG-overworld-tileset -->
+  <path d="M12 116 C12 42 36 18 64 18 C92 18 116 42 116 116 Z" fill="#eef8ff" stroke="#3b7ba8" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Sombra lateral em 2 tons limpos -->
+  <path d="M78 21 C100 31 114 58 114 114 H88 C88 74 84 44 78 21 Z" fill="#cbe8fa"/>
+  <!-- Linhas suaves dos blocos de gelo -->
+  <path d="M18 70 Q64 60 110 70 M26 46 Q64 38 102 46" fill="none" stroke="#8ac5eb" stroke-width="3" stroke-linecap="round"/>
+  <path d="M46 22 V44 M82 22 V44 M64 42 V64" fill="none" stroke="#8ac5eb" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- Pórtico geométrico proporcional ao player (~48x54px), entrada 100% preta profunda -->
+  <path d="M36 116 V78 C36 58 92 58 92 78 V116 Z" fill="#d8effc" stroke="#3b7ba8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M42 116 V80 C42 64 86 64 86 80 V116 Z" fill="#070a0f"/>
+</svg>
