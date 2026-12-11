@@ -30,6 +30,8 @@ import { PerformanceController } from './engine/PerformanceController.js';
 import { TallGrassSystem } from './engine/TallGrassSystem.js';
 import { CloudShadowsOverlay } from './engine/CloudShadowsOverlay.js';
 import { VFXSettingsController } from './engine/VFXSettingsController.js';
+import { BiomeWeatherController } from './engine/BiomeWeatherController.js';
+import { IndoorSceneManager } from './engine/IndoorSceneManager.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 
 function waitForGameFrame() {
@@ -51,6 +53,14 @@ class RPGApplication {
 
     // Subsystems
     this.dayNightSystem = new DayNightSystem();
+    this.biomeWeatherController = new BiomeWeatherController({
+      onBiomeChange: (biome) => {
+        if (this.mode === 'play' && biome && biome.id !== 'mar_aberto') {
+          this.showToast?.(`${biome.name} — ${biome.subtitle}`, 3200);
+        }
+      }
+    });
+    this.indoorSceneManager = new IndoorSceneManager();
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -2409,6 +2419,7 @@ class RPGApplication {
           playerXP: this.blocklySystem.playerXP,
           playerGold: this.blocklySystem.playerGold
         },
+        indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
         activeHero: this.player.heroId,
         customAvatar: this.player.customAvatarConfig || null,
         savedAt: Date.now()
@@ -2680,6 +2691,11 @@ class RPGApplication {
           if (data.codingProgress.playerGold !== undefined) {
             this.blocklySystem.playerGold = data.codingProgress.playerGold;
           }
+        }
+
+        // 5b. Restaurar Interiores (Casa do Jogador)
+        if (data.indoorMaps && this.indoorSceneManager) {
+          this.indoorSceneManager.importSavedIndoors(data.indoorMaps);
         }
 
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
@@ -3422,6 +3438,16 @@ class RPGApplication {
     } else if (this.playModeInteraction.activeMode === 'place_inventory' && this.playModeInteraction.placingItem) {
       const { inventoryItem, tileId, tileMeta } = this.playModeInteraction.placingItem;
       const layer = this.inventoryPlacementLayer(tileMeta);
+      if (this.biomeWeatherController) {
+        const isIndoorHouse = this.indoorSceneManager?.isInIndoorScene() && this.indoorSceneManager.activeSceneId === 'house';
+        const buildCheck = this.biomeWeatherController.canBuildAt(targetTx * 64 + 32, targetTy * 64 + 32, tileId, this.tileMap, isIndoorHouse);
+        if (!buildCheck.allowed) {
+          soundFX.playErrorBuzz();
+          this.showToast(buildCheck.reason || 'Não é possível construir aqui.');
+          this.cancelPlayModeInteraction();
+          return;
+        }
+      }
       if (!this.inventorySystem.hasItem(inventoryItem.id)) {
         this.cancelPlayModeInteraction();
         return;
@@ -4815,8 +4841,34 @@ class RPGApplication {
       }
 
       // Update Wandering Animal Island NPCs & Heroes AI
-      if (this.npcManager) {
+      if (this.npcManager && !this.indoorSceneManager?.isInIndoorScene()) {
         this.npcManager.update(deltaTime, this.player, this.multiplayerClient, this.dayNightSystem, this.tileMap);
+      }
+
+      // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
+      if (this.biomeWeatherController) {
+        this.biomeWeatherController.update(
+          deltaTime,
+          this.player,
+          this.tileMap,
+          this.canvas.width,
+          this.canvas.height,
+          Boolean(this.indoorSceneManager?.isInIndoorScene())
+        );
+        // Aplica multiplicador climático suave quando o jogador está a pé
+        if (!this.player.isMounted) {
+          const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig);
+          this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * climateMul;
+        }
+      }
+      if (this.indoorSceneManager) {
+        this.indoorSceneManager.update(deltaTime);
+        if (this.indoorSceneManager.isInIndoorScene() && !this.indoorSceneManager.isTransitioning() && this.indoorSceneManager.isPlayerAtExit(this.player, this.tileMap.tileSize)) {
+          this.indoorSceneManager.exitIndoor(this.tileMap, this.player, () => {
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+            this.triggerAutoSave();
+          });
+        }
       }
 
       const statusPos = document.getElementById('status-pos');
@@ -5261,6 +5313,9 @@ class RPGApplication {
     }
 
     // 1. Day / Night Atmospheric Lighting Tint & Deep Night Darkness Overlay (Play Mode)
+    if (this.mode === 'play' && this.biomeWeatherController) {
+      this.biomeWeatherController.render(this.ctx, this.canvas.width, this.canvas.height);
+    }
     if (this.mode === 'play' && this.dayNightSystem && !this.isFullLightActive) {
       const ambient = this.dayNightSystem.getAmbientLight();
       const lightingQuality = this.performanceController?.settings?.lightingQuality || 'gradient';
@@ -5308,6 +5363,11 @@ class RPGApplication {
     // 2. Animal Crossing Floating Speech Bubbles (Rendered in screen space)
     if (this.dialogueSystem) {
       this.dialogueSystem.render(this.ctx, this.camera);
+    }
+
+    // 3. Full-Screen Fade Transition Overlay (Indoor scenes & Player Faint)
+    if (this.indoorSceneManager) {
+      this.indoorSceneManager.renderOverlay(this.ctx, this.canvas.width, this.canvas.height);
     }
   }
 

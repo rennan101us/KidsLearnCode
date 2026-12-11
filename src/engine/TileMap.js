@@ -14,6 +14,7 @@ import { MagmaParticleEmitter } from './MagmaParticleEmitter.js';
 import { getIslandItemImage } from './IslandArt.js';
 
 export const TILE_SIZE = 64;
+export const CHUNK_SIZE = 16;
 
 export class TileMap {
   constructor() {
@@ -33,7 +34,7 @@ export class TileMap {
     // 0: ground (Base water, ocean void)
     // 1: decor (Grass patches, dirt roads, flowers, crops, details)
     // 2: solid (Houses, trees base, boulders, props)
-    // 3: characters (Player Geralt, NPCs, Enemies, character spawns)
+    // 3: characters (Player, NPCs, Enemies, character spawns)
     // 4: overhead (Tree canopy/tops, roofs, arches, overhead bridges - rendered above player)
     this.layers = {
       ground: new Map(),
@@ -62,7 +63,17 @@ export class TileMap {
     this.waterAnimFrame = 0;
     this.waterFrameDuration = 120; // 120ms per animation frame
 
-    // Performance Spatial Caches
+    // Performance Spatial Caches (16x16 Spatial Chunking for 4-island Continuous Overworld)
+    this.chunkSize = CHUNK_SIZE;
+    this.layerChunks = {
+      ground: new Map(),
+      decor: new Map(),
+      solid: new Map(),
+      characters: new Map(),
+      overhead: new Map(),
+      colliders: new Map()
+    };
+    this.chunksDirty = true;
     this.shorelineEdgeCache = null;
     this.reflectiveObjectsCache = null;
     this.spatialCacheDirty = true;
@@ -356,9 +367,97 @@ export class TileMap {
   // Invalidate pre-calculated spatial caches
   invalidateSpatialCaches() {
     this.spatialCacheDirty = true;
+    this.chunksDirty = true;
     this.shorelineEdgeCache = null;
     this.magmaShorelineEdgeCache = null;
     this.reflectiveObjectsCache = null;
+  }
+
+  getChunkCoord(tileCoord) {
+    return Math.floor(tileCoord / this.chunkSize);
+  }
+
+  getChunkKey(cx, cy) {
+    return `${cx},${cy}`;
+  }
+
+  ensureChunksBuilt() {
+    if (!this.chunksDirty) return;
+    for (const layerName of Object.keys(this.layers)) {
+      const layer = this.layers[layerName];
+      const chunkMap = new Map();
+      if (layer && layer.size > 0) {
+        for (const [key, cell] of layer.entries()) {
+          if (!cell || cell.isRoot === false) continue;
+          const commaIdx = key.indexOf(',');
+          if (commaIdx === -1) continue;
+          const x = Number(key.slice(0, commaIdx));
+          const y = Number(key.slice(commaIdx + 1));
+          if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+          const cKey = `${Math.floor(x / this.chunkSize)},${Math.floor(y / this.chunkSize)}`;
+          let bucket = chunkMap.get(cKey);
+          if (!bucket) {
+            bucket = [];
+            chunkMap.set(cKey, bucket);
+          }
+          bucket.push({ x, y, key, cell });
+        }
+      }
+      this.layerChunks[layerName] = chunkMap;
+    }
+    this.chunksDirty = false;
+  }
+
+  forEachVisibleCell(layerName, startCol, endCol, startRow, endRow, callback) {
+    this.ensureChunksBuilt();
+    const chunkMap = this.layerChunks[layerName];
+    if (!chunkMap || chunkMap.size === 0) return;
+
+    const minCx = Math.floor(startCol / this.chunkSize);
+    const maxCx = Math.floor(endCol / this.chunkSize);
+    const minCy = Math.floor(startRow / this.chunkSize);
+    const maxCy = Math.floor(endRow / this.chunkSize);
+
+    for (let cy = minCy; cy <= maxCy; cy++) {
+      for (let cx = minCx; cx <= maxCx; cx++) {
+        const bucket = chunkMap.get(`${cx},${cy}`);
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const entry = bucket[i];
+          if (entry.x >= startCol && entry.x <= endCol && entry.y >= startRow && entry.y <= endRow) {
+            callback(entry.cell, entry.x, entry.y, entry.key);
+          }
+        }
+      }
+    }
+  }
+
+  getActiveChunkStats(camera = null) {
+    this.ensureChunksBuilt();
+    let totalChunks = 0;
+    for (const chunkMap of Object.values(this.layerChunks)) {
+      totalChunks += chunkMap ? chunkMap.size : 0;
+    }
+    if (!camera) return { chunkSize: this.chunkSize, totalChunks, visibleChunks: totalChunks };
+    const camX = camera.x || 0;
+    const camY = camera.y || 0;
+    const camZ = Math.max(0.05, camera.zoom || 1.0);
+    const camW = camera.viewportWidth || 800;
+    const camH = camera.viewportHeight || 600;
+    const minCx = Math.floor((Math.floor(camX / this.tileSize) - 4) / this.chunkSize);
+    const maxCx = Math.floor((Math.ceil((camX + camW / camZ) / this.tileSize) + 4) / this.chunkSize);
+    const minCy = Math.floor((Math.floor(camY / this.tileSize) - 4) / this.chunkSize);
+    const maxCy = Math.floor((Math.ceil((camY + camH / camZ) / this.tileSize) + 4) / this.chunkSize);
+    let visibleChunks = 0;
+    for (const chunkMap of Object.values(this.layerChunks)) {
+      if (!chunkMap) continue;
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          if (chunkMap.has(`${cx},${cy}`)) visibleChunks++;
+        }
+      }
+    }
+    return { chunkSize: this.chunkSize, totalChunks, visibleChunks };
   }
 
   // Pre-calculate and cache shoreline boundary cells for high performance foam rendering
@@ -709,18 +808,23 @@ export class TileMap {
   // GROUND ITEMS & COLLECTIBLES SYSTEM ([F] to Pickup)
   // =========================================================================
 
-  spawnGroundItem(itemId = 'stone', name = 'Pedra', count = 1, worldX = 0, worldY = 0) {
+  spawnGroundItem(itemId = 'stone', name = 'Pedra', count = 1, worldX = 0, worldY = 0, desc = null) {
     const id = `drop_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     this.groundItems.set(id, {
       id,
       itemId,
       name,
       count,
+      desc: desc || this.inferGroundItemDesc(itemId),
       x: worldX,
       y: worldY,
       floatTimer: Math.random() * Math.PI * 2,
       spawnTime: Date.now()
     });
+
+    const particleColor = itemId === 'stone'
+      ? '#a8a29e'
+      : (itemId.includes('wood') ? '#b45309' : (itemId.includes('seed') ? '#15803d' : '#19c8b9'));
 
     // Particle burst upon spawning item
     for (let i = 0; i < 8; i++) {
@@ -731,13 +835,53 @@ export class TileMap {
         y: worldY,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 20,
-        color: itemId === 'stone' ? '#a8a29e' : '#19c8b9',
+        color: particleColor,
         size: 3 + Math.random() * 3,
         life: 0,
         maxLife: 0.5 + Math.random() * 0.3
       });
     }
     return id;
+  }
+
+  inferGroundItemDesc(itemId = '') {
+    const id = String(itemId).toLowerCase();
+    if (id === 'wood_pine') return 'Madeira aromática colhida dos pinheiros da ilha.';
+    if (id === 'wood_log' || id.includes('wood')) return 'Tora de madeira nobre colhida das árvores da ilha para fabricação.';
+    if (id === 'seed_pine_cone') return 'Pinha fértil colhida de pinheiros, pronta para replantio.';
+    if (id === 'seed_oak_sapling') return 'Muda jovem de carvalho pronta para reflorestar a ilha.';
+    if (id.includes('seed')) return 'Semente natural coletada na ilha.';
+    if (id.includes('stone') || id.includes('ore')) return 'Recurso mineral obtido de rochas da ilha.';
+    return 'Recurso natural coletado na ilha.';
+  }
+
+  getTreeDropProfile(tileId = '') {
+    const id = String(tileId).toLowerCase();
+    if (id === 'tree-2' || id === 'nature_pine_tree' || id.includes('pine')) {
+      return {
+        leafColor: '#0f766e',
+        drops: [
+          { itemId: 'wood_pine', name: 'Madeira de Pinheiro', count: 2, chance: 1.0 },
+          { itemId: 'wood_log', name: 'Tora', count: 1, chance: 1.0 },
+          { itemId: 'seed_pine_cone', name: 'Pinha', count: 1, chance: 0.5 }
+        ]
+      };
+    }
+    if (id === 'tree-1' || id === 'nature_oak_tree' || id.includes('oak')) {
+      return {
+        leafColor: '#15803d',
+        drops: [
+          { itemId: 'wood_log', name: 'Tora', count: 2, chance: 1.0 },
+          { itemId: 'seed_oak_sapling', name: 'Muda de Carvalho', count: 1, chance: 0.5 }
+        ]
+      };
+    }
+    return {
+      leafColor: '#15803d',
+      drops: [
+        { itemId: 'wood_log', name: 'Tora', count: 2, chance: 1.0 }
+      ]
+    };
   }
 
   pickupNearbyGroundItem(playerX, playerY, inventorySystem = null, soundFX = null, radius = 64) {
@@ -759,10 +903,11 @@ export class TileMap {
     if (closestItem) {
       let inventoryResult = null;
       if (inventorySystem) {
+        const isSeed = String(closestItem.itemId || '').includes('seed');
         inventoryResult = inventorySystem.addItem(closestItem.itemId, closestItem.count, {
           name: closestItem.name,
-          category: 'resource',
-          desc: 'Recurso mineral obtido de rochas da ilha.'
+          category: isSeed ? 'seed' : 'resource',
+          desc: closestItem.desc || this.inferGroundItemDesc(closestItem.itemId)
         });
         if (!inventoryResult.success) {
           return {
@@ -1010,6 +1155,7 @@ export class TileMap {
   // 2. Wind Dragon Strikes (Trees -> Stumps -> Sprouts, Flowers -> Small Flowers, Bushes -> Plain Bushes)
   interactWindDragonAt(worldX, worldY, radius = 48, assetLoader = null) {
     const affected = [];
+    const processedRoots = new Set();
     const minTx = Math.floor((worldX - radius) / this.tileSize);
     const maxTx = Math.floor((worldX + radius) / this.tileSize);
     const minTy = Math.floor((worldY - radius) / this.tileSize);
@@ -1026,30 +1172,92 @@ export class TileMap {
             if (cell && cell.tileId) {
               const id = cell.tileId.toLowerCase();
 
-              // 1. Trees ('tree-1', 'tree-2', pines) -> Shaken by wind into Stumps ('stump')
+              // 1. Trees ('tree-1', 'tree-2', 'nature_oak_tree', 'nature_pine_tree', palms) -> Clear full footprint, spawn Stump at trunk base & drop materials
               if (id.includes('tree') || id.includes('pine') || id.includes('palm')) {
-                this.setTile(layerName, tx, ty, 'stump');
-                affected.push({ x: cx, y: cy, from: cell.tileId, to: 'stump' });
+                const rootX = (cell.rootX !== undefined) ? cell.rootX : tx;
+                const rootY = (cell.rootY !== undefined) ? cell.rootY : ty;
+                const rootKey = `${layerName}:${rootX},${rootY}`;
+                if (processedRoots.has(rootKey)) break;
+                processedRoots.add(rootKey);
 
-                // Swirling leaf particles
-                for (let k = 0; k < 8; k++) {
+                const originalTileId = cell.tileId;
+                const meta = assetLoader ? assetLoader.getTileMetadata(originalTileId) : null;
+                const isKnown2x3Tree = id === 'tree-1' || id === 'tree-2' || id === 'nature_oak_tree' || id === 'nature_pine_tree';
+                const isRotated90or270 = (cell.rotation === 90 || cell.rotation === 270);
+                const gw = meta
+                  ? (isRotated90or270 ? (meta.gridH || 1) : (meta.gridW || 1))
+                  : (isKnown2x3Tree ? 2 : 1);
+                const gh = meta
+                  ? (isRotated90or270 ? (meta.gridW || 1) : (meta.gridH || 1))
+                  : (isKnown2x3Tree ? 3 : 1);
+
+                // Clear the full multi-tile tree footprint so no ghost canopy cells remain
+                const layer = this.layers[layerName];
+                if (layer) {
+                  for (let dy = 0; dy < gh; dy++) {
+                    for (let dx = 0; dx < gw; dx++) {
+                      layer.delete(this.getKey(rootX + dx, rootY + dy));
+                    }
+                  }
+                }
+
+                // Place the 1x1 stump at the tree's trunk base (bottom row)
+                const stumpX = rootX + Math.floor((gw - 1) / 2);
+                const stumpY = rootY + gh - 1;
+                this.setTile(layerName, stumpX, stumpY, 'stump');
+
+                const trunkWorldX = (rootX + gw / 2) * this.tileSize;
+                const trunkWorldY = (stumpY + 0.5) * this.tileSize;
+
+                // Drop tree-specific crafting materials around the stump
+                const profile = this.getTreeDropProfile(originalTileId);
+                const spawnedDrops = [];
+                profile.drops.forEach((drop, idx) => {
+                  if (drop.chance >= 1.0 || Math.random() <= drop.chance) {
+                    const angle = (idx * 2.1) + (Math.random() * 0.6 - 0.3);
+                    const dist = 20 + idx * 8;
+                    const dropX = trunkWorldX + Math.cos(angle) * dist;
+                    const dropY = trunkWorldY + Math.sin(angle) * (dist * 0.65);
+                    this.spawnGroundItem(drop.itemId, drop.name, drop.count, dropX, dropY);
+                    spawnedDrops.push({ itemId: drop.itemId, name: drop.name, count: drop.count });
+                  }
+                });
+
+                affected.push({
+                  x: trunkWorldX,
+                  y: trunkWorldY,
+                  from: originalTileId,
+                  to: 'stump',
+                  stumpTile: { x: stumpX, y: stumpY },
+                  drops: spawnedDrops
+                });
+
+                // Swirling leaf particles at the felled tree trunk
+                for (let k = 0; k < 10; k++) {
                   this.groundParticles.push({
-                    x: cx,
-                    y: cy - 20,
-                    vx: (Math.random() - 0.5) * 50,
-                    vy: -20 - Math.random() * 20,
-                    color: '#15803d',
+                    x: trunkWorldX + (Math.random() - 0.5) * 32,
+                    y: trunkWorldY - 24,
+                    vx: (Math.random() - 0.5) * 55,
+                    vy: -22 - Math.random() * 25,
+                    color: profile.leafColor,
                     size: 3 + Math.random() * 2,
                     life: 0,
-                    maxLife: 0.6
+                    maxLife: 0.65
                   });
                 }
                 break;
               }
-              // 2. Stumps ('stump') -> Pruned/germinated by wind into Sprouts ('sprout')
+              // 2. Stumps ('stump') -> Pruned/germinated by wind into Sprouts ('sprout') + drop 1 wood_log
               else if (id.includes('stump')) {
                 this.setTile(layerName, tx, ty, 'sprout');
-                affected.push({ x: cx, y: cy, from: cell.tileId, to: 'sprout' });
+                this.spawnGroundItem('wood_log', 'Tora', 1, cx, cy);
+                affected.push({
+                  x: cx,
+                  y: cy,
+                  from: cell.tileId,
+                  to: 'sprout',
+                  drops: [{ itemId: 'wood_log', name: 'Tora', count: 1 }]
+                });
 
                 for (let k = 0; k < 6; k++) {
                   this.groundParticles.push({
@@ -1910,19 +2118,20 @@ export class TileMap {
     const startRow = Math.floor(camY / this.tileSize) - padding;
     const endRow = Math.ceil((camY + camH / camZ) / this.tileSize) + padding;
 
-    // Auto-migrate any stray water tiles on non-ground layers to ground
+    // Auto-migrate any stray water tiles on non-ground layers to ground (via 16x16 spatial chunks)
     if (layerName !== 'ground') {
-      for (let y = startRow; y <= endRow; y++) {
-        for (let x = startCol; x <= endCol; x++) {
-          const key = this.getKey(x, y);
-          const cell = layer.get(key);
-          if (cell && (cell.tileId === 'water-wind-waker' || cell.tileId === 'water-animated')) {
-            layer.delete(key);
-            if (this.layers.ground) {
-              this.layers.ground.set(key, cell);
-            }
-          }
+      const strayWater = [];
+      this.forEachVisibleCell(layerName, startCol, endCol, startRow, endRow, (cell, x, y, key) => {
+        if (cell.tileId === 'water-wind-waker' || cell.tileId === 'water-animated') {
+          strayWater.push({ key, cell });
         }
+      });
+      if (strayWater.length > 0) {
+        for (const item of strayWater) {
+          layer.delete(item.key);
+          if (this.layers.ground) this.layers.ground.set(item.key, item.cell);
+        }
+        this.invalidateSpatialCaches();
       }
     }
 
@@ -1940,19 +2149,15 @@ export class TileMap {
       const magmaCells = [];
       const regularGroundCells = [];
 
-      for (let y = startRow; y <= endRow; y++) {
-        for (let x = startCol; x <= endCol; x++) {
-          const cell = layer.get(this.getKey(x, y));
-          if (!cell || cell.isRoot === false) continue;
-          if (cell.tileId === 'water-wind-waker') {
-            proceduralWaveCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
-          } else if (cell.tileId === 'magma-animated' || cell.tileId === 'magma-stylized') {
-            magmaCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
-          } else {
-            regularGroundCells.push({ x, y, cell });
-          }
+      this.forEachVisibleCell('ground', startCol, endCol, startRow, endRow, (cell, x, y) => {
+        if (cell.tileId === 'water-wind-waker') {
+          proceduralWaveCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
+        } else if (cell.tileId === 'magma-animated' || cell.tileId === 'magma-stylized') {
+          magmaCells.push({ x: x * this.tileSize, y: y * this.tileSize, tileSize: this.tileSize, cell, tx: x, ty: y });
+        } else {
+          regularGroundCells.push({ x, y, cell });
         }
-      }
+      });
 
       if (proceduralWaveCells.length > 0) {
         let renderedWithWebGL = false;
@@ -2041,24 +2246,20 @@ export class TileMap {
     }
 
     const sortedCells = [];
-    for (let y = startRow; y <= endRow; y++) {
-      for (let x = startCol; x <= endCol; x++) {
-        const cell = layer.get(this.getKey(x, y));
-        if (!cell || cell.isRoot === false) continue;
-        if (layerName === 'decor' && renderContext?.ySortGrass && cell.tileId) {
-          const lower = cell.tileId.toLowerCase();
-          if (lower === 'tall-grass' || lower === 'tallgrass' || lower.startsWith('tree-') || lower.startsWith('house-')) {
-            continue; // Drawn via unified 3D Y-Sort depth pipeline
-          }
+    this.forEachVisibleCell(layerName, startCol, endCol, startRow, endRow, (cell, x, y) => {
+      if (layerName === 'decor' && renderContext?.ySortGrass && cell.tileId) {
+        const lower = cell.tileId.toLowerCase();
+        if (lower === 'tall-grass' || lower === 'tallgrass' || lower.startsWith('tree-') || lower.startsWith('house-')) {
+          return; // Drawn via unified 3D Y-Sort depth pipeline
         }
-        sortedCells.push({
-          cell,
-          x,
-          y,
-          baseY: this.getCellBaseY(cell, x, y, assetLoader)
-        });
       }
-    }
+      sortedCells.push({
+        cell,
+        x,
+        y,
+        baseY: this.getCellBaseY(cell, x, y, assetLoader)
+      });
+    });
 
     sortedCells.sort((a, b) => a.baseY - b.baseY);
     for (let i = 0; i < sortedCells.length; i++) {
