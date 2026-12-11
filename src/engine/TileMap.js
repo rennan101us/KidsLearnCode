@@ -1956,12 +1956,13 @@ export class TileMap {
           if (isFlipped) {
             ctx.scale(-1, 1);
           }
-          ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+          const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.9 : 0;
+          ctx.drawImage(img, -drawW / 2 - seamPad / 2, -drawH / 2 - seamPad / 2, drawW + seamPad, drawH + seamPad);
           ctx.restore();
         } else {
-          // Add micro 0.5px overlap to guarantee zero sub-pixel seam lines between adjacent tiles
-          const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.5 : 0;
-          ctx.drawImage(img, destX, destY, rawW + seamPad, rawH + seamPad);
+          // Add micro overlap to guarantee zero sub-pixel seam lines between adjacent tiles
+          const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.9 : 0;
+          ctx.drawImage(img, destX - seamPad / 2, destY - seamPad / 2, rawW + seamPad, rawH + seamPad);
         }
         ctx.imageSmoothingEnabled = smoothing;
       }

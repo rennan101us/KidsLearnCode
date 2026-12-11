@@ -45,24 +45,24 @@ export function drawWaterfall(ctx, x, y, size, segment, timeMs, palette, lava, m
   ctx.fillRect(17, 0, 29, 64);
 
   if (lava) {
-    // Magma Cel-Shaded cellular crust plates & glowing gold veins flowing downward
-    for (let i = 0; i < 6; i++) {
-      const colX = 14 + (i % 3) * 14 + (i >= 3 ? 4 : 0);
-      const offset = (time * 48 + i * 23) % 64;
-      const rx = 5 + (i % 2) * 2.5;
-      const ry = 7 + (i % 3) * 2;
+    // Magma Cel-Shaded small cellular crust flecks & glowing gold veins flowing downward
+    for (let i = 0; i < 8; i++) {
+      const colX = 14 + (i % 4) * 11 + (i >= 4 ? 3 : 0);
+      const offset = (time * 52 + i * 19) % 64;
+      const rx = 2.1 + (i % 2) * 1.1;
+      const ry = 3.0 + (i % 3) * 1.2;
       for (const cy of [offset - 64, offset]) {
         ctx.fillStyle = highlight;
         ctx.beginPath();
-        ctx.ellipse(colX, cy, rx + 2.2, ry + 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(colX, cy, rx + 1.3, ry + 1.3, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = body;
         ctx.beginPath();
-        ctx.ellipse(colX, cy, rx + 0.8, ry + 0.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(colX, cy, rx + 0.5, ry + 0.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = dark;
         ctx.beginPath();
-        ctx.ellipse(colX, cy, rx - 1.2, ry - 1.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(colX, cy, rx - 0.4, ry - 0.4, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -103,7 +103,7 @@ export function drawWaterfall(ctx, x, y, size, segment, timeMs, palette, lava, m
   }
   ctx.restore();
 
-  if (base && mist) {
+  if (base && mist && !lava) {
     const opacity = ctx.globalAlpha;
     for (let i = 0; i < 9; i++) {
       const phase = (time * (lava ? 0.54 : 0.8) + i / 9) % 1;

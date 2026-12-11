@@ -3522,5 +3522,119 @@
         ]
       }
     ]
+  },
+  "tile_decor_magma_corner_nw": {
+    "nome": "Orla Orgânica de Magma (Canto NO)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_corner_nw",
+        "arquivo": "cenario/tile_decor_magma_corner_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_corner_ne": {
+    "nome": "Orla Orgânica de Magma (Canto NE)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_corner_ne",
+        "arquivo": "cenario/tile_decor_magma_corner_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_corner_sw": {
+    "nome": "Orla Orgânica de Magma (Canto SO)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_corner_sw",
+        "arquivo": "cenario/tile_decor_magma_corner_sw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_magma_corner_se": {
+    "nome": "Orla Orgânica de Magma (Canto SE)",
+    "cenario": [
+      {
+        "variante": "tile_decor_magma_corner_se",
+        "arquivo": "cenario/tile_decor_magma_corner_se.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_basalt_coast_join_e": {
+    "nome": "Junção Costeira de Basalto (Leste)",
+    "cenario": [
+      {
+        "variante": "tile_ground_basalt_coast_join_e",
+        "arquivo": "cenario/tile_ground_basalt_coast_join_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_basalt_coast_join_w": {
+    "nome": "Junção Costeira de Basalto (Oeste)",
+    "cenario": [
+      {
+        "variante": "tile_ground_basalt_coast_join_w",
+        "arquivo": "cenario/tile_ground_basalt_coast_join_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

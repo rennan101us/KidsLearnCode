@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>basalt coast inner join east</title>
+  <!-- Water foam wrapping from cliff base (y=44) down the east edge (x=50) -->
+  <path d="M46 42 H64 V54 H54 V64 H46 Z" fill="#7dd3fc" opacity="0.58"/>
+  <path d="M48 41 H64 V48 H52 V64 H48 Z" fill="#e0f7fa" opacity="0.86"/>
+  <!-- Solid basalt land on left (0..50) -->
+  <rect x="0" y="0" width="50" height="64" fill="#264966"/>
+  <!-- Solid basalt coastal column bridging x=48..64, y=0..44 flush with tile_cliff_volcanic_coast_s! -->
+  <path d="M48 0 H64 V44 H48 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M50 0 L57 3 L64 0 V43 H50 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.4"/>
+  <path d="M50 0 L57 3 L64 0 L57 7 Z" fill="#3d6f96"/>
+  <!-- East rocky rim continuing cleanly down to y=64 (aligns with edge rotated 90) -->
+  <path d="M42 0 H52 V64 H42 L45 48 L41 32 L45 16 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M46 4 L50 12 L48 24 L45 16 Z M46 28 L50 36 L48 48 L45 40 Z M46 50 L50 58 L48 64 H45 Z" fill="#3d6f96"/>
+  <path d="M12 44 Q20 40 28 45 Q20 47 12 44 Z" fill="#325e82" opacity="0.45"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>organic magma corner sw</title>
+  <path d="M0 0 H18 Q22 32 32 42 Q48 38 64 46 V64 H0 Z" fill="#fde047" opacity="0.88"/>
+  <path d="M0 0 H13 Q18 36 28 46 Q46 44 64 51 V64 H0 Z" fill="#ff7300"/>
+  <path d="M0 0 H11 L14 16 L12 32 L20 46 L32 53 L48 50 L64 53 V64 H0 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M0 0 H6 L7 34 L14 50 L30 57 L64 58 V64 H0 Z" fill="#264966"/>
+  <ellipse cx="26" cy="38" rx="4.5" ry="3.5" fill="#19334a" stroke="#fde047" stroke-width="1.2"/>
+</svg>

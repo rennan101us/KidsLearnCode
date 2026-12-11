@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>basalt coast inner join west</title>
+  <path d="M0 42 H18 V64 H10 V54 H0 Z" fill="#7dd3fc" opacity="0.58"/>
+  <path d="M0 41 H16 V64 H12 V48 H0 Z" fill="#e0f7fa" opacity="0.86"/>
+  <rect x="14" y="0" width="50" height="64" fill="#264966"/>
+  <path d="M0 0 H16 V44 H0 Z" fill="#19334a" stroke="#0e1f2e" stroke-width="2"/>
+  <path d="M0 0 L7 3 L14 0 V43 H0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.4"/>
+  <path d="M0 0 L7 3 L14 0 L7 7 Z" fill="#3d6f96"/>
+  <path d="M12 0 H22 L19 16 L23 32 L19 48 L22 64 H12 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M14 4 L19 12 L16 24 L14 16 Z M14 28 L19 36 L16 48 L14 40 Z M14 50 L19 58 L16 64 H14 Z" fill="#3d6f96"/>
+  <path d="M36 44 Q44 40 52 45 Q44 47 36 44 Z" fill="#325e82" opacity="0.45"/>
+</svg>

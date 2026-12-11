@@ -529,6 +529,16 @@ function paintSteppedVolcanicCoast(layers, region, isLandFn) {
         continue;
       }
 
+      // Junção estanque quando uma borda lateral (Leste/Oeste) encontra uma falésia costeira sul adjacente!
+      if (!e && ne && s && !inPierCove(x + 1, y - 1)) {
+        setCell(layers, 'ground', x, y, 'tile_ground_basalt_coast_join_e', { rotation: 0 });
+        continue;
+      }
+      if (!w && nw && s && !inPierCove(x - 1, y - 1)) {
+        setCell(layers, 'ground', x, y, 'tile_ground_basalt_coast_join_w', { rotation: 0 });
+        continue;
+      }
+
       // Cantos externos (2 lados adjacentes são água)
       if (!n && !w && s && e) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 0; }
       else if (!n && !e && s && w) { tileId = 'tile_ground_basalt_outer_corner'; rotation = 90; }
@@ -540,11 +550,12 @@ function paintSteppedVolcanicCoast(layers, region, isLandFn) {
       else if (!s && n) { tileId = 'tile_ground_basalt_edge'; rotation = 180; }
       else if (!w && e) { tileId = 'tile_ground_basalt_edge'; rotation = 270; }
       // Cantos internos (todos 4 lados são terra, mas 1 diagonal é água!)
+      // Se a diagonal sul tem uma falésia costeira logo abaixo, mantém basalto cheio para vedar 100%!
       else if (n && s && w && e) {
         if (!nw) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 0; }
         else if (!ne) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 90; }
-        else if (!se) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 180; }
-        else if (!sw) { tileId = 'tile_ground_basalt_inner_corner'; rotation = 270; }
+        else if (!se) { tileId = inPierCove(x + 1, y) ? 'tile_ground_basalt_inner_corner' : 'tile_ground_basalt'; rotation = inPierCove(x + 1, y) ? 180 : 0; }
+        else if (!sw) { tileId = inPierCove(x - 1, y) ? 'tile_ground_basalt_inner_corner' : 'tile_ground_basalt'; rotation = inPierCove(x - 1, y) ? 270 : 0; }
       }
 
       setCell(layers, 'ground', x, y, tileId, { rotation });
@@ -591,8 +602,12 @@ function paintOrganicMagma(layers, magmaCoords, skipDecorSet = new Set()) {
     const s = isM(x, y + 1);
     const w = isM(x - 1, y);
     const e = isM(x + 1, y);
-    // Aplica orla orgânica de basalto+crosta brilhante onde o magma toca terra sólida
-    if (!n) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_n');
+    // 360° orgânico: prioriza os 4 cantos (NW/NE/SW/SE) antes das bordas retas!
+    if (!n && !w) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_nw');
+    else if (!n && !e) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_ne');
+    else if (!s && !w) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_sw');
+    else if (!s && !e) setCell(layers, 'decor', x, y, 'tile_decor_magma_corner_se');
+    else if (!n) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_n');
     else if (!s) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_s');
     else if (!w) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_w');
     else if (!e) setCell(layers, 'decor', x, y, 'tile_decor_magma_edge_e');
@@ -714,35 +729,42 @@ function buildVolcanicIsland(layers) {
   // MAGMA CEL-SHADED ORGÂNICO + PONTES DE PEDRAS VULCÂNICAS + LAVAFALLS EM CASCATA
   // ==========================================================================
 
-  // 1) Fonte de Magma no Nível 3 (Cume) alimentando Lavafall em x=-84
-  paintOrganicMagma(layers, [
-    [-85, -26], [-84, -26], [-83, -26],
+  // 1) Fonte de Magma no Nível 3 (Cume) alimentando Lavafall em x=-84 (sem borda sul em -84,-25 para fluir contínuo!)
+  const tier3Magma = [
+    [-86, -28], [-85, -28], [-84, -28], [-83, -28],
+    [-86, -27], [-85, -27], [-84, -27], [-83, -27],
+    [-86, -26], [-85, -26], [-84, -26], [-83, -26],
     [-85, -25], [-84, -25], [-83, -25]
-  ]);
+  ];
+  paintOrganicMagma(layers, tier3Magma, new Set([keyOf(-84, -25)]));
 
-  // 2) Piscina de Magma no Nível 2 (recebe Lavafall do Nível 3 em -84,-22 e alimenta Lavafall em -82,-10!)
+  // 2) Piscina & Canal de Magma no Nível 2 (recebe Lavafall em -84,-22 e molda o caminho até -82,-11!)
   const tier2Magma = [];
   for (let y = -22; y <= -18; y++) {
-    for (let x = -86; x <= -81; x++) tier2Magma.push([x, y]);
+    for (let x = -87; x <= -81; x++) tier2Magma.push([x, y]);
   }
-  for (let y = -13; y <= -11; y++) {
-    tier2Magma.push([-83, y], [-82, y]);
+  for (let y = -15; y <= -11; y++) {
+    for (let x = -84; x <= -81; x++) tier2Magma.push([x, y]);
   }
-  paintOrganicMagma(layers, tier2Magma, new Set([keyOf(-84, -22)]));
+  paintOrganicMagma(layers, tier2Magma, new Set([keyOf(-84, -22), keyOf(-82, -11)]));
 
-  // 3) Canal de Magma no Nível 1 (recebe Lavafall do Nível 2 em -82,-8 e cruza até alimentar Lavafall em -72..-71!)
+  // 3) Rios de Magma Cel-Shaded no Nível 1 moldando os caminhos (canal oeste + lagoa leste!)
   const tier1Magma = [];
   for (let y = -8; y <= -4; y++) {
-    for (let x = -85; x <= -79; x++) tier1Magma.push([x, y]);
+    for (let x = -85; x <= -78; x++) tier1Magma.push([x, y]);
   }
   for (let y = -3; y <= 6; y++) {
     for (let x = -83; x <= -78; x++) tier1Magma.push([x, y]);
   }
-  // Bacia que alimenta a lavafall dupla sul em x=-72..-71
-  for (let y = 7; y <= 9; y++) {
-    for (let x = -74; x <= -70; x++) tier1Magma.push([x, y]);
+  // Bacia que alimenta a lavafall dupla sul em x=-72..-71 (sem borda sul nos bicos de saída!)
+  for (let y = 5; y <= 9; y++) {
+    for (let x = -75; x <= -69; x++) tier1Magma.push([x, y]);
   }
-  paintOrganicMagma(layers, tier1Magma, new Set([keyOf(-82, -8)]));
+  // Lagoa de magma leste moldando a curva da trilha no Nível 1 (x=-61..-57, y=-6..-2)
+  for (let y = -6; y <= -2; y++) {
+    for (let x = -61; x <= -57; x++) tier1Magma.push([x, y]);
+  }
+  paintOrganicMagma(layers, tier1Magma, new Set([keyOf(-82, -8), keyOf(-72, 9), keyOf(-71, 9)]));
 
   // Ponte de Pedras Vulcânicas Horizontal atravessando o Canal de Magma do Nível 1 (y=1..2)!
   for (let x = -83; x <= -78; x++) {
@@ -835,7 +857,13 @@ function buildVolcanicIsland(layers) {
   for (const [bx, by] of [[-82, -33], [-68, -33], [-82, -27], [-68, -27]]) {
     setCell(layers, 'solid', bx, by, 'struct_magma_brazier');
   }
-  setCell(layers, 'characters', -75, -30, 'dragon_land_magma'); // Boss Ignis!
+  setCell(layers, 'characters', -75, -30, 'dragon_land_magma'); // Boss Ignis no Cume!
+
+  // Dragões Vulcânicos adicionais patrulhando longe do acampamento dos NPCs (Níveis 0, 1 e 2)
+  setCell(layers, 'characters', -92, 5, 'dragon_land_boulder');  // Terran patrulhando o campo oeste (Nível 1)
+  setCell(layers, 'characters', -68, -4, 'dragon_land_boulder'); // Terran próximo às pontes de lava (Nível 1)
+  setCell(layers, 'characters', -88, -14, 'dragon_land_magma');  // Ignis jovem vigiando a encosta oeste (Nível 2)
+  setCell(layers, 'characters', -82, 23, 'dragon_land_boulder'); // Terran guardando a Clareira de Cristais (Nível 0)
 
   // Esporão Sul (Nível 0) + ROTA QUEBRÁVEL #3 (Clareira Secreta de Cristais & Baú Raro!)
   paintLine(layers, -55, 12, -55, 18, 'tile_ground_volcanic_path');
