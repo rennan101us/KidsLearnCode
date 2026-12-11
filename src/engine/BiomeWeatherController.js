@@ -85,6 +85,7 @@ export class BiomeWeatherController {
 
     // Pool fixo de partículas (sem alocações por frame -> 60fps estável)
     this.maxParticles = 90;
+    this.activeParticleCount = this.maxParticles;
     this.particles = Array.from({ length: this.maxParticles }, () => ({
       x: Math.random() * 1400,
       y: Math.random() * 900,
@@ -94,6 +95,13 @@ export class BiomeWeatherController {
       alpha: 0.7,
       phase: Math.random() * Math.PI * 2
     }));
+
+    // Rastreamento da câmera para paralaxe suave e limitada (sem custo de mundo)
+    this.lastCameraX = null;
+    this.lastCameraY = null;
+    this.parallaxFactor = 0.35;
+    this.maxParallaxSpeed = 180; // px/s máximo de influência da câmera
+    this.initializedViewport = false;
 
     this.biomeCheckCooldown = 0;
   }
@@ -185,12 +193,28 @@ export class BiomeWeatherController {
     return 0.92;
   }
 
-  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false) {
+  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false, camera = null, performancePreset = '8gb') {
     const dt = Math.min(deltaTimeMs / 1000, 0.05);
+
+    // Ajusta contagem ativa do pool fixo conforme preset de performance (sem realocar)
+    this.activeParticleCount = performancePreset === '4gb'
+      ? Math.min(50, this.maxParticles)
+      : this.maxParticles;
+
+    // Distribui partículas na viewport real na primeira execução
+    if (!this.initializedViewport && viewportW > 0 && viewportH > 0) {
+      this.initializedViewport = true;
+      for (let i = 0; i < this.particles.length; i++) {
+        this.particles[i].x = Math.random() * viewportW;
+        this.particles[i].y = Math.random() * viewportH;
+      }
+    }
 
     if (isIndoor) {
       this.weatherIntensity = Math.max(0, this.weatherIntensity - dt * 3.0);
       this.currentTint.a = Math.max(0, this.currentTint.a - dt * 1.5);
+      this.lastCameraX = null;
+      this.lastCameraY = null;
       return;
     }
 
@@ -219,31 +243,60 @@ export class BiomeWeatherController {
     const targetIntensity = activeBiome.weather === 'clear' ? 0 : 1;
     this.weatherIntensity += (targetIntensity - this.weatherIntensity) * Math.min(1, dt * 2.0);
 
+    // Calcula deslocamento de paralaxe suave e limitado a partir da câmera
+    let camShiftX = 0;
+    let camShiftY = 0;
+    if (camera && Number.isFinite(camera.x) && Number.isFinite(camera.y)) {
+      if (this.lastCameraX !== null && this.lastCameraY !== null) {
+        const rawDx = camera.x - this.lastCameraX;
+        const rawDy = camera.y - this.lastCameraY;
+        const jumpDistSq = rawDx * rawDx + rawDy * rawDy;
+        // Ignora saltos grandes (teleporte / troca de cena)
+        if (jumpDistSq < 250 * 250 && dt > 0) {
+          const maxStep = this.maxParallaxSpeed * dt;
+          camShiftX = Math.max(-maxStep, Math.min(maxStep, -rawDx * this.parallaxFactor));
+          camShiftY = Math.max(-maxStep, Math.min(maxStep, -rawDy * this.parallaxFactor));
+        }
+      }
+      this.lastCameraX = camera.x;
+      this.lastCameraY = camera.y;
+    } else {
+      this.lastCameraX = null;
+      this.lastCameraY = null;
+    }
+
     if (this.weatherIntensity <= 0.02) return;
 
     const weather = activeBiome.weather;
-    for (let i = 0; i < this.particles.length; i++) {
+    const count = this.activeParticleCount;
+    const margin = 24;
+    const spanW = Math.max(100, viewportW) + margin * 2;
+    const spanH = Math.max(100, viewportH) + margin * 2;
+
+    for (let i = 0; i < count; i++) {
       const p = this.particles[i];
       p.phase += dt * 2.4;
       if (weather === 'snow') {
-        p.x += (Math.sin(p.phase) * 28 - 14) * dt;
-        p.y += (55 + (i % 5) * 14) * dt;
+        p.x += (Math.sin(p.phase) * 28 - 14) * dt + camShiftX;
+        p.y += (55 + (i % 5) * 14) * dt + camShiftY;
         p.size = 2 + (i % 3);
       } else if (weather === 'embers') {
-        p.x += (Math.sin(p.phase * 1.5) * 24 + 8) * dt;
-        p.y -= (48 + (i % 4) * 16) * dt;
+        p.x += (Math.sin(p.phase * 1.5) * 24 + 8) * dt + camShiftX;
+        p.y += -(48 + (i % 4) * 16) * dt + camShiftY;
         p.size = 2 + (i % 3);
       } else if (weather === 'storm') {
-        p.x -= 160 * dt;
-        p.y += 520 * dt;
+        p.x += -160 * dt + camShiftX;
+        p.y += 520 * dt + camShiftY;
         p.size = 12 + (i % 8);
       }
 
-      // Wrap around viewport
-      if (p.y > viewportH + 20) { p.y = -15; p.x = Math.random() * viewportW; }
-      if (p.y < -20) { p.y = viewportH + 15; p.x = Math.random() * viewportW; }
-      if (p.x < -20) p.x = viewportW + 15;
-      if (p.x > viewportW + 20) p.x = -15;
+      // Wrap modular limpo nas 4 bordas da viewport (evita faixas vazias em voo diagonal)
+      if (p.x < -margin || p.x > viewportW + margin) {
+        p.x = (((p.x + margin) % spanW) + spanW) % spanW - margin;
+      }
+      if (p.y < -margin || p.y > viewportH + margin) {
+        p.y = (((p.y + margin) % spanH) + spanH) % spanH - margin;
+      }
     }
 
     if (weather === 'storm') {
@@ -273,31 +326,44 @@ export class BiomeWeatherController {
 
     if (this.weatherIntensity <= 0.02) return;
     const weather = this.getCurrentBiome().weather;
+    const count = this.activeParticleCount;
 
     ctx.save();
     if (weather === 'snow') {
       ctx.fillStyle = `rgba(240, 250, 255, ${(0.78 * this.weatherIntensity).toFixed(3)})`;
-      for (let i = 0; i < this.particles.length; i++) {
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
         const p = this.particles[i];
-        ctx.beginPath();
+        ctx.moveTo(p.x + p.size, p.y);
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.fill();
     } else if (weather === 'embers') {
-      for (let i = 0; i < this.particles.length; i++) {
+      // Lote 1: brasas douradas (i % 3 === 0)
+      ctx.fillStyle = `rgba(253, 224, 71, ${(0.85 * this.weatherIntensity).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < count; i += 3) {
         const p = this.particles[i];
-        ctx.fillStyle = (i % 3 === 0)
-          ? `rgba(253, 224, 71, ${(0.85 * this.weatherIntensity).toFixed(3)})`
-          : `rgba(249, 115, 22, ${(0.75 * this.weatherIntensity).toFixed(3)})`;
-        ctx.beginPath();
+        ctx.moveTo(p.x + p.size, p.y);
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.fill();
+
+      // Lote 2: brasas alaranjadas (restante)
+      ctx.fillStyle = `rgba(249, 115, 22, ${(0.75 * this.weatherIntensity).toFixed(3)})`;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        if (i % 3 === 0) continue;
+        const p = this.particles[i];
+        ctx.moveTo(p.x + p.size, p.y);
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      }
+      ctx.fill();
     } else if (weather === 'storm') {
       ctx.strokeStyle = `rgba(186, 230, 253, ${(0.52 * this.weatherIntensity).toFixed(3)})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      for (let i = 0; i < this.particles.length; i++) {
+      for (let i = 0; i < count; i++) {
         const p = this.particles[i];
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(p.x - 4, p.y + p.size);
