@@ -1173,6 +1173,40 @@ export class DragonManager {
     }
   }
 
+  spawnPetHearts(cx, cy) {
+    try { soundFX?.playPetHearts?.(); } catch (_) {}
+    for (let i = 0; i < 9; i++) {
+      this.combatParticles.push({
+        type: 'heart_float',
+        x: cx + (Math.random() - 0.5) * 44,
+        y: cy - 10 + (Math.random() - 0.5) * 18,
+        vx: (Math.random() - 0.5) * 18,
+        vy: -(34 + Math.random() * 26),
+        swayPhase: Math.random() * Math.PI * 2,
+        size: 8 + Math.random() * 5,
+        color: i % 3 === 0 ? '#f472b6' : '#ef4444',
+        delay: i * 0.06,
+        alpha: 1.0,
+        life: 0,
+        maxLife: 1.15 + Math.random() * 0.35
+      });
+    }
+  }
+
+  spawnFoodChompAnimation(itemId, iconSrc = null) {
+    const src = iconSrc || `assets/ilha-lua/icones/${itemId}.svg`;
+    const img = new Image();
+    img.src = src;
+    this.activeFoodChomp = {
+      itemId,
+      img,
+      timer: 0,
+      duration: 1.45,
+      biteStage: 0,
+      biteTimes: [0.18, 0.58, 0.98]
+    };
+  }
+
   feedActiveDragon(itemId, inventorySystem = null) {
     const dragon = this.getActiveDragon();
     if (!dragon) return { success: false, reason: 'Nenhum dragão ativo na equipe para alimentar!' };
@@ -2109,6 +2143,37 @@ export class DragonManager {
 
     // 3. Update Combat Particles, Sakuga VFX & Synchronized Tile Terrain Interactions
     this.sakugaVfx.update(dt);
+    if (this.activeFoodChomp) {
+      const ch = this.activeFoodChomp;
+      ch.timer += dt;
+      const fxX = (this.mode === 'mounted' && player) ? player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && player) ? player.y - 10 : this.y - 10;
+      while (ch.biteStage < ch.biteTimes.length && ch.timer >= ch.biteTimes[ch.biteStage]) {
+        ch.biteStage++;
+        try { soundFX?.playChomp?.(0.95 + ch.biteStage * 0.08); } catch (_) {}
+        // Spawn flying food crumbs on each chomp!
+        for (let c = 0; c < 6; c++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 38 + Math.random() * 48;
+          this.combatParticles.push({
+            type: 'crumb',
+            x: fxX + (Math.random() - 0.5) * 12,
+            y: fxY + (Math.random() - 0.5) * 10,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 28,
+            drag: 0.92,
+            size: 3 + Math.random() * 2.5,
+            color: c % 2 === 0 ? '#f59e0b' : '#fde047',
+            alpha: 1.0,
+            life: 0,
+            maxLife: 0.45
+          });
+        }
+      }
+      if (ch.timer >= ch.duration) {
+        this.activeFoodChomp = null;
+      }
+    }
     for (let i = this.pendingTerrainActions.length - 1; i >= 0; i--) {
       const act = this.pendingTerrainActions[i];
       act.delay -= dt;
@@ -3831,6 +3896,48 @@ export class DragonManager {
 
       ctx.restore();
     }
+
+    // Render Pokémon-style progressive-bite food chomp animation above active dragon
+    if (this.activeFoodChomp && this.activeFoodChomp.biteStage < 3) {
+      const ch = this.activeFoodChomp;
+      const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.y - 16 : this.y - 16;
+      const bounce = Math.sin(ch.timer * 18) * 3;
+      const drawSize = 40;
+      const left = fxX - drawSize / 2;
+      const top = fxY - drawSize / 2 + bounce;
+
+      ctx.save();
+      // Clipping region with progressive circular bite marks taken out of the food!
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 2, drawSize + 4, drawSize + 4);
+      if (ch.biteStage >= 1) {
+        // Bite 1: top-right circular bite removed (counter-clockwise for evenodd cutout)
+        ctx.moveTo(left + drawSize * 0.85 + 15, top + drawSize * 0.25);
+        ctx.arc(left + drawSize * 0.85, top + drawSize * 0.25, 16, 0, Math.PI * 2, true);
+      }
+      if (ch.biteStage >= 2) {
+        // Bite 2: bottom-right & center-right circular bite removed
+        ctx.moveTo(left + drawSize * 0.72 + 18, top + drawSize * 0.72);
+        ctx.arc(left + drawSize * 0.72, top + drawSize * 0.72, 18, 0, Math.PI * 2, true);
+      }
+      ctx.clip('evenodd');
+
+      if (ch.img && ch.img.complete && ch.img.naturalWidth > 0) {
+        ctx.drawImage(ch.img, left, top, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fxX, fxY + bounce, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   renderTrainingTargets(ctx) {
@@ -3869,6 +3976,48 @@ export class DragonManager {
 
       ctx.restore();
     }
+
+    // Render Pokémon-style progressive-bite food chomp animation above active dragon
+    if (this.activeFoodChomp && this.activeFoodChomp.biteStage < 3) {
+      const ch = this.activeFoodChomp;
+      const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.y - 16 : this.y - 16;
+      const bounce = Math.sin(ch.timer * 18) * 3;
+      const drawSize = 40;
+      const left = fxX - drawSize / 2;
+      const top = fxY - drawSize / 2 + bounce;
+
+      ctx.save();
+      // Clipping region with progressive circular bite marks taken out of the food!
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 2, drawSize + 4, drawSize + 4);
+      if (ch.biteStage >= 1) {
+        // Bite 1: top-right circular bite removed (counter-clockwise for evenodd cutout)
+        ctx.moveTo(left + drawSize * 0.85 + 15, top + drawSize * 0.25);
+        ctx.arc(left + drawSize * 0.85, top + drawSize * 0.25, 16, 0, Math.PI * 2, true);
+      }
+      if (ch.biteStage >= 2) {
+        // Bite 2: bottom-right & center-right circular bite removed
+        ctx.moveTo(left + drawSize * 0.72 + 18, top + drawSize * 0.72);
+        ctx.arc(left + drawSize * 0.72, top + drawSize * 0.72, 18, 0, Math.PI * 2, true);
+      }
+      ctx.clip('evenodd');
+
+      if (ch.img && ch.img.complete && ch.img.naturalWidth > 0) {
+        ctx.drawImage(ch.img, left, top, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fxX, fxY + bounce, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   renderParticles(ctx) {
@@ -3880,7 +4029,40 @@ export class DragonManager {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      if (p.type === 'poof_cloud') {
+      if (p.type === 'heart_float') {
+        // Plump filled Animal Crossing-style floating heart
+        const sz = p.size || 10;
+        const swayX = Math.sin(p.life * 5.2 + (p.swayPhase || 0)) * 6;
+        ctx.save();
+        ctx.translate(p.x + swayX, p.y);
+        ctx.scale(sz / 12, sz / 12);
+        ctx.beginPath();
+        ctx.moveTo(0, 4);
+        ctx.bezierCurveTo(-12, -4, -12, -14, -5, -14);
+        ctx.bezierCurveTo(-1, -14, 0, -10, 0, -9);
+        ctx.bezierCurveTo(0, -10, 1, -14, 5, -14);
+        ctx.bezierCurveTo(12, -14, 12, -4, 0, 4);
+        ctx.closePath();
+        ctx.fillStyle = p.color || '#ef4444';
+        ctx.fill();
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        // Cute specular dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-4.5, -8.5, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (p.type === 'crumb') {
+        ctx.fillStyle = p.color || '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size || 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (p.type === 'poof_cloud') {
         // Fluffy cel-shaded cartoon smoke puff with crisp outline & highlight
         const rad = Math.max(3, p.size || 16);
         ctx.save();
@@ -3975,6 +4157,48 @@ export class DragonManager {
 
       ctx.restore();
     }
+
+    // Render Pokémon-style progressive-bite food chomp animation above active dragon
+    if (this.activeFoodChomp && this.activeFoodChomp.biteStage < 3) {
+      const ch = this.activeFoodChomp;
+      const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.y - 16 : this.y - 16;
+      const bounce = Math.sin(ch.timer * 18) * 3;
+      const drawSize = 40;
+      const left = fxX - drawSize / 2;
+      const top = fxY - drawSize / 2 + bounce;
+
+      ctx.save();
+      // Clipping region with progressive circular bite marks taken out of the food!
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 2, drawSize + 4, drawSize + 4);
+      if (ch.biteStage >= 1) {
+        // Bite 1: top-right circular bite removed (counter-clockwise for evenodd cutout)
+        ctx.moveTo(left + drawSize * 0.85 + 15, top + drawSize * 0.25);
+        ctx.arc(left + drawSize * 0.85, top + drawSize * 0.25, 16, 0, Math.PI * 2, true);
+      }
+      if (ch.biteStage >= 2) {
+        // Bite 2: bottom-right & center-right circular bite removed
+        ctx.moveTo(left + drawSize * 0.72 + 18, top + drawSize * 0.72);
+        ctx.arc(left + drawSize * 0.72, top + drawSize * 0.72, 18, 0, Math.PI * 2, true);
+      }
+      ctx.clip('evenodd');
+
+      if (ch.img && ch.img.complete && ch.img.naturalWidth > 0) {
+        ctx.drawImage(ch.img, left, top, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fxX, fxY + bounce, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   renderDamageNumbers(ctx) {
@@ -3987,6 +4211,48 @@ export class DragonManager {
       ctx.font = 'bold 12px "JetBrains Mono", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(d.text, d.x || 0, d.y || 0);
+      ctx.restore();
+    }
+
+    // Render Pokémon-style progressive-bite food chomp animation above active dragon
+    if (this.activeFoodChomp && this.activeFoodChomp.biteStage < 3) {
+      const ch = this.activeFoodChomp;
+      const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.y - 16 : this.y - 16;
+      const bounce = Math.sin(ch.timer * 18) * 3;
+      const drawSize = 40;
+      const left = fxX - drawSize / 2;
+      const top = fxY - drawSize / 2 + bounce;
+
+      ctx.save();
+      // Clipping region with progressive circular bite marks taken out of the food!
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 2, drawSize + 4, drawSize + 4);
+      if (ch.biteStage >= 1) {
+        // Bite 1: top-right circular bite removed (counter-clockwise for evenodd cutout)
+        ctx.moveTo(left + drawSize * 0.85 + 15, top + drawSize * 0.25);
+        ctx.arc(left + drawSize * 0.85, top + drawSize * 0.25, 16, 0, Math.PI * 2, true);
+      }
+      if (ch.biteStage >= 2) {
+        // Bite 2: bottom-right & center-right circular bite removed
+        ctx.moveTo(left + drawSize * 0.72 + 18, top + drawSize * 0.72);
+        ctx.arc(left + drawSize * 0.72, top + drawSize * 0.72, 18, 0, Math.PI * 2, true);
+      }
+      ctx.clip('evenodd');
+
+      if (ch.img && ch.img.complete && ch.img.naturalWidth > 0) {
+        ctx.drawImage(ch.img, left, top, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fxX, fxY + bounce, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -4343,6 +4609,48 @@ export class DragonManager {
       ctx.fillText(text, 0, badgeY);
       ctx.restore();
 
+      ctx.restore();
+    }
+
+    // Render Pokémon-style progressive-bite food chomp animation above active dragon
+    if (this.activeFoodChomp && this.activeFoodChomp.biteStage < 3) {
+      const ch = this.activeFoodChomp;
+      const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.x + 32 : this.x + 32;
+      const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+        ? window.game.player.y - 16 : this.y - 16;
+      const bounce = Math.sin(ch.timer * 18) * 3;
+      const drawSize = 40;
+      const left = fxX - drawSize / 2;
+      const top = fxY - drawSize / 2 + bounce;
+
+      ctx.save();
+      // Clipping region with progressive circular bite marks taken out of the food!
+      ctx.beginPath();
+      ctx.rect(left - 2, top - 2, drawSize + 4, drawSize + 4);
+      if (ch.biteStage >= 1) {
+        // Bite 1: top-right circular bite removed (counter-clockwise for evenodd cutout)
+        ctx.moveTo(left + drawSize * 0.85 + 15, top + drawSize * 0.25);
+        ctx.arc(left + drawSize * 0.85, top + drawSize * 0.25, 16, 0, Math.PI * 2, true);
+      }
+      if (ch.biteStage >= 2) {
+        // Bite 2: bottom-right & center-right circular bite removed
+        ctx.moveTo(left + drawSize * 0.72 + 18, top + drawSize * 0.72);
+        ctx.arc(left + drawSize * 0.72, top + drawSize * 0.72, 18, 0, Math.PI * 2, true);
+      }
+      ctx.clip('evenodd');
+
+      if (ch.img && ch.img.complete && ch.img.naturalWidth > 0) {
+        ctx.drawImage(ch.img, left, top, drawSize, drawSize);
+      } else {
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#713c38';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(fxX, fxY + bounce, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }

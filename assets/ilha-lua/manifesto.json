@@ -5538,5 +5538,31 @@
         ]
       }
     ]
+  },
+  "prop_lua_trail_sign": {
+    "nome": "Placa de Trilha de Madeira",
+    "icone": "icones/prop_lua_trail_sign.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_lua_trail_sign",
+        "arquivo": "cenario/prop_lua_trail_sign.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          10,
+          48,
+          50
+        ]
+      }
+    ]
   }
 }

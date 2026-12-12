@@ -342,6 +342,139 @@ export class SoundFX {
       popOsc.stop(now + 0.048);
     } catch (e) {}
   }
+
+  // 11. Som cartoon de "poof" (nuvem de fumaça quando o baú desaparece)
+  playPoof() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      // 1. Sopro de fumaça (ruído branco filtrado com envelope rápido)
+      const bufferSize = Math.floor(ctx.sampleRate * 0.22);
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.38));
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(920, now);
+      filter.frequency.exponentialRampToValueAtTime(280, now + 0.20);
+      filter.Q.value = 0.9;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.32, now + 0.015);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.22);
+
+      // 2. "Pop" grave e fofo de desaparecimento cartoon
+      const pop = ctx.createOscillator();
+      const popGain = ctx.createGain();
+      pop.type = 'sine';
+      pop.frequency.setValueAtTime(340, now);
+      pop.frequency.exponentialRampToValueAtTime(110, now + 0.11);
+
+      popGain.gain.setValueAtTime(0.22, now);
+      popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      pop.connect(popGain);
+      popGain.connect(ctx.destination);
+      pop.start(now);
+      pop.stop(now + 0.13);
+    } catch (e) {}
+  }
+
+  // 12. Som alegre estilo Animal Crossing para corações de carinho no dragão
+  playPetHearts() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 -> E5 -> G5 -> C6
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.085;
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        overtone.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        overtone.frequency.setValueAtTime(freq * 2, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+
+        osc.connect(gain);
+        overtone.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        overtone.start(t);
+        osc.stop(t + 0.30);
+        overtone.stop(t + 0.30);
+      });
+    } catch (e) {}
+  }
+
+  // 13. Som fofo de "chomp!" (mordida estilo Pokémon ao alimentar o dragão)
+  playChomp(pitchScale = 1.0) {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // 1. Crocância curta (ruído filtrado em faixa média)
+      const len = Math.floor(ctx.sampleRate * 0.09);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1250 * pitchScale, now);
+      bp.Q.value = 1.4;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.28, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.09);
+
+      // 2. "Chomp" de mandíbula cartoon (pitch drop rápido)
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280 * pitchScale, now);
+      osc.frequency.exponentialRampToValueAtTime(95 * pitchScale, now + 0.085);
+      og.gain.setValueAtTime(0.24, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      osc.connect(og);
+      og.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.10);
+    } catch (e) {}
+  }
 }
 
 export const soundFX = new SoundFX();

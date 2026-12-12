@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>wooden trail signpost</title>
+  <ellipse cx="32" cy="56" rx="13" ry="4.5" fill="#513d3f" opacity="0.26"/>
+  <!-- Wooden post -->
+  <rect x="28" y="26" width="8" height="30" rx="2" fill="#995334" stroke="#713c38" stroke-width="2"/>
+  <path d="M30 28 V54" stroke="#c77341" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- Upper right-pointing arrow board -->
+  <path d="M12 12 H46 L54 20 L46 28 H12 Z" fill="#c77341" stroke="#713c38" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M15 15 H44" stroke="#eda65a" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M18 19 H41 M18 24 H35" stroke="#713c38" stroke-width="2" stroke-linecap="round"/>
+  <!-- Lower left-pointing arrow board -->
+  <path d="M50 30 H18 L10 37 L18 44 H50 Z" fill="#d9874e" stroke="#713c38" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M19 36 H43 M24 40 H43" stroke="#713c38" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Tiny grass tufts at base -->
+  <circle cx="25" cy="55" r="3" fill="#45a853"/>
+  <circle cx="39" cy="55" r="3" fill="#45a853"/>
+</svg>

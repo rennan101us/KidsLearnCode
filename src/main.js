@@ -1516,7 +1516,7 @@ class RPGApplication {
             }
           }
 
-          if (clickedSolidCell && (clickedSolidCell.tileId === 'sign' || clickedSolidCell.tileId === 'prop_volcanic_sign' || clickedSolidCell.tileId === 'prop_glacial_sign')) {
+          if (clickedSolidCell && (clickedSolidCell.tileId === 'sign' || clickedSolidCell.tileId === 'prop_lua_trail_sign' || clickedSolidCell.tileId === 'prop_volcanic_sign' || clickedSolidCell.tileId === 'prop_glacial_sign')) {
             const sCx = clickTx * tsFerry + tsFerry * 0.5;
             const sCy = clickTy * tsFerry + tsFerry * 0.5;
             if (Math.hypot(sCx - pCenterXMech, sCy - pCenterYMech) <= maxMechDist) {
@@ -1653,9 +1653,11 @@ class RPGApplication {
             return;
           }
 
-          // 2. Otherwise center camera on Hero
-          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-          this.showToast('Câmera centralizada no Herói [F]');
+          // 2. Otherwise center camera on Hero ONLY in Editor mode
+          if (this.mode === 'edit') {
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+            this.showToast('Câmera centralizada no Herói [F]');
+          }
           return;
         }
 
@@ -1745,14 +1747,7 @@ class RPGApplication {
             return;
           }
 
-          // 1. Check proximity to placed or companion dragons
-          const nearbyDragon = this.findNearbyDragon(this.player.x, this.player.y, 110);
-          if (nearbyDragon) {
-            this.interactWithDragon(nearbyDragon);
-            return;
-          }
-
-          // 2. Check proximity to placed NPCs on TileMap ('characters' layer)
+          // 1. Check proximity to placed NPCs on TileMap ('characters' layer)
           const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 90);
           if (nearbyNpc) {
             this.interactWithNPC(nearbyNpc);
@@ -1788,14 +1783,7 @@ class RPGApplication {
             return;
           }
 
-          // 2. Check proximity to placed wild dragons on TileMap
-          const nearbyDragon = this.findNearbyDragon(this.player.x, this.player.y, 90);
-          if (nearbyDragon) {
-            this.interactWithDragon(nearbyDragon);
-            return;
-          }
-
-          // 3. Check proximity to placed dragon nests, incubators or eggs on TileMap
+          // 2. Check proximity to placed dragon nests, incubators or eggs on TileMap
           const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 90);
           if (nearbyNest) {
             this.interactWithPlacedNest(nearbyNest);
@@ -1888,9 +1876,16 @@ class RPGApplication {
 
     this.canvas.addEventListener('mousemove', (e) => {
       if (this.mode === 'edit') {
+        this.canvas.style.cursor = '';
         this.editorController.handleMouseMove(e, this.canvas);
       } else if (this.mode === 'play') {
         handleMouseMovePlayMode(e);
+        if (!this.playModeInteraction?.activeMode && this.camera && this.player) {
+          const rect = this.canvas.getBoundingClientRect();
+          const worldPos = this.camera.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+          const hoveredDragon = this.findNearbyDragon(worldPos.x - 32, worldPos.y - 32, 52);
+          this.canvas.style.cursor = hoveredDragon ? 'help' : '';
+        }
       }
     });
 
@@ -6194,7 +6189,7 @@ class RPGApplication {
         }
 
         // 3c. Placas de Direção (Ilha Lua, Glacial, Vulcânica, Tempestuosa)
-        if (tid === 'sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') {
+        if (tid === 'sign' || tid === 'prop_lua_trail_sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') {
           soundFX.playPop(1.05);
           this.openSignpostModal(tx, ty, cell);
           return true;
@@ -6718,7 +6713,7 @@ class RPGApplication {
         else if (tid === 'struct_thunder_pillar' && (root.beamDir || root.beamDirs)) { isInteractive = true; w = 1; h = 2; }
         else if (tid === 'struct_storm_power_source') { isInteractive = true; }
         else if (tid === 'struct_volcanic_push_boulder' || tid === 'struct_volcanic_reset_totem') { isInteractive = true; }
-        else if (tid === 'prop_mailbox_wood' || tid === 'sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') { isInteractive = true; }
+        else if (tid === 'prop_mailbox_wood' || tid === 'sign' || tid === 'prop_lua_trail_sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') { isInteractive = true; }
         else if (tid === 'struct_magma_brazier' && root.puzzleGroup && !root.lit) { isInteractive = true; }
         else if (tid === 'struct_eternal_ice_wall') { isInteractive = true; }
         else if (tid === 'struct_cromos_shop') { isInteractive = true; w = 3; h = 3; }
@@ -7559,27 +7554,125 @@ class RPGApplication {
   }
 
   interactWithDragon(dragon) {
-    // Apenas o dragão companheiro do próprio jogador pode ser interagido
+    // Apenas o dragão companheiro do próprio jogador pode ser interagido (clicando nele)
     if (!dragon || !dragon.isCompanion) return;
 
-    this.player.isDialogueActive = true;
-    this.player.resetKeys();
-    this.activeDialogueNPC = dragon;
-    this.dialogueSystem.openDragonConversation(dragon, this.dragonManager, {
-      onPet: (d) => {
-        this.showToast(`Você acariciou ${d.name}! Ele soltou faíscas de alegria.`);
-      },
-      onRecruit: (d, res) => {
-        if (res && res.success) {
-          this.showToast(`✨ ${d.name} (Nv. ${d.level || 1}) entrou na sua Bolsa de Dragões!`);
-          this.triggerAutoSave();
-          this.updateDragonQuickHUD?.();
-          this.updateDragonSkillBar?.();
-        } else {
-          this.showToast(res?.reason || 'Não foi possível recrutar o dragão.');
-        }
+    const existing = document.getElementById('dragon-quick-action-menu');
+    if (existing) existing.remove();
+
+    soundFX.playPop(1.15);
+
+    const DRAGON_FOOD_META = [
+      { id: 'sea_bass', name: 'Robalo Fresco', icon: 'assets/ilha-lua/icones/sea_bass.svg' },
+      { id: 'item_energy_berry', name: 'Fruta Energética', icon: 'assets/ilha-lua/icones/item_energy_berry.svg' },
+      { id: 'magic_flower', name: 'Flor Astral', icon: 'assets/ilha-lua/icones/magic_flower.svg' },
+      { id: 'seed_berry_bush', name: 'Frutas Silvestres', icon: 'assets/ilha-lua/icones/seed_berry_bush.svg' },
+      { id: 'soft_hay', name: 'Feno Fresco', icon: 'assets/ilha-lua/icones/soft_hay.svg' }
+    ];
+
+    const overlay = document.createElement('div');
+    overlay.id = 'dragon-quick-action-menu';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9996;display:flex;align-items:center;justify-content:center;background:rgba(45,30,18,0.28);font-family:Nunito,Outfit,sans-serif;';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:14px 18px;box-shadow:0 8px 0 0 rgba(92,60,38,0.28);display:flex;flex-direction:column;align-items:center;gap:12px;min-width:210px;';
+
+    const renderMainIcons = () => {
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button id="dq-heart-btn" title="Carinho" aria-label="Carinho" style="width:52px;height:52px;border-radius:50px;border:none;background:#fee2e2;color:#ef4444;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #dc2626;display:flex;align-items:center;justify-content:center;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </button>
+          <button id="dq-food-btn" title="Alimentar" aria-label="Alimentar" style="width:52px;height:52px;border-radius:50px;border:none;background:#fef3c7;color:#ea580c;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #d97706;display:flex;align-items:center;justify-content:center;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/><path d="M12 5c0-1.8.8-3 2-3.5" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+          </button>
+          <button id="dq-info-btn" title="Informações do Dragão" aria-label="Informações" style="width:52px;height:52px;border-radius:50px;border:none;background:#e6f9f6;color:#0f8e83;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;display:flex;align-items:center;justify-content:center;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="10.8" y="6.5" width="2.4" height="7" rx="1.2" fill="#fdfbf7"/><circle cx="12" cy="16.8" r="1.4" fill="#fdfbf7"/></svg>
+          </button>
+        </div>
+      `;
+
+      card.querySelector('#dq-heart-btn')?.addEventListener('click', () => {
+        overlay.remove();
+        const fxX = (this.dragonManager?.mode === 'mounted' ? this.player.x : (this.dragonManager?.x ?? this.player.x)) + 32;
+        const fxY = (this.dragonManager?.mode === 'mounted' ? this.player.y : (this.dragonManager?.y ?? this.player.y)) + 16;
+        this.dragonManager?.spawnPetHearts?.(fxX, fxY);
+      });
+
+      card.querySelector('#dq-food-btn')?.addEventListener('click', () => {
+        soundFX.playPop(1.1);
+        renderFoodPicker();
+      });
+
+      card.querySelector('#dq-info-btn')?.addEventListener('click', () => {
+        soundFX.playPop(1.1);
+        overlay.remove();
+        this.player.isDialogueActive = true;
+        this.player.resetKeys();
+        this.activeDialogueNPC = dragon;
+        this.dialogueSystem.openDragonConversation(dragon, this.dragonManager, {
+          onPet: () => {},
+          onRecruit: () => {}
+        });
+      });
+    };
+
+    const renderFoodPicker = () => {
+      const ownedFoods = DRAGON_FOOD_META
+        .map(f => ({ ...f, count: this.inventorySystem?.getItemCount?.(f.id) || 0 }))
+        .filter(f => f.count > 0);
+
+      const itemsHtml = ownedFoods.length > 0
+        ? ownedFoods.map(f => `
+            <button class="dq-pick-food" data-food-id="${f.id}" data-food-icon="${f.icon}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 14px;border-radius:50px;border:2px solid #0f8e83;background:#e6f9f6;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">
+              <span style="display:flex;align-items:center;gap:8px;">
+                <img src="${f.icon}" alt="" width="24" height="24" style="object-fit:contain;"/>
+                <span>${f.name}</span>
+              </span>
+              <span style="padding:2px 8px;border-radius:50px;background:#fdfbf7;border:1.5px solid #0f8e83;color:#0f8e83;font-size:12px;">x${f.count}</span>
+            </button>`).join('')
+        : `<div style="font-size:13px;font-weight:700;color:#8a7b66;text-align:center;padding:8px 4px;">Sem comidas na mochila!</div>`;
+
+      card.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px;width:240px;">
+          ${itemsHtml}
+          <button id="dq-back-btn" style="margin-top:4px;padding:7px 14px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:12px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">Voltar</button>
+        </div>
+      `;
+
+      card.querySelector('#dq-back-btn')?.addEventListener('click', () => {
+        soundFX.playPop(0.95);
+        renderMainIcons();
+      });
+
+      card.querySelectorAll('.dq-pick-food').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fid = btn.getAttribute('data-food-id');
+          const ficon = btn.getAttribute('data-food-icon');
+          overlay.remove();
+          const res = this.dragonManager?.feedActiveDragon?.(fid, this.inventorySystem);
+          if (res?.success) {
+            this.dragonManager?.spawnFoodChompAnimation?.(fid, ficon);
+            this.showToast(res.message, 3000);
+            this.updateInventoryUI?.();
+          } else if (res?.reason) {
+            soundFX.playPop(0.8);
+            this.showToast(res.reason, 2600);
+          }
+        });
+      });
+    };
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        soundFX.playPop(0.95);
+        overlay.remove();
       }
     });
+
+    renderMainIcons();
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
   }
 
   handleAccessFeature(featureId, npcData) {
