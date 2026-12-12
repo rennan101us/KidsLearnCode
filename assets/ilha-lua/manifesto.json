@@ -4130,5 +4130,138 @@
         ]
       }
     ]
+  },
+  "tile_ice_wall_h": {
+    "nome": "Muro de Gelo Cristalino (Horiz.)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_h",
+        "arquivo": "cenario/tile_ice_wall_h.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_wall_v": {
+    "nome": "Muro de Gelo Cristalino (Vert.)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_v",
+        "arquivo": "cenario/tile_ice_wall_v.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_wall_nw": {
+    "nome": "Muro de Gelo Cristalino (Canto NO)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_nw",
+        "arquivo": "cenario/tile_ice_wall_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_wall_ne": {
+    "nome": "Muro de Gelo Cristalino (Canto NE)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_ne",
+        "arquivo": "cenario/tile_ice_wall_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_wall_sw": {
+    "nome": "Muro de Gelo Cristalino (Canto SO)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_sw",
+        "arquivo": "cenario/tile_ice_wall_sw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_wall_se": {
+    "nome": "Muro de Gelo Cristalino (Canto SE)",
+    "cenario": [
+      {
+        "variante": "tile_ice_wall_se",
+        "arquivo": "cenario/tile_ice_wall_se.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ice_pillar": {
+    "nome": "Pilar de Cristal de Gelo (Puzzle)",
+    "cenario": [
+      {
+        "variante": "tile_ice_pillar",
+        "arquivo": "cenario/tile_ice_pillar.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

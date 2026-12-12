@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>seamless crystal ice wall corner nw</title>
+  <path d="M10 64 V20 Q10 10 20 10 H64 V61 H54 V64 Z" fill="#0c4a6e" opacity="0.22"/>
+  <!-- Ice wall body -->
+  <path d="M14 64 V18 Q14 10 22 10 H64 V55 H50 V64 Z" fill="#0284c7" stroke="#082f49" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M14 64 V22 Q14 16 20 16 H26 V64 Z" fill="#38bdf8"/>
+  <path d="M44 55 H50 V64 H44 Z" fill="#0369a1"/>
+  <!-- Top snow cap turning cleanly from East to South -->
+  <path d="M20 64 V20 Q20 10 30 10 H64 V25 H44 V64 Z" fill="#ffffff" stroke="#082f49" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

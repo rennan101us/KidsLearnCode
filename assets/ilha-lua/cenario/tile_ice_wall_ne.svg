@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>seamless crystal ice wall corner ne</title>
+  <path d="M0 10 H44 Q54 10 54 20 V64 H10 V61 H0 Z" fill="#0c4a6e" opacity="0.22"/>
+  <path d="M0 10 H42 Q50 10 50 18 V64 H14 V55 H0 Z" fill="#0284c7" stroke="#082f49" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M38 16 H44 Q50 16 50 22 V64 H38 Z" fill="#0369a1"/>
+  <path d="M0 10 H34 Q44 10 44 20 V64 H20 V25 H0 Z" fill="#ffffff" stroke="#082f49" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

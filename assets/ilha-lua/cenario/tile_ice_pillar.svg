@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>crystal ice puzzle bumper pillar</title>
+  <ellipse cx="32" cy="54" rx="22" ry="7" fill="#0c4a6e" opacity="0.34"/>
+  <!-- Hexagonal crystal bumper block -->
+  <polygon points="12,18 32,8 52,18 52,48 32,56 12,48" fill="#0284c7" stroke="#082f49" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="12,18 32,28 32,56 12,48" fill="#38bdf8"/>
+  <polygon points="32,28 52,18 52,48 32,56" fill="#0369a1"/>
+  <polygon points="12,18 32,8 52,18 32,28" fill="#ffffff" stroke="#082f49" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="18,18 32,12 46,18 32,24" fill="#bae6fd" opacity="0.7"/>
+  <!-- Specular vertical crystal gleam -->
+  <path d="M18 28 L18 44 M24 31 L24 47" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+</svg>

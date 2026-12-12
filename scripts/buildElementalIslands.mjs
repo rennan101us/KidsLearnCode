@@ -388,9 +388,9 @@ function buildZeldaGlacialMountain(layers, rect, {
 }
 
 /**
- * Constrói um Puzzle de Ice Sliding com solução ÚNICA (validado via BFS):
- * - Cerca a pista W×H com parede indestrutível de gelo (`tile_cliff_glacial`), abrindo apenas 1 entrada e 1 saída.
- * - Os pilares internos também usam `tile_cliff_glacial` (não quebráveis por Terran!).
+ * Constrói um Puzzle de Ice Sliding com solução ÚNICA e ZERO armadilhas (grafo fortemente conexo validado via BFS):
+ * - Cerca a pista W×H com muro cristalino contínuo (`tile_ice_wall_nw/ne/sw/se/h/v`) perfeitamente encaixado nos 4 cantos.
+ * - Usa pilares cristalinos individuais (`tile_ice_pillar`, indestrutíveis!) no miolo da pista.
  */
 function buildIceSlidingPuzzle(layers, originX, originY, { W, H, start, goal, pillars, entrySide, exitSide }) {
   // 1. Limpa e preenche a pista de gelo W×H
@@ -405,7 +405,7 @@ function buildIceSlidingPuzzle(layers, originX, originY, { W, H, start, goal, pi
     }
   }
 
-  // 2. Parede perimetral indestrutível de gelo cercando toda a pista
+  // 2. Muro cristalino perimetral 100% conectado (cantos NW/NE/SW/SE + bordas H/V)
   const entryX = originX + start[0] + (entrySide === 'W' ? -1 : entrySide === 'E' ? 1 : 0);
   const entryY = originY + start[1] + (entrySide === 'N' ? -1 : entrySide === 'S' ? 1 : 0);
   const exitX = originX + goal[0] + (exitSide === 'W' ? -1 : exitSide === 'E' ? 1 : 0);
@@ -421,16 +421,22 @@ function buildIceSlidingPuzzle(layers, originX, originY, { W, H, start, goal, pi
         setCell(layers, 'ground', tx, ty, 'tile_ground_glacial_path');
         continue;
       }
-      setCell(layers, 'solid', tx, ty, 'tile_cliff_glacial');
+      let wallTile = 'tile_ice_wall_h';
+      if (dx === -1 && dy === -1) wallTile = 'tile_ice_wall_nw';
+      else if (dx === W && dy === -1) wallTile = 'tile_ice_wall_ne';
+      else if (dx === -1 && dy === H) wallTile = 'tile_ice_wall_sw';
+      else if (dx === W && dy === H) wallTile = 'tile_ice_wall_se';
+      else if (dx === -1 || dx === W) wallTile = 'tile_ice_wall_v';
+      setCell(layers, 'solid', tx, ty, wallTile);
     }
   }
 
-  // 3. Pilares-guia internos indestrutíveis (garantem solução única!)
+  // 3. Pilares-guia internos cristalinos indestrutíveis (garantem solução única & 0 armadilhas!)
   for (const [px, py] of pillars) {
-    setCell(layers, 'solid', originX + px, originY + py, 'tile_cliff_glacial');
+    setCell(layers, 'solid', originX + px, originY + py, 'tile_ice_pillar');
   }
 
-  // 4. Marca visualmente a saída com chão de neve firme (para o jogador parar ao chegar na saída!)
+  // 4. Entrada e saída em piso firme para o jogador parar ao entrar/sair do puzzle
   setCell(layers, 'ground', exitX, exitY, 'tile_ground_glacial_path');
   setCell(layers, 'ground', entryX, entryY, 'tile_ground_glacial_path');
 }
@@ -683,38 +689,34 @@ function buildGlacialIsland(layers) {
   // Todos validados via BFS com 1 ÚNICA solução ótima + auditoria flood-fill!
   // ==========================================================================
 
-  // --- VEDAÇÃO DA ZONA 0 (Vila Polar & Porto): bloqueia contorno oeste pela costa norte! ---
-  for (let y = 50; y <= 55; y++) setCell(layers, 'solid', 29, y, 'tile_cliff_glacial');
-  for (let x = 29; x <= 35; x++) setCell(layers, 'solid', x, 55, 'tile_cliff_glacial');
-  // Veda fresta entre Nível 3/2 e a entrada do Puzzle 1 (x=35..47, y=67..69)
-  for (let x = 35; x <= 47; x++) setCell(layers, 'solid', x, 67, 'tile_cliff_glacial');
+  // --- VEDAÇÃO DA ZONA 0 (Vila Polar & Porto): muro cristalino contínuo vedando contorno oeste ---
+  for (let y = 50; y <= 54; y++) setCell(layers, 'solid', 29, y, 'tile_ice_wall_v');
+  setCell(layers, 'solid', 29, 55, 'tile_ice_wall_sw');
+  for (let x = 30; x <= 35; x++) setCell(layers, 'solid', x, 55, 'tile_ice_wall_h');
+  for (let x = 35; x <= 47; x++) setCell(layers, 'solid', x, 67, 'tile_ice_wall_h');
 
-  // --- GATE 1 — PUZZLE 1 (Fácil · 5 deslizes: L -> S -> O -> S -> L): Vila Polar -> Zona 1 (Leste & Enseada do Nox) ---
-  // Pista 7x7 em x=48..54, y=66..72 | Entrada Norte (51,65) -> Saída Sul (51,73)
+  // --- GATE 1 — PUZZLE 1 (Fácil · 5 deslizes: L -> S -> O -> S -> O | 0 armadilhas | retornável!) ---
   paintLine(layers, 47, 60, 51, 60, 'tile_ground_glacial_path');
   paintLine(layers, 51, 60, 51, 65, 'tile_ground_glacial_path');
   buildIceSlidingPuzzle(layers, 48, 66, {
     W: 7, H: 7, start: [3, 0], goal: [3, 6], entrySide: 'N', exitSide: 'S',
-    pillars: [[3, 1], [2, 2], [0, 3], [6, 6], [1, 3], [4, 4], [0, 5], [0, 1]]
+    pillars: [[2, 6], [5, 2], [6, 4], [0, 5], [0, 4], [2, 1], [3, 1], [3, 3]]
   });
-  // Veda toda a lateral leste do Puzzle 1 até o mar (x=56..68, y=72) e lateral oeste até Nível 2 (x=45..47, y=72)
-  for (let x = 55; x <= 68; x++) if (hasLand(x, 72)) setCell(layers, 'solid', x, 72, 'tile_cliff_glacial');
-  for (let x = 45; x <= 47; x++) setCell(layers, 'solid', x, 72, 'tile_cliff_glacial');
+  for (let x = 56; x <= 68; x++) if (hasLand(x, 72)) setCell(layers, 'solid', x, 72, 'tile_ice_wall_h');
+  for (let x = 45; x <= 46; x++) setCell(layers, 'solid', x, 72, 'tile_ice_wall_h');
 
   // Trilha na Zona 1: saída do Puzzle 1 (51,73) -> Enseada do Nox (58,84) & Entrada do Puzzle 2 (53,100)
   paintLine(layers, 51, 73, 51, 84, 'tile_ground_glacial_path');
   paintLine(layers, 51, 84, 58, 84, 'tile_ground_glacial_path');
   paintLine(layers, 54, 84, 54, 100, 'tile_ground_glacial_path');
 
-  // --- GATE 2 — PUZZLE 2 (Médio-Fácil · 6 deslizes: O -> N -> O -> S -> O -> S): Zona 1 -> Zona 2 (Lago Sul & Escada Nível 1) ---
-  // Pista 8x6 em x=45..52, y=98..103 | Entrada Leste (53,100) -> Saída Oeste (44,100)
+  // --- GATE 2 — PUZZLE 2 (Médio-Fácil · 6 deslizes: O -> N -> O -> S -> O -> S | 0 armadilhas | retornável!) ---
   buildIceSlidingPuzzle(layers, 45, 98, {
     W: 8, H: 6, start: [7, 2], goal: [0, 2], entrySide: 'E', exitSide: 'W',
-    pillars: [[2, 2], [1, 2], [5, 3], [7, 1], [4, 5], [1, 0], [3, 2], [1, 3], [3, 4], [3, 1]]
+    pillars: [[4, 0], [2, 2], [6, 5], [5, 4], [5, 2], [4, 2], [7, 1], [1, 4], [6, 3], [3, 0]]
   });
-  // Veda cima e baixo do Puzzle 2 (entre Nível 1 SE x=49,y=94..97 e abaixo do Puzzle 2 até a costa sul y=104..114)
-  for (let y = 94; y <= 97; y++) setCell(layers, 'solid', 49, y, 'tile_cliff_glacial');
-  for (let y = 104; y <= 114; y++) if (hasLand(49, y)) setCell(layers, 'solid', 49, y, 'tile_cliff_glacial');
+  for (let y = 94; y <= 96; y++) setCell(layers, 'solid', 49, y, 'tile_ice_wall_v');
+  for (let y = 105; y <= 114; y++) if (hasLand(49, y)) setCell(layers, 'solid', 49, y, 'tile_ice_wall_v');
   // Trilha na Zona 2: saída do Puzzle 2 (44,100) -> 1 passo oeste (43,100) -> sobe até Escada do Nível 1 (42..43, 95..96)
   paintLine(layers, 44, 100, 43, 100, 'tile_ground_glacial_path');
   paintLine(layers, 43, 100, 43, 97, 'tile_ground_glacial_path');
@@ -722,34 +724,27 @@ function buildGlacialIsland(layers) {
   for (let ty = 97; ty <= 100; ty++) delete layers.solid[keyOf(43, ty)];
   delete layers.solid[keyOf(42, 97)];
 
-  // --- GATE 3 — PUZZLE 3 (Médio · 7 deslizes: O -> N -> L -> N -> O -> N -> L): Zona 2 (Nível 1) -> Zona 3 (Escada Nível 2) ---
-  // Pista 9x7 em x=35..43, y=85..91 | Entrada Sul (42,92) -> Saída Norte (36,84)
+  // --- GATE 3 — PUZZLE 3 (Médio · 7 deslizes: N -> O -> S -> O -> N -> O -> N | 0 armadilhas | retornável!) ---
   buildIceSlidingPuzzle(layers, 35, 85, {
     W: 9, H: 7, start: [7, 6], goal: [1, 0], entrySide: 'S', exitSide: 'N',
-    pillars: [[2, 4], [1, 1], [0, 4], [3, 4], [2, 1], [4, 0], [8, 1], [1, 4], [5, 2], [6, 5], [7, 5], [6, 3]]
+    pillars: [[5, 6], [2, 1], [1, 6], [8, 0], [1, 5], [6, 6], [1, 3], [3, 6], [6, 3], [2, 0], [0, 2], [5, 3]]
   });
-  // Veda 100% leste e oeste do Puzzle 3 no Nível 1
-  for (let x = 45; x <= 48; x++) setCell(layers, 'solid', x, 88, 'tile_cliff_glacial');
-  for (let x = 4; x <= 34; x++) setCell(layers, 'solid', x, 88, 'tile_cliff_glacial');
+  for (let x = 45; x <= 48; x++) setCell(layers, 'solid', x, 88, 'tile_ice_wall_h');
+  for (let x = 4; x <= 33; x++) setCell(layers, 'solid', x, 88, 'tile_ice_wall_h');
   paintLine(layers, 42, 94, 42, 92, 'tile_ground_glacial_path');
   paintLine(layers, 43, 94, 42, 92, 'tile_ground_glacial_path');
   paintLine(layers, 36, 84, 36, 82, 'tile_ground_glacial_path');
   paintLine(layers, 37, 84, 37, 82, 'tile_ground_glacial_path');
 
-  // --- GATE 4 — PUZZLE 4 (Difícil · 9 deslizes: S -> O -> N -> O -> N -> O -> S -> O -> N): Zona 3 (Nível 2) -> Zona 4 (Caverna & Escada Cume) ---
-  // Pista 10x7 em x=24..33, y=71..77 | Entrada Leste (34,74) -> Saída Oeste (23,74)
+  // --- GATE 4 — PUZZLE 4 (Difícil · 8 deslizes: O -> S -> O -> N -> L -> N -> O -> S | 0 armadilhas | retornável!) ---
   buildIceSlidingPuzzle(layers, 24, 71, {
     W: 10, H: 7, start: [9, 3], goal: [0, 3], entrySide: 'E', exitSide: 'W',
-    pillars: [[6, 0], [5, 4], [8, 0], [3, 3], [3, 0], [3, 6], [1, 5], [2, 3], [0, 1], [4, 5], [6, 6], [7, 3], [2, 2], [0, 6], [8, 2]]
+    pillars: [[3, 1], [6, 0], [7, 0], [6, 2], [9, 6], [6, 4], [7, 1], [0, 4], [2, 4], [5, 5], [6, 5], [2, 1], [2, 5], [7, 3]]
   });
-  // Veda 100% norte (y=69..70 em x=34) e sul (y=78..79 em x=34) do Puzzle 4 no Nível 2!
-  setCell(layers, 'solid', 34, 69, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 34, 70, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 34, 78, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 34, 79, 'tile_cliff_glacial');
+  setCell(layers, 'solid', 34, 69, 'tile_ice_wall_v');
+  setCell(layers, 'solid', 34, 79, 'tile_ice_wall_v');
   paintLine(layers, 36, 79, 36, 74, 'tile_ground_glacial_path');
   paintLine(layers, 36, 74, 34, 74, 'tile_ground_glacial_path');
-  // Da saída oeste (23,74), trilha livre leva à Caverna dos Icebergs (20..21,69) e à Escada do Cume (32..33,69)!
   paintLine(layers, 23, 74, 21, 74, 'tile_ground_glacial_path');
   paintLine(layers, 21, 74, 21, 69, 'tile_ground_glacial_path');
   paintLine(layers, 20, 74, 20, 69, 'tile_ground_glacial_path');
@@ -757,17 +752,13 @@ function buildGlacialIsland(layers) {
   delete layers.solid[keyOf(32, 69)];
   delete layers.solid[keyOf(33, 69)];
 
-  // --- GATE 5 — PUZZLE 5 (Mestre · 10 deslizes: O -> S -> L -> N -> O -> N -> O -> N -> O -> S): Zona 4 (Cume) -> Zona 5 (Boss Glacius!) ---
-  // Pista 8x7 em x=24..31, y=58..64 | Entrada Leste (32,61) -> Saída Oeste (23,61)
+  // --- GATE 5 — PUZZLE 5 (Mestre · 9 deslizes: S -> O -> N -> O -> N -> O -> S -> O -> N | 0 armadilhas | retornável!) ---
   buildIceSlidingPuzzle(layers, 24, 58, {
     W: 8, H: 7, start: [7, 3], goal: [0, 3], entrySide: 'E', exitSide: 'W',
-    pillars: [[5, 1], [1, 5], [7, 0], [3, 4], [1, 6], [4, 3], [4, 4], [2, 3], [7, 4], [4, 0], [4, 2], [4, 6], [0, 4]]
+    pillars: [[5, 2], [5, 6], [3, 4], [7, 2], [3, 5], [0, 2], [6, 3], [5, 3], [4, 1], [1, 6], [4, 5], [0, 6]]
   });
-  // Veda 100% norte (y=56..57) e sul (y=65..66) no Cume (x=23) para impedir qualquer desvio ao redor do Puzzle 5!
-  setCell(layers, 'solid', 23, 56, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 23, 57, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 23, 65, 'tile_cliff_glacial');
-  setCell(layers, 'solid', 23, 66, 'tile_cliff_glacial');
+  setCell(layers, 'solid', 23, 56, 'tile_ice_wall_v');
+  setCell(layers, 'solid', 23, 66, 'tile_ice_wall_v');
   paintLine(layers, 32, 66, 32, 61, 'tile_ground_glacial_path');
   paintLine(layers, 33, 66, 33, 61, 'tile_ground_glacial_path');
   paintLine(layers, 23, 61, 21, 61, 'tile_ground_glacial_path');
