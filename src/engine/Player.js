@@ -357,9 +357,10 @@ export class Player {
       activeDir = this.moveStack[this.moveStack.length - 1];
     }
 
-    // Mecânica de Gelo Deslizável (estilo Ice Path de Pokémon Silver) — ativa apenas a pé!
+    // Mecânica de Gelo Deslizável (estilo Ice Path de Pokémon Silver) — ativa a pé e montado no chão (não voando)!
+    const isAirborne = isMounted && (this.dragonManager?.flightAltitude || 0) > 10;
     let onIceTile = false;
-    if (!isMounted && tileMap) {
+    if (!isAirborne && tileMap) {
       const ts = tileMap.tileSize || 64;
       const footTx = Math.floor((this.x + 32) / ts);
       const footTy = Math.floor((this.y + 52) / ts);

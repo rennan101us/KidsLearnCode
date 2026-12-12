@@ -926,6 +926,10 @@ export class DragonManager {
 
   ascendFlight(amount = 25) {
     if (!this.canActiveDragonFly() || this.mode !== 'mounted') return false;
+    if (this.isFlightBlockedByBlizzard) {
+      if (typeof this.onFlightBlocked === 'function') this.onFlightBlocked('blizzard');
+      return false;
+    }
     this.targetFlightAltitude = Math.min(this.maxFlightAltitude, this.targetFlightAltitude + amount);
     return true;
   }

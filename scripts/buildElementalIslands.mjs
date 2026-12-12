@@ -387,6 +387,54 @@ function buildZeldaGlacialMountain(layers, rect, {
   }
 }
 
+/**
+ * Constrói um Puzzle de Ice Sliding com solução ÚNICA (validado via BFS):
+ * - Cerca a pista W×H com parede indestrutível de gelo (`tile_cliff_glacial`), abrindo apenas 1 entrada e 1 saída.
+ * - Os pilares internos também usam `tile_cliff_glacial` (não quebráveis por Terran!).
+ */
+function buildIceSlidingPuzzle(layers, originX, originY, { W, H, start, goal, pillars, entrySide, exitSide }) {
+  // 1. Limpa e preenche a pista de gelo W×H
+  for (let dy = 0; dy < H; dy++) {
+    for (let dx = 0; dx < W; dx++) {
+      const tx = originX + dx;
+      const ty = originY + dy;
+      delete layers.solid[keyOf(tx, ty)];
+      delete layers.decor[keyOf(tx, ty)];
+      delete layers.characters[keyOf(tx, ty)];
+      setCell(layers, 'ground', tx, ty, 'tile_ground_ice');
+    }
+  }
+
+  // 2. Parede perimetral indestrutível de gelo cercando toda a pista
+  const entryX = originX + start[0] + (entrySide === 'W' ? -1 : entrySide === 'E' ? 1 : 0);
+  const entryY = originY + start[1] + (entrySide === 'N' ? -1 : entrySide === 'S' ? 1 : 0);
+  const exitX = originX + goal[0] + (exitSide === 'W' ? -1 : exitSide === 'E' ? 1 : 0);
+  const exitY = originY + goal[1] + (exitSide === 'N' ? -1 : exitSide === 'S' ? 1 : 0);
+
+  for (let dy = -1; dy <= H; dy++) {
+    for (let dx = -1; dx <= W; dx++) {
+      if (dx >= 0 && dx < W && dy >= 0 && dy < H) continue;
+      const tx = originX + dx;
+      const ty = originY + dy;
+      if ((tx === entryX && ty === entryY) || (tx === exitX && ty === exitY)) {
+        delete layers.solid[keyOf(tx, ty)];
+        setCell(layers, 'ground', tx, ty, 'tile_ground_glacial_path');
+        continue;
+      }
+      setCell(layers, 'solid', tx, ty, 'tile_cliff_glacial');
+    }
+  }
+
+  // 3. Pilares-guia internos indestrutíveis (garantem solução única!)
+  for (const [px, py] of pillars) {
+    setCell(layers, 'solid', originX + px, originY + py, 'tile_cliff_glacial');
+  }
+
+  // 4. Marca visualmente a saída com chão de neve firme (para o jogador parar ao chegar na saída!)
+  setCell(layers, 'ground', exitX, exitY, 'tile_ground_glacial_path');
+  setCell(layers, 'ground', entryX, entryY, 'tile_ground_glacial_path');
+}
+
 function buildGlacialIsland(layers) {
   const r = REGIONS.ilha_glacial;
   clearRegion(layers, r);
@@ -632,13 +680,66 @@ function buildGlacialIsland(layers) {
   });
 
   // ==========================================================================
-  // 6 DRAGÕES GLACIAIS LONGE DA VILA POLAR (Boss Glacius + 3 Glacius jovens + 2 Nox)
+  // 3 PUZZLES OBRIGATÓRIOS DE ICE SLIDING (1 ÚNICA SOLUÇÃO ÓTIMA — VALIDADO VIA BFS!)
   // ==========================================================================
-  setCell(layers, 'characters', 14, 75, 'dragon_water_frost'); // Glacius jovem no Nível 2 Oeste
-  setCell(layers, 'characters', 26, 86, 'dragon_water_frost'); // Glacius jovem no Nível 1 Centro
-  setCell(layers, 'characters', 45, 90, 'dragon_water_frost'); // Glacius jovem no Nível 1 Leste
-  setCell(layers, 'characters', 61, 84, 'dragon_water_abyss'); // Nox na Enseada Sombria Leste
+
+  // PUZZLE 1 (Fácil · 5 deslizes: L -> S -> O -> S -> L): bloqueia a estrada da Vila Polar -> Nível 1!
+  // Pista 7x7 em x=50..56, y=66..72 | Entrada Norte (53,65) -> Saída Sul (53,73)
+  paintLine(layers, 47, 60, 53, 60, 'tile_ground_glacial_path');
+  paintLine(layers, 53, 60, 53, 65, 'tile_ground_glacial_path');
+  buildIceSlidingPuzzle(layers, 50, 66, {
+    W: 7, H: 7, start: [3, 0], goal: [3, 6], entrySide: 'N', exitSide: 'S',
+    pillars: [[3, 1], [2, 2], [0, 3], [6, 6], [1, 3], [4, 4], [0, 5], [0, 1]]
+  });
+  // Fecha lateral leste do Puzzle 1 para impedir desvio por fora
+  for (let x = 58; x <= 60; x++) setCell(layers, 'solid', x, 69, 'tile_cliff_glacial');
+  paintLine(layers, 53, 73, 53, 97, 'tile_ground_glacial_path');
+  paintLine(layers, 53, 97, 42, 97, 'tile_ground_glacial_path');
+
+  // PUZZLE 2 (Médio · 7 deslizes: O -> N -> L -> N -> O -> N -> L): obrigatório no Nível 1 -> Nível 2!
+  // Pista 9x7 em x=35..43, y=85..91 | Entrada Sul (42,92) -> Saída Norte (36,84)
+  buildIceSlidingPuzzle(layers, 35, 85, {
+    W: 9, H: 7, start: [7, 6], goal: [1, 0], entrySide: 'S', exitSide: 'N',
+    pillars: [[2, 4], [1, 1], [0, 4], [3, 4], [2, 1], [4, 0], [8, 1], [1, 4], [5, 2], [6, 5], [7, 5], [6, 3]]
+  });
+  // Veda desvios laterais no Nível 1 (entre o Puzzle 2 e a borda leste/oeste)
+  for (let x = 45; x <= 48; x++) setCell(layers, 'solid', x, 88, 'tile_cliff_glacial');
+  for (let x = 24; x <= 33; x++) setCell(layers, 'solid', x, 88, 'tile_cliff_glacial');
+  paintLine(layers, 42, 94, 42, 92, 'tile_ground_glacial_path');
+  paintLine(layers, 43, 94, 42, 92, 'tile_ground_glacial_path');
+  paintLine(layers, 36, 84, 36, 82, 'tile_ground_glacial_path');
+  paintLine(layers, 37, 84, 37, 82, 'tile_ground_glacial_path');
+
+  // PUZZLE 3 (Difícil · 9 deslizes: S -> O -> N -> O -> N -> O -> S -> O -> N): obrigatório no Nível 2 -> Caverna & Cume!
+  // Pista 10x7 em x=24..33, y=71..77 | Entrada Leste (34,74) -> Saída Oeste (23,74)
+  buildIceSlidingPuzzle(layers, 24, 71, {
+    W: 10, H: 7, start: [9, 3], goal: [0, 3], entrySide: 'E', exitSide: 'W',
+    pillars: [[6, 0], [5, 4], [8, 0], [3, 3], [3, 0], [3, 6], [1, 5], [2, 3], [0, 1], [4, 5], [6, 6], [7, 3], [2, 2], [0, 6], [8, 2]]
+  });
+  // Veda desvio pelo norte-leste do Puzzle 3 (força entrar pela entrada leste 34,74!)
+  for (let x = 35; x <= 38; x++) setCell(layers, 'solid', x, 70, 'tile_cliff_glacial');
+  paintLine(layers, 36, 79, 36, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 36, 74, 34, 74, 'tile_ground_glacial_path');
+  // Da saída oeste (23,74), trilha livre leva à Caverna dos Icebergs (20..21,69) e à Escada do Cume (28..29,69)!
+  paintLine(layers, 23, 74, 21, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 21, 74, 21, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 20, 74, 20, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 21, 69, 29, 69, 'tile_ground_glacial_path');
+
+  // ==========================================================================
+  // 12 DRAGÕES GLACIAIS LONGE DA VILA POLAR (Boss Glacius + 5 Glacius + 4 Nox + 2 Coralis)
+  // ==========================================================================
+  setCell(layers, 'characters', 14, 75, 'dragon_water_frost');  // Glacius jovem no Nível 2 Oeste
+  setCell(layers, 'characters', 12, 62, 'dragon_water_frost');  // Glacius guardando o flanco oeste do Cume
+  setCell(layers, 'characters', 20, 91, 'dragon_water_frost');  // Glacius jovem no Nível 1 Oeste
+  setCell(layers, 'characters', 46, 92, 'dragon_water_frost');  // Glacius jovem no Nível 1 Sudeste
+  setCell(layers, 'characters', 4, 74, 'dragon_water_frost');   // Glacius patrulhando a encosta extrema oeste
+  setCell(layers, 'characters', 61, 84, 'dragon_water_abyss');  // Nox na Enseada Sombria Leste
   setCell(layers, 'characters', 12, 106, 'dragon_water_abyss'); // Nox na margem sudoeste do Lago
+  setCell(layers, 'characters', 56, 92, 'dragon_water_abyss');  // Nox vigiando o acesso à Câmara de Gelo Eterno
+  setCell(layers, 'characters', 2, 92, 'dragon_water_abyss');   // Nox na sombra do penhasco oeste
+  setCell(layers, 'characters', 46, 107, 'dragon_water_coral'); // Coralis na margem sudeste do Lago Congelado
+  setCell(layers, 'characters', 22, 111, 'dragon_water_coral'); // Coralis na margem sul do Lago Congelado
 
   // ==========================================================================
   // COMPLEXIDADE AMBIENTAL: PINHEIROS NEVADOS, PICOS DE ICEBERG, CRISTAIS E ROCHAS

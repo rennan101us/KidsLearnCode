@@ -2272,6 +2272,11 @@ export class TileMap {
           this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now());
         }
 
+        // Automatic 8-neighbor crystalline ice/snow banks for inland water pools on the Glacial Island
+        if (proceduralWaveCells.length > 0) {
+          this.renderGlacialWaterBanks(ctx, proceduralWaveCells);
+        }
+
         // Render Dynamic Water Reflections (Flying Player, Dragons, NPCs, Shoreline Trees/Rocks)
         if (this.waterReflectionRenderer) {
           this.waterReflectionRenderer.renderReflections(
@@ -2761,6 +2766,95 @@ export class TileMap {
       drawBand(x, y, n, s, w, e, nw, ne, sw, se, 7.5, 5, 5, 5, 11, 7, '#bae6fd');
       // 4. Pure snow ground blend (#eef6ff matches tile_ground_snow.svg!)
       drawBand(x, y, n, s, w, e, nw, ne, sw, se, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#eef6ff');
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Automatic 8-neighbor crystalline ice/snow bank renderer for inland water pools on the Glacial Island.
+   * Mirrors renderMagmaBanks with glacial snow overhang, turquoise ice rim, and white frost foam!
+   */
+  renderGlacialWaterBanks(ctx, waveCells) {
+    const ground = this.layers.ground;
+    const overhead = this.layers.overhead;
+    const decor = this.layers.decor;
+    const S = this.tileSize;
+
+    const isGlacialBankLand = (nx, ny) => {
+      const k = this.getKey(nx, ny);
+      const cell = ground.get(k);
+      if (!cell || !cell.tileId) return false;
+      const id = cell.tileId;
+      return id === 'tile_ground_snow' || id === 'tile_ground_glacial_path';
+    };
+
+    const hasWaterfallAt = (nx, ny) => {
+      const k = this.getKey(nx, ny);
+      const ov = overhead?.get(k);
+      const dc = decor?.get(k);
+      return Boolean(ov?.tileId?.startsWith('tile_animated_waterfall') || dc?.tileId?.startsWith('tile_animated_waterfall'));
+    };
+
+    const drawBand = (x, y, bn, bs, bw, be, bnw, bne, bsw, bse, padN, padS, padW, padE, rad, innerR, color) => {
+      const top = bn ? padN : -18;
+      const bottom = bs ? padS : -18;
+      const left = bw ? padW : -18;
+      const right = be ? padE : -18;
+      const rx = x + left;
+      const ry = y + top;
+      const rw = Math.max(0, S - left - right);
+      const rh = Math.max(0, S - top - bottom);
+      const r = Math.min(rad, rw / 2, rh / 2);
+
+      ctx.fillStyle = color;
+      if (bn || bs || bw || be) {
+        ctx.beginPath();
+        ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+        if (rw > 0 && rh > 0) ctx.roundRect(rx, ry, rw, rh, r);
+        ctx.fill('evenodd');
+      }
+      if (!bn && !bw && bnw) {
+        ctx.beginPath(); ctx.moveTo(x - 0.6, y - 0.6); ctx.arc(x, y, innerR, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
+      }
+      if (!bn && !be && bne) {
+        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y - 0.6); ctx.arc(x + S, y, innerR, Math.PI * 0.5, Math.PI); ctx.closePath(); ctx.fill();
+      }
+      if (!bs && !bw && bsw) {
+        ctx.beginPath(); ctx.moveTo(x - 0.6, y + S + 0.6); ctx.arc(x, y + S, innerR, -Math.PI * 0.5, 0); ctx.closePath(); ctx.fill();
+      }
+      if (!bs && !be && bse) {
+        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y + S + 0.6); ctx.arc(x + S, y + S, innerR, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+      }
+    };
+
+    for (let i = 0; i < waveCells.length; i++) {
+      const { tx, ty, x, y } = waveCells[i];
+      const bn = isGlacialBankLand(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
+      const bs = isGlacialBankLand(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
+      const bw = isGlacialBankLand(tx - 1, ty);
+      const be = isGlacialBankLand(tx + 1, ty);
+      const bnw = isGlacialBankLand(tx - 1, ty - 1);
+      const bne = isGlacialBankLand(tx + 1, ty - 1);
+      const bsw = isGlacialBankLand(tx - 1, ty + 1);
+      const bse = isGlacialBankLand(tx + 1, ty + 1);
+
+      if (!bn && !bs && !bw && !be && !bnw && !bne && !bsw && !bse) continue;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+      ctx.clip();
+
+      // 1. Crisp white icy foam halo lapping the snow bank
+      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 17, 13, 13, 13, 16, 15, 'rgba(255, 255, 255, 0.82)');
+      // 2. Crystalline turquoise ice shelf lip
+      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 14, 10, 10, 10, 14, 12, '#38bdf8');
+      // 3. Recessed 3D glacial rock/ice contour (deeper on north edge!)
+      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 10.5, 7, 7, 7, 12, 9, '#082f49');
+      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 8.5, 5.5, 5.5, 5.5, 11, 7.5, '#bae6fd');
+      // 4. Outer snow blend (#eef6ff matches tile_ground_snow.svg seamlessly!)
+      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#eef6ff');
 
       ctx.restore();
     }

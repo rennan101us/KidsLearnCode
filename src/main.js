@@ -5103,6 +5103,29 @@ class RPGApplication {
           const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig);
           this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * climateMul;
         }
+        // Nevasca da Ilha Glacial: impossível voar (bloqueio de decolagem + pouso forçado suave ao entrar voando)
+        if (this.dragonManager) {
+          const inGlacial = this.biomeWeatherController.currentBiomeId === 'ilha_glacial' && !this.indoorSceneManager?.isInIndoorScene();
+          this.dragonManager.isFlightBlockedByBlizzard = inGlacial;
+          if (!this.dragonManager.onFlightBlocked) {
+            this.dragonManager.onFlightBlocked = () => {
+              const nowMs = Date.now();
+              if (nowMs - (this._lastBlizzardToastMs || 0) > 3000) {
+                this._lastBlizzardToastMs = nowMs;
+                this.showToast('A nevasca da Ilha Glacial é forte demais para voar! Explore a pé e resolva os puzzles de gelo.', 3800);
+              }
+            };
+          }
+          if (inGlacial && (this.dragonManager.flightAltitude > 2 || this.dragonManager.targetFlightAltitude > 0)) {
+            this.dragonManager.targetFlightAltitude = 0;
+            this.dragonManager.flightAltitude = Math.max(0, (this.dragonManager.flightAltitude || 0) - 180 * deltaTime);
+            const nowMs = Date.now();
+            if (nowMs - (this._lastBlizzardToastMs || 0) > 4000) {
+              this._lastBlizzardToastMs = nowMs;
+              this.showToast('Nevasca intensa! Impossível voar na Ilha Glacial — pouso forçado!', 4000);
+            }
+          }
+        }
       }
       if (this.indoorSceneManager) {
         this.indoorSceneManager.update(deltaTime);
