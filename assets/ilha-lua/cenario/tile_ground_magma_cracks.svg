@@ -1,18 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>3D recessed basalt fissure with cel-shaded magma</title>
-  <!-- Pure blue-slate basalt perimeter (100% seamless with tile_ground_basalt.svg) -->
+  <title>seamless basalt with cel-shaded magma cracks</title>
   <rect width="64" height="64" fill="#264966"/>
-  <!-- Subtle fractured basalt plates sloping inward toward the chasm -->
-  <polygon points="8,14 26,10 38,16 54,14 50,24 34,20 18,24" fill="#1e3a52" opacity="0.85"/>
-  <polygon points="10,44 24,38 42,40 54,48 44,54 22,52" fill="#2f5a7c" opacity="0.7"/>
-  <!-- Deep carved chasm outer contour (north lip casts recessed wall downward!) -->
-  <path d="M10 30 L22 22 L38 24 L54 20 L52 30 L40 36 L46 48 L36 48 L28 38 L16 44 L14 36 Z" fill="#0d1c29" stroke="#09131c" stroke-width="2" stroke-linejoin="round"/>
-  <!-- Vertical recessed north rock wall visible inside the top of the trench (3D top-down perspective!) -->
-  <path d="M12 30 L22 23 L38 25 L52 21 L51 27 L38 30 L23 28 L14 34 Z" fill="#183247"/>
-  <!-- Molten Magma Cel-Shaded glowing deep at the floor of the fissure -->
-  <path d="M14 34 L23 28 L38 30 L51 27 L49 30 L38 35 L43 45 L38 45 L29 36 L18 41 Z" fill="#ff3b14"/>
-  <path d="M17 34 L24 30 L37 32 L47 29 L38 34 L41 42 L29 35 L20 39 Z" fill="#ff7300"/>
-  <path d="M21 33 L26 31 L37 33 L44 30 M32 33 L39 41 M25 32 L21 37" fill="none" stroke="#fde047" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Warm orange bounce-light catching the south beveled rim of the fissure -->
-  <path d="M16 44 L28 38 L36 48 M40 36 L52 30" fill="none" stroke="#ff7300" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
+  
+  <!-- Subtle fractured basalt plates -->
+  <polygon points="2,2 18,4 16,18 2,19" fill="#1e3a52" opacity="0.7"/>
+  <polygon points="24,4 44,2 46,18 24,20" fill="#2f5a7c" opacity="0.55"/>
+  <polygon points="24,28 45,26 44,44 22,46" fill="#1e3a52" opacity="0.72"/>
+  <polygon points="52,26 62,24 62,46 50,48" fill="#2f5a7c" opacity="0.5"/>
+  <!-- Deep carved chasm outer trench (100% seamless across x=0/64 and y=0/64!) -->
+  <path d="M-4 22 L14 20 L20 22 L34 26 L48 20 L68 22 M-4 50 L18 48 L36 52 L48 50 L68 50 M20 -4 L22 10 L20 22 L18 36 L22 48 L20 68 M48 -4 L46 12 L48 20 L50 36 L48 50 L48 68"
+        fill="none" stroke="#0b1722" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Vertical recessed north rock wall visible inside top edge of trench (3D top-down depth!) -->
+  <path d="M-4 20.5 L14 18.5 L20 20.5 L34 24.5 L48 18.5 L68 20.5 M-4 48.5 L18 46.5 L36 50.5 L48 48.5 L68 48.5"
+        fill="none" stroke="#183247" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Molten Magma Cel-Shaded deep in the fissure floor -->
+  <path d="M-4 22.8 L14 20.8 L20 22.8 L34 26.8 L48 20.8 L68 22.8 M-4 50.8 L18 48.8 L36 52.8 L48 50.8 L68 50.8 M20 -4 L22 10 L20 22.8 L18 36 L22 48.8 L20 68 M48 -4 L46 12 L48 20.8 L50 36 L48 50.8 L48 68"
+        fill="none" stroke="#ff3b14" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M-4 22.8 L14 20.8 L20 22.8 L34 26.8 L48 20.8 L68 22.8 M-4 50.8 L18 48.8 L36 52.8 L48 50.8 L68 50.8 M20 -4 L22 10 L20 22.8 L18 36 L22 48.8 L20 68 M48 -4 L46 12 L48 20.8 L50 36 L48 50.8 L48 68"
+        fill="none" stroke="#ff7300" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Hot gold core veins -->
+  <path d="M-4 22.8 L14 20.8 L20 22.8 L34 26.8 L48 20.8 L68 22.8 M-4 50.8 L18 48.8 L36 52.8 L48 50.8 L68 50.8 M20 -4 L22 10 L20 22.8 L18 36 L22 48.8 L20 68 M48 -4 L46 12 L48 20.8 L50 36 L48 50.8 L48 68"
+        fill="none" stroke="#fde047" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Subtle warm orange bounce-light on south lip -->
+  <path d="M2 26.5 L16 24.5 L34 30.5 L48 24.5 L62 26.5 M2 54.5 L18 52.5 L36 56.5 L62 54.5"
+        fill="none" stroke="#ff7300" stroke-width="1.1" stroke-linecap="round" opacity="0.45"/>
+
 </svg>

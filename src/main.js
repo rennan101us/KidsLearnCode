@@ -2664,6 +2664,7 @@ class RPGApplication {
       if (data) {
         // 1. Restaurar TileMap
         const mapPayload = data.map ? data.map : data;
+        this._canonicalWorldMap = defaultMap || globalOnlineMap?.map || null;
         if (this.tileMap.fromJSON(mapPayload)) {
           if (this.updatePlayCameraZoomUI) {
             this.updatePlayCameraZoomUI(this.tileMap.playCameraZoom || 1.0);
@@ -2674,6 +2675,9 @@ class RPGApplication {
           if (this.npcManager) {
             this.npcManager.syncFromTileMap(this.tileMap);
           }
+          // Respawn diário à 00:00 (Brasília) de pedras, árvores e recursos nas 3 ilhas elementais
+          this.checkAndRunDailyElementalRespawn(false).catch(() => {});
+          this.startDailyElementalRespawnWatcher();
         }
 
         // 2. Restaurar Player & Roupas (customAvatar)
@@ -3127,9 +3131,129 @@ class RPGApplication {
     );
   }
 
+  isInProtectedElementalIsland(tx, ty) {
+    if (this.mode === 'edit') return false;
+    if (this.indoorSceneManager?.isInIndoorScene?.()) return false;
+    return Boolean(this.biomeWeatherController?.isProtectedElementalIsland?.(tx, ty, this.tileMap));
+  }
+
+  getBrasiliaDateKey() {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year')?.value;
+      const m = parts.find(p => p.type === 'month')?.value;
+      const d = parts.find(p => p.type === 'day')?.value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    } catch {
+      // fallback local date
+    }
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  async checkAndRunDailyElementalRespawn(isMidnightLive = false) {
+    const STORAGE_KEY = 'kidslearncode_elemental_respawn_date';
+    const todayKey = this.getBrasiliaDateKey();
+    const lastKey = localStorage.getItem(STORAGE_KEY);
+
+    if (!lastKey) {
+      localStorage.setItem(STORAGE_KEY, todayKey);
+      this._lastElementalRespawnDate = todayKey;
+      return false;
+    }
+    if (lastKey === todayKey) {
+      this._lastElementalRespawnDate = todayKey;
+      return false;
+    }
+
+    // Novo dia (00:00 Brasília)! Restaura recursos (pedras, árvores, cristais, etc.) nas 3 ilhas elementais
+    let sourceMap = this._canonicalWorldMap;
+    if (!sourceMap || !sourceMap.layers) {
+      try {
+        const res = await fetch('src/data/defaultWorldMap.json', { cache: 'no-store' });
+        if (res.ok) {
+          sourceMap = await res.json();
+          this._canonicalWorldMap = sourceMap;
+        }
+      } catch {
+        return false;
+      }
+    }
+    if (!sourceMap?.layers || !this.tileMap?.layers || !this.biomeWeatherController?.zoneBounds) return false;
+
+    const boundsList = ['ilha_glacial', 'ilha_vulcanica', 'ilha_tempestade']
+      .map(id => this.biomeWeatherController.zoneBounds[id])
+      .filter(Boolean);
+    const inElementalBounds = (tx, ty) => boundsList.some(
+      b => tx >= b.minTx && tx <= b.maxTx && ty >= b.minTy && ty <= b.maxTy
+    );
+
+    const layersToRestore = ['ground', 'decor', 'solid', 'characters', 'overhead'];
+    let restoredCount = 0;
+
+    for (const layerName of layersToRestore) {
+      const targetLayer = this.tileMap.layers[layerName];
+      const srcLayer = sourceMap.layers[layerName];
+      if (!targetLayer || !srcLayer) continue;
+
+      // Remove apenas alterações antigas dentro das 3 ilhas elementais (preserva 100% a Ilha Lua!)
+      for (const key of Array.from(targetLayer.keys())) {
+        const [tx, ty] = key.split(',').map(Number);
+        if (inElementalBounds(tx, ty)) {
+          targetLayer.delete(key);
+        }
+      }
+
+      // Reinsere os recursos e estruturas oficiais das 3 ilhas elementais
+      for (const [key, cell] of Object.entries(srcLayer)) {
+        const [tx, ty] = key.split(',').map(Number);
+        if (inElementalBounds(tx, ty)) {
+          targetLayer.set(key, structuredClone ? structuredClone(cell) : JSON.parse(JSON.stringify(cell)));
+          restoredCount++;
+        }
+      }
+    }
+
+    this.tileMap.invalidateSpatialCaches();
+    if (this.npcManager) {
+      this.npcManager.syncFromTileMap(this.tileMap);
+    }
+    localStorage.setItem(STORAGE_KEY, todayKey);
+    this._lastElementalRespawnDate = todayKey;
+    this.triggerAutoSave();
+
+    console.log(`[DailyRespawn] 00:00 (${todayKey}): ${restoredCount} células restauradas nas 3 Ilhas Elementais.`);
+    if (isMidnightLive || restoredCount > 0) {
+      this.showToast('Novo dia (00:00)! Pedras, árvores e recursos das 3 Ilhas Elementais deram respawn!', 5000);
+    }
+    return true;
+  }
+
+  startDailyElementalRespawnWatcher() {
+    if (this._dailyRespawnTimer) return;
+    this._lastElementalRespawnDate = this.getBrasiliaDateKey();
+    this._dailyRespawnTimer = setInterval(() => {
+      if (this.mode !== 'play') return;
+      const nowKey = this.getBrasiliaDateKey();
+      if (nowKey !== this._lastElementalRespawnDate) {
+        this.checkAndRunDailyElementalRespawn(true).catch(() => {});
+      }
+    }, 30000);
+  }
+
   findMovableObjectAt(worldX, worldY) {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
+
+    // Proteção das 3 ilhas elementais: jogador não pode pegar/mover objetos nessas ilhas (apenas quebrar pedras/árvores)
+    if (this.isInProtectedElementalIsland(tx, ty)) {
+      return null;
+    }
 
     for (const layerName of ['solid', 'decor', 'ground']) {
       let top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
@@ -3160,6 +3284,8 @@ class RPGApplication {
 
   isPlacementTileValid(tx, ty) {
     if (!Number.isInteger(tx) || !Number.isInteger(ty)) return false;
+    // Bloqueia posicionar/mover qualquer objeto sobre as 3 ilhas elementais em Play Mode
+    if (this.isInProtectedElementalIsland(tx, ty)) return false;
     const size = this.tileMap.tileSize;
     const distance = Math.hypot(
       (tx + 0.5) * size - (this.player.x + 32),
@@ -5434,47 +5560,7 @@ class RPGApplication {
       this.biomeWeatherController.render(this.ctx, this.canvas.width, this.canvas.height);
     }
     if (this.mode === 'play' && this.dayNightSystem && !this.isFullLightActive) {
-      const ambient = this.dayNightSystem.getAmbientLight();
-      const lightingQuality = this.performanceController?.settings?.lightingQuality || 'gradient';
-      if (ambient.alpha > 0.02) {
-        this.ctx.save();
-        if (ambient.alpha >= 0.40 && lightingQuality === 'gradient') {
-          // Night / Dusk Darkness with dynamic player lantern glow aura (tracks player visual center on foot and in flight)
-          const isMounted = Boolean(this.player.isMounted && (this.dragonManager?.isMounted?.() || this.dragonManager?.mode === 'mounted'));
-          const flightAlt = isMounted ? (this.dragonManager?.flightAltitude || 0) : 0;
-          const bounce = isMounted ? (Math.sin((this.dragonManager?.floatTimer || 0) * (flightAlt > 10 ? 8 : 4)) * (flightAlt > 10 ? 6 : 4)) : 0;
-
-          const pWidth = this.player.width || 48;
-          const pHeight = this.player.height || 48;
-          const visualWorldX = this.player.x + (pWidth / 2);
-          const visualWorldY = (this.player.y + (pHeight / 2)) - flightAlt + bounce;
-
-          const playerScreen = this.camera.worldToScreen(visualWorldX, visualWorldY);
-          const baseRadius = isMounted ? 350 : 280;
-          const glowRadius = isMounted ? (baseRadius + Math.min(80, flightAlt * 0.45)) : baseRadius;
-
-          const grad = this.ctx.createRadialGradient(
-            playerScreen.x, playerScreen.y, 35,
-            playerScreen.x, playerScreen.y, glowRadius
-          );
-          grad.addColorStop(0, `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, 0.03)`);
-          grad.addColorStop(0.35, `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha * 0.20})`);
-          grad.addColorStop(0.70, `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha * 0.65})`);
-          grad.addColorStop(1, `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha})`);
-
-          this.ctx.fillStyle = grad;
-          this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-          // Deepen the edge atmosphere
-          this.ctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha * 0.22})`;
-          this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        } else {
-          // Daytime / Dawn / Flat Performance Mode color tint (fast single pass fill)
-          this.ctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha})`;
-          this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        }
-        this.ctx.restore();
-      }
+      this.renderDynamicWorldLighting(this.dayNightSystem.getAmbientLight());
     }
 
     // 2. Animal Crossing Floating Speech Bubbles (Rendered in screen space)
@@ -5485,6 +5571,210 @@ class RPGApplication {
     // 3. Full-Screen Fade Transition Overlay (Indoor scenes & Player Faint)
     if (this.indoorSceneManager) {
       this.indoorSceneManager.renderOverlay(this.ctx, this.canvas.width, this.canvas.height);
+    }
+  }
+
+  getTileLightSpec(tileId) {
+    if (!tileId || typeof tileId !== 'string') return null;
+    const id = tileId.toLowerCase();
+
+    // 1. Farol da Tempestade (luz dourada/elétrica gigante)
+    if (id === 'struct_storm_lighthouse' || id.includes('lighthouse')) {
+      return { r: 255, g: 230, b: 140, radius: 340, intensity: 0.98, glowAlpha: 0.34, flicker: 0.04, speed: 2.2 };
+    }
+    // 2. Postes de Luz / Lanternas / Lâmpadas
+    if (id === 'struct_lantern_post' || id.includes('lantern') || id.includes('lamp')) {
+      return { r: 255, g: 218, b: 120, radius: 220, intensity: 0.94, glowAlpha: 0.28, flicker: 0.03, speed: 3.1 };
+    }
+    // 3. Fogo: Fogueiras, Braseiros, Forjas, Tochas
+    if (id === 'prop_animated_campfire' || id === 'struct_magma_brazier' || id === 'struct_forge_ruin' ||
+        id.includes('campfire') || id.includes('brazier') || id.includes('torch') || id.includes('fire')) {
+      return { r: 255, g: 148, b: 42, radius: 205, intensity: 0.92, glowAlpha: 0.30, flicker: 0.09, speed: 7.4 };
+    }
+    // 4. Elétrico / Trovão / Ruínas Elétricas
+    if (id === 'struct_thunder_pillar' || id === 'struct_cave_storm' || id === 'struct_storm_ruin_arch' ||
+        id.includes('thunder') || id.includes('electric') || id.includes('lightning') || id.includes('volt')) {
+      return { r: 56, g: 189, b: 248, radius: 215, intensity: 0.92, glowAlpha: 0.30, flicker: 0.12, speed: 11.0 };
+    }
+    // 5. Cristais Vulcânicos Luminosos
+    if (id === 'prop_volcanic_crystal_blue') {
+      return { r: 56, g: 189, b: 248, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.5 };
+    }
+    if (id === 'prop_volcanic_crystal_purple') {
+      return { r: 168, g: 85, b: 247, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.2 };
+    }
+    if (id === 'prop_volcanic_crystal_red') {
+      return { r: 255, g: 82, b: 96, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.8 };
+    }
+    // 6. Magma & Lava (Magma Cel-Shaded, Cascatas de Lava, Fendas de Magma, Pontes, Picos na Lava, Caverna Vulcânica)
+    if (id === 'magma-animated' || id === 'magma-stylized') {
+      return { r: 255, g: 105, b: 22, radius: 145, intensity: 0.80, glowAlpha: 0.18, flicker: 0.06, speed: 3.6, isDenseLiquid: true };
+    }
+    if (id.startsWith('tile_animated_lavafall')) {
+      return { r: 255, g: 120, b: 25, radius: 165, intensity: 0.86, glowAlpha: 0.24, flicker: 0.08, speed: 6.2 };
+    }
+    if (id.startsWith('tile_ground_magma_cracks') || id.startsWith('struct_bridge_volcanic')) {
+      return { r: 255, g: 98, b: 24, radius: 115, intensity: 0.65, glowAlpha: 0.14, flicker: 0.05, speed: 3.0, isDenseLiquid: true };
+    }
+    if (id === 'nature_spire_lava' || id === 'struct_cave_volcanic' || id === 'nature_rock_volcanic_boulder') {
+      return { r: 255, g: 110, b: 28, radius: 155, intensity: 0.78, glowAlpha: 0.20, flicker: 0.06, speed: 4.1 };
+    }
+    return null;
+  }
+
+  collectVisibleLightSources(timeSec) {
+    const lights = [];
+    if (!this.tileMap || !this.camera) return lights;
+
+    const tileSize = this.tileMap.tileSize || 64;
+    const zoom = this.camera.zoom || 1;
+    const padTiles = 5;
+    const startCol = Math.floor(this.camera.x / tileSize) - padTiles;
+    const endCol = Math.ceil((this.camera.x + this.canvas.width / zoom) / tileSize) + padTiles;
+    const startRow = Math.floor(this.camera.y / tileSize) - padTiles;
+    const endRow = Math.ceil((this.camera.y + this.canvas.height / zoom) / tileSize) + padTiles;
+
+    const layersToScan = ['ground', 'decor', 'solid', 'overhead'];
+    const maxLights = 120;
+
+    for (let li = 0; li < layersToScan.length; li++) {
+      const layerName = layersToScan[li];
+      this.tileMap.forEachVisibleCell(layerName, startCol, endCol, startRow, endRow, (cell, tx, ty) => {
+        if (lights.length >= maxLights || !cell || !cell.tileId) return;
+        if (cell.isRoot === false) return;
+
+        const spec = this.getTileLightSpec(cell.tileId);
+        if (!spec) return;
+
+        // Stride checkerboard suave em rios grandes de magma para manter 60fps constante
+        if (spec.isDenseLiquid && ((tx + ty) & 1) !== 0) return;
+
+        const meta = this.assetLoader?.getTileMetadata?.(cell.tileId);
+        const gw = meta?.gridW || 1;
+        const gh = meta?.gridH || 1;
+        const worldX = (tx + gw * 0.5) * tileSize;
+        const worldY = (ty + gh * 0.5) * tileSize;
+        const screen = this.camera.worldToScreen(worldX, worldY);
+        const phase = tx * 1.73 + ty * 2.41;
+        const pulse = 1 + Math.sin(timeSec * spec.speed + phase) * spec.flicker;
+        const screenRadius = spec.radius * zoom * pulse;
+
+        if (
+          screen.x + screenRadius < 0 || screen.x - screenRadius > this.canvas.width ||
+          screen.y + screenRadius < 0 || screen.y - screenRadius > this.canvas.height
+        ) {
+          return;
+        }
+
+        lights.push({
+          x: screen.x,
+          y: screen.y,
+          radius: screenRadius,
+          r: spec.r,
+          g: spec.g,
+          b: spec.b,
+          intensity: spec.intensity,
+          glowAlpha: spec.glowAlpha * pulse
+        });
+      });
+    }
+
+    return lights;
+  }
+
+  renderDynamicWorldLighting(ambient) {
+    const ctx = this.ctx;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const lightingQuality = this.performanceController?.settings?.lightingQuality || 'gradient';
+    const timeSec = performance.now() * 0.001;
+    const lights = this.collectVisibleLightSources(timeSec);
+
+    // 1. Passada Noturna / Crepúsculo com recortes reais para Lanterna do Jogador + Magma/Fogo/Postes/Elétrico
+    if (ambient.alpha > 0.02) {
+      if (ambient.alpha >= 0.30 && lightingQuality === 'gradient') {
+        const scale = 0.5;
+        const lw = Math.max(1, Math.ceil(w * scale));
+        const lh = Math.max(1, Math.ceil(h * scale));
+        if (!this._lightmapCanvas) {
+          this._lightmapCanvas = document.createElement('canvas');
+          this._lightmapCtx = this._lightmapCanvas.getContext('2d');
+        }
+        if (this._lightmapCanvas.width !== lw || this._lightmapCanvas.height !== lh) {
+          this._lightmapCanvas.width = lw;
+          this._lightmapCanvas.height = lh;
+        }
+
+        const lctx = this._lightmapCtx;
+        lctx.save();
+        lctx.globalCompositeOperation = 'source-over';
+        lctx.clearRect(0, 0, lw, lh);
+        lctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${Math.min(0.92, ambient.alpha + 0.08)})`;
+        lctx.fillRect(0, 0, lw, lh);
+
+        // Recorta escuridão ao redor do jogador e de todas as fontes de luz do mundo
+        lctx.globalCompositeOperation = 'destination-out';
+
+        const cutLight = (sx, sy, radius, strength = 0.95) => {
+          const lx = sx * scale;
+          const ly = sy * scale;
+          const lr = Math.max(8, radius * scale);
+          const grad = lctx.createRadialGradient(lx, ly, lr * 0.12, lx, ly, lr);
+          grad.addColorStop(0, `rgba(0,0,0,${strength})`);
+          grad.addColorStop(0.55, `rgba(0,0,0,${strength * 0.55})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.fillStyle = grad;
+          lctx.beginPath();
+          lctx.arc(lx, ly, lr, 0, Math.PI * 2);
+          lctx.fill();
+        };
+
+        // Lanterna do jogador
+        const isMounted = Boolean(this.player.isMounted && (this.dragonManager?.isMounted?.() || this.dragonManager?.mode === 'mounted'));
+        const flightAlt = isMounted ? (this.dragonManager?.flightAltitude || 0) : 0;
+        const bounce = isMounted ? (Math.sin((this.dragonManager?.floatTimer || 0) * (flightAlt > 10 ? 8 : 4)) * (flightAlt > 10 ? 6 : 4)) : 0;
+        const visualWorldX = this.player.x + ((this.player.width || 48) / 2);
+        const visualWorldY = (this.player.y + ((this.player.height || 48) / 2)) - flightAlt + bounce;
+        const playerScreen = this.camera.worldToScreen(visualWorldX, visualWorldY);
+        const playerRadius = isMounted ? (350 + Math.min(80, flightAlt * 0.45)) : 280;
+        cutLight(playerScreen.x, playerScreen.y, playerRadius, 0.96);
+
+        // Fontes de luz do mapa (magma, fogo, postes, farol, elétrico, cristais)
+        for (let i = 0; i < lights.length; i++) {
+          const l = lights[i];
+          cutLight(l.x, l.y, l.radius, l.intensity);
+        }
+
+        lctx.restore();
+        ctx.save();
+        ctx.drawImage(this._lightmapCanvas, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${ambient.alpha})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+    }
+
+    // 2. Passada Aditiva de Brilho Colorido (aquece a área ao redor de magma/fogo/postes e eletrifica pilares mesmo de dia!)
+    if (lights.length > 0 && lightingQuality === 'gradient') {
+      const dayBoost = ambient.alpha >= 0.30 ? 1.0 : 0.48;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < lights.length; i++) {
+        const l = lights[i];
+        const a = Math.min(0.42, l.glowAlpha * dayBoost);
+        const grad = ctx.createRadialGradient(l.x, l.y, l.radius * 0.06, l.x, l.y, l.radius * 0.88);
+        grad.addColorStop(0, `rgba(${l.r}, ${l.g}, ${l.b}, ${a})`);
+        grad.addColorStop(0.5, `rgba(${l.r}, ${l.g}, ${l.b}, ${a * 0.38})`);
+        grad.addColorStop(1, `rgba(${l.r}, ${l.g}, ${l.b}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, l.radius * 0.88, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 

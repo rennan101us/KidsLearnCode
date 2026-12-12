@@ -154,18 +154,39 @@ export class BiomeWeatherController {
   /**
    * Regra de zona de construção:
    * - Ilha Lua e Interiores de Casa: construção 100% livre.
-   * - Ilhas Elementais: apenas itens de acampamento pontual.
+   * - 3 Ilhas Elementais (Glacial, Vulcânica, Tempestade): protegidas contra construção/edição pelo jogador
+   *   (apenas interação de coleta como quebrar pedras/árvores, com respawn diário à 00:00).
    */
+  isProtectedElementalIsland(tx, ty, tileMap = null) {
+    for (const biomeId of ['ilha_glacial', 'ilha_vulcanica', 'ilha_tempestade']) {
+      const rect = this.zoneBounds[biomeId];
+      if (rect && tx >= rect.minTx && tx <= rect.maxTx && ty >= rect.minTy && ty <= rect.maxTy) {
+        return true;
+      }
+    }
+    if (tileMap && tileMap.layers) {
+      const key = `${tx},${ty}`;
+      for (const layerName of ['ground', 'decor', 'solid']) {
+        const cell = tileMap.layers[layerName]?.get(key);
+        if (!cell) continue;
+        const detected = this.detectBiomeFromTileId(cell.tileId);
+        if (detected === 'ilha_glacial' || detected === 'ilha_vulcanica' || detected === 'ilha_tempestade') {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   canBuildAt(worldX, worldY, tileId, tileMap = null, isIndoorHouse = false) {
     if (isIndoorHouse) return { allowed: true };
     const biome = this.getBiomeAt(worldX, worldY, tileMap);
     if (biome.buildPolicy === 'full') return { allowed: true, biome };
-    if (biome.buildPolicy === 'camp_only') {
-      if (CAMP_ALLOWED_ITEMS.has(tileId)) return { allowed: true, biome };
+    if (biome.id === 'ilha_glacial' || biome.id === 'ilha_vulcanica' || biome.id === 'ilha_tempestade' || biome.buildPolicy === 'camp_only') {
       return {
         allowed: false,
         biome,
-        reason: `Na ${biome.name} você pode montar apenas acampamentos (fogueira, tenda, ninho ou braseiro). Construção livre é na Ilha Lua!`
+        reason: `A ${biome.name} é uma ilha protegida! Você pode quebrar pedras e árvores para coletar recursos (respawn às 00:00), mas construções são exclusivas da Ilha Lua.`
       };
     }
     return {
