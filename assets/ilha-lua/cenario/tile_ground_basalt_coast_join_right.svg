@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>basalt vertical right edge joining south coastal cliff</title>
+  <!-- Ocean foam along south cliff waterline curving down into east vertical edge (matches x=54 at y=64 and y=44 at x=64) -->
+  <path d="M46 44 H64 V54 Q56 56 54 64 H46 Z" fill="#7dd3fc" opacity="0.58"/>
+  <path d="M46 42 H64 V48 Q56 50 54 64 H46 Z" fill="#e0f7fa" opacity="0.88"/>
+  <!-- Full walkable basalt land on West & North-West -->
+  <rect x="0" y="0" width="50" height="64" fill="#264966"/>
+  <!-- Connecting hexagonal basalt column flush at x=64, y=0..44 (matches tile_cliff_volcanic_coast_s) -->
+  <rect x="48" y="0" width="16" height="44" fill="#19334a"/>
+  <path d="M48 6 L56 2 L64 6 V44 H48 Z" fill="#234663" stroke="#0e1f2e" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M56 8 L64 6 V44 H56 Z" fill="#19334a"/>
+  <path d="M48 6 L56 2 L64 6 L56 10 Z" fill="#3d6f96" stroke="#0e1f2e" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Vertical rocky basalt rim continuing seamlessly down into tile_ground_basalt_edge_vert_right (x=42..54 at y=64) -->
+  <path d="M42 0 L43 14 L40 28 L43 42 L40 54 L42 64 H52 L54 58 L51 48 L54 43 H48 V0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M51 48 L53 58 L51 63 H46 V50 Z" fill="#3d6f96"/>
+  <!-- Waterline dark contour joining coast_s at y=43 -->
+  <path d="M48 43 Q56 46 64 43" fill="none" stroke="#0e1f2e" stroke-width="2.6"/>
+  <!-- Subtle basalt ground pebbles -->
+  <path d="M12 16 Q20 12 28 17 Q20 19 12 16 Z" fill="#325e82" opacity="0.45"/>
+  <path d="M9 44 Q17 41 24 45 Q17 47 9 44 Z" fill="#1e3a52" opacity="0.7"/>
+</svg>

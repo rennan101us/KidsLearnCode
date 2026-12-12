@@ -2047,6 +2047,34 @@
           64,
           64
         ],
+        "arquivo": "cenario/tile_ground_basalt_coast_join_right.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_coast_join_right"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
+        "arquivo": "cenario/tile_ground_basalt_coast_join_left.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_coast_join_left"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
         "arquivo": "cenario/tile_ground_basalt_outer_corner.svg",
         "grade": [
           1,
