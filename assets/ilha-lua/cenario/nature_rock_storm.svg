@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>Pedra de Ardósia</title>
-
-  <ellipse cx="32" cy="52" rx="16" ry="5.5" fill="#0f172a" opacity="0.32"/>
-  <path d="M18 48 L22 32 L34 26 L46 34 L48 48 Q32 54 18 48 Z" fill="#2f3e52" stroke="#16202e" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M22 32 L34 26 L36 44 L22 46 Z" fill="#546881"/>
-
-</svg>

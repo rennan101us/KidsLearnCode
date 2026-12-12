@@ -1490,18 +1490,23 @@ class RPGApplication {
             }
           }
 
-          // 3c. Clicar em Poste Condutor da Ilha Tempestuosa para rotacionar 90° e propagar energia!
-          const clickedLampCell = this.tileMap.getTile('solid', clickTx, clickTy);
-          if (clickedLampCell && /^struct_storm_lamp_(straight|corner|tee)$/.test(String(clickedLampCell.tileId || ''))) {
-            const lampCx = clickTx * tsFerry + tsFerry * 0.5;
-            const lampCy = clickTy * tsFerry + tsFerry * 0.5;
-            const lDist = Math.hypot(lampCx - (this.player.x + 32), lampCy - (this.player.y + 40));
-            if (lDist <= tsFerry * 2.8) {
-              this.rotateStormLampAt(clickTx, clickTy, clickedLampCell);
-              return;
-            } else {
-              this.showToast('Aproxime-se do poste condutor para girá-lo!');
-              return;
+          // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) da Ilha Tempestuosa para girar a direção do raio elétrico!
+          const clickedPillarCell = this.tileMap.getTile('solid', clickTx, clickTy);
+          if (clickedPillarCell && clickedPillarCell.tileId === 'struct_thunder_pillar') {
+            const pRootX = clickedPillarCell.rootX ?? clickTx;
+            const pRootY = clickedPillarCell.rootY ?? clickTy;
+            const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || clickedPillarCell;
+            if (pRoot.beamDir || pRoot.beamDirs) {
+              const pCx = pRootX * tsFerry + tsFerry * 0.5;
+              const pCy = (pRootY + 1) * tsFerry + tsFerry * 0.5;
+              const lDist = Math.hypot(pCx - (this.player.x + 32), pCy - (this.player.y + 40));
+              if (lDist <= tsFerry * 3.0) {
+                this.rotateStormLampAt(pRootX, pRootY, pRoot);
+                return;
+              } else {
+                this.showToast('Aproxime-se do pilar condutivo para girar a direção da energia!');
+                return;
+              }
             }
           }
 
@@ -5686,7 +5691,11 @@ class RPGApplication {
       this.biomeWeatherController.render(this.ctx, this.canvas.width, this.canvas.height);
     }
     if (this.mode === 'play' && this.dayNightSystem && !this.isFullLightActive) {
-      this.renderDynamicWorldLighting(this.dayNightSystem.getAmbientLight());
+      const inStormNight = this.biomeWeatherController?.currentBiomeId === 'ilha_tempestade' && !this.indoorSceneManager?.isInIndoorScene();
+      const ambient = inStormNight
+        ? { r: 8, g: 14, b: 36, alpha: 0.78, name: 'Noite Tempestuosa' }
+        : this.dayNightSystem.getAmbientLight();
+      this.renderDynamicWorldLighting(ambient);
     }
 
     // 2. Animal Crossing Floating Speech Bubbles (Rendered in screen space)
@@ -6103,10 +6112,15 @@ class RPGApplication {
           return true;
         }
 
-        // 6b. Postes Condutores Rotativos da Ilha Tempestuosa (tecla E gira 90° e propaga energia)
-        if (/^struct_storm_lamp_(straight|corner|tee)$/.test(tid)) {
-          this.rotateStormLampAt(tx, ty, cell);
-          return true;
+        // 6b. Pilares Condutivos Rotativos da Ilha Tempestuosa (tecla E gira a direção do raio elétrico)
+        if (tid === 'struct_thunder_pillar') {
+          const pRootX = cell.rootX ?? tx;
+          const pRootY = cell.rootY ?? ty;
+          const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || cell;
+          if (pRoot.beamDir || pRoot.beamDirs) {
+            this.rotateStormLampAt(pRootX, pRootY, pRoot);
+            return true;
+          }
         }
 
         // 7. Pilares Condutivos da Ruína Elétrica (carregar todos abre a barreira central)
@@ -6234,7 +6248,14 @@ class RPGApplication {
 
   rotateStormLampAt(tx, ty, cell) {
     if (!this.tileMap || !cell) return;
-    cell.rotation = (((cell.rotation || 0) + 90) % 360);
+    const cw = { N: 'E', E: 'S', S: 'W', W: 'N' };
+    if (Array.isArray(cell.beamDirs) && cell.beamDirs.length > 0) {
+      cell.beamDirs = cell.beamDirs.map(d => cw[d] || 'E');
+    } else if (cell.beamDir) {
+      cell.beamDir = cw[cell.beamDir] || 'E';
+    } else {
+      cell.rotation = (((cell.rotation || 0) + 90) % 360);
+    }
     soundFX.playPop(1.22);
     this.handleStormCircuitUpdate();
   }

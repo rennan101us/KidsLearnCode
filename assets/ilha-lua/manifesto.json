@@ -4341,25 +4341,6 @@
       }
     ]
   },
-  "tile_ground_storm_path": {
-    "nome": "Caminho de Ardósia e Cobre",
-    "cenario": [
-      {
-        "variante": "tile_ground_storm_path",
-        "arquivo": "cenario/tile_ground_storm_path.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          0,
-          0,
-          64,
-          64
-        ]
-      }
-    ]
-  },
   "tile_cliff_storm_top": {
     "nome": "Penhasco da Tempestade (Topo)",
     "cenario": [
@@ -4664,82 +4645,6 @@
       }
     ]
   },
-  "nature_rock_storm_boulder": {
-    "nome": "Rocha de Ardósia Quebrável",
-    "cenario": [
-      {
-        "variante": "nature_rock_storm_boulder",
-        "arquivo": "cenario/nature_rock_storm_boulder.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          12,
-          14,
-          42,
-          42
-        ]
-      }
-    ]
-  },
-  "nature_rock_storm": {
-    "nome": "Pedra de Ardósia",
-    "cenario": [
-      {
-        "variante": "nature_rock_storm",
-        "arquivo": "cenario/nature_rock_storm.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          18,
-          26,
-          30,
-          28
-        ]
-      }
-    ]
-  },
-  "nature_iron_vein_boulder": {
-    "nome": "Veio de Minério de Ferro",
-    "cenario": [
-      {
-        "variante": "nature_iron_vein_boulder",
-        "arquivo": "cenario/nature_iron_vein_boulder.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          11,
-          13,
-          43,
-          43
-        ]
-      }
-    ]
-  },
-  "nature_tree_storm_pine": {
-    "nome": "Pinheiro Retorcido da Tempestade",
-    "cenario": [
-      {
-        "variante": "nature_tree_storm_pine",
-        "arquivo": "cenario/nature_tree_storm_pine.svg",
-        "grade": [
-          2,
-          2
-        ],
-        "areaVisivelPx": [
-          26,
-          14,
-          78,
-          100
-        ]
-      }
-    ]
-  },
   "struct_storm_power_source": {
     "nome": "Fonte de Energia Tesla",
     "cenario": [
@@ -4755,63 +4660,6 @@
           2,
           56,
           58
-        ]
-      }
-    ]
-  },
-  "struct_storm_lamp_straight": {
-    "nome": "Poste Condutor Reto",
-    "cenario": [
-      {
-        "variante": "struct_storm_lamp_straight",
-        "arquivo": "cenario/struct_storm_lamp_straight.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          16,
-          2,
-          32,
-          60
-        ]
-      }
-    ]
-  },
-  "struct_storm_lamp_corner": {
-    "nome": "Poste Condutor em Curva",
-    "cenario": [
-      {
-        "variante": "struct_storm_lamp_corner",
-        "arquivo": "cenario/struct_storm_lamp_corner.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          16,
-          4,
-          44,
-          44
-        ]
-      }
-    ]
-  },
-  "struct_storm_lamp_tee": {
-    "nome": "Poste Condutor em T",
-    "cenario": [
-      {
-        "variante": "struct_storm_lamp_tee",
-        "arquivo": "cenario/struct_storm_lamp_tee.svg",
-        "grade": [
-          1,
-          1
-        ],
-        "areaVisivelPx": [
-          4,
-          4,
-          56,
-          44
         ]
       }
     ]

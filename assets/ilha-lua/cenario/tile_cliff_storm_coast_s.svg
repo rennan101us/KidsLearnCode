@@ -1,21 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>Falésia Costeira Tempestuosa (Sul)</title>
-
   
-    <rect x="0" y="0" width="64" height="64" fill="#1e293b"/>
-    <rect x="2" y="0" width="60" height="64" fill="#2f3e52"/>
-    <path d="M2 14 L28.8 18 L62 12" fill="none" stroke="#16202e" stroke-width="2"/>
-    <path d="M2 36 L38.4 32 L62 38" fill="none" stroke="#16202e" stroke-width="2"/>
-    <path d="M2 52 L22.4 55 L62 50" fill="none" stroke="#16202e" stroke-width="1.8"/>
-    <line x1="20" y1="0" x2="20" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
-    <line x1="44" y1="0" x2="44" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
-    <rect x="4" y="18" width="14" height="12" rx="2" fill="#546881" opacity="0.45"/>
-    <rect x="26" y="36" width="15" height="12" rx="2" fill="#546881" opacity="0.4"/>
-  
-  <rect x="0" y="0" width="64" height="10" fill="#3e4f65"/>
-  <path d="M0 9 Q16 13 32 9 T64 9 L64 13 Q48 17 32 13 T0 13 Z" fill="#275d56"/>
-  <rect x="0" y="48" width="64" height="16" fill="none"/>
-  <path d="M0 49 Q16 45 32 49 T64 49 V55 Q48 59 32 55 T0 55 Z" fill="#16202e"/>
-  <path d="M0 53 Q16 49 32 53 T64 53 V58 Q48 61 32 58 T0 58 Z" fill="#e0f2fe" opacity="0.82"/>
+  <rect x="0" y="0" width="64" height="52" fill="#1e293b"/>
+  <rect x="2" y="0" width="60" height="52" fill="#2f3e52"/>
+  <path d="M2 18 L31 22 L62 16" fill="none" stroke="#16202e" stroke-width="2"/>
+  <path d="M2 36 L38 32 L62 38" fill="none" stroke="#16202e" stroke-width="2"/>
+  <line x1="22" y1="4" x2="22" y2="52" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+  <line x1="45" y1="4" x2="45" y2="52" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+  <rect x="4" y="20" width="14" height="12" rx="2" fill="#546881" opacity="0.45"/>
 
+  <rect x="0" y="0" width="64" height="6" fill="#3e4f65"/>
+  <path d="M0 5 Q16 9 32 5 T64 5 L64 10 Q48 14 32 10 T0 10 Z" fill="#275d56"/>
+  <path d="M0 49 Q16 46 32 49 T64 49 V55 Q48 58 32 55 T0 55 Z" fill="#16202e"/>
+  <path d="M0 53 Q16 50 32 53 T64 53 V58 Q48 61 32 58 T0 58 Z" fill="#e0f2fe" opacity="0.82"/>
 </svg>

@@ -2401,129 +2401,149 @@ export class TileMap {
   }
 
   /**
-   * Returns active cardinal port directions ('N','E','S','W') for a Storm circuit node.
+   * Returns active cardinal emission directions ('N','E','S','W') for a Storm circuit device.
    */
-  getStormCircuitPorts(cell) {
+  getStormCircuitDirs(cell) {
     if (!cell || !cell.tileId) return [];
     const id = cell.tileId;
-    const rot = (((cell.rotation || 0) % 360) + 360) % 360;
+    if (Array.isArray(cell.beamDirs) && cell.beamDirs.length > 0) return cell.beamDirs;
+    if (cell.beamDir) return [cell.beamDir];
     if (id === 'struct_storm_power_source') return ['N', 'E', 'S', 'W'];
-    if (id === 'struct_storm_generator' || id === 'struct_storm_lighthouse') return ['N', 'E', 'S', 'W'];
-    if (id === 'struct_storm_lamp_straight') {
-      return (rot === 90 || rot === 270) ? ['E', 'W'] : ['N', 'S'];
-    }
-    if (id === 'struct_storm_lamp_corner') {
-      if (rot === 90) return ['E', 'S'];
-      if (rot === 180) return ['S', 'W'];
-      if (rot === 270) return ['W', 'N'];
-      return ['N', 'E'];
-    }
-    if (id === 'struct_storm_lamp_tee') {
-      if (rot === 90) return ['N', 'E', 'S'];
-      if (rot === 180) return ['E', 'S', 'W'];
-      if (rot === 270) return ['N', 'S', 'W'];
-      return ['N', 'E', 'W'];
-    }
     return [];
   }
 
   /**
-   * Runs BFS from every struct_storm_power_source through aligned rotatable lamp posts
-   * to compute which lamps, generators, and the Main Lighthouse are currently energized.
-   * Returns { poweredGenerators: Array, lighthousePowered: boolean }.
+   * Runs BFS from every struct_storm_power_source through ranged directional
+   * struct_thunder_pillar relays (up to 5 tiles per bolt) to energize
+   * struct_storm_generator and struct_storm_lighthouse, recording all live lightning bolts.
    */
   recomputeStormCircuits() {
     const solid = this.layers?.solid;
-    const result = { poweredGenerators: [], lighthousePowered: false };
+    const result = { poweredGenerators: [], lighthousePowered: false, activeBolts: [] };
+    this._stormActiveBolts = [];
     if (!solid) return result;
 
+    const ts = this.tileSize || 64;
     const DIRS = {
-      N: { dx: 0, dy: -1, opp: 'S' },
-      E: { dx: 1, dy: 0, opp: 'W' },
-      S: { dx: 0, dy: 1, opp: 'N' },
-      W: { dx: -1, dy: 0, opp: 'E' }
+      N: { dx: 0, dy: -1 },
+      E: { dx: 1, dy: 0 },
+      S: { dx: 0, dy: 1 },
+      W: { dx: -1, dy: 0 }
     };
 
-    const isCircuitNode = (id) => (
+    const isRelayOrSink = (id) => (
       id === 'struct_storm_power_source' ||
-      id === 'struct_storm_lamp_straight' ||
-      id === 'struct_storm_lamp_corner' ||
-      id === 'struct_storm_lamp_tee' ||
+      id === 'struct_thunder_pillar' ||
       id === 'struct_storm_generator' ||
       id === 'struct_storm_lighthouse'
     );
 
-    const queue = [];
-    const visited = new Set();
-
-    // 1. Reset charged state on all lamps / generators / lighthouse; seed queue with power sources
-    for (const [k, cell] of solid.entries()) {
-      if (!cell || !isCircuitNode(cell.tileId)) continue;
-      if (cell.tileId === 'struct_storm_power_source') {
-        cell.charged = true;
-        const [x, y] = k.split(',').map(Number);
-        queue.push({ x, y, cell });
-        visited.add(k);
-      } else {
-        cell.charged = false;
+    const getAnchorPx = (cell, rx, ry) => {
+      if (cell.tileId === 'struct_thunder_pillar') {
+        return { x: rx * ts + ts * 0.5, y: ry * ts + 26 }; // Crystal top of 1x2 pillar
       }
-    }
+      if (cell.tileId === 'struct_storm_power_source') {
+        return { x: rx * ts + ts * 0.5, y: ry * ts + 18 }; // Orb top of 1x1 source
+      }
+      if (cell.tileId === 'struct_storm_generator') {
+        return { x: rx * ts + ts, y: ry * ts + 24 }; // Top core of 2x2 generator
+      }
+      if (cell.tileId === 'struct_storm_lighthouse') {
+        return { x: rx * ts + ts * 2, y: ry * ts + 60 }; // Lantern room of 4x6 lighthouse
+      }
+      return { x: rx * ts + ts * 0.5, y: ry * ts + ts * 0.5 };
+    };
 
-    // Helper to mark all footprint cells of a multi-tile generator/lighthouse as charged
     const markMultiTileCharged = (rootX, rootY, tileId) => {
       const gw = tileId === 'struct_storm_lighthouse' ? 4 : (tileId === 'struct_storm_generator' ? 2 : 1);
-      const gh = tileId === 'struct_storm_lighthouse' ? 6 : (tileId === 'struct_storm_generator' ? 2 : 1);
+      const gh = tileId === 'struct_storm_lighthouse' ? 6 : (tileId === 'struct_storm_generator' || tileId === 'struct_thunder_pillar' ? 2 : 1);
       for (let dy = 0; dy < gh; dy++) {
         for (let dx = 0; dx < gw; dx++) {
-          const fk = this.getKey(rootX + dx, rootY + dy);
-          const fc = solid.get(fk);
+          const fc = solid.get(this.getKey(rootX + dx, rootY + dy));
           if (fc && fc.tileId === tileId) fc.charged = true;
         }
       }
     };
 
-    // 2. BFS propagation along mutually aligned ports
+    const queue = [];
+    const visitedRoots = new Set();
+    const boltSet = new Set();
+
+    // 1. Reset charged state on circuit devices; seed queue with power sources
+    for (const [k, cell] of solid.entries()) {
+      if (!cell || !isRelayOrSink(cell.tileId)) continue;
+      if (cell.tileId === 'struct_storm_power_source') {
+        cell.charged = true;
+        const [x, y] = k.split(',').map(Number);
+        queue.push({ rx: x, ry: y, cell });
+        visitedRoots.add(k);
+      } else if (cell.puzzleGroup || cell.beamDir || cell.beamDirs || cell.tileId === 'struct_storm_generator' || cell.tileId === 'struct_storm_lighthouse') {
+        cell.charged = false;
+      }
+    }
+
+    // 2. BFS ranged beam propagation (up to 6 tiles per hop along N/E/S/W)
+    const MAX_BEAM_RANGE = 6;
     while (queue.length > 0) {
-      const { x, y, cell } = queue.shift();
-      const ports = this.getStormCircuitPorts(cell);
-      for (const dir of ports) {
+      const { rx, ry, cell } = queue.shift();
+      // Base grid coordinate for raycasting (for 1x2 pillar, use its base cell ry+1 so N/S/E/W align with ground grid!)
+      const originX = rx;
+      const originY = cell.tileId === 'struct_thunder_pillar' ? (ry + 1) : ry;
+      const dirs = this.getStormCircuitDirs(cell);
+      const fromPx = getAnchorPx(cell, rx, ry);
+
+      for (const dir of dirs) {
         const d = DIRS[dir];
-        const nx = x + d.dx;
-        const ny = y + d.dy;
-        const nk = this.getKey(nx, ny);
-        if (visited.has(nk)) continue;
-        const nCell = solid.get(nk);
-        if (!nCell || !isCircuitNode(nCell.tileId)) continue;
-        const nPorts = this.getStormCircuitPorts(nCell);
-        if (!nPorts.includes(d.opp)) continue;
+        if (!d) continue;
+        for (let step = 1; step <= MAX_BEAM_RANGE; step++) {
+          const tx = originX + d.dx * step;
+          const ty = originY + d.dy * step;
+          const hit = solid.get(this.getKey(tx, ty));
+          if (!hit) continue;
+          const hitRx = hit.rootX ?? tx;
+          const hitRy = hit.rootY ?? ty;
+          // Skip hitting our own footprint
+          if (hitRx === rx && hitRy === ry) continue;
 
-        visited.add(nk);
-        nCell.charged = true;
-
-        if (nCell.tileId === 'struct_storm_generator' || nCell.tileId === 'struct_storm_lighthouse') {
-          const rx = nCell.rootX ?? nx;
-          const ry = nCell.rootY ?? ny;
-          markMultiTileCharged(rx, ry, nCell.tileId);
-          const rootCell = solid.get(this.getKey(rx, ry)) || nCell;
-          if (nCell.tileId === 'struct_storm_generator') {
-            if (!result.poweredGenerators.includes(rootCell)) {
-              result.poweredGenerators.push(rootCell);
+          if (isRelayOrSink(hit.tileId) && hit.tileId !== 'struct_storm_power_source') {
+            const rootKey = this.getKey(hitRx, hitRy);
+            const rootCell = solid.get(rootKey) || hit;
+            const toPx = getAnchorPx(rootCell, hitRx, hitRy);
+            const bKey = `${rx},${ry}->${hitRx},${hitRy}`;
+            if (!boltSet.has(bKey)) {
+              boltSet.add(bKey);
+              result.activeBolts.push({ x1: fromPx.x, y1: fromPx.y, x2: toPx.x, y2: toPx.y });
             }
-          } else {
-            result.lighthousePowered = true;
+
+            markMultiTileCharged(hitRx, hitRy, rootCell.tileId);
+
+            if (rootCell.tileId === 'struct_storm_generator') {
+              if (!result.poweredGenerators.includes(rootCell)) {
+                result.poweredGenerators.push(rootCell);
+              }
+            } else if (rootCell.tileId === 'struct_storm_lighthouse') {
+              result.lighthousePowered = true;
+            } else if (!visitedRoots.has(rootKey)) {
+              visitedRoots.add(rootKey);
+              queue.push({ rx: hitRx, ry: hitRy, cell: rootCell });
+            }
+            break; // Beam absorbed by this device
           }
-          // Generators and lighthouse are terminal sinks (don't leak power back out)
-        } else {
-          queue.push({ x: nx, y: ny, cell: nCell });
+          // Non-conductive obstacles (cliffs/walls) stop the beam, while low rocks/bridges don't block high crystal arcs
+          if (hit.tileId && hit.tileId.startsWith('tile_cliff_')) {
+            break;
+          }
         }
       }
     }
 
+    this._stormActiveBolts = result.activeBolts;
     return result;
   }
 
   /**
-   * Renders glowing energized orbs and animated cyan-amber electric arcs between connected Storm circuit nodes.
+   * Renders glowing directional emitter indicators on struct_thunder_pillar relays
+   * and dramatic animated multi-segment Tesla lightning bolts jumping between devices!
    */
   renderStormCircuits(ctx, startCol, endCol, startRow, endRow) {
     const solid = this.layers?.solid;
@@ -2532,120 +2552,177 @@ export class TileMap {
     const ts = this.tileSize || 64;
     const now = (this.waterWaveTime || performance.now()) * 0.001;
     const DIRS = {
-      N: { dx: 0, dy: -1, opp: 'S' },
-      E: { dx: 1, dy: 0, opp: 'W' },
-      S: { dx: 0, dy: 1, opp: 'N' },
-      W: { dx: -1, dy: 0, opp: 'E' }
+      N: { dx: 0, dy: -1 },
+      E: { dx: 1, dy: 0 },
+      S: { dx: 0, dy: 1 },
+      W: { dx: -1, dy: 0 }
     };
 
-    const isLamp = (id) => (
-      id === 'struct_storm_lamp_straight' ||
-      id === 'struct_storm_lamp_corner' ||
-      id === 'struct_storm_lamp_tee'
-    );
-    const isNode = (id) => (
-      id === 'struct_storm_power_source' ||
-      isLamp(id) ||
-      id === 'struct_storm_generator' ||
-      id === 'struct_storm_lighthouse'
-    );
-
     ctx.save();
-    for (let ty = startRow - 1; ty <= endRow + 1; ty++) {
-      for (let tx = startCol - 1; tx <= endCol + 1; tx++) {
+
+    // 1. Draw directional emitter indicators + glowing crystal orbs on visible Storm devices
+    for (let ty = startRow - 2; ty <= endRow + 2; ty++) {
+      for (let tx = startCol - 2; tx <= endCol + 2; tx++) {
         const cell = solid.get(this.getKey(tx, ty));
-        if (!cell || !isNode(cell.tileId)) continue;
+        if (!cell || cell.isRoot === false) continue;
 
-        const cx = tx * ts + ts * 0.5;
-        const cy = ty * ts + ts * 0.5;
+        if (cell.tileId === 'struct_thunder_pillar' && (cell.beamDir || cell.beamDirs || cell.puzzleGroup)) {
+          const cx = tx * ts + ts * 0.5;
+          const cy = ty * ts + 26;
+          const dirs = this.getStormCircuitDirs(cell);
 
-        // 1. Draw electric arcs from energized nodes to East and South connected energized neighbors (avoids double-drawing)
-        if (cell.charged && cell.tileId !== 'struct_storm_generator' && cell.tileId !== 'struct_storm_lighthouse') {
-          const ports = this.getStormCircuitPorts(cell);
-          for (const dir of ports) {
-            const d = DIRS[dir];
-            const nx = tx + d.dx;
-            const ny = ty + d.dy;
-            const nCell = solid.get(this.getKey(nx, ny));
-            if (!nCell || !nCell.charged || !isNode(nCell.tileId)) continue;
-            const nPorts = this.getStormCircuitPorts(nCell);
-            if (!nPorts.includes(d.opp)) continue;
-            // Only draw once per pair (except into sinks which don't iterate outgoing)
-            const isSink = (nCell.tileId === 'struct_storm_generator' || nCell.tileId === 'struct_storm_lighthouse');
-            if (!isSink && (dir === 'N' || dir === 'W')) continue;
-
-            const nxPx = nx * ts + ts * 0.5;
-            const nyPx = ny * ts + ts * 0.5;
-            const midX = (cx + nxPx) * 0.5;
-            const midY = (cy + nyPx) * 0.5;
-            const jitter = Math.sin(now * 18 + tx * 3.1 + ty * 4.7) * 5;
-            const perpX = (dir === 'N' || dir === 'S') ? jitter : 0;
-            const perpY = (dir === 'E' || dir === 'W') ? jitter : 0;
-
-            // Outer cyan glow arc
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-            ctx.lineWidth = 5;
-            ctx.lineCap = 'round';
+          // Glowing crystal aura when charged
+          if (cell.charged) {
+            const pulse = 0.86 + Math.sin(now * 8.5 + tx * 2.1 + ty) * 0.14;
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26 * pulse);
+            grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
+            grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
+            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.quadraticCurveTo(midX + perpX, midY + perpY, nxPx, nyPx);
-            ctx.stroke();
-
-            // Inner bright white-gold core arc
-            ctx.strokeStyle = 'rgba(254, 249, 195, 0.95)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.quadraticCurveTo(midX - perpX * 0.6, midY - perpY * 0.6, nxPx, nyPx);
-            ctx.stroke();
+            ctx.arc(cx, cy, 26 * pulse, 0, Math.PI * 2);
+            ctx.fill();
           }
-        }
 
-        // 2. Draw energized glowing lantern orb on lit lamps / power source / generator / lighthouse
-        if (isLamp(cell.tileId) && cell.charged) {
-          const pulse = 0.85 + Math.sin(now * 6.5 + tx + ty) * 0.15;
-          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18 * pulse);
-          grad.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
-          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.75)');
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 18 * pulse, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (cell.tileId === 'struct_storm_generator' && cell.isRoot !== false && cell.charged) {
-          const gx = tx * ts + ts;
-          const gy = ty * ts + 22;
-          const pulse = 0.88 + Math.sin(now * 5.2 + tx) * 0.12;
-          const grad = ctx.createRadialGradient(gx, gy, 3, gx, gy, 32 * pulse);
+          // Crisp directional emitter chevron(s) showing where this pillar fires!
+          for (const dir of dirs) {
+            const d = DIRS[dir];
+            if (!d) continue;
+            const ax = cx + d.dx * 22;
+            const ay = cy + d.dy * 22;
+            const angle = Math.atan2(d.dy, d.dx);
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(angle);
+            ctx.fillStyle = cell.charged ? '#fef08a' : '#f59e0b';
+            ctx.strokeStyle = '#16202e';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(9, 0);
+            ctx.lineTo(-5, -6.5);
+            ctx.lineTo(-2, 0);
+            ctx.lineTo(-5, 6.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (cell.tileId === 'struct_storm_power_source') {
+          const cx = tx * ts + ts * 0.5;
+          const cy = ty * ts + 18;
+          const pulse = 0.86 + Math.sin(now * 9.0 + tx) * 0.14;
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 28 * pulse);
           grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
-          grad.addColorStop(0.4, 'rgba(56, 189, 248, 0.8)');
+          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
           grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(gx, gy, 32 * pulse, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 28 * pulse, 0, Math.PI * 2);
           ctx.fill();
-        } else if (cell.tileId === 'struct_storm_lighthouse' && cell.isRoot !== false && cell.charged) {
-          // Rotating golden-cyan lighthouse beacon sweep!
+        } else if (cell.tileId === 'struct_storm_generator' && cell.charged) {
+          const gx = tx * ts + ts;
+          const gy = ty * ts + 24;
+          const pulse = 0.88 + Math.sin(now * 6.0 + tx) * 0.12;
+          const grad = ctx.createRadialGradient(gx, gy, 3, gx, gy, 38 * pulse);
+          grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
+          grad.addColorStop(0.42, 'rgba(56, 189, 248, 0.85)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 38 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.tileId === 'struct_storm_lighthouse' && cell.charged) {
           const lx = tx * ts + ts * 2;
-          const ly = ty * ts + 52;
-          const angle = now * 0.9;
+          const ly = ty * ts + 56;
+          const angle = now * 0.85;
           ctx.save();
           ctx.translate(lx, ly);
           ctx.rotate(angle);
-          const beamGrad = ctx.createLinearGradient(0, 0, 260, 0);
-          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+          const beamGrad = ctx.createLinearGradient(0, 0, 320, 0);
+          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
           beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
           ctx.fillStyle = beamGrad;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.lineTo(260, -52);
-          ctx.lineTo(260, 52);
+          ctx.lineTo(320, -64);
+          ctx.lineTo(320, 64);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
         }
       }
     }
+
+    // 2. Draw dramatic animated multi-segment crackling lightning bolts between connected devices!
+    const bolts = this._stormActiveBolts || [];
+    const minPxX = (startCol - 4) * ts;
+    const maxPxX = (endCol + 4) * ts;
+    const minPxY = (startRow - 4) * ts;
+    const maxPxY = (endRow + 4) * ts;
+    const tick = Math.floor(now * 20); // Crisp 20Hz crackling lightning jitter
+
+    for (let bi = 0; bi < bolts.length; bi++) {
+      const b = bolts[bi];
+      if (
+        (b.x1 < minPxX && b.x2 < minPxX) || (b.x1 > maxPxX && b.x2 > maxPxX) ||
+        (b.y1 < minPxY && b.y2 < minPxY) || (b.y1 > maxPxY && b.y2 > maxPxY)
+      ) {
+        continue;
+      }
+
+      const dx = b.x2 - b.x1;
+      const dy = b.y2 - b.y1;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      const segments = Math.max(5, Math.min(12, Math.round(dist / 26)));
+
+      const pts = [{ x: b.x1, y: b.y1 }];
+      for (let s = 1; s < segments; s++) {
+        const t = s / segments;
+        // Deterministic pseudo-random per segment + tick so lightning crackles vividly
+        const seed = Math.sin((tick * 12.9898) + bi * 78.233 + s * 43.7585) * 43758.5453;
+        const frac = (seed - Math.floor(seed)) * 2 - 1;
+        const amp = (1 - Math.abs(t - 0.5) * 1.4) * 14;
+        pts.push({
+          x: b.x1 + dx * t + nx * frac * amp,
+          y: b.y1 + dy * t + ny * frac * amp
+        });
+      }
+      pts.push({ x: b.x2, y: b.y2 });
+
+      const strokePath = () => {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+      };
+
+      // Layer 1: Wide electric cyan glow
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+      ctx.lineWidth = 11;
+      strokePath();
+
+      // Layer 2: Crisp cyan plasma bolt
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.94)';
+      ctx.lineWidth = 4.2;
+      strokePath();
+
+      // Layer 3: White-gold incandescent core
+      ctx.strokeStyle = 'rgba(254, 249, 195, 1)';
+      ctx.lineWidth = 1.9;
+      strokePath();
+
+      // Impact spark at destination device
+      const sparkR = 7 + (tick % 3) * 2.5;
+      ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
+      ctx.beginPath();
+      ctx.arc(b.x2, b.y2, sparkR * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
