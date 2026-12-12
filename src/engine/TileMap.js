@@ -2804,24 +2804,72 @@ export class TileMap {
       return Boolean(ov?.tileId?.startsWith('tile_animated_waterfall') || dc?.tileId?.startsWith('tile_animated_waterfall'));
     };
 
-    const drawBand = (x, y, bn, bs, bw, be, bnw, bne, bsw, bse, padN, padS, padW, padE, rad, innerR, color) => {
-      const top = bn ? padN : -20;
-      const bottom = bs ? padS : -20;
-      const left = bw ? padW : -20;
-      const right = be ? padE : -20;
-      const rx = x + left;
-      const ry = y + top;
-      const rw = Math.max(0, S - left - right);
-      const rh = Math.max(0, S - top - bottom);
-      const r = Math.min(rad, rw / 2, rh / 2);
+    // Organic irregular wavy shoreline path (matches the handcrafted irregular snow-ice coast!)
+    const drawIrregularBand = (x, y, bn, bs, bw, be, bnw, bne, bsw, bse, baseN, baseS, baseW, baseE, innerR, color) => {
+      const top = bn ? baseN : -20;
+      const bottom = bs ? baseS : -20;
+      const left = bw ? baseW : -20;
+      const right = be ? baseE : -20;
+      const x0 = x + left;
+      const y0 = y + top;
+      const x1 = x + S - right;
+      const y1 = y + S - bottom;
+      const rw = x1 - x0;
+      const rh = y1 - y0;
+
+      // Deterministic irregular wave offsets along each tile seam (0 at corners so seams match 100%!)
+      const w1 = 2.6;
+      const w2 = -2.2;
 
       ctx.fillStyle = color;
       if (bn || bs || bw || be) {
         ctx.beginPath();
         ctx.rect(x - 1, y - 1, S + 2, S + 2);
-        if (rw > 0 && rh > 0) ctx.roundRect(rx, ry, rw, rh, r);
+        if (rw > 0 && rh > 0) {
+          const rNW = (bn && bw) ? Math.min(10, rw / 2, rh / 2) : 0;
+          const rNE = (bn && be) ? Math.min(10, rw / 2, rh / 2) : 0;
+          const rSE = (bs && be) ? Math.min(10, rw / 2, rh / 2) : 0;
+          const rSW = (bs && bw) ? Math.min(10, rw / 2, rh / 2) : 0;
+
+          ctx.moveTo(x0 + rNW, y0);
+          // Top edge (wavy if bn)
+          if (bn) {
+            ctx.quadraticCurveTo(x0 + rw * 0.25, y0 + w1, x0 + rw * 0.5, y0);
+            ctx.quadraticCurveTo(x0 + rw * 0.75, y0 + w2, x1 - rNE, y0);
+          } else {
+            ctx.lineTo(x1 - rNE, y0);
+          }
+          if (rNE > 0) ctx.quadraticCurveTo(x1, y0, x1, y0 + rNE);
+          // Right edge (wavy if be)
+          if (be) {
+            ctx.quadraticCurveTo(x1 - w1, y0 + rh * 0.25, x1, y0 + rh * 0.5);
+            ctx.quadraticCurveTo(x1 - w2, y0 + rh * 0.75, x1, y1 - rSE);
+          } else {
+            ctx.lineTo(x1, y1 - rSE);
+          }
+          if (rSE > 0) ctx.quadraticCurveTo(x1, y1, x1 - rSE, y1);
+          // Bottom edge (wavy if bs)
+          if (bs) {
+            ctx.quadraticCurveTo(x0 + rw * 0.75, y1 - w1, x0 + rw * 0.5, y1);
+            ctx.quadraticCurveTo(x0 + rw * 0.25, y1 - w2, x0 + rSW, y1);
+          } else {
+            ctx.lineTo(x0 + rSW, y1);
+          }
+          if (rSW > 0) ctx.quadraticCurveTo(x0, y1, x0, y1 - rSW);
+          // Left edge (wavy if bw)
+          if (bw) {
+            ctx.quadraticCurveTo(x0 + w1, y0 + rh * 0.75, x0, y0 + rh * 0.5);
+            ctx.quadraticCurveTo(x0 + w2, y0 + rh * 0.25, x0, y0 + rNW);
+          } else {
+            ctx.lineTo(x0, y0 + rNW);
+          }
+          if (rNW > 0) ctx.quadraticCurveTo(x0, y0, x0 + rNW, y0);
+          ctx.closePath();
+        }
         ctx.fill('evenodd');
       }
+
+      // Inner diagonal corners (organic rounded rocky ice tabs)
       if (!bn && !bw && bnw) {
         ctx.beginPath(); ctx.moveTo(x - 1, y - 1); ctx.arc(x, y, innerR, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
       }
@@ -2857,15 +2905,14 @@ export class TileMap {
       ctx.rect(x, y, S + 0.5, S + 0.5);
       ctx.clip();
 
-      // 1. Crisp white icy foam halo lapping the snow bank
-      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 17, 13, 13, 13, 16, 15, 'rgba(255, 255, 255, 0.82)');
-      // 2. Crystalline turquoise ice shelf lip
-      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 14, 10, 10, 10, 14, 12, '#38bdf8');
-      // 3. Recessed 3D glacial rock/ice contour (deeper on north edge!)
-      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 10.5, 7, 7, 7, 12, 9, '#082f49');
-      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 8.5, 5.5, 5.5, 5.5, 11, 7.5, '#bae6fd');
-      // 4. Outer snow blend (#eef6ff matches tile_ground_snow.svg seamlessly!)
-      drawBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#eef6ff');
+      // 1. Soft white icy seafoam lapping the irregular shoreline
+      drawIrregularBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 17, 14, 14, 14, 15, 'rgba(255, 255, 255, 0.78)');
+      // 2. Crisp dark glacial outline (#082f49)
+      drawIrregularBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 13.5, 10.5, 10.5, 10.5, 12, '#082f49');
+      // 3. Faceted turquoise ice rim (#38bdf8)
+      drawIrregularBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 11.5, 8.5, 8.5, 8.5, 10, '#38bdf8');
+      // 4. Pure snow overhang (#ffffff -> #eef6ff seamless blend into tile_ground_snow!)
+      drawIrregularBand(x, y, bn, bs, bw, be, bnw, bne, bsw, bse, 6.5, 4.5, 4.5, 4.5, 6, '#eef6ff');
 
       ctx.restore();
     }
@@ -2880,7 +2927,7 @@ export class TileMap {
     const isWallLike = (nx, ny) => {
       const c = solid?.get(this.getKey(nx, ny));
       if (!c || !c.tileId) return false;
-      return c.tileId.startsWith('tile_ice_wall_') || c.tileId.startsWith('tile_cliff_glacial');
+      return c.tileId.startsWith('tile_ice_wall_');
     };
 
     const n = isWallLike(tx, ty - 1);
