@@ -740,12 +740,20 @@ export class DialogueAndChatSystem {
           `[Mestre Atual Recomendado: ${requiredMaster.name}]\nEncontre ${requiredMaster.name} na Ilha Lua e conclua seus desafios de programação no Estúdio de Códigos para avançar na sua jornada!`
         ];
 
-        const lockedChoices = [
-          {
-            label: `Entendido! Vou procurar ${requiredMaster.name.split(',')[0]}`,
-            action: () => this.closeNPCDialogue()
-          }
-        ];
+        const lockedChoices = [];
+        if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
+          lockedChoices.push({
+            label: 'Viajar de Barco',
+            action: () => {
+              this.closeNPCDialogue();
+              callbacks.onOpenFerry();
+            }
+          });
+        }
+        lockedChoices.push({
+          label: `Entendido! Vou procurar ${requiredMaster.name.split(',')[0]}`,
+          action: () => this.closeNPCDialogue()
+        });
 
         this.startNPCDialogue(speakerMeta, lockedPages, lockedChoices, null, npcData);
         return;
@@ -761,6 +769,15 @@ export class DialogueAndChatSystem {
       ];
 
       const choices = [];
+      if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
+        choices.push({
+          label: 'Viajar de Barco',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenFerry();
+          }
+        });
+      }
       if (callbacks.onOpenCrafting) {
         choices.push({
           label: 'Abrir Bancada de Criação',
@@ -803,6 +820,13 @@ export class DialogueAndChatSystem {
       ];
 
       const choices = [
+        ...(npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry ? [{
+          label: 'Viajar de Barco',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenFerry();
+          }
+        }] : []),
         {
           label: `Aceitar: ${lesson.unlockedAssetName}`,
           action: () => {

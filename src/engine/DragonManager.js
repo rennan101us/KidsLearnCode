@@ -2178,6 +2178,23 @@ export class DragonManager {
     if (this.waterWakeSplashes.length > 60) this.waterWakeSplashes.splice(0, this.waterWakeSplashes.length - 60);
   }
 
+  // Reference player level for scaling wild dragons proportionally across all islands
+  getReferencePlayerLevel() {
+    let lvl = 1;
+    if (typeof window !== 'undefined') {
+      const bLvl = Number(window.game?.blocklySystem?.playerLevel || 0);
+      const pLvl = Number(window.game?.player?.level || 0);
+      if (bLvl > lvl) lvl = bLvl;
+      if (pLvl > lvl) lvl = pLvl;
+    }
+    const active = this.getActiveDragon?.();
+    if (active && Number(active.level) > lvl) lvl = Number(active.level);
+    for (const d of (this.party || [])) {
+      if (d && Number(d.level) > lvl) lvl = Number(d.level);
+    }
+    return Math.max(1, Math.min(100, Math.round(lvl)));
+  }
+
   // Synchronize Placed Wild Dragons from TileMap
   syncWildDragonsFromMap(tileMap) {
     if (!tileMap || !tileMap.layers) return;
@@ -2197,7 +2214,9 @@ export class DragonManager {
           currentKeys.add(uniqueKey);
 
           const [tx, ty] = coordKey.split(',').map(Number);
-          const cellLevel = (typeof cell === 'object' && cell?.level) ? cell.level : 1;
+          const refLevel = this.getReferencePlayerLevel();
+          const lvlOffset = ((Math.abs(tx * 31 + ty * 17) % 4) - 1); // -1, 0, +1, +2 natural spread
+          const scaledLevel = Math.max(1, Math.min(100, refLevel + lvlOffset));
           const cellFlip = (typeof cell === 'object' && cell?.flipX) ? cell.flipX : false;
 
           let entity = this.wildDragons.get(uniqueKey);
@@ -2218,7 +2237,7 @@ export class DragonManager {
               category: catalogItem.category || 'land',
               color: catalogItem.color || '#38bdf8',
               secondaryColor: catalogItem.secondaryColor || '#fef08a',
-              level: cellLevel,
+              level: scaledLevel,
               flipX: cellFlip,
               originX: tx * 64,
               originY: ty * 64,
@@ -2229,8 +2248,8 @@ export class DragonManager {
               direction: cellFlip ? 'west' : 'east',
               fsmState: 'idle', // 'idle', 'roam', 'fly_hover', 'curious', 'sleep', 'chase', 'attack', 'flee'
               personality,
-              hp: 120 + (cellLevel - 1) * 30,
-              maxHp: 120 + (cellLevel - 1) * 30,
+              hp: 120 + (scaledLevel - 1) * 30,
+              maxHp: 120 + (scaledLevel - 1) * 30,
               energy: 100,
               maxEnergy: 100,
               attackCooldown: 0,
@@ -2243,7 +2262,12 @@ export class DragonManager {
             };
             this.wildDragons.set(uniqueKey, entity);
           } else {
-            entity.level = cellLevel;
+            if (entity.level !== scaledLevel) {
+              const hpRatio = entity.maxHp > 0 ? (entity.hp / entity.maxHp) : 1;
+              entity.level = scaledLevel;
+              entity.maxHp = 120 + (scaledLevel - 1) * 30;
+              entity.hp = Math.max(1, Math.round(entity.maxHp * hpRatio));
+            }
             entity.flipX = cellFlip;
           }
         }

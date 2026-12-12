@@ -1474,42 +1474,63 @@ class RPGApplication {
             }
           }
           if (clickedFerry) {
-            const px = this.player.x + 32;
-            const py = this.player.y + 40;
-            const nearestX = Math.max(clickedFerry.minX, Math.min(px, clickedFerry.maxX));
-            const nearestY = Math.max(clickedFerry.minY, Math.min(py, clickedFerry.maxY));
-            const pDist = Math.hypot(px - nearestX, py - nearestY);
-            // Exige proximidade de 2 a 3 tiles (~180px) do barco/cais
-            if (pDist <= tsFerry * 2.75) {
-              soundFX.playPop(1.15);
-              this.openFerryPortMenu();
-              return;
-            } else {
-              this.showToast('Suba no cais e aproxime-se do barco do Barnabé para zarpar!');
-              return;
-            }
+            this.showToast('Converse com o Barnabé no cais para comprar sua passagem e viajar de barco!');
+            return;
           }
 
-          // 3b2. Clicar no Altar da Lua (struct_lunar_altar) para abrir o painel de encaixe dos 4 Cristais
-          const clickedAltarCell = this.tileMap.getTile('solid', clickTx, clickTy);
-          if (clickedAltarCell && clickedAltarCell.tileId === 'struct_lunar_altar') {
-            const aRootX = clickedAltarCell.rootX ?? clickTx;
-            const aRootY = clickedAltarCell.rootY ?? clickTy;
-            const aCx = (aRootX + 1.5) * tsFerry;
-            const aCy = (aRootY + 1.8) * tsFerry;
-            const aDist = Math.hypot(aCx - (this.player.x + 32), aCy - (this.player.y + 40));
-            if (aDist <= tsFerry * 3.8) {
+          // 3b2. Clicar em Mecanismos, Altar da Lua, Caixa de Correio e Placas (máximo 2 tiles de distância!)
+          const clickedSolidCell = this.tileMap.getTile('solid', clickTx, clickTy);
+          const maxMechDist = tsFerry * 2.0;
+          const pCenterXMech = this.player.x + 32;
+          const pCenterYMech = this.player.y + 40;
+
+          if (clickedSolidCell && clickedSolidCell.tileId === 'struct_lunar_altar') {
+            const aRootX = clickedSolidCell.rootX ?? clickTx;
+            const aRootY = clickedSolidCell.rootY ?? clickTy;
+            const minX = aRootX * tsFerry;
+            const maxX = (aRootX + 3) * tsFerry;
+            const minY = aRootY * tsFerry;
+            const maxY = (aRootY + 3) * tsFerry;
+            const nearX = Math.max(minX, Math.min(pCenterXMech, maxX));
+            const nearY = Math.max(minY, Math.min(pCenterYMech, maxY));
+            if (Math.hypot(pCenterXMech - nearX, pCenterYMech - nearY) <= maxMechDist) {
               soundFX.playPop(1.1);
               this.openLunarAltarModal();
               return;
             } else {
-              this.showToast('Aproxime-se do Altar da Lua para encaixar os Cristais!');
+              this.showToast('Aproxime-se a até 2 tiles do Altar da Lua para interagir!');
               return;
             }
           }
 
-          // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) ou Fonte de Energia (struct_storm_power_source) para girar a direção do raio elétrico!
-          const clickedPillarCell = this.tileMap.getTile('solid', clickTx, clickTy);
+          if (clickedSolidCell && clickedSolidCell.tileId === 'prop_mailbox_wood') {
+            const mCx = clickTx * tsFerry + tsFerry * 0.5;
+            const mCy = clickTy * tsFerry + tsFerry * 0.5;
+            if (Math.hypot(mCx - pCenterXMech, mCy - pCenterYMech) <= maxMechDist) {
+              soundFX.playPop(1.15);
+              this.openMailboxObjectiveModal();
+              return;
+            } else {
+              this.showToast('Aproxime-se da Caixa de Correio para ler seu objetivo atual!');
+              return;
+            }
+          }
+
+          if (clickedSolidCell && (clickedSolidCell.tileId === 'sign' || clickedSolidCell.tileId === 'prop_volcanic_sign' || clickedSolidCell.tileId === 'prop_glacial_sign')) {
+            const sCx = clickTx * tsFerry + tsFerry * 0.5;
+            const sCy = clickTy * tsFerry + tsFerry * 0.5;
+            if (Math.hypot(sCx - pCenterXMech, sCy - pCenterYMech) <= maxMechDist) {
+              soundFX.playPop(1.05);
+              this.openSignpostModal(clickTx, clickTy, clickedSolidCell);
+              return;
+            } else {
+              this.showToast('Aproxime-se da placa para ler as direções!');
+              return;
+            }
+          }
+
+          // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) ou Fonte de Energia (struct_storm_power_source) — máximo 2 tiles!
+          const clickedPillarCell = clickedSolidCell;
           if (clickedPillarCell && (clickedPillarCell.tileId === 'struct_thunder_pillar' || clickedPillarCell.tileId === 'struct_storm_power_source')) {
             const pRootX = clickedPillarCell.rootX ?? clickTx;
             const pRootY = clickedPillarCell.rootY ?? clickTy;
@@ -1517,26 +1538,26 @@ class RPGApplication {
             if (pRoot.tileId === 'struct_storm_power_source' || pRoot.beamDir || pRoot.beamDirs) {
               const pCx = pRootX * tsFerry + tsFerry * 0.5;
               const pCy = (pRoot.tileId === 'struct_thunder_pillar' ? (pRootY + 1) : pRootY) * tsFerry + tsFerry * 0.5;
-              const lDist = Math.hypot(pCx - (this.player.x + 32), pCy - (this.player.y + 40));
-              if (lDist <= tsFerry * 3.0) {
+              const lDist = Math.hypot(pCx - pCenterXMech, pCy - pCenterYMech);
+              if (lDist <= maxMechDist) {
                 this.rotateStormLampAt(pRootX, pRootY, pRoot);
                 return;
               } else {
-                this.showToast('Aproxime-se do dispositivo elétrico para girar a direção da energia!');
+                this.showToast('Aproxime-se a até 2 tiles do dispositivo elétrico para girar a direção da energia!');
                 return;
               }
             }
           }
 
-          // 3d. Clicar no Totem de Reset Vulcânico ou na Rocha Empurrável
+          // 3d. Clicar no Totem de Reset Vulcânico — máximo 2 tiles!
           if (clickedPillarCell && clickedPillarCell.tileId === 'struct_volcanic_reset_totem') {
             const tCx = clickTx * tsFerry + tsFerry * 0.5;
             const tCy = clickTy * tsFerry + tsFerry * 0.5;
-            if (Math.hypot(tCx - (this.player.x + 32), tCy - (this.player.y + 40)) <= tsFerry * 3.0) {
+            if (Math.hypot(tCx - pCenterXMech, tCy - pCenterYMech) <= maxMechDist) {
               this.resetVolcanicPuzzle(clickedPillarCell);
               return;
             } else {
-              this.showToast('Aproxime-se do Totem de Reset para reiniciar o puzzle!');
+              this.showToast('Aproxime-se a até 2 tiles do Totem de Reset para reiniciar o puzzle!');
               return;
             }
           }
@@ -5748,6 +5769,11 @@ class RPGApplication {
         } catch (itemErr) {
           console.error('Error rendering ground items:', itemErr);
         }
+        try {
+          this.renderNearbyMechanismPrompt(this.ctx);
+        } catch (promptErr) {
+          console.error('Error rendering mechanism [E] prompt:', promptErr);
+        }
       }
 
       // Render Play Mode Interactive Object Placement & Move Silhouette (Animal Island UI)
@@ -6136,12 +6162,6 @@ class RPGApplication {
       for (let dx = -2; dx <= 2; dx++) {
         const tx = ptx + dx;
         const ty = pty + dy;
-        const decorCell = this.tileMap.getTile('decor', tx, ty);
-        if (decorCell && (String(decorCell.tileId || '') === 'struct_wooden_pier' || String(decorCell.tileId || '') === 'struct_wooden_pier_north')) {
-          soundFX.playPop(1.1);
-          this.openFerryPortMenu();
-          return true;
-        }
         const cell = this.tileMap.getTile('solid', tx, ty);
         if (!cell) continue;
         const tid = String(cell.tileId || '');
@@ -6153,10 +6173,9 @@ class RPGApplication {
           return true;
         }
 
-        // 2. Balsa Real do Barnabé (Menu de Portos entre as 4 Ilhas)
-        if (tid.startsWith('struct_barnabe_ferry') || tid === 'struct_wooden_pier' || tid === 'struct_wooden_pier_north') {
-          soundFX.playPop(1.1);
-          this.openFerryPortMenu();
+        // 2. Balsa Real do Barnabé — viagem é contratada conversando com o próprio Barnabé no cais
+        if (tid.startsWith('struct_barnabe_ferry')) {
+          this.showToast('Converse com o Barnabé no cais para comprar sua passagem e viajar de barco!');
           return true;
         }
 
@@ -6164,6 +6183,20 @@ class RPGApplication {
         if (tid === 'struct_lunar_altar') {
           soundFX.playPop(1.1);
           this.openLunarAltarModal();
+          return true;
+        }
+
+        // 3b. Caixa de Correio da Vila (Mostra o objetivo atual do jogador!)
+        if (tid === 'prop_mailbox_wood') {
+          soundFX.playPop(1.15);
+          this.openMailboxObjectiveModal();
+          return true;
+        }
+
+        // 3c. Placas de Direção (Ilha Lua, Glacial, Vulcânica, Tempestuosa)
+        if (tid === 'sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') {
+          soundFX.playPop(1.05);
+          this.openSignpostModal(tx, ty, cell);
           return true;
         }
 
@@ -6652,6 +6685,260 @@ class RPGApplication {
     }
   }
 
+  renderNearbyMechanismPrompt(ctx) {
+    if (!this.tileMap || !this.player || this.mode !== 'play') return;
+    const ts = this.tileMap.tileSize || 64;
+    const px = this.player.x + 32;
+    const py = this.player.y + 40;
+    const ptx = Math.floor(px / ts);
+    const pty = Math.floor(py / ts);
+    const maxDist = ts * 2.0;
+
+    let best = null;
+    const seenRoots = new Set();
+
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const tx = ptx + dx;
+        const ty = pty + dy;
+        const cell = this.tileMap.getTile('solid', tx, ty);
+        if (!cell || !cell.tileId) continue;
+        const rootX = cell.rootX ?? tx;
+        const rootY = cell.rootY ?? ty;
+        const rk = `${rootX},${rootY}`;
+        if (seenRoots.has(rk)) continue;
+        seenRoots.add(rk);
+
+        const root = this.tileMap.getTile('solid', rootX, rootY) || cell;
+        const tid = String(root.tileId || '');
+
+        let isInteractive = false;
+        let w = 1, h = 1;
+        if (tid === 'struct_lunar_altar') { isInteractive = true; w = 3; h = 3; }
+        else if (tid === 'struct_thunder_pillar' && (root.beamDir || root.beamDirs)) { isInteractive = true; w = 1; h = 2; }
+        else if (tid === 'struct_storm_power_source') { isInteractive = true; }
+        else if (tid === 'struct_volcanic_push_boulder' || tid === 'struct_volcanic_reset_totem') { isInteractive = true; }
+        else if (tid === 'prop_mailbox_wood' || tid === 'sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') { isInteractive = true; }
+        else if (tid === 'struct_magma_brazier' && root.puzzleGroup && !root.lit) { isInteractive = true; }
+        else if (tid === 'struct_eternal_ice_wall') { isInteractive = true; }
+        else if (tid === 'struct_cromos_shop') { isInteractive = true; w = 3; h = 3; }
+        else if ((tid === 'struct_treasure_chest_rare' || tid === 'chest') && !root.opened) { isInteractive = true; }
+        else if (tid === 'struct_cave_glacial' || tid === 'struct_cave_volcanic' || tid === 'struct_cave_storm') { isInteractive = true; w = 2; h = 2; }
+
+        if (!isInteractive) continue;
+
+        const minX = rootX * ts;
+        const maxX = (rootX + w) * ts;
+        const minY = rootY * ts;
+        const maxY = (rootY + h) * ts;
+        const nearX = Math.max(minX, Math.min(px, maxX));
+        const nearY = Math.max(minY, Math.min(py, maxY));
+        const dist = Math.hypot(px - nearX, py - nearY);
+
+        if (dist <= maxDist && (!best || dist < best.dist)) {
+          best = {
+            dist,
+            cx: minX + (w * ts) / 2,
+            topY: minY - 6
+          };
+        }
+      }
+    }
+
+    if (!best) return;
+
+    const bob = Math.sin(performance.now() * 0.006) * 3.5;
+    const bx = best.cx;
+    const by = best.topY - 16 + bob;
+    const bw = 30;
+    const bh = 30;
+
+    ctx.save();
+    // 3D solid base shadow (Animal Island UI pill style)
+    ctx.fillStyle = '#5c3c26';
+    ctx.beginPath();
+    ctx.roundRect(bx - bw / 2, by - bh / 2 + 4, bw, bh, 12);
+    ctx.fill();
+
+    // Warm parchment keycap body
+    ctx.fillStyle = '#fdfbf7';
+    ctx.strokeStyle = '#7a583e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mint-teal top accent dot
+    ctx.fillStyle = '#19c8b9';
+    ctx.beginPath();
+    ctx.arc(bx, by - bh / 2 + 2, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bold "E" key label in earth-brown
+    ctx.fillStyle = '#794f27';
+    ctx.font = '900 15px Nunito, Outfit, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('E', bx, by + 1);
+    ctx.restore();
+  }
+
+  getCurrentPlayerObjective() {
+    const sm = this.storyManager;
+    const collected = sm?.collectedCrystals?.size || 0;
+    const inserted = sm?.insertedCrystals?.size || 0;
+
+    if (sm?.astraAwakened) {
+      return {
+        badge: 'Campanha Concluída',
+        title: 'Guardião da Lua Plena',
+        description: 'Você despertou Astra e restaurou a harmonia das 4 ilhas! Continue explorando, decorando sua casa, evoluindo seus dragões e completando side quests dos heróis.',
+        hint: 'Visite o Empório do Cromos ou a Bancada DIY para criar novos móveis e praças na Ilha Lua.',
+        progress: 4
+      };
+    }
+
+    if (sm?.canTriggerTakunaClimax?.()) {
+      return {
+        badge: 'Ato 5 — Clímax Final',
+        title: 'Despertar Astra no Altar da Lua',
+        description: 'Os 4 Cristais de Código já estão encaixados e brilhando no Altar da Lua! Interaja com o Altar no topo norte da Ilha Lua e conclua o Script Mestre da Lua Plena.',
+        hint: 'Siga para o norte da Ilha Lua passando pelo Arco Floral até o Altar da Lua.',
+        progress: 4
+      };
+    }
+
+    const readyToInsert = ['crystal_code_harmony', 'crystal_code_ice', 'crystal_code_magma', 'crystal_code_thunder']
+      .filter(id => sm?.hasCrystal?.(id) && !sm?.hasInsertedCrystal?.(id));
+    if (readyToInsert.length > 0 && collected === 4) {
+      return {
+        badge: 'Ato 5 — Altar da Lua',
+        title: 'Encaixar os Cristais no Altar',
+        description: `Você já conquistou todos os 4 Cristais! Vá até o Altar da Lua no norte da Ilha Lua e encaixe os ${readyToInsert.length} cristal(is) restantes nos pedestais.`,
+        hint: 'Interaja com o Altar da Lua (E ou clique) para encaixar cada cristal.',
+        progress: inserted
+      };
+    }
+
+    if (!sm?.hasCrystal?.('crystal_code_harmony')) {
+      return {
+        badge: 'Ato 1 — Ilha Lua',
+        title: 'Conquistar o Cristal da Harmonia',
+        description: 'Converse com os mestres da Ilha Lua (Kai, Flora e Cromos) para aprender Lua, fortalecer seu dragão e restaurar o Cristal da Harmonia com Terran.',
+        hint: 'Depois de conquistar o Cristal, leve-o ao Altar da Lua no norte da ilha para encaixá-lo!',
+        progress: inserted
+      };
+    }
+    if (!sm?.hasCrystal?.('crystal_code_ice')) {
+      return {
+        badge: 'Ato 2 — Ilha Glacial',
+        title: 'Restaurar o Cristal de Gelo',
+        description: 'Converse com o Barnabé no cais leste da Ilha Lua e viaje de barco até a Ilha Glacial. Resolva os puzzles de gelo deslizante, explore a Caverna Glacial e enfrente Glacius.',
+        hint: 'Passagem para a Ilha Glacial custa 30 moedas com o Barnabé no cais.',
+        progress: inserted
+      };
+    }
+    if (!sm?.hasCrystal?.('crystal_code_magma')) {
+      return {
+        badge: 'Ato 3 — Ilha Vulcânica',
+        title: 'Restaurar o Cristal de Magma',
+        description: 'Viaje com o Barnabé até a Ilha Vulcânica. Empurre as pedras na lava para abrir caminho pelos 7 puzzles, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte.',
+        hint: 'Passagem para a Ilha Vulcânica custa 50 moedas com o Barnabé no cais.',
+        progress: inserted
+      };
+    }
+    return {
+      badge: 'Ato 4 — Ilha Tempestuosa',
+      title: 'Restaurar o Cristal do Trovão',
+      description: 'Viaje com o Barnabé até a Ilha Tempestuosa. Gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt.',
+      hint: 'Passagem para a Ilha Tempestuosa custa 75 moedas com o Barnabé no cais.',
+      progress: inserted
+    };
+  }
+
+  openMailboxObjectiveModal() {
+    const existing = document.getElementById('mailbox-objective-modal');
+    if (existing) existing.remove();
+
+    const obj = this.getCurrentPlayerObjective();
+    const overlay = document.createElement('div');
+    overlay.id = 'mailbox-objective-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.58);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:460px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:38px;height:38px;border-radius:50px;background:#e6f9f6;border:2px solid #19c8b9;display:flex;align-items:center;justify-content:center;color:#0f8e83;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#0f8e83;">${obj.badge}</div>
+              <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:19px;font-weight:800;color:#794f27;">Correio da Ilha Lua</h3>
+            </div>
+          </div>
+          <button id="mailbox-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div style="padding:14px 16px;border-radius:18px;background:#f7f3df;border:2px solid #d8ccb6;margin-bottom:12px;">
+          <div style="font-size:16px;font-weight:900;color:#794f27;margin-bottom:6px;">${obj.title}</div>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#725d42;font-weight:600;">${obj.description}</p>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:14px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:16px;font-size:13px;font-weight:700;color:#0f8e83;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>${obj.hint}</span>
+        </div>
+        <button id="mailbox-ok-btn" style="width:100%;padding:11px 18px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Entendido! (${obj.progress}/4 Cristais no Altar)</button>
+      </div>`;
+
+    const close = () => { soundFX.playPop(0.95); overlay.remove(); };
+    overlay.querySelector('#mailbox-close-btn')?.addEventListener('click', close);
+    overlay.querySelector('#mailbox-ok-btn')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    document.body.appendChild(overlay);
+  }
+
+  openSignpostModal(tx, ty, cell) {
+    const existing = document.getElementById('signpost-modal');
+    if (existing) existing.remove();
+
+    let message = cell?.signText;
+    if (!message) {
+      if (tx <= -24) {
+        message = ty < -10
+          ? 'Norte: Caldeira de Ignis e Caverna Vulcânica • Sul: Planície Central e Acampamento'
+          : 'Leste: Acampamento e Cais do Barnabé • Oeste: Rio de Lava e Baús • Norte: Terraço Vulcânico';
+      } else if (ty >= 42) {
+        message = 'Norte: Cais do Barnabé • Centro: Pistas de Gelo Deslizante e Caverna Glacial • Sul: Santuário de Glacius';
+      } else if (tx >= 85) {
+        message = 'Oeste: Cais do Barnabé • Leste: Pilares Condutivos e Geradores • Nordeste: Farol Principal e Caverna';
+      } else {
+        message = 'Norte: Altar da Lua • Centro: Praça e Empório do Cromos • Leste: Cais do Barnabé';
+      }
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'signpost-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.48);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:420px;background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;padding:20px 22px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:36px;height:36px;border-radius:50px;background:#f7f3df;border:2px solid #c4b89e;display:flex;align-items:center;justify-content:center;color:#7a583e;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          </div>
+          <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:18px;font-weight:800;color:#794f27;">Placa de Direção</h3>
+        </div>
+        <p style="margin:0 0 16px;padding:12px 14px;border-radius:14px;background:#f7f3df;border:2px solid #d8ccb6;font-size:14px;line-height:1.55;font-weight:700;color:#725d42;">${message}</p>
+        <button id="signpost-ok-btn" style="width:100%;padding:10px 18px;border-radius:50px;border:none;background:#7a583e;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:800;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;">Seguir Caminho</button>
+      </div>`;
+
+    const close = () => { soundFX.playPop(0.95); overlay.remove(); };
+    overlay.querySelector('#signpost-ok-btn')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    document.body.appendChild(overlay);
+  }
+
   openLunarAltarModal() {
     const existing = document.getElementById('lunar-altar-modal-overlay');
     if (existing) existing.remove();
@@ -6859,27 +7146,46 @@ class RPGApplication {
     }
 
     const ports = [
-      { id: 'ilha_lua', name: 'Ilha Lua', tx: 28, ty: 0 },
-      { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53 },
-      { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2 },
-      { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 99, ty: 0 }
+      { id: 'ilha_lua', name: 'Ilha Lua', tx: 28, ty: 0, fare: 0 },
+      { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53, fare: 30 },
+      { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2, fare: 50 },
+      { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 99, ty: 0, fare: 75 }
     ];
+    const currentGold = this.blocklySystem?.playerGold || 0;
 
     modal.innerHTML = `
       <div class="ferry-modal-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
           <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Balsa Real do Barnabé</h3>
           <button type="button" id="btn-close-ferry-menu" class="ferry-close-btn" aria-label="Fechar">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:50px;background:#f7f3df;border:2px solid #d8ccb6;margin-bottom:14px;font-size:0.88rem;font-weight:800;color:#794f27;">
+          <span>Suas Moedas</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;color:#b45309;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+            ${currentGold}
+          </span>
+        </div>
         <div style="display:flex;flex-direction:column;gap:11px;">
-          ${ports.map(p => `
-            <button type="button" class="ferry-port-btn" data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}">
+          ${ports.map(p => {
+            const canAfford = currentGold >= p.fare;
+            const fareBadge = p.fare === 0
+              ? `<span style="padding:3px 10px;border-radius:50px;background:#19c8b9;color:#fdfbf7;font-size:0.78rem;font-weight:800;">Grátis</span>`
+              : `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;background:${canAfford ? '#fef3c7' : '#fee2e2'};color:${canAfford ? '#92400e' : '#b91c1c'};border:1.5px solid ${canAfford ? '#f59e0b' : '#f87171'};font-size:0.8rem;font-weight:800;">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                  ${p.fare}
+                </span>`;
+            return `
+            <button type="button" class="ferry-port-btn" data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}" data-port-fare="${p.fare}" style="${canAfford ? '' : 'opacity:0.65;'}">
               <span>${p.name}</span>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          `).join('')}
+              <span style="display:inline-flex;align-items:center;gap:8px;">
+                ${fareBadge}
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </span>
+            </button>`;
+          }).join('')}
         </div>
       </div>
     `;
@@ -6894,11 +7200,32 @@ class RPGApplication {
         const tx = Number(btn.dataset.portTx);
         const ty = Number(btn.dataset.portTy);
         const name = btn.dataset.portName;
+        const fare = Number(btn.dataset.portFare || 0);
+        const ts = this.tileMap?.tileSize || 64;
+        const alreadyThere = Math.hypot((tx * ts + 32) - (this.player.x + 32), (ty * ts + 32) - (this.player.y + 32)) < ts * 4;
+        if (alreadyThere) {
+          soundFX.playPop(0.95);
+          modal.style.display = 'none';
+          this.showToast(`Você já está ancorado em ${name}!`, 2600);
+          return;
+        }
+        const goldNow = this.blocklySystem?.playerGold || 0;
+        if (fare > 0 && goldNow < fare) {
+          soundFX.playPop(0.7);
+          this.showToast(`Moedas insuficientes! A passagem para ${name} custa ${fare} moedas.`, 3200);
+          return;
+        }
         btn.classList.add('is-pressed');
         soundFX.playPop(1.2);
         setTimeout(() => {
           btn.classList.remove('is-pressed');
           modal.style.display = 'none';
+          if (fare > 0 && this.blocklySystem) {
+            this.blocklySystem.playerGold = Math.max(0, (this.blocklySystem.playerGold || 0) - fare);
+            this.updateGlobalWalletPills?.();
+            this.saveProgress?.();
+            this.showToast(`Passagem paga ao Barnabé (-${fare} moedas). Boa viagem para ${name}!`, 3000);
+          }
           this.startFerryVoyage({ tx, ty, name });
         }, 110);
       });
@@ -7138,6 +7465,11 @@ class RPGApplication {
       onOpenCrafting: () => {
         if (this.openCraftingModal) {
           this.openCraftingModal();
+        }
+      },
+      onOpenFerry: () => {
+        if (this.openFerryPortMenu) {
+          this.openFerryPortMenu();
         }
       }
     });
