@@ -33,6 +33,7 @@ import { VFXSettingsController } from './engine/VFXSettingsController.js';
 import { BiomeWeatherController } from './engine/BiomeWeatherController.js';
 import { IndoorSceneManager } from './engine/IndoorSceneManager.js';
 import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
+import { ChestOpeningFX } from './engine/ChestOpeningFX.js';
 import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
 import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandDatePicker.js';
 import { CromosShopModal } from './ui/CromosShopModal.js';
@@ -151,6 +152,7 @@ class RPGApplication {
     this.tileMap.tallGrassSystem = this.tallGrassSystem;
     this.player.tallGrassSystem = this.tallGrassSystem;
     this.cloudShadowsOverlay = new CloudShadowsOverlay();
+    this.chestOpeningFX = new ChestOpeningFX();
     this.vfxSettingsController = new VFXSettingsController(this);
     this.camera = new Camera();
     this.minimap = new Minimap(this.tileMap, this.assetLoader, this.player, this.camera);
@@ -2230,7 +2232,8 @@ class RPGApplication {
     gold = 0,
     items = [],
     alreadyCreditedCurrency = false,
-    alreadyAddedItems = []
+    alreadyAddedItems = [],
+    originWorldPos = null
   } = {}) {
     const safeXP = Math.max(0, Math.floor(Number(xp) || 0));
     const safeGold = Math.max(0, Math.floor(Number(gold) || 0));
@@ -2282,7 +2285,8 @@ class RPGApplication {
       this.rewardBubbleSystem?.enqueue({
         xp: safeXP,
         gold: safeGold,
-        items: confirmedItems
+        items: confirmedItems,
+        originWorldPos
       });
     } else {
       this.updateGlobalWalletPills();
@@ -5049,8 +5053,14 @@ class RPGApplication {
         this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * (activeDragon.mountSpeedMultiplier || 1.6);
       }
 
+      // Update Chest Opening FX (shake, burst glow, confetti, puff)
+      this.chestOpeningFX?.update(deltaTime);
+
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
-      this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
+      // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
+      if (!this.chestOpeningFX?.hasMovementLock()) {
+        this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
+      }
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
       if (this.dragonManager) {
@@ -5564,6 +5574,15 @@ class RPGApplication {
         }
       }
 
+      // Render animated chests (shake, internal glow, confetti, puff) in world space
+      if (this.chestOpeningFX) {
+        try {
+          this.chestOpeningFX.render(this.ctx, this.assetLoader);
+        } catch (chestFxErr) {
+          console.error('Error rendering chest opening FX:', chestFxErr);
+        }
+      }
+
       // Render Atmospheric Cloud Shadows Overlay in world space (above world, below UI)
       if (this.cloudShadowsOverlay) {
         try {
@@ -6011,8 +6030,8 @@ class RPGApplication {
           return true;
         }
 
-        // 8. Baú do Tesouro Lendário (recompensa única de cavernas e áreas secretas)
-        if (tid === 'struct_treasure_chest_rare') {
+        // 8. Baús do Tesouro (qualquer tile de baú no mapa, interiores ou Editor de Mundo)
+        if (typeof tid === 'string' && /(chest|bau)/i.test(tid)) {
           // Impede abrir o baú através de uma Parede de Gelo Eterno intacta
           const chestTx = ptx + dx;
           const chestTy = pty + dy;
@@ -6023,26 +6042,82 @@ class RPGApplication {
             this.showToast('Gelo Eterno bloqueia este tesouro! Traga Ignis (Ilha Vulcânica) para derreter a parede.', 4200);
             return true;
           }
+
           this.openedChests = this.openedChests || new Set();
-          const chestKey = cell.chestId || `${ptx + dx},${pty + dy}`;
-          if (!this.openedChests.has(chestKey)) {
-            this.openedChests.add(chestKey);
-            const gold = Number(cell.rewardGold) || 250;
-            if (this.blocklySystem) {
-              this.blocklySystem.playerGold = (this.blocklySystem.playerGold || 0) + gold;
-            }
-            if (cell.rewardItem && this.inventorySystem) {
-              this.inventorySystem.addItem(cell.rewardItem.id, cell.rewardItem.count || 1, {
-                name: cell.rewardItem.name,
-                category: 'misc'
-              });
-            }
-            this.tileMap.layers.solid.delete(this.tileMap.getKey(ptx + dx, pty + dy));
-            this.tileMap.invalidateSpatialCaches();
-            soundFX.playPop(1.4);
-            this.showToast(`Tesouro Lendário encontrado! +${gold} Moedas${cell.rewardItem ? ` e ${cell.rewardItem.count || 1}x ${cell.rewardItem.name}` : ''}!`, 4800);
-            this.triggerAutoSave();
+          this.openingChests = this.openingChests || new Set();
+          const chestKey = cell.chestId || `${chestTx},${chestTy}`;
+
+          // Trava imediatamente contra cliques/interações duplicadas
+          if (this.openedChests.has(chestKey) || this.openingChests.has(chestKey)) {
+            return true;
           }
+
+          this.openedChests.add(chestKey);
+          this.openingChests.add(chestKey);
+
+          const tileSize = this.tileMap.tileSize || 64;
+          const worldX = chestTx * tileSize;
+          const worldY = chestTy * tileSize;
+
+          // Monta recompensas do baú (itens, moedas e XP) com padrão automático se não configurado
+          const rewardItems = [];
+          if (Array.isArray(cell.rewardItems)) {
+            for (const ri of cell.rewardItems) {
+              if (ri && ri.id) {
+                rewardItems.push({
+                  id: ri.id,
+                  count: ri.count || 1,
+                  metadata: { name: ri.name || ri.id, category: ri.category || 'misc' }
+                });
+              }
+            }
+          }
+          if (cell.rewardItem && cell.rewardItem.id) {
+            rewardItems.push({
+              id: cell.rewardItem.id,
+              count: cell.rewardItem.count || 1,
+              metadata: { name: cell.rewardItem.name || cell.rewardItem.id, category: cell.rewardItem.category || 'misc' }
+            });
+          }
+
+          const hasConfiguredReward =
+            Number(cell.rewardGold) > 0 ||
+            Number(cell.rewardXP) > 0 ||
+            rewardItems.length > 0;
+
+          const rewardGold = hasConfiguredReward
+            ? Math.max(0, Math.floor(Number(cell.rewardGold) || 0))
+            : (tid.includes('rare') ? 250 : 100);
+          const rewardXP = Math.max(0, Math.floor(Number(cell.rewardXP) || 0));
+
+          // Remove o tile estático para o ChestOpeningFX animar o baú exatamente no mesmo lugar
+          this.tileMap.layers.solid.delete(this.tileMap.getKey(chestTx, chestTy));
+          this.tileMap.invalidateSpatialCaches();
+
+          this.chestOpeningFX.spawn({
+            chestKey,
+            tileId: tid,
+            worldX,
+            worldY,
+            tileSize,
+            onReveal: () => {
+              this.grantReward({
+                xp: rewardXP,
+                gold: rewardGold,
+                items: rewardItems,
+                alreadyCreditedCurrency: false,
+                originWorldPos: {
+                  x: worldX + tileSize * 0.5,
+                  y: worldY + tileSize * 0.35
+                }
+              });
+              this.triggerAutoSave();
+            },
+            onComplete: () => {
+              this.openingChests.delete(chestKey);
+            }
+          });
+
           return true;
         }
       }

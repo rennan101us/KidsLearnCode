@@ -127,7 +127,11 @@ export class RewardBubbleSystem {
     this.pendingGold += gold;
     this.onDisplayUpdate();
 
-    this.queue.push({ xp, gold, items });
+    const originWorldPos = (reward.originWorldPos && typeof reward.originWorldPos.x === 'number' && typeof reward.originWorldPos.y === 'number')
+      ? { x: reward.originWorldPos.x, y: reward.originWorldPos.y }
+      : null;
+
+    this.queue.push({ xp, gold, items, originWorldPos });
 
     if (!this.isPlaying) {
       this._processQueue();
@@ -317,8 +321,28 @@ export class RewardBubbleSystem {
     ];
   }
 
-  _spawnHoverGroup(groupSteps, overlay) {
-    const anchor = this._getPlayerHeadScreenPos();
+  _getAnchorScreenPos(originWorldPos = null) {
+    if (originWorldPos) {
+      const camera = this.getCamera();
+      const canvas = this.getCanvas();
+      if (camera && canvas && typeof camera.worldToScreen === 'function') {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const screen = camera.worldToScreen(originWorldPos.x, originWorldPos.y);
+          const rawX = rect.left + screen.x;
+          const rawY = rect.top + screen.y;
+          return {
+            x: Math.max(72, Math.min(window.innerWidth - 72, rawX)),
+            y: Math.max(118, Math.min(window.innerHeight - 130, rawY))
+          };
+        }
+      }
+    }
+    return this._getPlayerHeadScreenPos();
+  }
+
+  _spawnHoverGroup(groupSteps, overlay, originWorldPos = null) {
+    const anchor = this._getAnchorScreenPos(originWorldPos);
     const offsets = this._getTriangleOffsets(groupSteps.length);
 
     return groupSteps.map((step, idx) => {
@@ -677,7 +701,7 @@ export class RewardBubbleSystem {
     }
 
     // Exibe o primeiro grupo de até 3 bolhas individuais durante a fanfarra
-    let activeGroupSlots = this._spawnHoverGroup(groups[0], overlay);
+    let activeGroupSlots = this._spawnHoverGroup(groups[0], overlay, event.originWorldPos);
 
     // Aguarda o fim do som de conquista (mesmo se áudio estiver silenciado)
     const afterFanfare = await this._wait(fanfareDurationMs, token);
@@ -691,7 +715,7 @@ export class RewardBubbleSystem {
       if (token !== this._runToken) return;
 
       if (g > 0) {
-        activeGroupSlots = this._spawnHoverGroup(groups[g], overlay);
+        activeGroupSlots = this._spawnHoverGroup(groups[g], overlay, event.originWorldPos);
         const groupAccel = totalSteps > 4
           ? Math.min(1, stepIndex / Math.min(12, totalSteps - 1))
           : 0;
