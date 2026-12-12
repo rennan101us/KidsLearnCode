@@ -5173,6 +5173,7 @@ class RPGApplication {
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
       if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
+        this.applyWorldGlobeWrap();
       }
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
@@ -6314,6 +6315,38 @@ class RPGApplication {
       }
     }
     return false;
+  }
+
+  applyWorldGlobeWrap() {
+    if (!this.player || !this.tileMap || this.indoorSceneManager?.isInIndoorScene()) return;
+    const ts = this.tileMap.tileSize || 64;
+    // Limites toroidais do globo oceânico ao redor das 4 ilhas (-108..177, -40..115) com ~20 tiles de mar aberto
+    const minX = -128 * ts;
+    const maxX = 198 * ts;
+    const minY = -60 * ts;
+    const maxY = 136 * ts;
+    const spanX = maxX - minX;
+    const spanY = maxY - minY;
+
+    let dx = 0;
+    let dy = 0;
+    if (this.player.x < minX) dx = spanX;
+    else if (this.player.x > maxX) dx = -spanX;
+    if (this.player.y < minY) dy = spanY;
+    else if (this.player.y > maxY) dy = -spanY;
+
+    if (dx === 0 && dy === 0) return;
+
+    this.player.x += dx;
+    this.player.y += dy;
+    if (this.camera) {
+      this.camera.x += dx;
+      this.camera.y += dy;
+    }
+    if (this.dragonManager) {
+      if (typeof this.dragonManager.x === 'number') this.dragonManager.x += dx;
+      if (typeof this.dragonManager.y === 'number') this.dragonManager.y += dy;
+    }
   }
 
   updateConstructionSites() {
