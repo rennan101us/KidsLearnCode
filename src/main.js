@@ -5730,9 +5730,9 @@ class RPGApplication {
     if (!tileId || typeof tileId !== 'string') return null;
     const id = tileId.toLowerCase();
 
-    // 1. Farol da Tempestade (luz dourada/elétrica gigante quando aceso)
+    // 1. Farol da Tempestade (apagado até ser energizado; quando aceso gera luz dourada gigante)
     if (id === 'struct_storm_lighthouse' || id.includes('lighthouse')) {
-      return { r: 255, g: 230, b: 140, radius: 360, intensity: 0.98, glowAlpha: 0.36, flicker: 0.04, speed: 2.2, requireCharged: false };
+      return { r: 255, g: 230, b: 140, radius: 380, intensity: 0.98, glowAlpha: 0.38, flicker: 0.04, speed: 2.2, requireCharged: true };
     }
     // 1b. Circuito Elétrico da Ilha Tempestuosa (Fontes Tesla, Pilares Condutores, Geradores, Pontes Energizadas)
     if (id === 'struct_storm_power_source') {
@@ -6289,10 +6289,15 @@ class RPGApplication {
       this.stormPoweredBridges.add(bGroup);
 
       let unlockedCount = 0;
-      for (const [, c] of this.tileMap.layers.solid.entries()) {
+      for (const [k, c] of Array.from(this.tileMap.layers.solid.entries())) {
         if (c && c.tileId === 'struct_storm_bridge_off' && c.bridgeGroup === bGroup) {
-          c.tileId = 'struct_storm_bridge_on';
-          c.collider = { enabled: false };
+          // Move a ponte energizada para 'decor' para ficar SEMPRE embaixo do player e dos dragões (como piso!)
+          this.tileMap.layers.solid.delete(k);
+          this.tileMap.layers.decor.set(k, {
+            ...c,
+            tileId: 'struct_storm_bridge_on',
+            collider: { enabled: false }
+          });
           unlockedCount++;
         }
       }

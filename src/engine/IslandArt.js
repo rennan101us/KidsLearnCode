@@ -25,7 +25,7 @@ function getTileCategory(id, previous) {
 function getTileLayer(id, previous) {
   if (previous) return previous.layer;
   if (id.startsWith('tile_ground_') || /^(struct_(ramp|stairs|bridge_volcanic)_)/.test(id)) return 'ground';
-  if (id.startsWith('tile_decor_') || id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier' || id === 'struct_wooden_pier_north') return 'decor';
+  if (id.startsWith('tile_decor_') || id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier' || id === 'struct_wooden_pier_north' || id === 'struct_storm_bridge_on') return 'decor';
   return 'solid';
 }
 

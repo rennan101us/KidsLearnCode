@@ -1949,7 +1949,9 @@ export class TileMap {
       this.drawAutoIceWall(ctx, destX, destY, x, y, this.tileSize);
       return;
     } else {
-      const frames = tileMeta.frames;
+      // Farol da Tempestade usa o sprite estático (desligado quando !cell.charged, e com a única luz giratória quando energizado)
+      const skipAnimFrames = cell.tileId === 'struct_storm_lighthouse';
+      const frames = skipAnimFrames ? null : tileMeta.frames;
       const framePath = frames?.length ? frames[this.waterAnimFrame % frames.length] : null;
       const img = assetLoader.getImage(framePath) || assetLoader.getImage(tileMeta.src);
 
@@ -1998,6 +2000,60 @@ export class TileMap {
           ctx.drawImage(img, destX - seamPad / 2, destY - seamPad / 2, rawW + seamPad, rawH + seamPad);
         }
         ctx.imageSmoothingEnabled = smoothing;
+
+        // Farol da Tempestade desligado: escurece sutilmente a cúpula de vidro enquanto não estiver energizado
+        if (cell.tileId === 'struct_storm_lighthouse' && !cell.charged && !isReflection) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.arc(destX + rawW * 0.5, destY + 62, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Borda costeira automática para tile_ground_storm_path quando encosta em água (sem ponte/píer)
+        if (cell.tileId === 'tile_ground_storm_path' && !isReflection) {
+          const ts = this.tileSize || 64;
+          const isOpenWaterAt = (nx, ny) => {
+            const nk = this.getKey(nx, ny);
+            const g = this.layers.ground?.get(nk);
+            if (!g || (g.tileId !== 'water-wind-waker' && g.tileId !== 'water-animated')) return false;
+            const d = this.layers.decor?.get(nk);
+            if (d && d.tileId && (d.tileId.includes('pier') || d.tileId.includes('bridge'))) return false;
+            const s = this.layers.solid?.get(nk);
+            if (s && s.tileId && (s.tileId.includes('pier') || s.tileId.includes('bridge') || s.tileId.includes('coast'))) return false;
+            return true;
+          };
+          const wN = isOpenWaterAt(x, y - 1);
+          const wS = isOpenWaterAt(x, y + 1);
+          const wW = isOpenWaterAt(x - 1, y);
+          const wE = isOpenWaterAt(x + 1, y);
+          if (wN || wS || wW || wE) {
+            ctx.save();
+            const drawEdgeLip = (x1, y1, x2, y2, ox, oy) => {
+              // Dark slate shoreline outline
+              ctx.strokeStyle = '#16202e';
+              ctx.lineWidth = 6;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              // Sea-moss coastal trim
+              ctx.strokeStyle = '#275d56';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(x1 + ox, y1 + oy);
+              ctx.lineTo(x2 + ox, y2 + oy);
+              ctx.stroke();
+            };
+            if (wN) drawEdgeLip(destX, destY + 3, destX + ts, destY + 3, 0, 3);
+            if (wS) drawEdgeLip(destX, destY + ts - 3, destX + ts, destY + ts - 3, 0, -3);
+            if (wW) drawEdgeLip(destX + 3, destY, destX + 3, destY + ts, 3, 0);
+            if (wE) drawEdgeLip(destX + ts - 3, destY, destX + ts - 3, destY + ts, -3, 0);
+            ctx.restore();
+          }
+        }
       }
     }
 
