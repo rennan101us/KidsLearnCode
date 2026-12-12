@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Caminho de Ardósia e Cobre</title>
+  <rect x="0" y="0" width="64" height="64" fill="#2f3e52"/>
+  <rect x="3" y="3" width="27" height="27" rx="5" fill="#546881" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="34" y="3" width="27" height="27" rx="5" fill="#3e4f65" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="3" y="34" width="27" height="27" rx="5" fill="#3e4f65" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="34" y="34" width="27" height="27" rx="5" fill="#546881" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="7" y="7" width="12" height="4" rx="2" fill="#6b819c" opacity="0.5"/>
+  <rect x="38" y="38" width="12" height="4" rx="2" fill="#6b819c" opacity="0.5"/>
+  <circle cx="32" cy="32" r="3.5" fill="#b45309" stroke="#16202e" stroke-width="1.4"/>
+  <circle cx="32" cy="32" r="1.4" fill="#f59e0b"/>
+</svg>

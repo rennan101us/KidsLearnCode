@@ -28,7 +28,6 @@ for (const layerName of Object.keys(map.layers)) {
 }
 console.log(`Cleared ${clearedCount} old tiles in Storm region (x >= 88). Ilha Lua, Vulcânica & Glacial preserved 100%.`);
 
-// Helpers
 const setGround = (x, y, tileId, rot = 0) => {
   map.layers.ground[key(x, y)] = { tileId, isRoot: true, rootX: x, rootY: y, rotation: rot, flipX: false };
 };
@@ -87,12 +86,9 @@ for (let y = -34; y <= 30; y++) {
 }
 
 const landSet = new Set();
-
 function carveIslet(x0, y0, x1, y1) {
-  // Clean rectangular-rounded footprints with flat southern coastlines so coastal cliffs snap 100% seamlessly!
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
-      // Round only northern corners (south corners connect flush into coast_sw / coast_se!)
       if (y === y0 && (x === x0 || x === x1)) continue;
       landSet.add(key(x, y));
     }
@@ -101,10 +97,10 @@ function carveIslet(x0, y0, x1, y1) {
 
 // --- Carve the 6 Islets ---
 carveIslet(98, -8, 116, 7);     // Ilhota 1: Porto & Acampamento
-carveIslet(120, 0, 138, 17);    // Ilhota 2: Gerador I - Circuito Sul
-carveIslet(143, 1, 163, 18);    // Ilhota 3: Gerador II - Circuito Leste
-carveIslet(140, -23, 164, -5);  // Ilhota 4: Gerador III - Caverna Elétrica
-carveIslet(112, -28, 135, -9);  // Ilhota 5: Pico do Farol Principal
+carveIslet(120, 0, 138, 17);    // Ilhota 2: Gerador I (6 pilares + rocha bloqueadora)
+carveIslet(143, 1, 163, 18);    // Ilhota 3: Gerador II (Divisor 90° + 2 Geradores Simultâneos)
+carveIslet(140, -23, 164, -5);  // Ilhota 4: Gerador III (Divisor 180° + 2 Rochas + 2 Geradores Simultâneos)
+carveIslet(112, -28, 135, -9);  // Ilhota 5: Pico do Farol Principal (2 Feixes Simultâneos no Farol!)
 carveIslet(167, 9, 175, 18);    // Ilhota 6: Ilhota Secreta de Ferro & Tesouro
 
 // 3. Paint Storm Slate interior ground + seamless coastline edges + flush south coastal cliffs!
@@ -125,13 +121,10 @@ for (const k of landSet) {
   } else if (!n && !e && s && w) {
     setGround(x, y, 'tile_ground_storm_stone_outer_corner', 90);
   } else if (!s && n && !w && e) {
-    // SW corner above coast_sw: use west edge (rot 270 -> fills x=18..64 all the way to y=64, flush with coast_sw!)
     setGround(x, y, 'tile_ground_storm_stone_edge', 270);
   } else if (!s && n && !e && w) {
-    // SE corner above coast_se: use east edge (rot 90 -> fills x=0..46 all the way to y=64, flush with coast_se!)
     setGround(x, y, 'tile_ground_storm_stone_edge', 90);
   } else if (!s && n) {
-    // South shore above coast_s: FULL solid slate tile (y=0..64) so it connects flush to coast_s with ZERO gap!
     setGround(x, y, 'tile_ground_storm_stone');
   } else if (!n && s) {
     setGround(x, y, 'tile_ground_storm_stone_edge', 0);
@@ -143,19 +136,13 @@ for (const k of landSet) {
     setGround(x, y, 'tile_ground_storm_stone');
   }
 
-  // Place flush south coastal cliff directly below southern shore tiles!
   if (!s && n) {
-    if (!w && e) {
-      setSolid(x, y + 1, 'tile_cliff_storm_coast_sw');
-    } else if (!e && w) {
-      setSolid(x, y + 1, 'tile_cliff_storm_coast_se');
-    } else {
-      setSolid(x, y + 1, 'tile_cliff_storm_coast_s');
-    }
+    if (!w && e) setSolid(x, y + 1, 'tile_cliff_storm_coast_sw');
+    else if (!e && w) setSolid(x, y + 1, 'tile_cliff_storm_coast_se');
+    else setSolid(x, y + 1, 'tile_cliff_storm_coast_s');
   }
 }
 
-// Helper: Build a 2-tile-tall inland Storm Slate plateau with beveled rims and stairs
 function buildStormPlateau(x0, y0, x1, y1, stairXs = []) {
   const stairSet = new Set(stairXs);
   for (let y = y0; y <= y1 - 2; y++) {
@@ -187,8 +174,7 @@ function buildStormPlateau(x0, y0, x1, y1, stairXs = []) {
   }
 }
 
-// Helper: Paint existing polished stone / cobblestone path
-function paintPath(x0, y0, x1, y1, tileId = 'tile_ground_stone_mosaic') {
+function paintPath(x0, y0, x1, y1, tileId = 'tile_ground_storm_path') {
   for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) {
     for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) {
       if (hasLand(x, y)) setGround(x, y, tileId);
@@ -201,11 +187,10 @@ function paintPath(x0, y0, x1, y1, tileId = 'tile_ground_stone_mosaic') {
 // =========================================================================
 setDecor(96, -1, 'struct_wooden_pier', 2, 2, { collider: { enabled: false } });
 setSolid(91, -2, 'struct_barnabe_ferry', 5, 3);
-paintPath(98, -1, 110, 0, 'tile_ground_cobblestone');
-paintPath(109, 0, 110, 4, 'tile_ground_stone_mosaic');
-paintPath(110, 3, 116, 4, 'tile_ground_stone_mosaic');
+paintPath(98, -1, 110, 0);
+paintPath(109, 0, 110, 4);
+paintPath(110, 3, 116, 4);
 
-// Dedicated NPC Camp (3 individual tents for Kai & Eagle Archers)
 setSolid(101, -6, 'prop_tent_adventurer', 2, 2);
 setSolid(105, -6, 'prop_tent_adventurer', 2, 2);
 setSolid(109, -6, 'prop_tent_adventurer', 2, 2);
@@ -218,7 +203,6 @@ setChar(102, -3, 'npc_shark_surfer');
 setChar(105, -2, 'char_eagle_archer_m');
 setChar(110, -3, 'char_eagle_archer_f');
 
-// Rare Chest #1 behind breakable iron_ore & stone (Pedra Polida) on SW cape
 setSolid(101, 4, 'iron_ore');
 setSolid(102, 5, 'stone');
 setSolid(100, 6, 'struct_treasure_chest_rare', 1, 1, {
@@ -233,13 +217,11 @@ setSolid(100, 6, 'struct_treasure_chest_rare', 1, 1, {
   }
 });
 
-// Existing pine trees (2x3), iron_ore & stone
 setSolid(113, -7, 'nature_pine_tree', 2, 3);
 setSolid(105, 4, 'nature_pine_tree', 2, 3);
 setSolid(108, 6, 'iron_ore');
 setSolid(113, 6, 'nature_rock_boulder');
 
-// Starter energized bridge Ilhota 1 -> Ilhota 2 (x: 117..119, y: 3..4)
 for (let bx = 117; bx <= 119; bx++) {
   delete map.layers.solid[key(bx, 3)];
   delete map.layers.solid[key(bx, 4)];
@@ -248,13 +230,12 @@ for (let bx = 117; bx <= 119; bx++) {
 }
 
 // =========================================================================
-// RANGED CONDUCTIVE PILLAR CIRCUIT HELPER (using existing struct_thunder_pillar!)
+// RANGED RELAY + SPLITTER + BLOCKING-ROCK CIRCUIT HELPER
 // =========================================================================
-// Remember: struct_thunder_pillar is 1x2 (root at (x, y), base at (x, y+1))!
-// Raycasting originates from base row (y+1) for pillars, and row (y) for 1x1 power sources.
 const circuitsToVerify = [];
+const blockingRocks = [];
 
-function placeRangedCircuit(name, sourceSpec, pillars, generatorSpec) {
+function placePuzzle(name, sourceSpec, pillars, generators, blockers = []) {
   setSolid(sourceSpec.x, sourceSpec.y, 'struct_storm_power_source', 1, 1, {
     puzzleGroup: name,
     beamDir: sourceSpec.beamDir,
@@ -267,51 +248,64 @@ function placeRangedCircuit(name, sourceSpec, pillars, generatorSpec) {
       charged: false
     });
   }
-  if (generatorSpec) {
-    setSolid(generatorSpec.x, generatorSpec.y, generatorSpec.tileId, generatorSpec.gw, generatorSpec.gh, {
+  for (const g of generators) {
+    setSolid(g.x, g.y, g.tileId, g.gw, g.gh, {
       puzzleGroup: name,
-      bridgeGroup: generatorSpec.bridgeGroup,
-      unlockMessage: generatorSpec.unlockMessage,
+      ...(g.bridgeGroup ? { bridgeGroup: g.bridgeGroup } : {}),
+      ...(g.unlockMessage ? { unlockMessage: g.unlockMessage } : {}),
+      ...(g.requireBeams ? { requireBeams: g.requireBeams } : {}),
       charged: false
     });
   }
-  circuitsToVerify.push({ name, sourceSpec, pillars, generatorSpec });
+  for (const b of blockers) {
+    setSolid(b.x, b.y, b.tileId || 'nature_rock_boulder');
+    blockingRocks.push(key(b.x, b.y));
+  }
+  circuitsToVerify.push({ name, sourceSpec, pillars, generators, blockers });
 }
 
 // =========================================================================
-// ILHOTA 2: GERADOR I - CIRCUITO SUL (x: 120..138, y: 0..17)
+// ILHOTA 2: PUZZLE I - RELÉS + ROCHA BLOQUEADORA (6 pilares!)
 // =========================================================================
-paintPath(120, 3, 134, 4, 'tile_ground_stone_mosaic');
-paintPath(134, 4, 138, 9, 'tile_ground_stone_mosaic');
+paintPath(120, 3, 134, 4);
+paintPath(134, 4, 138, 8);
 
-// Source(122,7) fires E -> Pillar1(125,6 -> base 125,7) [already receives live bolt!]
-// Pillar1(125,6) solved: S -> Pillar2(125,10 -> base 125,11)
-// Pillar2(125,10) solved: E -> Pillar3(129,10 -> base 129,11)
-// Pillar3(129,10) solved: E -> Generator1(133,10, 2x2 occupies 133..134, 10..11)!
-placeRangedCircuit(
+// Source(122,6) -> E -> P1(125,5 base 125,6) [live bolt!]
+// P1(125,5) solved S -> P2(125,9 base 125,10)
+// P2(125,9) solved E -> [BLOCKER rock at 127,10!] -> P3(129,9 base 129,10)
+// P3(129,9) solved S -> P4(129,13 base 129,14)
+// P4(129,13) solved E -> P5(134,13 base 134,14)
+// P5(134,13) solved N -> Generator1(133,9 2x2 occupies 133..134, 9..10)!
+// + Decoy P6(125,13 base 125,14)
+placePuzzle(
   'storm_gen_1',
-  { x: 122, y: 7, beamDir: 'E' },
+  { x: 122, y: 6, beamDir: 'E' },
   [
-    { x: 125, y: 6, startDir: 'N', solvedDir: 'S' },
-    { x: 125, y: 10, startDir: 'W', solvedDir: 'E' },
-    { x: 129, y: 10, startDir: 'S', solvedDir: 'E' }
+    { x: 125, y: 5, startDir: 'N', solvedDir: 'S' },
+    { x: 125, y: 9, startDir: 'W', solvedDir: 'E' },
+    { x: 129, y: 9, startDir: 'E', solvedDir: 'S' },
+    { x: 129, y: 13, startDir: 'S', solvedDir: 'E' },
+    { x: 134, y: 13, startDir: 'E', solvedDir: 'N' },
+    { x: 125, y: 13, startDir: 'E', solvedDir: 'E' } // Decoy
   ],
-  {
-    x: 133, y: 10, tileId: 'struct_storm_generator', gw: 2, gh: 2,
-    bridgeGroup: 'storm_bridge_1',
-    unlockMessage: 'Gerador I energizado! A ponte elétrica para a Ilhota Leste foi ativada!'
-  }
+  [
+    {
+      x: 133, y: 9, tileId: 'struct_storm_generator', gw: 2, gh: 2,
+      bridgeGroup: 'storm_bridge_1',
+      unlockMessage: 'Gerador I energizado! A ponte elétrica para a Ilhota Leste foi ativada!'
+    }
+  ],
+  [
+    { x: 127, y: 10, tileId: 'nature_rock_boulder' }
+  ]
 );
 
 setSolid(121, 13, 'nature_pine_tree', 2, 3);
-setSolid(135, 13, 'nature_pine_tree', 2, 3);
+setSolid(135, 14, 'nature_pine_tree', 2, 3);
 setSolid(122, 10, 'iron_ore');
-setSolid(129, 14, 'iron_ore');
-setSolid(133, 6, 'stone');
-setSolid(136, 7, 'nature_rock_boulder');
-setChar(126, 15, 'dragon_fly_zephyr');
+setSolid(131, 6, 'stone');
+setChar(127, 15, 'dragon_fly_zephyr');
 
-// Electric Bridge 1 (Ilhota 2 -> Ilhota 3, x: 139..142, y: 8..9)
 for (let bx = 139; bx <= 142; bx++) {
   delete map.layers.solid[key(bx, 8)];
   delete map.layers.solid[key(bx, 9)];
@@ -320,13 +314,12 @@ for (let bx = 139; bx <= 142; bx++) {
 }
 
 // =========================================================================
-// ILHOTA 3: GERADOR II - CIRCUITO LESTE (x: 143..163, y: 1..18)
+// ILHOTA 3: PUZZLE II - DIVISOR 90° + 2 GERADORES SIMULTÂNEOS!
 // =========================================================================
-paintPath(143, 8, 153, 9, 'tile_ground_stone_mosaic');
-paintPath(151, 1, 152, 9, 'tile_ground_stone_mosaic');
-paintPath(157, 13, 163, 14, 'tile_ground_stone_mosaic');
+paintPath(143, 8, 148, 9);
+paintPath(151, 1, 152, 7);
+paintPath(158, 13, 163, 14);
 
-// Elevated NE Overlook Plateau with Rare Chest #2
 buildStormPlateau(155, 2, 161, 7, [157, 158]);
 setSolid(159, 4, 'struct_treasure_chest_rare', 1, 1, {
   chestId: 'storm_chest_gen2_cliff',
@@ -340,35 +333,44 @@ setSolid(159, 4, 'struct_treasure_chest_rare', 1, 1, {
   }
 });
 
-// Circuit 2 (4 pillars with a 2-beam splitter!):
-// Source(145,12) fires E -> Pillar1(148,11 -> base 148,12) [live bolt!]
-// Pillar1(148,11) solved: S -> Pillar2(148,15 -> base 148,16)
-// Pillar2(148,15) solved: E -> Pillar3(153,15 -> base 153,16)
-// Pillar3(153,15) solved: N -> Generator2(153,11, 2x2 occupies 153..154, 11..12)!
-placeRangedCircuit(
+// Source(145,12) -> E -> P1_SPLIT(148,11 base 148,12) [90° Splitter: startDirs N,W -> solved E,S]
+//   Branch A (E): P2(151,11 base 151,12) -> solved N -> Gen2A(150,8 2x2 occupies 150..151, 8..9)
+//   Branch B (S): P3(148,15 base 148,16) -> solved E -> [BLOCKER iron_ore at 151,16!] -> P4(153,15 base 153,16) -> solved E -> P5(157,15 base 157,16) -> solved N -> Gen2B(156,11 2x2 occupies 156..157, 11..12)
+// + Decoy P6(153,11 base 153,12)
+placePuzzle(
   'storm_gen_2',
   { x: 145, y: 12, beamDir: 'E' },
   [
-    { x: 148, y: 11, startDir: 'N', solvedDir: 'S' },
+    { x: 148, y: 11, startDirs: ['N', 'W'], solvedDirs: ['E', 'S'] }, // 90° Splitter!
+    { x: 151, y: 11, startDir: 'S', solvedDir: 'N' },
     { x: 148, y: 15, startDir: 'W', solvedDir: 'E' },
-    { x: 153, y: 15, startDir: 'E', solvedDir: 'N' }
+    { x: 153, y: 15, startDir: 'S', solvedDir: 'E' },
+    { x: 157, y: 15, startDir: 'E', solvedDir: 'N' },
+    { x: 153, y: 11, startDir: 'E', solvedDir: 'E' } // Decoy
   ],
-  {
-    x: 153, y: 11, tileId: 'struct_storm_generator', gw: 2, gh: 2,
-    bridgeGroup: 'storm_bridge_2',
-    unlockMessage: 'Gerador II energizado! As pontes para a Ilhota da Caverna e a Ilhota de Ferro foram ativadas!'
-  }
+  [
+    {
+      x: 150, y: 8, tileId: 'struct_storm_generator', gw: 2, gh: 2,
+      bridgeGroup: 'storm_bridge_2',
+      unlockMessage: 'Ambos os Geradores II energizados! As pontes para a Caverna Elétrica e a Ilhota de Ferro foram ativadas!'
+    },
+    {
+      x: 156, y: 11, tileId: 'struct_storm_generator', gw: 2, gh: 2,
+      bridgeGroup: 'storm_bridge_2',
+      unlockMessage: 'Ambos os Geradores II energizados! As pontes para a Caverna Elétrica e a Ilhota de Ferro foram ativadas!'
+    }
+  ],
+  [
+    { x: 151, y: 16, tileId: 'iron_ore' }
+  ]
 );
 
 setSolid(145, 3, 'nature_pine_tree', 2, 3);
 setSolid(145, 16, 'iron_ore');
-setSolid(147, 17, 'iron_ore');
-setSolid(159, 10, 'stone');
+setSolid(159, 9, 'stone');
 setSolid(160, 15, 'nature_pine_tree', 2, 3);
-setChar(156, 16, 'dragon_fly_storm');
+setChar(159, 11, 'dragon_fly_storm');
 
-// Electric Bridge 2 (North: Ilhota 3 -> Ilhota 4, x: 151..152, y: -4..0)
-// Clear south coastal cliffs at (151..152, -4) where bridge connects!
 for (let by = -4; by <= 0; by++) {
   delete map.layers.solid[key(151, by)];
   delete map.layers.solid[key(152, by)];
@@ -376,7 +378,6 @@ for (let by = -4; by <= 0; by++) {
   setSolid(152, by, 'struct_storm_bridge_off', 1, 1, { bridgeGroup: 'storm_bridge_2' });
 }
 
-// Electric Bridge 2b (East: Ilhota 3 -> Ilhota 6 Secret Iron Islet, x: 164..166, y: 13..14)
 for (let bx = 164; bx <= 166; bx++) {
   delete map.layers.solid[key(bx, 13)];
   delete map.layers.solid[key(bx, 14)];
@@ -385,13 +386,12 @@ for (let bx = 164; bx <= 166; bx++) {
 }
 
 // =========================================================================
-// ILHOTA 4: GERADOR III - CAVERNA ELÉTRICA & VERTICALIDADE (x: 140..164, y: -23..-5)
+// ILHOTA 4: PUZZLE III - DIVISOR 180° + 2 ROCHAS + 2 GERADORES SIMULTÂNEOS!
 // =========================================================================
-paintPath(151, -14, 152, -5, 'tile_ground_stone_mosaic');
-paintPath(140, -13, 152, -12, 'tile_ground_stone_mosaic');
+paintPath(151, -14, 152, -5);
+paintPath(140, -13, 152, -12);
 
 buildStormPlateau(143, -22, 162, -15, [157, 158]);
-// Embed Cave Storm cleanly into the south cliff face at (150, -16)
 delete map.layers.solid[key(150, -16)];
 delete map.layers.solid[key(151, -16)];
 delete map.layers.solid[key(150, -15)];
@@ -399,7 +399,6 @@ delete map.layers.solid[key(151, -15)];
 setSolid(150, -16, 'struct_cave_storm', 2, 2);
 setSolid(150, -13, 'struct_storm_ruin_arch', 2, 2);
 
-// Rare Chest #3 on upper cliff terrace
 setSolid(159, -20, 'struct_treasure_chest_rare', 1, 1, {
   chestId: 'storm_chest_cave_overlook',
   chestReward: {
@@ -412,34 +411,44 @@ setSolid(159, -20, 'struct_treasure_chest_rare', 1, 1, {
   }
 });
 
-// Circuit 3 (3 ranged pillars on southern terrace — zero shortcut!):
-// Source(150,-6) fires W -> Pillar1(147,-7 -> base 147,-6) [live bolt!]
-// Pillar1(147,-7) solved: W -> Pillar2(142,-7 -> base 142,-6)
-// Pillar2(142,-7) solved: N -> Pillar3(142,-11 -> base 142,-10)
-// Pillar3(142,-11) solved: E -> Generator3(145,-11, 2x2 occupies 145..146, -11..-10)!
-placeRangedCircuit(
+// Source(152,-9) fires S -> P1_SPLIT(152,-7 base 152,-6) [180° T-Splitter: startDirs N,S -> solved W,E!]
+//   West Branch (W): P2(147,-7 base 147,-6) -> solved W -> [BLOCKER rock at 144,-6] -> P3(142,-7 base 142,-6) -> solved N -> P4(142,-11 base 142,-10) -> solved E -> Gen3A(145,-11 2x2 occupies 145..146,-11..-10)
+//   East Branch (E): P5(157,-7 base 157,-6) -> solved E -> P6(161,-7 base 161,-6) -> solved N -> [BLOCKER iron_ore at 161,-8] -> P7(161,-11 base 161,-10) -> solved W -> Gen3B(156,-11 2x2 occupies 156..157,-11..-10)
+placePuzzle(
   'storm_gen_3',
-  { x: 150, y: -6, beamDir: 'W' },
+  { x: 152, y: -9, beamDir: 'S' },
   [
+    { x: 152, y: -7, startDirs: ['N', 'S'], solvedDirs: ['W', 'E'] }, // 180° Splitter!
     { x: 147, y: -7, startDir: 'S', solvedDir: 'W' },
     { x: 142, y: -7, startDir: 'S', solvedDir: 'N' },
-    { x: 142, y: -11, startDir: 'W', solvedDir: 'E' }
+    { x: 142, y: -11, startDir: 'W', solvedDir: 'E' },
+    { x: 157, y: -7, startDir: 'S', solvedDir: 'E' },
+    { x: 161, y: -7, startDir: 'E', solvedDir: 'N' },
+    { x: 161, y: -11, startDir: 'N', solvedDir: 'W' }
   ],
-  {
-    x: 145, y: -11, tileId: 'struct_storm_generator', gw: 2, gh: 2,
-    bridgeGroup: 'storm_bridge_3',
-    unlockMessage: 'Gerador III energizado! A Grande Ponte para o Pico do Farol Principal foi ativada!'
-  }
+  [
+    {
+      x: 145, y: -11, tileId: 'struct_storm_generator', gw: 2, gh: 2,
+      bridgeGroup: 'storm_bridge_3',
+      unlockMessage: 'Ambos os Geradores III energizados! A Grande Ponte para o Pico do Farol Principal foi ativada!'
+    },
+    {
+      x: 156, y: -11, tileId: 'struct_storm_generator', gw: 2, gh: 2,
+      bridgeGroup: 'storm_bridge_3',
+      unlockMessage: 'Ambos os Geradores III energizados! A Grande Ponte para o Pico do Farol Principal foi ativada!'
+    }
+  ],
+  [
+    { x: 144, y: -6, tileId: 'nature_rock_boulder' },
+    { x: 161, y: -8, tileId: 'iron_ore' }
+  ]
 );
 
-setSolid(159, -11, 'iron_ore');
-setSolid(161, -10, 'nature_pine_tree', 2, 3);
 setSolid(146, -20, 'iron_ore');
 setSolid(154, -20, 'stone');
-setChar(158, -7, 'dragon_fly_zephyr');
+setChar(159, -8, 'dragon_fly_zephyr');
 setChar(147, -19, 'dragon_fly_storm');
 
-// Grand Electric Bridge 3 (West: Ilhota 4 -> Ilhota 5 Lighthouse Peak, x: 136..139, y: -13..-12)
 for (let bx = 136; bx <= 139; bx++) {
   delete map.layers.solid[key(bx, -13)];
   delete map.layers.solid[key(bx, -12)];
@@ -448,53 +457,56 @@ for (let bx = 136; bx <= 139; bx++) {
 }
 
 // =========================================================================
-// ILHOTA 5: PICO DO FAROL PRINCIPAL (x: 112..135, y: -28..-9)
+// ILHOTA 5: PUZZLE FINAL - 2 FEIXES SIMULTÂNEOS NOS 2 LADOS DO FAROL!
 // =========================================================================
-paintPath(122, -13, 135, -12, 'tile_ground_stone_mosaic');
-
+paintPath(122, -13, 135, -12);
 buildStormPlateau(114, -27, 133, -15, [122, 123]);
 
-// Towering Main Lighthouse (4x6 at 121,-26 -> occupies x:121..124, y:-26..-21)
-setSolid(121, -26, 'struct_storm_lighthouse', 4, 6, { puzzleGroup: 'storm_lighthouse_circuit', charged: false });
-setSolid(122, -18, 'struct_storm_ruin_arch', 2, 2);
-
-// Final Master Circuit on the Summit Sanctuary feeding directly into the Main Lighthouse!
-// Source(131,-18) fires W -> Pillar1(128,-19 -> base 128,-18) [live bolt!]
-// Pillar1(128,-19) solved: N -> Pillar2(128,-22 -> base 128,-21)
-// Pillar2(128,-22) solved: W -> Pillar3(126,-22 -> base 126,-21)
-// Pillar3(126,-22) solved: W -> Lighthouse(124,-21)!
-placeRangedCircuit(
+// Source(126,-17) fires E -> P_SPLIT(129,-18 base 129,-17) [90° Splitter: startDirs S,E -> solved N,W!]
+//   East Wing (N): [BLOCKER iron_ore at 129,-19] -> P_E1(129,-22 base 129,-21) -> solved W -> hits Lighthouse East (124,-21)!
+//   West Wing (W): P_W1(124,-18 base 124,-17) -> solved W -> P_W2(119,-18 base 119,-17) -> solved W -> P_W3(116,-18 base 116,-17) -> solved N -> [BLOCKER rock at 116,-19] -> P_W4(116,-22 base 116,-21) -> solved E -> hits Lighthouse West (121,-21)!
+placePuzzle(
   'storm_lighthouse_circuit',
-  { x: 131, y: -18, beamDir: 'W' },
+  { x: 126, y: -17, beamDir: 'E' },
   [
-    { x: 128, y: -19, startDir: 'S', solvedDir: 'N' },
-    { x: 128, y: -22, startDir: 'E', solvedDir: 'W' },
-    { x: 126, y: -22, startDir: 'N', solvedDir: 'W' }
+    { x: 129, y: -18, startDirs: ['S', 'E'], solvedDirs: ['N', 'W'] }, // 90° Splitter!
+    { x: 129, y: -22, startDir: 'E', solvedDir: 'W' },
+    { x: 124, y: -18, startDir: 'S', solvedDir: 'W' },
+    { x: 119, y: -18, startDir: 'N', solvedDir: 'W' },
+    { x: 116, y: -18, startDir: 'W', solvedDir: 'N' },
+    { x: 116, y: -22, startDir: 'N', solvedDir: 'E' }
   ],
-  null
+  [
+    {
+      x: 121, y: -26, tileId: 'struct_storm_lighthouse', gw: 4, gh: 6,
+      requireBeams: 2
+    }
+  ],
+  [
+    { x: 129, y: -19, tileId: 'iron_ore' },
+    { x: 116, y: -19, tileId: 'nature_rock_boulder' }
+  ]
 );
 
-setSolid(116, -25, 'nature_pine_tree', 2, 3);
-setSolid(129, -26, 'nature_pine_tree', 2, 3);
-setSolid(117, -19, 'iron_ore');
+setSolid(115, -26, 'nature_pine_tree', 2, 3);
+setSolid(130, -26, 'nature_pine_tree', 2, 3);
 setSolid(116, -13, 'nature_pine_tree', 2, 3);
 setSolid(130, -11, 'iron_ore');
 setSolid(119, -11, 'stone');
-setChar(118, -21, 'dragon_fly_storm');   // Boss Volt guardando o Farol!
+setChar(118, -22, 'dragon_fly_storm');   // Boss Volt guardando o Farol!
 setChar(117, -13, 'dragon_fly_zephyr');
 
 // =========================================================================
 // ILHOTA 6: ILHOTA SECRETA DE FERRO & TESOURO (x: 167..175, y: 9..18)
 // =========================================================================
-paintPath(167, 13, 171, 14, 'tile_ground_cobblestone');
+paintPath(167, 13, 171, 14);
 const ironCoords = [
   [169, 11], [171, 11], [173, 12],
   [169, 16], [172, 16], [173, 15],
   [170, 17], [168, 12]
 ];
-for (const [ix, iy] of ironCoords) {
-  setSolid(ix, iy, 'iron_ore');
-}
+for (const [ix, iy] of ironCoords) setSolid(ix, iy, 'iron_ore');
+
 setSolid(172, 13, 'struct_treasure_chest_rare', 1, 1, {
   chestId: 'storm_chest_secret_iron_isle',
   chestReward: {
@@ -535,21 +547,40 @@ for (let i = 0; i < seaDecorCoords.length; i++) {
 console.log(`Placed ${seaRockCount} sea rocks & iron reefs around the Storm Archipelago.`);
 
 // =========================================================================
-// AUTOMATED BFS VERIFICATION OF ALL 4 RANGED LIGHTNING CIRCUITS
+// AUTOMATED BFS VERIFICATION (Initial, Solved-with-Rocks-Intact, Solved-Rocks-Broken)
 // =========================================================================
-function simulateRanged(useSolved) {
+function simulate(useSolvedDirs, breakRocks) {
   const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
   const dirOverride = new Map();
-  if (useSolved) {
+  if (useSolvedDirs) {
     for (const c of circuitsToVerify) {
-      for (const p of c.pillars) {
-        dirOverride.set(key(p.x, p.y), p.solvedDirs || [p.solvedDir]);
-      }
+      for (const p of c.pillars) dirOverride.set(key(p.x, p.y), p.solvedDirs || [p.solvedDir]);
     }
   }
+  const brokenSet = new Set(breakRocks ? blockingRocks : []);
   const solid = map.layers.solid;
+  const isBlocker = (id) => {
+    if (!id) return false;
+    const l = id.toLowerCase();
+    return l.startsWith('tile_cliff_') || l === 'nature_rock_boulder' || l === 'stone' || l === 'iron_ore' || l === 'nature_pine_tree';
+  };
+
+  const bridgeGroups = {};
+  let lhReq = 1;
+  for (const [, c] of Object.entries(solid)) {
+    if (c.tileId === 'struct_storm_generator' && c.isRoot !== false && c.bridgeGroup) {
+      bridgeGroups[c.bridgeGroup] = bridgeGroups[c.bridgeGroup] || { total: 0, powered: 0 };
+      bridgeGroups[c.bridgeGroup].total++;
+    }
+    if (c.tileId === 'struct_storm_lighthouse' && c.isRoot !== false && c.requireBeams) lhReq = c.requireBeams;
+  }
+
   const q = [];
   const vis = new Set();
+  const poweredGens = new Set();
+  const lhSources = new Set();
+  let connectedBolts = 0;
+
   for (const [k, cell] of Object.entries(solid)) {
     if (cell.tileId === 'struct_storm_power_source') {
       const [x, y] = k.split(',').map(Number);
@@ -557,8 +588,7 @@ function simulateRanged(useSolved) {
       vis.add(k);
     }
   }
-  const poweredGroups = new Set();
-  let boltCount = 0;
+
   while (q.length) {
     const [rx, ry, cell] = q.shift();
     const ox = rx;
@@ -570,47 +600,51 @@ function simulateRanged(useSolved) {
       const [dx, dy] = DIRS[dir];
       for (let step = 1; step <= 6; step++) {
         const tx = ox + dx * step, ty = oy + dy * step;
-        const hit = solid[key(tx, ty)];
+        const tk = key(tx, ty);
+        if (brokenSet.has(tk)) continue;
+        const hit = solid[tk];
         if (!hit) continue;
         const hRx = hit.rootX ?? tx, hRy = hit.rootY ?? ty;
         if (hRx === rx && hRy === ry) continue;
         if (hit.tileId === 'struct_thunder_pillar' || hit.tileId === 'struct_storm_generator' || hit.tileId === 'struct_storm_lighthouse') {
-          boltCount++;
+          connectedBolts++;
           const rKey = key(hRx, hRy);
           const root = solid[rKey] || hit;
-          if (root.tileId === 'struct_storm_generator' || root.tileId === 'struct_storm_lighthouse') {
-            poweredGroups.add(root.puzzleGroup);
+          if (root.tileId === 'struct_storm_generator') {
+            if (!poweredGens.has(rKey)) {
+              poweredGens.add(rKey);
+              if (root.bridgeGroup && bridgeGroups[root.bridgeGroup]) bridgeGroups[root.bridgeGroup].powered++;
+            }
+          } else if (root.tileId === 'struct_storm_lighthouse') {
+            lhSources.add(`${rx},${ry}`);
           } else if (!vis.has(rKey)) {
             vis.add(rKey);
             q.push([hRx, hRy, root]);
           }
           break;
         }
-        if (hit.tileId && hit.tileId.startsWith('tile_cliff_')) break;
+        if (isBlocker(hit.tileId)) break;
       }
     }
   }
-  return { poweredGroups, boltCount };
+
+  const unlockedBridges = Object.entries(bridgeGroups).filter(([, v]) => v.powered >= v.total).map(([k]) => k);
+  const lighthouseLit = lhSources.size >= lhReq;
+  return { unlockedBridges, lighthouseLit, lhBeams: lhSources.size, connectedBolts };
 }
 
-const init = simulateRanged(false);
-const solved = simulateRanged(true);
-console.log('BFS Ranged Check -> Initial powered:', Array.from(init.poweredGroups), '| Live initial bolts visible:', init.boltCount);
-console.log('BFS Ranged Check -> Solved powered:', Array.from(solved.poweredGroups), '| Total solved bolts:', solved.boltCount);
+const sInit = simulate(false, false);
+const sBlocked = simulate(true, false);
+const sSolved = simulate(true, true);
+console.log('1) Initial state:', sInit);
+console.log('2) Solved dirs WITH blocking rocks intact (must NOT solve any!):', sBlocked);
+console.log('3) Solved dirs AFTER breaking blocking rocks (must solve ALL 3 bridges + Lighthouse!):', sSolved);
 
-if (init.poweredGroups.size !== 0) {
-  throw new Error('Circuit verification failed: some circuit starts already solved!');
-}
-if (init.boltCount < 4) {
-  throw new Error(`Expected >= 4 live initial lightning bolts, got ${init.boltCount}`);
-}
-if (solved.poweredGroups.size !== 4) {
-  throw new Error(`Circuit verification failed: expected 4 solvable circuits, got ${solved.poweredGroups.size}`);
-}
+if (sInit.unlockedBridges.length !== 0 || sInit.lighthouseLit) throw new Error('Initial state already solved!');
+if (sBlocked.unlockedBridges.length !== 0 || sBlocked.lighthouseLit) throw new Error('Blocking rocks were bypassed!');
+if (sSolved.unlockedBridges.length !== 3 || !sSolved.lighthouseLit) throw new Error('Final solved state incomplete!');
 
-map.worldVersion = (map.worldVersion || 29) + 1;
+map.worldVersion = (map.worldVersion || 30) + 1;
 fs.writeFileSync(MAP_PATH, JSON.stringify(map));
-if (fs.existsSync(path.dirname(SERVER_MAP_PATH))) {
-  fs.writeFileSync(SERVER_MAP_PATH, JSON.stringify(map));
-}
-console.log(`SUCCESS! Wrote updated Storm Archipelago (existing assets + seamless cliffs + ranged lightning bolts) worldVersion=${map.worldVersion}.`);
+if (fs.existsSync(path.dirname(SERVER_MAP_PATH))) fs.writeFileSync(SERVER_MAP_PATH, JSON.stringify(map));
+console.log(`SUCCESS! Wrote challenging multi-pillar Storm Archipelago (worldVersion=${map.worldVersion}).`);

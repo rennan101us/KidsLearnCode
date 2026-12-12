@@ -4720,5 +4720,24 @@
         ]
       }
     ]
+  },
+  "tile_ground_storm_path": {
+    "nome": "Caminho de Ardósia e Cobre",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_path",
+        "arquivo": "cenario/tile_ground_storm_path.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

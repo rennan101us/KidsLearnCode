@@ -5193,6 +5193,13 @@ class RPGApplication {
           const isOutdoors = !this.indoorSceneManager?.isInIndoorScene();
           const inGlacial = curBiomeId === 'ilha_glacial' && isOutdoors;
           const inStormLocked = curBiomeId === 'ilha_tempestade' && !this.stormLighthouseLit && isOutdoors;
+          if (curBiomeId === 'ilha_tempestade' && isOutdoors) {
+            this._stormCircuitSyncAcc = (this._stormCircuitSyncAcc || 0) + deltaTime;
+            if (this._stormCircuitSyncAcc >= 0.35) {
+              this._stormCircuitSyncAcc = 0;
+              this.handleStormCircuitUpdate();
+            }
+          }
           this.dragonManager.isFlightBlockedByBlizzard = inGlacial || inStormLocked;
           if (!this.dragonManager.onFlightBlocked) {
             this.dragonManager.onFlightBlocked = () => {
@@ -6263,12 +6270,12 @@ class RPGApplication {
   handleStormCircuitUpdate(silent = false) {
     if (!this.tileMap) return;
     this.stormPoweredBridges = this.stormPoweredBridges || new Set();
-    const { poweredGenerators, lighthousePowered } = this.tileMap.recomputeStormCircuits();
+    const { bridgeGroups, lighthousePowered } = this.tileMap.recomputeStormCircuits();
 
-    // Ativa pontes elétricas ligadas aos geradores energizados!
-    for (const gen of poweredGenerators) {
-      const bGroup = gen?.bridgeGroup;
-      if (!bGroup || this.stormPoweredBridges.has(bGroup)) continue;
+    // Ativa pontes elétricas somente quando TODOS os geradores daquele bridgeGroup estiverem energizados simultaneamente!
+    for (const [bGroup, info] of Object.entries(bridgeGroups || {})) {
+      if (!info || info.total <= 0 || info.powered < info.total) continue;
+      if (this.stormPoweredBridges.has(bGroup)) continue;
       this.stormPoweredBridges.add(bGroup);
 
       let unlockedCount = 0;
@@ -6283,7 +6290,7 @@ class RPGApplication {
         this.tileMap.invalidateSpatialCaches();
         if (!silent) {
           soundFX.playPop(1.45);
-          this.showToast(gen.unlockMessage || 'Gerador energizado! A ponte elétrica para a próxima ilhota foi ativada!', 4600);
+          this.showToast(info.sampleGen?.unlockMessage || 'Geradores energizados! A ponte elétrica para a próxima ilhota foi ativada!', 4600);
         }
       }
     }

@@ -1143,6 +1143,10 @@ export class TileMap {
                 const dropName = isIron ? 'Minério de Ferro' : 'Pedra';
                 this.spawnGroundItem(dropId, dropName, 1, cx, cy);
                 affected.push({ x: cx, y: cy, from: cell.tileId, spawned: dropId, stage: 2 });
+                // Recompute Storm Archipelago lightning beams immediately when a blocking rock breaks!
+                if (typeof this.recomputeStormCircuits === 'function') {
+                  this.recomputeStormCircuits();
+                }
 
                 // Fracturing rock particles
                 for (let k = 0; k < 10; k++) {
@@ -2414,12 +2418,19 @@ export class TileMap {
 
   /**
    * Runs BFS from every struct_storm_power_source through ranged directional
-   * struct_thunder_pillar relays (up to 5 tiles per bolt) to energize
-   * struct_storm_generator and struct_storm_lighthouse, recording all live lightning bolts.
+   * struct_thunder_pillar relays & splitters (up to 6 tiles per bolt) to energize
+   * struct_storm_generator and struct_storm_lighthouse, recording all live lightning bolts
+   * (connected, blocked-by-rock, and short aiming beams).
    */
   recomputeStormCircuits() {
     const solid = this.layers?.solid;
-    const result = { poweredGenerators: [], lighthousePowered: false, activeBolts: [] };
+    const result = {
+      poweredGenerators: [],
+      bridgeGroups: {},
+      lighthousePowered: false,
+      lighthouseBeams: 0,
+      activeBolts: []
+    };
     this._stormActiveBolts = [];
     if (!solid) return result;
 
@@ -2438,18 +2449,34 @@ export class TileMap {
       id === 'struct_storm_lighthouse'
     );
 
+    const isBlockingObstacle = (id) => {
+      if (!id) return false;
+      const l = id.toLowerCase();
+      return (
+        l.startsWith('tile_cliff_') ||
+        l === 'nature_rock_boulder' ||
+        l === 'stone' ||
+        l === 'iron_ore' ||
+        l === 'rock-1' ||
+        l === 'rock-2' ||
+        l.includes('boulder') ||
+        l === 'nature_pine_tree' ||
+        l === 'nature_oak_tree'
+      );
+    };
+
     const getAnchorPx = (cell, rx, ry) => {
       if (cell.tileId === 'struct_thunder_pillar') {
-        return { x: rx * ts + ts * 0.5, y: ry * ts + 26 }; // Crystal top of 1x2 pillar
+        return { x: rx * ts + ts * 0.5, y: ry * ts + 26 };
       }
       if (cell.tileId === 'struct_storm_power_source') {
-        return { x: rx * ts + ts * 0.5, y: ry * ts + 18 }; // Orb top of 1x1 source
+        return { x: rx * ts + ts * 0.5, y: ry * ts + 18 };
       }
       if (cell.tileId === 'struct_storm_generator') {
-        return { x: rx * ts + ts, y: ry * ts + 24 }; // Top core of 2x2 generator
+        return { x: rx * ts + ts, y: ry * ts + 24 };
       }
       if (cell.tileId === 'struct_storm_lighthouse') {
-        return { x: rx * ts + ts * 2, y: ry * ts + 60 }; // Lantern room of 4x6 lighthouse
+        return { x: rx * ts + ts * 2, y: ry * ts + 60 };
       }
       return { x: rx * ts + ts * 0.5, y: ry * ts + ts * 0.5 };
     };
@@ -2468,8 +2495,10 @@ export class TileMap {
     const queue = [];
     const visitedRoots = new Set();
     const boltSet = new Set();
+    const lighthouseSources = new Set();
+    let lighthouseRoot = null;
 
-    // 1. Reset charged state on circuit devices; seed queue with power sources
+    // 1. Reset charged state on circuit devices; catalog all generators by bridgeGroup; seed power sources
     for (const [k, cell] of solid.entries()) {
       if (!cell || !isRelayOrSink(cell.tileId)) continue;
       if (cell.tileId === 'struct_storm_power_source') {
@@ -2479,6 +2508,15 @@ export class TileMap {
         visitedRoots.add(k);
       } else if (cell.puzzleGroup || cell.beamDir || cell.beamDirs || cell.tileId === 'struct_storm_generator' || cell.tileId === 'struct_storm_lighthouse') {
         cell.charged = false;
+        if (cell.tileId === 'struct_storm_generator' && cell.isRoot !== false && cell.bridgeGroup) {
+          if (!result.bridgeGroups[cell.bridgeGroup]) {
+            result.bridgeGroups[cell.bridgeGroup] = { total: 0, powered: 0, sampleGen: cell };
+          }
+          result.bridgeGroups[cell.bridgeGroup].total++;
+        }
+        if (cell.tileId === 'struct_storm_lighthouse' && cell.isRoot !== false) {
+          lighthouseRoot = cell;
+        }
       }
     }
 
@@ -2486,7 +2524,6 @@ export class TileMap {
     const MAX_BEAM_RANGE = 6;
     while (queue.length > 0) {
       const { rx, ry, cell } = queue.shift();
-      // Base grid coordinate for raycasting (for 1x2 pillar, use its base cell ry+1 so N/S/E/W align with ground grid!)
       const originX = rx;
       const originY = cell.tileId === 'struct_thunder_pillar' ? (ry + 1) : ry;
       const dirs = this.getStormCircuitDirs(cell);
@@ -2495,6 +2532,8 @@ export class TileMap {
       for (const dir of dirs) {
         const d = DIRS[dir];
         if (!d) continue;
+        let hitSomething = false;
+
         for (let step = 1; step <= MAX_BEAM_RANGE; step++) {
           const tx = originX + d.dx * step;
           const ty = originY + d.dy * step;
@@ -2502,38 +2541,72 @@ export class TileMap {
           if (!hit) continue;
           const hitRx = hit.rootX ?? tx;
           const hitRy = hit.rootY ?? ty;
-          // Skip hitting our own footprint
           if (hitRx === rx && hitRy === ry) continue;
 
           if (isRelayOrSink(hit.tileId) && hit.tileId !== 'struct_storm_power_source') {
+            hitSomething = true;
             const rootKey = this.getKey(hitRx, hitRy);
             const rootCell = solid.get(rootKey) || hit;
             const toPx = getAnchorPx(rootCell, hitRx, hitRy);
             const bKey = `${rx},${ry}->${hitRx},${hitRy}`;
             if (!boltSet.has(bKey)) {
               boltSet.add(bKey);
-              result.activeBolts.push({ x1: fromPx.x, y1: fromPx.y, x2: toPx.x, y2: toPx.y });
+              result.activeBolts.push({ x1: fromPx.x, y1: fromPx.y, x2: toPx.x, y2: toPx.y, kind: 'connected' });
             }
-
-            markMultiTileCharged(hitRx, hitRy, rootCell.tileId);
 
             if (rootCell.tileId === 'struct_storm_generator') {
+              markMultiTileCharged(hitRx, hitRy, rootCell.tileId);
               if (!result.poweredGenerators.includes(rootCell)) {
                 result.poweredGenerators.push(rootCell);
+                if (rootCell.bridgeGroup && result.bridgeGroups[rootCell.bridgeGroup]) {
+                  result.bridgeGroups[rootCell.bridgeGroup].powered++;
+                }
               }
             } else if (rootCell.tileId === 'struct_storm_lighthouse') {
-              result.lighthousePowered = true;
-            } else if (!visitedRoots.has(rootKey)) {
-              visitedRoots.add(rootKey);
-              queue.push({ rx: hitRx, ry: hitRy, cell: rootCell });
+              lighthouseSources.add(`${rx},${ry}`);
+            } else {
+              markMultiTileCharged(hitRx, hitRy, rootCell.tileId);
+              if (!visitedRoots.has(rootKey)) {
+                visitedRoots.add(rootKey);
+                queue.push({ rx: hitRx, ry: hitRy, cell: rootCell });
+              }
             }
-            break; // Beam absorbed by this device
+            break;
           }
-          // Non-conductive obstacles (cliffs/walls) stop the beam, while low rocks/bridges don't block high crystal arcs
-          if (hit.tileId && hit.tileId.startsWith('tile_cliff_')) {
+
+          if (isBlockingObstacle(hit.tileId)) {
+            hitSomething = true;
+            result.activeBolts.push({
+              x1: fromPx.x,
+              y1: fromPx.y,
+              x2: tx * ts + ts * 0.5,
+              y2: ty * ts + ts * 0.42,
+              kind: 'blocked'
+            });
             break;
           }
         }
+
+        // If aiming into empty space, draw a crisp 2-tile aiming bolt with spark tip!
+        if (!hitSomething) {
+          result.activeBolts.push({
+            x1: fromPx.x,
+            y1: fromPx.y,
+            x2: fromPx.x + d.dx * ts * 2.0,
+            y2: fromPx.y + d.dy * ts * 2.0,
+            kind: 'aim'
+          });
+        }
+      }
+    }
+
+    // 3. Check Lighthouse activation (supports requireBeams: 2 so both left & right beams must hit simultaneously!)
+    result.lighthouseBeams = lighthouseSources.size;
+    if (lighthouseRoot) {
+      const req = lighthouseRoot.requireBeams || 1;
+      if (lighthouseSources.size >= req) {
+        result.lighthousePowered = true;
+        markMultiTileCharged(lighthouseRoot.rootX, lighthouseRoot.rootY, 'struct_storm_lighthouse');
       }
     }
 
@@ -2698,29 +2771,52 @@ export class TileMap {
         ctx.stroke();
       };
 
-      // Layer 1: Wide electric cyan glow
+      const isAim = b.kind === 'aim';
+      const isBlocked = b.kind === 'blocked';
+
+      // Layer 1: Wide electric glow
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
-      ctx.lineWidth = 11;
+      ctx.strokeStyle = isBlocked
+        ? 'rgba(245, 158, 11, 0.40)'
+        : isAim
+          ? 'rgba(56, 189, 248, 0.22)'
+          : 'rgba(56, 189, 248, 0.38)';
+      ctx.lineWidth = isAim ? 7 : 11;
       strokePath();
 
-      // Layer 2: Crisp cyan plasma bolt
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.94)';
-      ctx.lineWidth = 4.2;
+      // Layer 2: Crisp plasma bolt
+      ctx.strokeStyle = isBlocked
+        ? 'rgba(251, 191, 36, 0.92)'
+        : isAim
+          ? 'rgba(125, 211, 252, 0.65)'
+          : 'rgba(125, 211, 252, 0.96)';
+      ctx.lineWidth = isAim ? 2.8 : 4.2;
       strokePath();
 
       // Layer 3: White-gold incandescent core
-      ctx.strokeStyle = 'rgba(254, 249, 195, 1)';
-      ctx.lineWidth = 1.9;
+      ctx.strokeStyle = isAim ? 'rgba(254, 249, 195, 0.72)' : 'rgba(254, 249, 195, 1)';
+      ctx.lineWidth = isAim ? 1.3 : 1.9;
       strokePath();
 
-      // Impact spark at destination device
-      const sparkR = 7 + (tick % 3) * 2.5;
-      ctx.fillStyle = 'rgba(254, 249, 195, 0.9)';
+      // Impact sparks at destination device or blocking rock!
+      const sparkR = (isBlocked ? 10 : 7) + (tick % 3) * 2.5;
+      ctx.fillStyle = isBlocked ? 'rgba(251, 146, 60, 0.92)' : 'rgba(254, 249, 195, 0.9)';
       ctx.beginPath();
-      ctx.arc(b.x2, b.y2, sparkR * 0.45, 0, Math.PI * 2);
+      ctx.arc(b.x2, b.y2, sparkR * 0.48, 0, Math.PI * 2);
       ctx.fill();
+      if (isBlocked) {
+        // Bursting amber sparks on blocking boulder to signal "break this rock!"
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+        ctx.lineWidth = 1.8;
+        for (let sp = 0; sp < 4; sp++) {
+          const ang = (tick * 0.7 + sp * 1.57) % (Math.PI * 2);
+          ctx.beginPath();
+          ctx.moveTo(b.x2 + Math.cos(ang) * 4, b.y2 + Math.sin(ang) * 4);
+          ctx.lineTo(b.x2 + Math.cos(ang) * 14, b.y2 + Math.sin(ang) * 14);
+          ctx.stroke();
+        }
+      }
     }
 
     ctx.restore();
