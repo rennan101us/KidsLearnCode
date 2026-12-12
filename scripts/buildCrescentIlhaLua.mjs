@@ -309,8 +309,9 @@ for (let y = -28; y <= 18; y++) {
       setSolid(x, y, hash(x, y, 2) < 0.6 ? 'nature_oak_tree' : 'nature_pine_tree', 2, 3);
       reserveBox(x - 1, y - 1, x + 2, y + 3);
       floraCounts.trees++;
-    } else if (r >= 0.044 && r < 0.072 && canPlaceSolid(x, y, 1, 1)) {
-      setSolid(x, y, hash(x, y, 3) < 0.65 ? 'tree-1' : 'tree-2');
+    } else if (r >= 0.044 && r < 0.072 && canPlaceSolid(x, y, 2, 3)) {
+      setSolid(x, y, hash(x, y, 3) < 0.65 ? 'tree-1' : 'tree-2', 2, 3);
+      reserveBox(x - 1, y - 1, x + 2, y + 3);
       floraCounts.trees++;
     }
   }

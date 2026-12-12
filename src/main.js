@@ -3432,10 +3432,20 @@ class RPGApplication {
     }
 
     // A colocação de um sprite inteiro não pode sobrescrever objetos da camada de destino.
+    const isNaturePlacement = tile?.id && /^(flower|magic_flower|mushroom|tall-grass|nature_|tree-|rock-|stone$|iron_ore$|bush)/i.test(tile.id);
     const targetCell = this.tileMap.layers[layer].get(key);
     if (layer !== 'ground' && targetCell) {
+      // Flores, pedras, árvores, cogumelos e arbustos NUNCA podem ficar sobrepostos uns nos outros!
+      if (isNaturePlacement) return false;
+      if (targetCell.tileId && /^(flower|magic_flower|mushroom|tall-grass|nature_|tree-|rock-|stone$|iron_ore$|bush)/i.test(targetCell.tileId)) return false;
       if (tile?.gridW > 1 || tile?.gridH > 1 || targetCell.isRoot === false) return false;
       if (this.tileMap.getStackCount(layer, tx, ty) >= 4) return false;
+    }
+    // Impede também sobrepor natureza entre camadas 'decor' e 'solid' (ex: flor sob árvore/rocha/arbusto)
+    if (isNaturePlacement) {
+      const otherLayer = layer === 'decor' ? 'solid' : 'decor';
+      const otherCell = this.tileMap.layers?.[otherLayer]?.get(key);
+      if (otherCell && otherCell.tileId) return false;
     }
 
     // Verifica se há construções fixas, paredes, árvores, pedras na camada solid ou decor
