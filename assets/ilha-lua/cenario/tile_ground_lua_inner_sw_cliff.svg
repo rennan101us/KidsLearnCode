@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Canto Interno SO da Ilha Lua</title>
+
+  
+  <rect x="0" y="0" width="64" height="64" fill="#70c0a0"/>
+  <path d="M12 22 L15 17 L18 22 M44 42 L47 37 L50 42" fill="none" stroke="#58b890" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="28" cy="48" r="1.6" fill="#88c8b0" opacity="0.7"/>
+  <circle cx="50" cy="18" r="1.5" fill="#88c8b0" opacity="0.65"/>
+
+  <path d="M0 62 H16 Q18 62 18 64" fill="none" stroke="#5c3c26" stroke-width="4"/>
+  <path d="M0 63 H15 Q18 63 18 64" fill="none" stroke="#3a7d63" stroke-width="2.4"/>
+
+</svg>

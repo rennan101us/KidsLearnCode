@@ -6493,7 +6493,7 @@ class RPGApplication {
     }
 
     const ports = [
-      { id: 'ilha_lua', name: 'Ilha Lua', tx: 32, ty: 9 },
+      { id: 'ilha_lua', name: 'Ilha Lua', tx: 39, ty: 17 },
       { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53 },
       { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2 },
       { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 99, ty: 0 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Canto Externo da Ilha Lua</title>
+
+  <defs><clipPath id="lua_oc_clip"><path d="M64 18 Q36 18 25 27 Q18 36 18 64 H64 Z"/></clipPath></defs>
+  <path d="M64 15 Q34 15 22 25 Q15 34 15 64 H64 Z" fill="#5c3c26"/>
+  <path d="M64 17 Q35 17 24 26 Q17 35 17 64 H64 Z" fill="#efe1b8"/>
+  <g clip-path="url(#lua_oc_clip)">
+  <rect x="0" y="0" width="64" height="64" fill="#70c0a0"/>
+  <path d="M12 22 L15 17 L18 22 M44 42 L47 37 L50 42" fill="none" stroke="#58b890" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <circle cx="28" cy="48" r="1.6" fill="#88c8b0" opacity="0.7"/>
+  <circle cx="50" cy="18" r="1.5" fill="#88c8b0" opacity="0.65"/>
+</g>
+  <path d="M64 18 Q36 18 25 27 Q18 36 18 64" fill="none" stroke="#3a7d63" stroke-width="2.4" opacity="0.8"/>
+
+</svg>
