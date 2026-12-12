@@ -5081,5 +5081,33 @@
         ]
       }
     ]
+  },
+  "nature_tree_dead_volcanic_burning": {
+    "nome": "Árvore Morta em Chamas",
+    "animacao": {
+      "arquivo": "animacoes/nature_tree_dead_volcanic_burning.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        128,
+        128
+      ],
+      "quadros": 6
+    },
+    "cenario": [
+      {
+        "variante": "nature_tree_dead_volcanic_burning",
+        "arquivo": "cenario/nature_tree_dead_volcanic_burning.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          128,
+          128
+        ]
+      }
+    ]
   }
 }

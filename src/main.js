@@ -5835,9 +5835,9 @@ class RPGApplication {
     if (id === 'struct_lantern_post' || id.includes('lantern') || id.includes('lamp')) {
       return { r: 255, g: 218, b: 120, radius: 220, intensity: 0.94, glowAlpha: 0.28, flicker: 0.03, speed: 3.1 };
     }
-    // 3. Fogo: Fogueiras, Braseiros, Forjas, Tochas
+    // 3. Fogo: Fogueiras, Braseiros, Forjas, Tochas, Árvores em Chamas
     if (id === 'prop_animated_campfire' || id === 'struct_magma_brazier' || id === 'struct_forge_ruin' ||
-        id.includes('campfire') || id.includes('brazier') || id.includes('torch') || id.includes('fire')) {
+        id.includes('campfire') || id.includes('brazier') || id.includes('torch') || id.includes('fire') || id.includes('burning')) {
       return { r: 255, g: 148, b: 42, radius: 205, intensity: 0.92, glowAlpha: 0.30, flicker: 0.09, speed: 7.4 };
     }
     // 4. Elétrico / Trovão / Ruínas Elétricas (amarelo elétrico!)
