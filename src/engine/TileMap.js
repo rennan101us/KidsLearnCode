@@ -1911,13 +1911,16 @@ export class TileMap {
       }
       return;
     } else if (tileMeta.isMagma || cell.tileId === 'magma-animated' || cell.tileId === 'magma-stylized') {
-      // MinionsArt Stylized Magma Tile
+      // Magma Cel-Shaded Tile
       if (this.magmaRenderer) {
         this.magmaRenderer.renderPreview(ctx, destX, destY, this.tileSize, this.waterWaveTime || performance.now());
       } else if (tileMeta.src) {
         const img = assetLoader.getImage(tileMeta.src);
         if (img) ctx.drawImage(img, destX, destY, rawW, rawH);
       }
+      return;
+    } else if (cell.tileId.startsWith('tile_ice_wall_')) {
+      this.drawAutoIceWall(ctx, destX, destY, x, y, this.tileSize);
       return;
     } else {
       const frames = tileMeta.frames;
@@ -2858,5 +2861,73 @@ export class TileMap {
 
       ctx.restore();
     }
+  }
+
+  /**
+   * Seamless 4-neighbor auto-connecting crystal ice wall renderer for tile_ice_wall_*.
+   * Eliminates all white gaps at corners, T-junctions, crosses, and end-caps live in Play & Editor!
+   */
+  drawAutoIceWall(ctx, destX, destY, tx, ty, S) {
+    const solid = this.layers.solid;
+    const isWallLike = (nx, ny) => {
+      const c = solid?.get(this.getKey(nx, ny));
+      if (!c || !c.tileId) return false;
+      return c.tileId.startsWith('tile_ice_wall_') || c.tileId.startsWith('tile_cliff_glacial');
+    };
+
+    const n = isWallLike(tx, ty - 1);
+    const s = isWallLike(tx, ty + 1);
+    const w = isWallLike(tx - 1, ty);
+    const e = isWallLike(tx + 1, ty);
+
+    ctx.save();
+    ctx.translate(destX, destY);
+
+    const xL = w ? -1 : 12;
+    const xR = e ? S + 1 : S - 12;
+
+    if (!s) {
+      ctx.fillStyle = 'rgba(12, 74, 110, 0.28)';
+      ctx.beginPath();
+      ctx.roundRect(xL, 50, xR - xL, 11, 5);
+      ctx.fill();
+    }
+
+    const drawUnion = (padHTop, padHBot, padVLeft, padVRight, fillStyle, radius = 6) => {
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      ctx.roundRect(padVLeft, padHTop, (S - padVRight) - padVLeft, (S - padHBot) - padHTop, radius);
+      ctx.fill();
+      if (w) ctx.fillRect(-1, padHTop, S / 2 + 2, (S - padHBot) - padHTop);
+      if (e) ctx.fillRect(S / 2 - 1, padHTop, S / 2 + 2, (S - padHBot) - padHTop);
+      if (n) ctx.fillRect(padVLeft, -1, (S - padVRight) - padVLeft, S / 2 + 2);
+      if (s) ctx.fillRect(padVLeft, S / 2 - 1, (S - padVRight) - padVLeft, S / 2 + 2);
+    };
+
+    // Crisp outer outline (#082f49)
+    drawUnion(8, 7, 10, 10, '#082f49', 7);
+    // Mid turquoise crystal body (#0284c7)
+    drawUnion(10.5, 9.5, 12.5, 12.5, '#0284c7', 5.5);
+    // Lit cyan left/upper bevel (#38bdf8)
+    drawUnion(10.5, 16, 12.5, 22, '#38bdf8', 5);
+    // Snow-capped top ridge (#ffffff with crisp #082f49 border)
+    drawUnion(10.5, 36, 16.5, 16.5, '#082f49', 4.5);
+    drawUnion(12.2, 38, 18.2, 18.2, '#ffffff', 3.5);
+
+    if (!s) {
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(w ? 10 : 20, 32);
+      ctx.lineTo(w ? 16 : 26, 48);
+      if (e) {
+        ctx.moveTo(46, 32);
+        ctx.lineTo(52, 48);
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 }

@@ -1,12 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>crystal ice puzzle bumper pillar</title>
-  <ellipse cx="32" cy="54" rx="22" ry="7" fill="#0c4a6e" opacity="0.34"/>
-  <!-- Hexagonal crystal bumper block -->
-  <polygon points="12,18 32,8 52,18 52,48 32,56 12,48" fill="#0284c7" stroke="#082f49" stroke-width="2.6" stroke-linejoin="round"/>
-  <polygon points="12,18 32,28 32,56 12,48" fill="#38bdf8"/>
-  <polygon points="32,28 52,18 52,48 32,56" fill="#0369a1"/>
-  <polygon points="12,18 32,8 52,18 32,28" fill="#ffffff" stroke="#082f49" stroke-width="2" stroke-linejoin="round"/>
-  <polygon points="18,18 32,12 46,18 32,24" fill="#bae6fd" opacity="0.7"/>
-  <!-- Specular vertical crystal gleam -->
-  <path d="M18 28 L18 44 M24 31 L24 47" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+  <title>ice rock puzzle bumper</title>
+  <ellipse cx="32" cy="55" rx="23" ry="5" fill="#0c4a6e" opacity=".26"/>
+  <path d="M10 47 L16 24 L32 10 L50 20 L55 46 L42 54 L20 53 Z" fill="#7dd3fc" stroke="#1e5b88" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M32 10 L50 20 L55 46 L42 54 L34 32 Z" fill="#38bdf8" opacity=".68"/>
+  <path d="M16 24 L32 10 L34 32 L18 38 Z" fill="#e0f2fe" opacity=".82"/>
+  <path d="M22 25 L29 17 L31 27 Z" fill="#ffffff" opacity=".88"/>
 </svg>
