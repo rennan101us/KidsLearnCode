@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Penhasco da Tempestade (Topo)</title>
+
+  
+    <rect x="0" y="0" width="64" height="64" fill="#1e293b"/>
+    <rect x="2" y="0" width="60" height="64" fill="#2f3e52"/>
+    <path d="M2 14 L28.8 18 L62 12" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M2 36 L38.4 32 L62 38" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M2 52 L22.4 55 L62 50" fill="none" stroke="#16202e" stroke-width="1.8"/>
+    <line x1="20" y1="0" x2="20" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <line x1="44" y1="0" x2="44" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <rect x="4" y="18" width="14" height="12" rx="2" fill="#546881" opacity="0.45"/>
+    <rect x="26" y="36" width="15" height="12" rx="2" fill="#546881" opacity="0.4"/>
+  
+  <rect x="0" y="0" width="64" height="14" fill="#3e4f65"/>
+  <path d="M0 12 Q16 17 32 12 T64 12 L64 16 Q48 21 32 16 T0 16 Z" fill="#16202e"/>
+  <path d="M0 8 Q16 13 32 8 T64 8 L64 12 Q48 17 32 12 T0 12 Z" fill="#275d56"/>
+  <path d="M0 5 Q16 10 32 5 T64 5" fill="none" stroke="#6b819c" stroke-width="2" opacity="0.7"/>
+
+</svg>

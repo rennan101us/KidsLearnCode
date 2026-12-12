@@ -1,14 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>tile ground storm stone edge</title>
-  <defs><clipPath id="c_tile_ground_storm_stone_e"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z"/></clipPath></defs>
-  <path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#293548"/>
-  <g transform="translate(0 4)"><path d="M0 26 Q16 22 32 26 T64 26 V64 H0 Z" fill="#475569"/></g>
-  <g clip-path="url(#c_tile_ground_storm_stone_e)" opacity=".85">
-  <path d="M8 10 L24 8 L28 24 L10 26 Z" fill="#64748b" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M36 10 L54 12 L56 26 L36 24 Z" fill="#526278" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M10 36 L26 34 L28 52 L10 54 Z" fill="#526278" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M38 38 L56 36 L54 54 L38 52 Z" fill="#64748b" stroke="#334155" stroke-width="1.6" stroke-linejoin="round"/>
-  <ellipse cx="22" cy="44" rx="6.5" ry="3" fill="#38bdf8" opacity=".4"/>
-  <ellipse cx="46" cy="18" rx="5" ry="2.2" fill="#38bdf8" opacity=".32"/>
+  <title>Borda Costeira de Ardósia</title>
+
+  <defs><clipPath id="st_edge_clip"><path d="M0 18 Q16 13 32 18 T64 18 V64 H0 Z"/></clipPath></defs>
+  <path d="M0 24 Q16 19 32 24 T64 24 V30 Q48 25 32 30 T0 30 Z" fill="#e0f2fe" opacity="0.38"/>
+  <path d="M0 16 Q16 11 32 16 T64 16 V64 H0 Z" fill="#16202e"/>
+  <path d="M0 18 Q16 13 32 18 T64 18 V64 H0 Z" fill="#1e293b"/>
+  <g clip-path="url(#st_edge_clip)">
+    <g transform="translate(0, 4)">
+  <rect x="0" y="0" width="64" height="64" fill="#3e4f65"/>
+  <path d="M2 10 Q14 7 26 11 L24 26 Q12 29 3 25 Z" fill="#546881" opacity="0.45"/>
+  <path d="M36 6 Q50 5 60 11 L58 24 Q46 27 35 22 Z" fill="#2f3e52" opacity="0.55"/>
+  <path d="M8 36 Q20 33 30 39 L28 55 Q16 58 6 53 Z" fill="#2f3e52" opacity="0.5"/>
+  <path d="M38 38 Q52 35 61 41 L59 56 Q48 59 37 54 Z" fill="#546881" opacity="0.4"/>
+  <ellipse cx="18" cy="18" rx="4.5" ry="1.8" fill="#6b819c" opacity="0.35"/>
+  <ellipse cx="48" cy="48" rx="5" ry="2" fill="#6b819c" opacity="0.3"/>
+  <circle cx="32" cy="30" r="1.4" fill="#1e293b" opacity="0.45"/>
+  <circle cx="11" cy="50" r="1.2" fill="#1e293b" opacity="0.4"/>
+  <circle cx="54" cy="20" r="1.3" fill="#1e293b" opacity="0.4"/>
+</g>
   </g>
+  <path d="M0 18 Q16 13 32 18 T64 18" fill="none" stroke="#397d73" stroke-width="2.5" opacity="0.75"/>
+
 </svg>

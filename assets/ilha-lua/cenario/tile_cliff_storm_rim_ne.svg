@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Canto NE de Platô Tempestuoso</title>
+
+  <path d="M0 16 H44 Q52 16 52 24 V64 H0 Z" fill="#3e4f65"/>
+  <path d="M0 14 H44 Q54 14 54 24 V64" fill="none" stroke="#16202e" stroke-width="5"/>
+  <path d="M0 19 H43 Q50 19 50 25 V64" fill="none" stroke="#275d56" stroke-width="4"/>
+
+</svg>

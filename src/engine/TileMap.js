@@ -1106,11 +1106,15 @@ export class TileMap {
 
               // Stage 1: Large Rock / Boulder -> Break into Smaller Rock
               if (id === 'rock-1' || id.includes('boulder') || id.includes('rock_large') || id.includes('rock-large')) {
-                const nextRock = id.includes('volcanic')
-                  ? 'nature_rock_volcanic'
-                  : (id.includes('ice') || id.includes('glacial'))
-                    ? 'nature_rock_ice'
-                    : 'rock-2';
+                const nextRock = id.includes('iron')
+                  ? 'iron_ore'
+                  : id.includes('volcanic')
+                    ? 'nature_rock_volcanic'
+                    : (id.includes('ice') || id.includes('glacial'))
+                      ? 'nature_rock_ice'
+                      : id.includes('storm')
+                        ? 'nature_rock_storm'
+                        : 'rock-2';
                 this.setTile(layerName, tx, ty, nextRock);
                 affected.push({ x: cx, y: cy, from: cell.tileId, to: nextRock, stage: 1 });
 
@@ -1121,7 +1125,7 @@ export class TileMap {
                     y: cy,
                     vx: (Math.random() - 0.5) * 40,
                     vy: -15 - Math.random() * 25,
-                    color: '#78716c',
+                    color: id.includes('iron') ? '#94a3b8' : '#78716c',
                     size: 2.5 + Math.random() * 2,
                     life: 0,
                     maxLife: 0.4
@@ -1129,11 +1133,16 @@ export class TileMap {
                 }
                 break;
               }
-              // Stage 2: Small Rock ('rock-2' or small stone) -> Break tile & Spawn Collectible Drop Item
+              // Stage 2: Small Rock ('rock-2' or small stone / iron_ore) -> Break tile & Spawn Collectible Drop Item
               else if (id === 'rock-2' || id.includes('rock') || id.includes('stone') || id.includes('ore') || id.includes('mineral')) {
+                // Skip decorative sea stacks in deep water (cannot be broken while standing on land)
+                if (id.includes('sea_rock') || id.includes('sea_iron')) continue;
                 this.deleteTile(tx, ty, layerName, assetLoader);
-                this.spawnGroundItem('stone', 'Pedra', 1, cx, cy);
-                affected.push({ x: cx, y: cy, from: cell.tileId, spawned: 'stone', stage: 2 });
+                const isIron = id.includes('iron') || id.includes('ore');
+                const dropId = isIron ? 'iron_ore' : 'stone';
+                const dropName = isIron ? 'Minério de Ferro' : 'Pedra';
+                this.spawnGroundItem(dropId, dropName, 1, cx, cy);
+                affected.push({ x: cx, y: cy, from: cell.tileId, spawned: dropId, stage: 2 });
 
                 // Fracturing rock particles
                 for (let k = 0; k < 10; k++) {
@@ -2384,6 +2393,260 @@ export class TileMap {
       const item = sortedCells[i];
       this.drawTileCell(ctx, item.cell, item.x, item.y, assetLoader, isEditor, showColliders);
     }
+
+    // Live animated electric arcs & glowing bulbs for Storm Archipelago circuit puzzles
+    if (layerName === 'solid') {
+      this.renderStormCircuits(ctx, startCol, endCol, startRow, endRow);
+    }
+  }
+
+  /**
+   * Returns active cardinal port directions ('N','E','S','W') for a Storm circuit node.
+   */
+  getStormCircuitPorts(cell) {
+    if (!cell || !cell.tileId) return [];
+    const id = cell.tileId;
+    const rot = (((cell.rotation || 0) % 360) + 360) % 360;
+    if (id === 'struct_storm_power_source') return ['N', 'E', 'S', 'W'];
+    if (id === 'struct_storm_generator' || id === 'struct_storm_lighthouse') return ['N', 'E', 'S', 'W'];
+    if (id === 'struct_storm_lamp_straight') {
+      return (rot === 90 || rot === 270) ? ['E', 'W'] : ['N', 'S'];
+    }
+    if (id === 'struct_storm_lamp_corner') {
+      if (rot === 90) return ['E', 'S'];
+      if (rot === 180) return ['S', 'W'];
+      if (rot === 270) return ['W', 'N'];
+      return ['N', 'E'];
+    }
+    if (id === 'struct_storm_lamp_tee') {
+      if (rot === 90) return ['N', 'E', 'S'];
+      if (rot === 180) return ['E', 'S', 'W'];
+      if (rot === 270) return ['N', 'S', 'W'];
+      return ['N', 'E', 'W'];
+    }
+    return [];
+  }
+
+  /**
+   * Runs BFS from every struct_storm_power_source through aligned rotatable lamp posts
+   * to compute which lamps, generators, and the Main Lighthouse are currently energized.
+   * Returns { poweredGenerators: Array, lighthousePowered: boolean }.
+   */
+  recomputeStormCircuits() {
+    const solid = this.layers?.solid;
+    const result = { poweredGenerators: [], lighthousePowered: false };
+    if (!solid) return result;
+
+    const DIRS = {
+      N: { dx: 0, dy: -1, opp: 'S' },
+      E: { dx: 1, dy: 0, opp: 'W' },
+      S: { dx: 0, dy: 1, opp: 'N' },
+      W: { dx: -1, dy: 0, opp: 'E' }
+    };
+
+    const isCircuitNode = (id) => (
+      id === 'struct_storm_power_source' ||
+      id === 'struct_storm_lamp_straight' ||
+      id === 'struct_storm_lamp_corner' ||
+      id === 'struct_storm_lamp_tee' ||
+      id === 'struct_storm_generator' ||
+      id === 'struct_storm_lighthouse'
+    );
+
+    const queue = [];
+    const visited = new Set();
+
+    // 1. Reset charged state on all lamps / generators / lighthouse; seed queue with power sources
+    for (const [k, cell] of solid.entries()) {
+      if (!cell || !isCircuitNode(cell.tileId)) continue;
+      if (cell.tileId === 'struct_storm_power_source') {
+        cell.charged = true;
+        const [x, y] = k.split(',').map(Number);
+        queue.push({ x, y, cell });
+        visited.add(k);
+      } else {
+        cell.charged = false;
+      }
+    }
+
+    // Helper to mark all footprint cells of a multi-tile generator/lighthouse as charged
+    const markMultiTileCharged = (rootX, rootY, tileId) => {
+      const gw = tileId === 'struct_storm_lighthouse' ? 4 : (tileId === 'struct_storm_generator' ? 2 : 1);
+      const gh = tileId === 'struct_storm_lighthouse' ? 6 : (tileId === 'struct_storm_generator' ? 2 : 1);
+      for (let dy = 0; dy < gh; dy++) {
+        for (let dx = 0; dx < gw; dx++) {
+          const fk = this.getKey(rootX + dx, rootY + dy);
+          const fc = solid.get(fk);
+          if (fc && fc.tileId === tileId) fc.charged = true;
+        }
+      }
+    };
+
+    // 2. BFS propagation along mutually aligned ports
+    while (queue.length > 0) {
+      const { x, y, cell } = queue.shift();
+      const ports = this.getStormCircuitPorts(cell);
+      for (const dir of ports) {
+        const d = DIRS[dir];
+        const nx = x + d.dx;
+        const ny = y + d.dy;
+        const nk = this.getKey(nx, ny);
+        if (visited.has(nk)) continue;
+        const nCell = solid.get(nk);
+        if (!nCell || !isCircuitNode(nCell.tileId)) continue;
+        const nPorts = this.getStormCircuitPorts(nCell);
+        if (!nPorts.includes(d.opp)) continue;
+
+        visited.add(nk);
+        nCell.charged = true;
+
+        if (nCell.tileId === 'struct_storm_generator' || nCell.tileId === 'struct_storm_lighthouse') {
+          const rx = nCell.rootX ?? nx;
+          const ry = nCell.rootY ?? ny;
+          markMultiTileCharged(rx, ry, nCell.tileId);
+          const rootCell = solid.get(this.getKey(rx, ry)) || nCell;
+          if (nCell.tileId === 'struct_storm_generator') {
+            if (!result.poweredGenerators.includes(rootCell)) {
+              result.poweredGenerators.push(rootCell);
+            }
+          } else {
+            result.lighthousePowered = true;
+          }
+          // Generators and lighthouse are terminal sinks (don't leak power back out)
+        } else {
+          queue.push({ x: nx, y: ny, cell: nCell });
+        }
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Renders glowing energized orbs and animated cyan-amber electric arcs between connected Storm circuit nodes.
+   */
+  renderStormCircuits(ctx, startCol, endCol, startRow, endRow) {
+    const solid = this.layers?.solid;
+    if (!solid || solid.size === 0) return;
+
+    const ts = this.tileSize || 64;
+    const now = (this.waterWaveTime || performance.now()) * 0.001;
+    const DIRS = {
+      N: { dx: 0, dy: -1, opp: 'S' },
+      E: { dx: 1, dy: 0, opp: 'W' },
+      S: { dx: 0, dy: 1, opp: 'N' },
+      W: { dx: -1, dy: 0, opp: 'E' }
+    };
+
+    const isLamp = (id) => (
+      id === 'struct_storm_lamp_straight' ||
+      id === 'struct_storm_lamp_corner' ||
+      id === 'struct_storm_lamp_tee'
+    );
+    const isNode = (id) => (
+      id === 'struct_storm_power_source' ||
+      isLamp(id) ||
+      id === 'struct_storm_generator' ||
+      id === 'struct_storm_lighthouse'
+    );
+
+    ctx.save();
+    for (let ty = startRow - 1; ty <= endRow + 1; ty++) {
+      for (let tx = startCol - 1; tx <= endCol + 1; tx++) {
+        const cell = solid.get(this.getKey(tx, ty));
+        if (!cell || !isNode(cell.tileId)) continue;
+
+        const cx = tx * ts + ts * 0.5;
+        const cy = ty * ts + ts * 0.5;
+
+        // 1. Draw electric arcs from energized nodes to East and South connected energized neighbors (avoids double-drawing)
+        if (cell.charged && cell.tileId !== 'struct_storm_generator' && cell.tileId !== 'struct_storm_lighthouse') {
+          const ports = this.getStormCircuitPorts(cell);
+          for (const dir of ports) {
+            const d = DIRS[dir];
+            const nx = tx + d.dx;
+            const ny = ty + d.dy;
+            const nCell = solid.get(this.getKey(nx, ny));
+            if (!nCell || !nCell.charged || !isNode(nCell.tileId)) continue;
+            const nPorts = this.getStormCircuitPorts(nCell);
+            if (!nPorts.includes(d.opp)) continue;
+            // Only draw once per pair (except into sinks which don't iterate outgoing)
+            const isSink = (nCell.tileId === 'struct_storm_generator' || nCell.tileId === 'struct_storm_lighthouse');
+            if (!isSink && (dir === 'N' || dir === 'W')) continue;
+
+            const nxPx = nx * ts + ts * 0.5;
+            const nyPx = ny * ts + ts * 0.5;
+            const midX = (cx + nxPx) * 0.5;
+            const midY = (cy + nyPx) * 0.5;
+            const jitter = Math.sin(now * 18 + tx * 3.1 + ty * 4.7) * 5;
+            const perpX = (dir === 'N' || dir === 'S') ? jitter : 0;
+            const perpY = (dir === 'E' || dir === 'W') ? jitter : 0;
+
+            // Outer cyan glow arc
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(midX + perpX, midY + perpY, nxPx, nyPx);
+            ctx.stroke();
+
+            // Inner bright white-gold core arc
+            ctx.strokeStyle = 'rgba(254, 249, 195, 0.95)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(midX - perpX * 0.6, midY - perpY * 0.6, nxPx, nyPx);
+            ctx.stroke();
+          }
+        }
+
+        // 2. Draw energized glowing lantern orb on lit lamps / power source / generator / lighthouse
+        if (isLamp(cell.tileId) && cell.charged) {
+          const pulse = 0.85 + Math.sin(now * 6.5 + tx + ty) * 0.15;
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18 * pulse);
+          grad.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.75)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 18 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.tileId === 'struct_storm_generator' && cell.isRoot !== false && cell.charged) {
+          const gx = tx * ts + ts;
+          const gy = ty * ts + 22;
+          const pulse = 0.88 + Math.sin(now * 5.2 + tx) * 0.12;
+          const grad = ctx.createRadialGradient(gx, gy, 3, gx, gy, 32 * pulse);
+          grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
+          grad.addColorStop(0.4, 'rgba(56, 189, 248, 0.8)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 32 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell.tileId === 'struct_storm_lighthouse' && cell.isRoot !== false && cell.charged) {
+          // Rotating golden-cyan lighthouse beacon sweep!
+          const lx = tx * ts + ts * 2;
+          const ly = ty * ts + 52;
+          const angle = now * 0.9;
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(angle);
+          const beamGrad = ctx.createLinearGradient(0, 0, 260, 0);
+          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.52)');
+          beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(260, -52);
+          ctx.lineTo(260, 52);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+    ctx.restore();
   }
 
   getBounds() {
@@ -2584,6 +2847,7 @@ export class TileMap {
       this.layerOrder.push('colliders');
     }
 
+    this.recomputeStormCircuits();
     this.invalidateSpatialCaches();
     return true;
   }

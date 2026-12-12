@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Rocha de Ardósia Quebrável</title>
+
+  <ellipse cx="32" cy="54" rx="22" ry="7" fill="#0f172a" opacity="0.35"/>
+  <path d="M12 48 L16 24 L30 14 L48 22 L53 46 Q32 56 12 48 Z" fill="#2f3e52" stroke="#16202e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M16 24 L30 14 L34 38 L16 44 Z" fill="#546881"/>
+  <path d="M22 22 L30 16 L32 28 L22 30 Z" fill="#6b819c" opacity="0.65"/>
+  <path d="M30 22 L38 34 L34 44" fill="none" stroke="#16202e" stroke-width="2" stroke-linecap="round"/>
+
+</svg>

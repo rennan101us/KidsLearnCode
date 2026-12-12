@@ -1490,6 +1490,21 @@ class RPGApplication {
             }
           }
 
+          // 3c. Clicar em Poste Condutor da Ilha Tempestuosa para rotacionar 90° e propagar energia!
+          const clickedLampCell = this.tileMap.getTile('solid', clickTx, clickTy);
+          if (clickedLampCell && /^struct_storm_lamp_(straight|corner|tee)$/.test(String(clickedLampCell.tileId || ''))) {
+            const lampCx = clickTx * tsFerry + tsFerry * 0.5;
+            const lampCy = clickTy * tsFerry + tsFerry * 0.5;
+            const lDist = Math.hypot(lampCx - (this.player.x + 32), lampCy - (this.player.y + 40));
+            if (lDist <= tsFerry * 2.8) {
+              this.rotateStormLampAt(clickTx, clickTy, clickedLampCell);
+              return;
+            } else {
+              this.showToast('Aproxime-se do poste condutor para girá-lo!');
+              return;
+            }
+          }
+
           const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
 
           // A tecla de interação continua disponível para ninhos instalados pelo jogador.
@@ -5167,26 +5182,37 @@ class RPGApplication {
           const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig);
           this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * climateMul;
         }
-        // Nevasca da Ilha Glacial: impossível voar (bloqueio de decolagem + pouso forçado suave ao entrar voando)
+        // Nevasca da Ilha Glacial & Tempestade Elétrica da Ilha Tempestuosa (bloqueia voo até acender o Farol Principal)
         if (this.dragonManager) {
-          const inGlacial = this.biomeWeatherController.currentBiomeId === 'ilha_glacial' && !this.indoorSceneManager?.isInIndoorScene();
-          this.dragonManager.isFlightBlockedByBlizzard = inGlacial;
+          const curBiomeId = this.biomeWeatherController.currentBiomeId;
+          const isOutdoors = !this.indoorSceneManager?.isInIndoorScene();
+          const inGlacial = curBiomeId === 'ilha_glacial' && isOutdoors;
+          const inStormLocked = curBiomeId === 'ilha_tempestade' && !this.stormLighthouseLit && isOutdoors;
+          this.dragonManager.isFlightBlockedByBlizzard = inGlacial || inStormLocked;
           if (!this.dragonManager.onFlightBlocked) {
             this.dragonManager.onFlightBlocked = () => {
               const nowMs = Date.now();
               if (nowMs - (this._lastBlizzardToastMs || 0) > 3000) {
                 this._lastBlizzardToastMs = nowMs;
-                this.showToast('A nevasca da Ilha Glacial é forte demais para voar! Explore a pé e resolva os puzzles de gelo.', 3800);
+                if (this.biomeWeatherController.currentBiomeId === 'ilha_tempestade') {
+                  this.showToast('Tempestade elétrica intensa! Energize os geradores e acenda o Farol Principal para liberar o voo.', 4000);
+                } else {
+                  this.showToast('A nevasca da Ilha Glacial é forte demais para voar! Explore a pé e resolva os puzzles de gelo.', 3800);
+                }
               }
             };
           }
-          if (inGlacial && (this.dragonManager.flightAltitude > 2 || this.dragonManager.targetFlightAltitude > 0)) {
+          if ((inGlacial || inStormLocked) && (this.dragonManager.flightAltitude > 2 || this.dragonManager.targetFlightAltitude > 0)) {
             this.dragonManager.targetFlightAltitude = 0;
             this.dragonManager.flightAltitude = Math.max(0, (this.dragonManager.flightAltitude || 0) - 180 * deltaTime);
             const nowMs = Date.now();
             if (nowMs - (this._lastBlizzardToastMs || 0) > 4000) {
               this._lastBlizzardToastMs = nowMs;
-              this.showToast('Nevasca intensa! Impossível voar na Ilha Glacial — pouso forçado!', 4000);
+              if (inStormLocked) {
+                this.showToast('Raios e ventos fortes! Acenda o Farol Principal para voar na Ilha Tempestuosa — pouso forçado!', 4200);
+              } else {
+                this.showToast('Nevasca intensa! Impossível voar na Ilha Glacial — pouso forçado!', 4000);
+              }
             }
           }
         }
@@ -5678,9 +5704,22 @@ class RPGApplication {
     if (!tileId || typeof tileId !== 'string') return null;
     const id = tileId.toLowerCase();
 
-    // 1. Farol da Tempestade (luz dourada/elétrica gigante)
+    // 1. Farol da Tempestade (luz dourada/elétrica gigante quando aceso)
     if (id === 'struct_storm_lighthouse' || id.includes('lighthouse')) {
-      return { r: 255, g: 230, b: 140, radius: 340, intensity: 0.98, glowAlpha: 0.34, flicker: 0.04, speed: 2.2 };
+      return { r: 255, g: 230, b: 140, radius: 360, intensity: 0.98, glowAlpha: 0.36, flicker: 0.04, speed: 2.2, requireCharged: false };
+    }
+    // 1b. Circuito Elétrico da Ilha Tempestuosa (Fontes Tesla, Postes Condutores, Geradores, Pontes Energizadas)
+    if (id === 'struct_storm_power_source') {
+      return { r: 56, g: 189, b: 248, radius: 195, intensity: 0.94, glowAlpha: 0.32, flicker: 0.08, speed: 9.5 };
+    }
+    if (id === 'struct_storm_lamp_straight' || id === 'struct_storm_lamp_corner' || id === 'struct_storm_lamp_tee') {
+      return { r: 125, g: 211, b: 252, radius: 175, intensity: 0.90, glowAlpha: 0.28, flicker: 0.06, speed: 7.2, requireCharged: true };
+    }
+    if (id === 'struct_storm_generator') {
+      return { r: 251, g: 191, b: 36, radius: 245, intensity: 0.96, glowAlpha: 0.34, flicker: 0.07, speed: 6.4, requireCharged: true };
+    }
+    if (id === 'struct_storm_bridge_on') {
+      return { r: 56, g: 189, b: 248, radius: 125, intensity: 0.72, glowAlpha: 0.20, flicker: 0.05, speed: 4.5, isDenseLiquid: true };
     }
     // 2. Postes de Luz / Lanternas / Lâmpadas
     if (id === 'struct_lantern_post' || id.includes('lantern') || id.includes('lamp')) {
@@ -5745,6 +5784,7 @@ class RPGApplication {
 
         const spec = this.getTileLightSpec(cell.tileId);
         if (!spec) return;
+        if (spec.requireCharged && !cell.charged) return;
 
         // Stride checkerboard suave em rios grandes de magma para manter 60fps constante
         if (spec.isDenseLiquid && ((tx + ty) & 1) !== 0) return;
@@ -6063,6 +6103,12 @@ class RPGApplication {
           return true;
         }
 
+        // 6b. Postes Condutores Rotativos da Ilha Tempestuosa (tecla E gira 90° e propaga energia)
+        if (/^struct_storm_lamp_(straight|corner|tee)$/.test(tid)) {
+          this.rotateStormLampAt(tx, ty, cell);
+          return true;
+        }
+
         // 7. Pilares Condutivos da Ruína Elétrica (carregar todos abre a barreira central)
         if (tid === 'struct_thunder_pillar' && cell.puzzleGroup) {
           if (!cell.charged) {
@@ -6186,6 +6232,51 @@ class RPGApplication {
     return false;
   }
 
+  rotateStormLampAt(tx, ty, cell) {
+    if (!this.tileMap || !cell) return;
+    cell.rotation = (((cell.rotation || 0) + 90) % 360);
+    soundFX.playPop(1.22);
+    this.handleStormCircuitUpdate();
+  }
+
+  handleStormCircuitUpdate(silent = false) {
+    if (!this.tileMap) return;
+    this.stormPoweredBridges = this.stormPoweredBridges || new Set();
+    const { poweredGenerators, lighthousePowered } = this.tileMap.recomputeStormCircuits();
+
+    // Ativa pontes elétricas ligadas aos geradores energizados!
+    for (const gen of poweredGenerators) {
+      const bGroup = gen?.bridgeGroup;
+      if (!bGroup || this.stormPoweredBridges.has(bGroup)) continue;
+      this.stormPoweredBridges.add(bGroup);
+
+      let unlockedCount = 0;
+      for (const [, c] of this.tileMap.layers.solid.entries()) {
+        if (c && c.tileId === 'struct_storm_bridge_off' && c.bridgeGroup === bGroup) {
+          c.tileId = 'struct_storm_bridge_on';
+          c.collider = { enabled: false };
+          unlockedCount++;
+        }
+      }
+      if (unlockedCount > 0) {
+        this.tileMap.invalidateSpatialCaches();
+        if (!silent) {
+          soundFX.playPop(1.45);
+          this.showToast(gen.unlockMessage || 'Gerador energizado! A ponte elétrica para a próxima ilhota foi ativada!', 4600);
+        }
+      }
+    }
+
+    // Farol Principal aceso -> libera voo livre na Ilha Tempestuosa!
+    if (lighthousePowered && !this.stormLighthouseLit) {
+      this.stormLighthouseLit = true;
+      if (!silent) {
+        soundFX.playPop(1.55);
+        this.showToast('Farol Principal da Ilha Tempestuosa aceso! A tempestade acalmou e o voo com dragão foi liberado na ilha!', 5500);
+      }
+    }
+  }
+
   openFerryPortMenu() {
     if (typeof document === 'undefined') return;
     if (!document.getElementById('ferry-port-modal-styles')) {
@@ -6278,7 +6369,7 @@ class RPGApplication {
       { id: 'ilha_lua', name: 'Ilha Lua', tx: 32, ty: 9 },
       { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53 },
       { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2 },
-      { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 104, ty: -2 }
+      { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 99, ty: 0 }
     ];
 
     modal.innerHTML = `

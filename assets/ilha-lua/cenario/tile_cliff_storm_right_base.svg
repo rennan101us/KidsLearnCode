@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Penhasco da Tempestade (Dir. Base)</title>
+
+  
+    <rect x="0" y="0" width="54" height="64" fill="#1e293b"/>
+    <rect x="2" y="0" width="50" height="64" fill="#2f3e52"/>
+    <path d="M2 14 L24.3 18 L52 12" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M2 36 L32.4 32 L52 38" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M2 52 L18.9 55 L52 50" fill="none" stroke="#16202e" stroke-width="1.8"/>
+    <line x1="17" y1="0" x2="17" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <line x1="37" y1="0" x2="37" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <rect x="4" y="18" width="12" height="12" rx="2" fill="#546881" opacity="0.45"/>
+    <rect x="22" y="36" width="13" height="12" rx="2" fill="#546881" opacity="0.4"/>
+  
+  <rect x="0" y="54" width="54" height="10" fill="#16202e"/>
+  <rect x="52" y="0" width="4" height="64" fill="#16202e"/>
+
+</svg>

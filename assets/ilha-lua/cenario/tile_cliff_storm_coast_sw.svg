@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Falésia Costeira Tempestuosa (SO)</title>
+
+  
+    <rect x="10" y="0" width="54" height="64" fill="#1e293b"/>
+    <rect x="12" y="0" width="50" height="64" fill="#2f3e52"/>
+    <path d="M12 14 L34.3 18 L62 12" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M12 36 L42.4 32 L62 38" fill="none" stroke="#16202e" stroke-width="2"/>
+    <path d="M12 52 L28.9 55 L62 50" fill="none" stroke="#16202e" stroke-width="1.8"/>
+    <line x1="27" y1="0" x2="27" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <line x1="47" y1="0" x2="47" y2="64" stroke="#16202e" stroke-width="1.6" opacity="0.65"/>
+    <rect x="14" y="18" width="12" height="12" rx="2" fill="#546881" opacity="0.45"/>
+    <rect x="32" y="36" width="13" height="12" rx="2" fill="#546881" opacity="0.4"/>
+  
+  <rect x="10" y="0" width="54" height="10" fill="#3e4f65"/>
+  <path d="M10 9 Q28 13 46 9 T64 9 L64 13 Q46 17 28 13 T10 13 Z" fill="#275d56"/>
+  <rect x="8" y="0" width="4" height="54" fill="#16202e"/>
+  <path d="M8 50 Q28 46 46 50 T64 50 V55 Q46 59 28 55 T8 55 Z" fill="#16202e"/>
+  <path d="M8 53 Q28 49 46 53 T64 53 V58 Q46 61 28 58 T8 58 Z" fill="#e0f2fe" opacity="0.82"/>
+
+</svg>

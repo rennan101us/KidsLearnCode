@@ -4321,5 +4321,556 @@
         ]
       }
     ]
+  },
+  "tile_ground_storm_moss": {
+    "nome": "Ardósia com Musgo Marinho",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_moss",
+        "arquivo": "cenario/tile_ground_storm_moss.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_storm_path": {
+    "nome": "Caminho de Ardósia e Cobre",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_path",
+        "arquivo": "cenario/tile_ground_storm_path.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_top": {
+    "nome": "Penhasco da Tempestade (Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_top",
+        "arquivo": "cenario/tile_cliff_storm_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_base": {
+    "nome": "Penhasco da Tempestade (Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_base",
+        "arquivo": "cenario/tile_cliff_storm_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_left_top": {
+    "nome": "Penhasco da Tempestade (Canto Esq. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_left_top",
+        "arquivo": "cenario/tile_cliff_storm_left_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_left_base": {
+    "nome": "Penhasco da Tempestade (Canto Esq. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_left_base",
+        "arquivo": "cenario/tile_cliff_storm_left_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_right_top": {
+    "nome": "Penhasco da Tempestade (Canto Dir. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_right_top",
+        "arquivo": "cenario/tile_cliff_storm_right_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_right_base": {
+    "nome": "Penhasco da Tempestade (Canto Dir. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_right_base",
+        "arquivo": "cenario/tile_cliff_storm_right_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_coast_s": {
+    "nome": "Falésia Costeira Tempestuosa (Sul)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_coast_s",
+        "arquivo": "cenario/tile_cliff_storm_coast_s.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          58
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_coast_sw": {
+    "nome": "Falésia Costeira Tempestuosa (SO)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_coast_sw",
+        "arquivo": "cenario/tile_cliff_storm_coast_sw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          0,
+          56,
+          58
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_coast_se": {
+    "nome": "Falésia Costeira Tempestuosa (SE)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_coast_se",
+        "arquivo": "cenario/tile_cliff_storm_coast_se.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          56,
+          58
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_rim_n": {
+    "nome": "Borda Norte de Platô Tempestuoso",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_rim_n",
+        "arquivo": "cenario/tile_cliff_storm_rim_n.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          14,
+          64,
+          50
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_rim_w": {
+    "nome": "Borda Oeste de Platô Tempestuoso",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_rim_w",
+        "arquivo": "cenario/tile_cliff_storm_rim_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_rim_e": {
+    "nome": "Borda Leste de Platô Tempestuoso",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_rim_e",
+        "arquivo": "cenario/tile_cliff_storm_rim_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          56,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_rim_nw": {
+    "nome": "Canto NO de Platô Tempestuoso",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_rim_nw",
+        "arquivo": "cenario/tile_cliff_storm_rim_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          14,
+          54,
+          50
+        ]
+      }
+    ]
+  },
+  "tile_cliff_storm_rim_ne": {
+    "nome": "Canto NE de Platô Tempestuoso",
+    "cenario": [
+      {
+        "variante": "tile_cliff_storm_rim_ne",
+        "arquivo": "cenario/tile_cliff_storm_rim_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          14,
+          54,
+          50
+        ]
+      }
+    ]
+  },
+  "nature_sea_rock_storm": {
+    "nome": "Rochedo Marinho Tempestuoso",
+    "cenario": [
+      {
+        "variante": "nature_sea_rock_storm",
+        "arquivo": "cenario/nature_sea_rock_storm.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          12,
+          44,
+          46
+        ]
+      }
+    ]
+  },
+  "nature_sea_iron_reef": {
+    "nome": "Recife de Ferro no Mar",
+    "cenario": [
+      {
+        "variante": "nature_sea_iron_reef",
+        "arquivo": "cenario/nature_sea_iron_reef.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          10,
+          44,
+          48
+        ]
+      }
+    ]
+  },
+  "nature_rock_storm_boulder": {
+    "nome": "Rocha de Ardósia Quebrável",
+    "cenario": [
+      {
+        "variante": "nature_rock_storm_boulder",
+        "arquivo": "cenario/nature_rock_storm_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          12,
+          14,
+          42,
+          42
+        ]
+      }
+    ]
+  },
+  "nature_rock_storm": {
+    "nome": "Pedra de Ardósia",
+    "cenario": [
+      {
+        "variante": "nature_rock_storm",
+        "arquivo": "cenario/nature_rock_storm.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          18,
+          26,
+          30,
+          28
+        ]
+      }
+    ]
+  },
+  "nature_iron_vein_boulder": {
+    "nome": "Veio de Minério de Ferro",
+    "cenario": [
+      {
+        "variante": "nature_iron_vein_boulder",
+        "arquivo": "cenario/nature_iron_vein_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          11,
+          13,
+          43,
+          43
+        ]
+      }
+    ]
+  },
+  "nature_tree_storm_pine": {
+    "nome": "Pinheiro Retorcido da Tempestade",
+    "cenario": [
+      {
+        "variante": "nature_tree_storm_pine",
+        "arquivo": "cenario/nature_tree_storm_pine.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          26,
+          14,
+          78,
+          100
+        ]
+      }
+    ]
+  },
+  "struct_storm_power_source": {
+    "nome": "Fonte de Energia Tesla",
+    "cenario": [
+      {
+        "variante": "struct_storm_power_source",
+        "arquivo": "cenario/struct_storm_power_source.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          4,
+          2,
+          56,
+          58
+        ]
+      }
+    ]
+  },
+  "struct_storm_lamp_straight": {
+    "nome": "Poste Condutor Reto",
+    "cenario": [
+      {
+        "variante": "struct_storm_lamp_straight",
+        "arquivo": "cenario/struct_storm_lamp_straight.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          2,
+          32,
+          60
+        ]
+      }
+    ]
+  },
+  "struct_storm_lamp_corner": {
+    "nome": "Poste Condutor em Curva",
+    "cenario": [
+      {
+        "variante": "struct_storm_lamp_corner",
+        "arquivo": "cenario/struct_storm_lamp_corner.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          4,
+          44,
+          44
+        ]
+      }
+    ]
+  },
+  "struct_storm_lamp_tee": {
+    "nome": "Poste Condutor em T",
+    "cenario": [
+      {
+        "variante": "struct_storm_lamp_tee",
+        "arquivo": "cenario/struct_storm_lamp_tee.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          4,
+          4,
+          56,
+          44
+        ]
+      }
+    ]
+  },
+  "struct_storm_generator": {
+    "nome": "Gerador Elétrico da Tempestade",
+    "cenario": [
+      {
+        "variante": "struct_storm_generator",
+        "arquivo": "cenario/struct_storm_generator.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          16,
+          10,
+          96,
+          102
+        ]
+      }
+    ]
+  },
+  "struct_storm_bridge_off": {
+    "nome": "Ponte Elétrica Desligada",
+    "cenario": [
+      {
+        "variante": "struct_storm_bridge_off",
+        "arquivo": "cenario/struct_storm_bridge_off.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          6,
+          18,
+          52,
+          28
+        ]
+      }
+    ]
+  },
+  "struct_storm_bridge_on": {
+    "nome": "Ponte Elétrica Energizada",
+    "cenario": [
+      {
+        "variante": "struct_storm_bridge_on",
+        "arquivo": "cenario/struct_storm_bridge_on.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          6,
+          64,
+          52
+        ]
+      }
+    ]
   }
 }

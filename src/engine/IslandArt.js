@@ -11,7 +11,7 @@ const LEGACY_ITEM_ICONS = {
   coin: 'gold_coin', seed: 'pumpkin_seed', fish: 'sea_bass', flower: 'magic_flower'
 };
 
-const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|struct_wooden_pier(_north)?$|prop_animated_campfire$|tile_animated_waterfall$)/;
+const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|struct_wooden_pier(_north)?$|struct_storm_bridge_on$|prop_animated_campfire$|tile_animated_waterfall$)/;
 
 function getTileCategory(id, previous) {
   if (previous) return previous.category;
@@ -30,7 +30,7 @@ function getTileLayer(id, previous) {
 }
 
 function getCollider(id, variant, previous) {
-  if (id.startsWith('tile_cliff_') || id.startsWith('tile_ice_')) {
+  if (id.startsWith('tile_cliff_') || id.startsWith('tile_ice_') || id === 'struct_storm_bridge_off') {
     return { enabled: true, x: 0, y: 8, w: 64, h: 56 };
   }
   if (variant === 'struct_fence_wood_gate_open') {
@@ -74,8 +74,8 @@ export function registerIslandArt(loader, manifest, names) {
         collider: getCollider(id, variant, previous),
         isIslandArt: true,
         isBuilding: id.startsWith('prop_house_'),
-        isTree: /^nature_(oak|pine|tree_dead)_/.test(id),
-        isRock: /^nature_rock_/.test(id),
+        isTree: /^nature_(oak|pine|tree_dead|tree_storm)_/.test(id),
+        isRock: /^nature_(rock|iron_vein)_/.test(id) || id === 'iron_ore',
         isFloor: id.startsWith('tile_ground_'),
         ...(id === 'tile_animated_waterfall' && {
           waterfall: 'water', waterfallSegment: tileId.slice(id.length + 1), editorHidden: true

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Rochedo Marinho Tempestuoso</title>
+
+  <ellipse cx="32" cy="52" rx="25" ry="9" fill="#e0f2fe" opacity="0.55"/>
+  <ellipse cx="32" cy="51" rx="21" ry="6.5" fill="#7dd3fc" opacity="0.45"/>
+  <path d="M12 50 L20 20 L30 12 L42 22 L52 50 Q32 57 12 50 Z" fill="#1e293b" stroke="#16202e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M20 20 L30 12 L34 48 L18 48 Z" fill="#2f3e52"/>
+  <path d="M25 16 L30 12 L31 36 L24 38 Z" fill="#546881" opacity="0.7"/>
+  <path d="M18 40 Q26 35 34 42 Q26 46 18 40 Z" fill="#275d56" opacity="0.8"/>
+
+</svg>

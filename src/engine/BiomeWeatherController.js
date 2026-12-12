@@ -74,14 +74,16 @@ export class BiomeWeatherController {
     this.zoneBounds = options.zoneBounds || {
       ilha_glacial: { minTx: -10, maxTx: 76, minTy: 44, maxTy: 122 },
       ilha_vulcanica: { minTx: -114, maxTx: -24, minTy: -46, maxTy: 36 },
-      ilha_tempestade: { minTx: 92, maxTx: 154, minTy: -30, maxTy: 24 }
+      ilha_tempestade: { minTx: 88, maxTx: 180, minTy: -38, maxTy: 36 }
     };
 
     // Interpolação suave de tintura e intensidade (evita corte brusco ao voar entre ilhas)
     this.currentTint = { r: 255, g: 255, b: 255, a: 0 };
     this.weatherIntensity = 0;
     this.lightningFlash = 0;
-    this.lightningTimer = 3.5;
+    this.lightningTimer = 4.2;
+    this.lightningSecondaryTimer = 0;
+    this.lightningOriginX = 0.5;
 
     // Pool fixo de partículas (sem alocações por frame -> 60fps estável)
     this.maxParticles = 90;
@@ -298,14 +300,24 @@ export class BiomeWeatherController {
     if (weather === 'storm') {
       this.lightningTimer -= dt;
       if (this.lightningTimer <= 0) {
-        this.lightningFlash = 0.32;
-        this.lightningTimer = 4.5 + Math.random() * 5.5;
+        this.lightningFlash = 0.46;
+        this.lightningOriginX = 0.15 + Math.random() * 0.7;
+        // 65% de chance de duplo clarão realista (flicker secundário de relâmpago)
+        this.lightningSecondaryTimer = Math.random() < 0.65 ? (0.11 + Math.random() * 0.09) : 0;
+        this.lightningTimer = 5.5 + Math.random() * 7.5;
+      }
+      if (this.lightningSecondaryTimer > 0) {
+        this.lightningSecondaryTimer -= dt;
+        if (this.lightningSecondaryTimer <= 0) {
+          this.lightningFlash = Math.max(this.lightningFlash, 0.30);
+        }
       }
       if (this.lightningFlash > 0) {
-        this.lightningFlash = Math.max(0, this.lightningFlash - dt * 1.8);
+        this.lightningFlash = Math.max(0, this.lightningFlash - dt * 2.1);
       }
     } else {
       this.lightningFlash = 0;
+      this.lightningSecondaryTimer = 0;
     }
   }
 
@@ -367,7 +379,13 @@ export class BiomeWeatherController {
       ctx.stroke();
 
       if (this.lightningFlash > 0.01) {
-        ctx.fillStyle = `rgba(224, 242, 254, ${this.lightningFlash.toFixed(3)})`;
+        const flashAlpha = Math.min(0.5, this.lightningFlash * this.weatherIntensity);
+        const ox = (this.lightningOriginX ?? 0.5) * viewportW;
+        const grad = ctx.createRadialGradient(ox, viewportH * 0.1, 20, ox, viewportH * 0.35, Math.max(viewportW, viewportH) * 0.95);
+        grad.addColorStop(0, `rgba(240, 249, 255, ${(flashAlpha * 1.15).toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(186, 230, 253, ${(flashAlpha * 0.75).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(125, 211, 252, ${(flashAlpha * 0.35).toFixed(3)})`);
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, viewportW, viewportH);
       }
     }
