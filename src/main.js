@@ -7562,7 +7562,7 @@ class RPGApplication {
   checkAutoEnterHouseOrTent() {
     if (!this.tileMap || !this.player || this.mode !== 'play') return;
     if (this.player.isDialogueActive || this.dragonManager?.isMounted?.()) return;
-    if (this.indoorSceneManager?.isIndoor?.()) return;
+    if (this.indoorSceneManager?.isIndoor) return;
     const now = performance.now();
     if (this._indoorAutoEnterCooldownUntil && now < this._indoorAutoEnterCooldownUntil) return;
 
