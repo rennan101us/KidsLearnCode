@@ -2644,16 +2644,16 @@ export class TileMap {
           const cy = ty * ts + 26;
           const dirs = this.getStormCircuitDirs(cell);
 
-          // Glowing crystal aura when charged
+          // Glowing crystal aura when charged (electric golden-yellow)
           if (cell.charged) {
             const pulse = 0.86 + Math.sin(now * 8.5 + tx * 2.1 + ty) * 0.14;
-            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 26 * pulse);
-            grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
-            grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
-            grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 28 * pulse);
+            grad.addColorStop(0, 'rgba(254, 252, 232, 1)');
+            grad.addColorStop(0.45, 'rgba(250, 204, 21, 0.85)');
+            grad.addColorStop(1, 'rgba(234, 179, 8, 0)');
             ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.arc(cx, cy, 26 * pulse, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 28 * pulse, 0, Math.PI * 2);
             ctx.fill();
           }
 
@@ -2684,25 +2684,50 @@ export class TileMap {
           const cx = tx * ts + ts * 0.5;
           const cy = ty * ts + 18;
           const pulse = 0.86 + Math.sin(now * 9.0 + tx) * 0.14;
-          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 28 * pulse);
-          grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
-          grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.85)');
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 30 * pulse);
+          grad.addColorStop(0, 'rgba(254, 252, 232, 1)');
+          grad.addColorStop(0.45, 'rgba(250, 204, 21, 0.88)');
+          grad.addColorStop(1, 'rgba(234, 179, 8, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(cx, cy, 28 * pulse, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 30 * pulse, 0, Math.PI * 2);
           ctx.fill();
+
+          // Directional chevron on Power Source too so player knows it can be rotated!
+          const srcDirs = this.getStormCircuitDirs(cell);
+          for (const dir of srcDirs) {
+            const d = DIRS[dir];
+            if (!d) continue;
+            const ax = cx + d.dx * 20;
+            const ay = cy + d.dy * 20;
+            const angle = Math.atan2(d.dy, d.dx);
+            ctx.save();
+            ctx.translate(ax, ay);
+            ctx.rotate(angle);
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#16202e';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(9, 0);
+            ctx.lineTo(-5, -6.5);
+            ctx.lineTo(-2, 0);
+            ctx.lineTo(-5, 6.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
         } else if (cell.tileId === 'struct_storm_generator' && cell.charged) {
           const gx = tx * ts + ts;
           const gy = ty * ts + 24;
           const pulse = 0.88 + Math.sin(now * 6.0 + tx) * 0.12;
-          const grad = ctx.createRadialGradient(gx, gy, 3, gx, gy, 38 * pulse);
-          grad.addColorStop(0, 'rgba(254, 249, 195, 1)');
-          grad.addColorStop(0.42, 'rgba(56, 189, 248, 0.85)');
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          const grad = ctx.createRadialGradient(gx, gy, 3, gx, gy, 40 * pulse);
+          grad.addColorStop(0, 'rgba(254, 252, 232, 1)');
+          grad.addColorStop(0.42, 'rgba(250, 204, 21, 0.88)');
+          grad.addColorStop(1, 'rgba(234, 179, 8, 0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(gx, gy, 38 * pulse, 0, Math.PI * 2);
+          ctx.arc(gx, gy, 40 * pulse, 0, Math.PI * 2);
           ctx.fill();
         } else if (cell.tileId === 'struct_storm_lighthouse' && cell.charged) {
           const lx = tx * ts + ts * 2;
@@ -2712,7 +2737,7 @@ export class TileMap {
           ctx.translate(lx, ly);
           ctx.rotate(angle);
           const beamGrad = ctx.createLinearGradient(0, 0, 320, 0);
-          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
           beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
           ctx.fillStyle = beamGrad;
           ctx.beginPath();
@@ -2726,7 +2751,7 @@ export class TileMap {
       }
     }
 
-    // 2. Draw dramatic animated multi-segment crackling lightning bolts between connected devices!
+    // 2. Draw dramatic animated multi-segment crackling YELLOW lightning bolts between connected devices!
     const bolts = this._stormActiveBolts || [];
     const minPxX = (startCol - 4) * ts;
     const maxPxX = (endCol + 4) * ts;
@@ -2753,7 +2778,6 @@ export class TileMap {
       const pts = [{ x: b.x1, y: b.y1 }];
       for (let s = 1; s < segments; s++) {
         const t = s / segments;
-        // Deterministic pseudo-random per segment + tick so lightning crackles vividly
         const seed = Math.sin((tick * 12.9898) + bi * 78.233 + s * 43.7585) * 43758.5453;
         const frac = (seed - Math.floor(seed)) * 2 - 1;
         const amp = (1 - Math.abs(t - 0.5) * 1.4) * 14;
@@ -2774,46 +2798,45 @@ export class TileMap {
       const isAim = b.kind === 'aim';
       const isBlocked = b.kind === 'blocked';
 
-      // Layer 1: Wide electric glow
+      // Layer 1: Wide electric yellow glow
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.strokeStyle = isBlocked
-        ? 'rgba(245, 158, 11, 0.40)'
+        ? 'rgba(249, 115, 22, 0.44)'
         : isAim
-          ? 'rgba(56, 189, 248, 0.22)'
-          : 'rgba(56, 189, 248, 0.38)';
-      ctx.lineWidth = isAim ? 7 : 11;
+          ? 'rgba(234, 179, 8, 0.28)'
+          : 'rgba(234, 179, 8, 0.45)';
+      ctx.lineWidth = isAim ? 7.5 : 12;
       strokePath();
 
-      // Layer 2: Crisp plasma bolt
+      // Layer 2: Crisp bright yellow lightning bolt (#facc15)
       ctx.strokeStyle = isBlocked
-        ? 'rgba(251, 191, 36, 0.92)'
+        ? 'rgba(251, 146, 60, 0.95)'
         : isAim
-          ? 'rgba(125, 211, 252, 0.65)'
-          : 'rgba(125, 211, 252, 0.96)';
-      ctx.lineWidth = isAim ? 2.8 : 4.2;
+          ? 'rgba(250, 204, 21, 0.76)'
+          : 'rgba(250, 204, 21, 0.98)';
+      ctx.lineWidth = isAim ? 3.0 : 4.5;
       strokePath();
 
-      // Layer 3: White-gold incandescent core
-      ctx.strokeStyle = isAim ? 'rgba(254, 249, 195, 0.72)' : 'rgba(254, 249, 195, 1)';
-      ctx.lineWidth = isAim ? 1.3 : 1.9;
+      // Layer 3: White-yellow incandescent core (#fefce8)
+      ctx.strokeStyle = isAim ? 'rgba(254, 252, 232, 0.80)' : 'rgba(254, 252, 232, 1)';
+      ctx.lineWidth = isAim ? 1.4 : 2.0;
       strokePath();
 
       // Impact sparks at destination device or blocking rock!
       const sparkR = (isBlocked ? 10 : 7) + (tick % 3) * 2.5;
-      ctx.fillStyle = isBlocked ? 'rgba(251, 146, 60, 0.92)' : 'rgba(254, 249, 195, 0.9)';
+      ctx.fillStyle = isBlocked ? 'rgba(251, 146, 60, 0.95)' : 'rgba(254, 249, 195, 0.95)';
       ctx.beginPath();
-      ctx.arc(b.x2, b.y2, sparkR * 0.48, 0, Math.PI * 2);
+      ctx.arc(b.x2, b.y2, sparkR * 0.5, 0, Math.PI * 2);
       ctx.fill();
       if (isBlocked) {
-        // Bursting amber sparks on blocking boulder to signal "break this rock!"
-        ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.98)';
+        ctx.lineWidth = 2.0;
         for (let sp = 0; sp < 4; sp++) {
           const ang = (tick * 0.7 + sp * 1.57) % (Math.PI * 2);
           ctx.beginPath();
           ctx.moveTo(b.x2 + Math.cos(ang) * 4, b.y2 + Math.sin(ang) * 4);
-          ctx.lineTo(b.x2 + Math.cos(ang) * 14, b.y2 + Math.sin(ang) * 14);
+          ctx.lineTo(b.x2 + Math.cos(ang) * 15, b.y2 + Math.sin(ang) * 15);
           ctx.stroke();
         }
       }

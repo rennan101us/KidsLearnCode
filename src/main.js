@@ -1490,21 +1490,21 @@ class RPGApplication {
             }
           }
 
-          // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) da Ilha Tempestuosa para girar a direção do raio elétrico!
+          // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) ou Fonte de Energia (struct_storm_power_source) para girar a direção do raio elétrico!
           const clickedPillarCell = this.tileMap.getTile('solid', clickTx, clickTy);
-          if (clickedPillarCell && clickedPillarCell.tileId === 'struct_thunder_pillar') {
+          if (clickedPillarCell && (clickedPillarCell.tileId === 'struct_thunder_pillar' || clickedPillarCell.tileId === 'struct_storm_power_source')) {
             const pRootX = clickedPillarCell.rootX ?? clickTx;
             const pRootY = clickedPillarCell.rootY ?? clickTy;
             const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || clickedPillarCell;
-            if (pRoot.beamDir || pRoot.beamDirs) {
+            if (pRoot.tileId === 'struct_storm_power_source' || pRoot.beamDir || pRoot.beamDirs) {
               const pCx = pRootX * tsFerry + tsFerry * 0.5;
-              const pCy = (pRootY + 1) * tsFerry + tsFerry * 0.5;
+              const pCy = (pRoot.tileId === 'struct_thunder_pillar' ? (pRootY + 1) : pRootY) * tsFerry + tsFerry * 0.5;
               const lDist = Math.hypot(pCx - (this.player.x + 32), pCy - (this.player.y + 40));
               if (lDist <= tsFerry * 3.0) {
                 this.rotateStormLampAt(pRootX, pRootY, pRoot);
                 return;
               } else {
-                this.showToast('Aproxime-se do pilar condutivo para girar a direção da energia!');
+                this.showToast('Aproxime-se do dispositivo elétrico para girar a direção da energia!');
                 return;
               }
             }
@@ -5480,6 +5480,16 @@ class RPGApplication {
                 console.error('Error in Y-Sort rendering item:', itemErr);
               }
             }
+            // Render animated Storm Archipelago lightning bolts & emitter arrows right above Y-sorted pillars in Play Mode!
+            if (typeof this.tileMap.renderStormCircuits === 'function') {
+              const tsStorm = this.tileMap.tileSize || 64;
+              const zStorm = this.camera.zoom || 1;
+              const sCol = Math.floor(this.camera.x / tsStorm) - 2;
+              const eCol = Math.ceil((this.camera.x + this.canvas.width / zStorm) / tsStorm) + 2;
+              const sRow = Math.floor(this.camera.y / tsStorm) - 2;
+              const eRow = Math.ceil((this.camera.y + this.canvas.height / zStorm) / tsStorm) + 2;
+              this.tileMap.renderStormCircuits(this.ctx, sCol, eCol, sRow, eRow);
+            }
           } else if (layerName === 'characters') {
             // Handled during solid layer Y-Sort grouping above
             continue;
@@ -5724,18 +5734,18 @@ class RPGApplication {
     if (id === 'struct_storm_lighthouse' || id.includes('lighthouse')) {
       return { r: 255, g: 230, b: 140, radius: 360, intensity: 0.98, glowAlpha: 0.36, flicker: 0.04, speed: 2.2, requireCharged: false };
     }
-    // 1b. Circuito Elétrico da Ilha Tempestuosa (Fontes Tesla, Postes Condutores, Geradores, Pontes Energizadas)
+    // 1b. Circuito Elétrico da Ilha Tempestuosa (Fontes Tesla, Pilares Condutores, Geradores, Pontes Energizadas)
     if (id === 'struct_storm_power_source') {
-      return { r: 56, g: 189, b: 248, radius: 195, intensity: 0.94, glowAlpha: 0.32, flicker: 0.08, speed: 9.5 };
+      return { r: 250, g: 204, b: 21, radius: 215, intensity: 0.96, glowAlpha: 0.34, flicker: 0.08, speed: 9.5 };
     }
     if (id === 'struct_storm_lamp_straight' || id === 'struct_storm_lamp_corner' || id === 'struct_storm_lamp_tee') {
-      return { r: 125, g: 211, b: 252, radius: 175, intensity: 0.90, glowAlpha: 0.28, flicker: 0.06, speed: 7.2, requireCharged: true };
+      return { r: 250, g: 204, b: 21, radius: 185, intensity: 0.92, glowAlpha: 0.30, flicker: 0.06, speed: 7.2, requireCharged: true };
     }
     if (id === 'struct_storm_generator') {
-      return { r: 251, g: 191, b: 36, radius: 245, intensity: 0.96, glowAlpha: 0.34, flicker: 0.07, speed: 6.4, requireCharged: true };
+      return { r: 251, g: 191, b: 36, radius: 255, intensity: 0.96, glowAlpha: 0.36, flicker: 0.07, speed: 6.4, requireCharged: true };
     }
     if (id === 'struct_storm_bridge_on') {
-      return { r: 56, g: 189, b: 248, radius: 125, intensity: 0.72, glowAlpha: 0.20, flicker: 0.05, speed: 4.5, isDenseLiquid: true };
+      return { r: 250, g: 204, b: 21, radius: 130, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 4.5, isDenseLiquid: true };
     }
     // 2. Postes de Luz / Lanternas / Lâmpadas
     if (id === 'struct_lantern_post' || id.includes('lantern') || id.includes('lamp')) {
@@ -5746,10 +5756,10 @@ class RPGApplication {
         id.includes('campfire') || id.includes('brazier') || id.includes('torch') || id.includes('fire')) {
       return { r: 255, g: 148, b: 42, radius: 205, intensity: 0.92, glowAlpha: 0.30, flicker: 0.09, speed: 7.4 };
     }
-    // 4. Elétrico / Trovão / Ruínas Elétricas
+    // 4. Elétrico / Trovão / Ruínas Elétricas (amarelo elétrico!)
     if (id === 'struct_thunder_pillar' || id === 'struct_cave_storm' || id === 'struct_storm_ruin_arch' ||
         id.includes('thunder') || id.includes('electric') || id.includes('lightning') || id.includes('volt')) {
-      return { r: 56, g: 189, b: 248, radius: 215, intensity: 0.92, glowAlpha: 0.30, flicker: 0.12, speed: 11.0 };
+      return { r: 250, g: 204, b: 21, radius: 220, intensity: 0.92, glowAlpha: 0.30, flicker: 0.10, speed: 11.0 };
     }
     // 5. Cristais Vulcânicos & Glaciais Luminosos
     if (id === 'prop_volcanic_crystal_blue' || id === 'prop_glacial_crystal_cyan' || id === 'struct_cave_glacial' || id === 'struct_eternal_ice_wall' || id === 'nature_rock_ice_boulder') {
@@ -6119,12 +6129,12 @@ class RPGApplication {
           return true;
         }
 
-        // 6b. Pilares Condutivos Rotativos da Ilha Tempestuosa (tecla E gira a direção do raio elétrico)
-        if (tid === 'struct_thunder_pillar') {
+        // 6b. Pilares Condutivos & Fontes de Energia Rotativos da Ilha Tempestuosa (tecla E gira a direção do raio elétrico)
+        if (tid === 'struct_thunder_pillar' || tid === 'struct_storm_power_source') {
           const pRootX = cell.rootX ?? tx;
           const pRootY = cell.rootY ?? ty;
           const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || cell;
-          if (pRoot.beamDir || pRoot.beamDirs) {
+          if (pRoot.tileId === 'struct_storm_power_source' || pRoot.beamDir || pRoot.beamDirs) {
             this.rotateStormLampAt(pRootX, pRootY, pRoot);
             return true;
           }
