@@ -2785,11 +2785,30 @@ export class TileMap {
     const S = this.tileSize;
 
     const solid = this.layers.solid;
+    // APENAS neve/trilha interna (NUNCA desenha sobre bordas costeiras tile_ground_snow_edge/corner ou oceano aberto!)
     const isGlacialSnowLand = (nx, ny) => {
       const cell = ground.get(this.getKey(nx, ny));
       if (!cell || !cell.tileId) return false;
       const id = cell.tileId;
-      return id.startsWith('tile_ground_snow') || id === 'tile_ground_glacial_path';
+      return id === 'tile_ground_snow' || id === 'tile_ground_glacial_path';
+    };
+
+    const touchesCoastalEdge = (tx, ty) => {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const id = ground.get(this.getKey(tx + dx, ty + dy))?.tileId || '';
+          if (
+            id === 'tile_ground_snow_edge' ||
+            id === 'tile_ground_snow_outer_corner' ||
+            id === 'tile_ground_snow_inner_corner' ||
+            id === 'tile_ground_snow_coast_join_e' ||
+            id === 'tile_ground_snow_coast_join_w'
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
     };
 
     const hasCoastalCliffAt = (nx, ny) => {
@@ -2886,8 +2905,8 @@ export class TileMap {
 
     for (let i = 0; i < waveCells.length; i++) {
       const { tx, ty, x, y } = waveCells[i];
-      // Pula células de água cobertas pela falésia costeira sul 3D de iceberg
-      if (hasCoastalCliffAt(tx, ty)) continue;
+      // Pula células de oceano/costa cobertas por falésia ou adjacentes à borda irregular da ilha
+      if (hasCoastalCliffAt(tx, ty) || touchesCoastalEdge(tx, ty)) continue;
 
       const bn = isGlacialSnowLand(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
       const bs = isGlacialSnowLand(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
