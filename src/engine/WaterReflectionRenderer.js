@@ -87,6 +87,26 @@ export class WaterReflectionRenderer {
   }
 
   /**
+   * Check if a water cell has at least one orthogonally adjacent water neighbor
+   * (used to exclude isolated 1x1 water tiles from player reflections).
+   */
+  isMultiTileWaterCell(tileMap, tx, ty) {
+    const ground = tileMap?.layers?.ground;
+    if (!ground) return false;
+    const cardinalDirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    for (let i = 0; i < cardinalDirs.length; i++) {
+      const cell = ground.get(tileMap.getKey(tx + cardinalDirs[i][0], ty + cardinalDirs[i][1]));
+      if (cell && cell.tileId) {
+        const id = cell.tileId.toLowerCase();
+        if (id === 'water-wind-waker' || id === 'water-animated' || id.includes('water') || id.includes('ocean')) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
    * Main reflection render pass - strictly clipped to visible water tiles
    * @param {CanvasRenderingContext2D} ctx 
    * @param {TileMap} tileMap 
@@ -105,17 +125,17 @@ export class WaterReflectionRenderer {
     const timeSec = timeMs / 1000;
     const { player, dragonManager, multiplayerClient, camera, isEditor } = renderContext;
 
-    ctx.save();
-
-    // 1. Create Clipping Region for all visible water tiles (guarantees zero leak onto land)
-    ctx.beginPath();
-    for (let i = 0; i < visibleWaterCells.length; i++) {
-      const w = visibleWaterCells[i];
-      ctx.rect(w.x, w.y, w.tileSize, w.tileSize);
-    }
-    ctx.clip();
-
     if (perfQuality === 'high') {
+      ctx.save();
+
+      // 1. Create Clipping Region for all visible water tiles (guarantees zero leak onto land)
+      ctx.beginPath();
+      for (let i = 0; i < visibleWaterCells.length; i++) {
+        const w = visibleWaterCells[i];
+        ctx.rect(w.x, w.y, w.tileSize, w.tileSize);
+      }
+      ctx.clip();
+
       // 2. Render Shoreline Solid & Decor Upright Objects Reflections (Trees, Rocks, Buildings, Bushes)
       this.renderShorelineObjectReflections(ctx, tileMap, assetLoader, camera, isEditor, timeSec);
 
@@ -127,18 +147,30 @@ export class WaterReflectionRenderer {
         this.renderWildDragonReflections(ctx, dragonManager, player, assetLoader, timeSec);
       }
 
-      // 5. Render Remote Players Reflections (Multiplayer - pure body, no overhead tags)
-      if (multiplayerClient) {
+      ctx.restore();
+    }
+
+    // 5 & 6. Player & Remote Players Reflections: ONLY on connected multi-tile water bodies (never on isolated 1x1 water tiles)
+    const multiTileWaterCells = visibleWaterCells.filter(w => this.isMultiTileWaterCell(tileMap, w.tx, w.ty));
+    if (multiTileWaterCells.length > 0 && (player || (perfQuality === 'high' && multiplayerClient))) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < multiTileWaterCells.length; i++) {
+        const w = multiTileWaterCells[i];
+        ctx.rect(w.x, w.y, w.tileSize, w.tileSize);
+      }
+      ctx.clip();
+
+      if (perfQuality === 'high' && multiplayerClient) {
         this.renderMultiplayerReflections(ctx, multiplayerClient, assetLoader, timeSec);
       }
-    }
 
-    // 6. Render Local Player & Dragon Mount Reflection (Flying or Standing near water) - rendered on Medium & High
-    if (player) {
-      this.renderPlayerReflection(ctx, player, dragonManager, assetLoader, timeSec);
-    }
+      if (player) {
+        this.renderPlayerReflection(ctx, player, dragonManager, assetLoader, timeSec);
+      }
 
-    ctx.restore();
+      ctx.restore();
+    }
   }
 
   /**
