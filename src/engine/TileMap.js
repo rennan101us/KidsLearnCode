@@ -2784,12 +2784,18 @@ export class TileMap {
     const decor = this.layers.decor;
     const S = this.tileSize;
 
-    const isGlacialBankLand = (nx, ny) => {
-      const k = this.getKey(nx, ny);
-      const cell = ground.get(k);
+    const isGlacialInteriorLand = (nx, ny) => {
+      const cell = ground.get(this.getKey(nx, ny));
       if (!cell || !cell.tileId) return false;
       const id = cell.tileId;
       return id === 'tile_ground_snow' || id === 'tile_ground_glacial_path';
+    };
+
+    const isGlacialAnySnowLand = (nx, ny) => {
+      const cell = ground.get(this.getKey(nx, ny));
+      if (!cell || !cell.tileId) return false;
+      const id = cell.tileId;
+      return id.startsWith('tile_ground_snow') || id === 'tile_ground_glacial_path';
     };
 
     const hasWaterfallAt = (nx, ny) => {
@@ -2833,14 +2839,23 @@ export class TileMap {
 
     for (let i = 0; i < waveCells.length; i++) {
       const { tx, ty, x, y } = waveCells[i];
-      const bn = isGlacialBankLand(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
-      const bs = isGlacialBankLand(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
-      const bw = isGlacialBankLand(tx - 1, ty);
-      const be = isGlacialBankLand(tx + 1, ty);
-      const bnw = isGlacialBankLand(tx - 1, ty - 1);
-      const bne = isGlacialBankLand(tx + 1, ty - 1);
-      const bsw = isGlacialBankLand(tx - 1, ty + 1);
-      const bse = isGlacialBankLand(tx + 1, ty + 1);
+      // Detecta se esta célula de água é um canal/bacia interna (ou desembocadura tocando a costa da ilha)
+      // — nunca pinta margem interna no oceano aberto fora da ilha!
+      const anyN = isGlacialAnySnowLand(tx, ty - 1);
+      const anyS = isGlacialAnySnowLand(tx, ty + 1);
+      const anyW = isGlacialAnySnowLand(tx - 1, ty);
+      const anyE = isGlacialAnySnowLand(tx + 1, ty);
+      const isChannelMouth = (anyN && anyS) || (anyW && anyE);
+      const checkBank = isChannelMouth ? isGlacialAnySnowLand : isGlacialInteriorLand;
+
+      const bn = checkBank(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
+      const bs = checkBank(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
+      const bw = checkBank(tx - 1, ty);
+      const be = checkBank(tx + 1, ty);
+      const bnw = checkBank(tx - 1, ty - 1);
+      const bne = checkBank(tx + 1, ty - 1);
+      const bsw = checkBank(tx - 1, ty + 1);
+      const bse = checkBank(tx + 1, ty + 1);
 
       if (!bn && !bs && !bw && !be && !bnw && !bne && !bsw && !bse) continue;
 
