@@ -3319,6 +3319,16 @@ class RPGApplication {
     }, 30000);
   }
 
+  isLargeFixedStructure(tileId, meta = null) {
+    if (!tileId || typeof tileId !== 'string') return false;
+    const id = tileId.toLowerCase();
+    const gw = meta?.gridW || 1;
+    const gh = meta?.gridH || 1;
+    if (gw >= 2 || gh >= 2) return true;
+    if (meta?.isBuilding) return true;
+    return /(house|cottage|shop|ferry|boat|lighthouse|pier|bridge|cave|altar|generator|power_source|ruin_arch|forge|tent|construction_site|well|incubator|thunder_pillar|eternal_ice)/i.test(id);
+  }
+
   findMovableObjectAt(worldX, worldY) {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
@@ -3328,7 +3338,8 @@ class RPGApplication {
       return null;
     }
 
-    for (const layerName of ['solid', 'decor', 'ground']) {
+    // Chão ('ground') da Ilha Lua não pode ser destruído nem movido de lugar — apenas objetos acima do chão ('solid' e 'decor')!
+    for (const layerName of ['solid', 'decor']) {
       let top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
       if (!top) continue;
 
@@ -3337,6 +3348,11 @@ class RPGApplication {
       if (rootX !== tx || rootY !== ty) {
         top = this.tileMap.getTopStackedTile(layerName, rootX, rootY, this.assetLoader);
         if (!top || top.isTopStacked) continue;
+      }
+
+      // Construções grandes (casas, barcos, farol, lojas, pontes, tendas, obras, etc.) NÃO podem ser colocadas na mochila nem arrastadas!
+      if (top.cellData?.extraProps?.constructionSite || this.isLargeFixedStructure(top.tileId, top.meta)) {
+        continue;
       }
 
       // Saves antigos guardavam apenas o sprite. Reconhece os itens pelo catálogo e pela camada de colocação.
@@ -3348,7 +3364,7 @@ class RPGApplication {
         assetId: top.tileId,
         name: top.meta.name || legacyItemId
       });
-      if (inventoryItem || (layerName !== 'ground' && this.isTileIdMovable(top.tileId, top.meta))) {
+      if (inventoryItem || this.isTileIdMovable(top.tileId, top.meta)) {
         return { tx: rootX, ty: rootY, layerName, inventoryItem };
       }
     }
@@ -3765,12 +3781,40 @@ class RPGApplication {
         return;
       }
       const { count, ...item } = inventoryItem;
-      const cellData = { tileId, extraProps: { inventoryItem: item } };
+      const isLargeBuild = this.isLargeFixedStructure(tileId, tileMeta);
+      let constructionSite = null;
+      if (isLargeBuild) {
+        const gw = tileMeta?.gridW || 1;
+        const gh = tileMeta?.gridH || 1;
+        const area = gw * gh;
+        const durationMs = area >= 12 ? 90000 : (area >= 6 ? 60000 : 30000);
+        const nowMs = Date.now();
+        constructionSite = {
+          targetTileId: tileId,
+          targetName: tileMeta?.name || inventoryItem.name || 'Estrutura',
+          gridW: gw,
+          gridH: gh,
+          layer,
+          startedAt: nowMs,
+          finishAt: nowMs + durationMs,
+          durationMs
+        };
+      }
+      const cellData = {
+        tileId,
+        extraProps: constructionSite
+          ? { inventoryItem: item, constructionSite }
+          : { inventoryItem: item }
+      };
       if (!this.placeWorldObject(layer, targetTx, targetTy, tileMeta, cellData)) {
         this.cancelPlayModeInteraction();
         return;
       }
       this.inventorySystem.removeItem(inventoryItem.id, 1);
+      if (constructionSite) {
+        const secs = Math.round(constructionSite.durationMs / 1000);
+        this.showToast(`Canteiro de obra montado: ${constructionSite.targetName}! Conclui em ${secs}s.`, 4200);
+      }
 
       this.player.spawnCraftPoof();
       soundFX.playPop(1.1);
@@ -5200,6 +5244,12 @@ class RPGApplication {
               this.handleStormCircuitUpdate();
             }
           }
+          // Atualiza canteiros de obra (estilo Animal Pokopia) e conclui construções cujo relógio zerou
+          this._constructionTickAcc = (this._constructionTickAcc || 0) + deltaTime;
+          if (this._constructionTickAcc >= 0.5) {
+            this._constructionTickAcc = 0;
+            this.updateConstructionSites();
+          }
           this.dragonManager.isFlightBlockedByBlizzard = inGlacial || inStormLocked;
           if (!this.dragonManager.onFlightBlocked) {
             this.dragonManager.onFlightBlocked = () => {
@@ -5489,6 +5539,9 @@ class RPGApplication {
               const sRow = Math.floor(this.camera.y / tsStorm) - 2;
               const eRow = Math.ceil((this.camera.y + this.canvas.height / zStorm) / tsStorm) + 2;
               this.tileMap.renderStormCircuits(this.ctx, sCol, eCol, sRow, eRow);
+              if (typeof this.tileMap.renderConstructionClocks === 'function') {
+                this.tileMap.renderConstructionClocks(this.ctx, sCol, eCol, sRow, eRow);
+              }
             }
           } else if (layerName === 'characters') {
             // Handled during solid layer Y-Sort grouping above
@@ -6261,6 +6314,37 @@ class RPGApplication {
       }
     }
     return false;
+  }
+
+  updateConstructionSites() {
+    if (!this.tileMap || !this.tileMap.layers) return;
+    const now = Date.now();
+    let completedAny = false;
+
+    for (const layerName of ['solid', 'decor']) {
+      const layer = this.tileMap.layers[layerName];
+      if (!layer) continue;
+      for (const [, cell] of layer.entries()) {
+        if (!cell || cell.isRoot === false) continue;
+        const site = cell.extraProps?.constructionSite;
+        if (!site || !site.finishAt) continue;
+        if (now >= site.finishAt) {
+          delete cell.extraProps.constructionSite;
+          completedAny = true;
+          soundFX.playPop(1.45);
+          this.player?.spawnCraftPoof?.();
+          this.showToast(`Construção concluída: ${site.targetName || 'Estrutura'}!`, 4200);
+        }
+      }
+    }
+
+    if (completedAny) {
+      this.tileMap.invalidateSpatialCaches();
+      this.triggerAutoSave();
+      if (this.supabaseClient) {
+        this.supabaseClient.broadcastMapUpdate(this.tileMap.toJSON());
+      }
+    }
   }
 
   rotateStormLampAt(tx, ty, cell) {

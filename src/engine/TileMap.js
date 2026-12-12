@@ -1917,6 +1917,15 @@ export class TileMap {
       }
     }
 
+    // Ambiente de Obra (estilo Animal Pokopia) enquanto uma construção grande está sendo erguida!
+    const constructionSite = cell.extraProps?.constructionSite;
+    if (constructionSite && Date.now() < constructionSite.finishAt) {
+      if (!isReflection) {
+        this.drawConstructionSiteVisual(ctx, destX, destY, rawW, rawH, constructionSite);
+      }
+      return;
+    }
+
     if (tileMeta.waterfall) {
       ctx.save();
       ctx.translate(destX + occW / 2, destY + occH / 2);
@@ -2447,6 +2456,209 @@ export class TileMap {
     // Live animated electric arcs & glowing bulbs for Storm Archipelago circuit puzzles
     if (layerName === 'solid') {
       this.renderStormCircuits(ctx, startCol, endCol, startRow, endRow);
+      this.renderConstructionClocks(ctx, startCol, endCol, startRow, endRow);
+    }
+  }
+
+  /**
+   * Renders a cozy Animal Island / Animal Pokopia style Construction Site enclosure
+   * sized dynamically to the exact footprint (rawW x rawH) of the structure being built.
+   */
+  drawConstructionSiteVisual(ctx, destX, destY, rawW, rawH, site) {
+    ctx.save();
+    const pad = 6;
+    const x0 = destX + pad;
+    const y0 = destY + pad;
+    const w = Math.max(32, rawW - pad * 2);
+    const h = Math.max(32, rawH - pad * 2);
+
+    // 1. Warm leveled earth/sand construction plot
+    ctx.fillStyle = '#e7d8be';
+    ctx.strokeStyle = '#7a583e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, w, h, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner blueprint grid lines (subtle teal)
+    ctx.strokeStyle = 'rgba(25, 200, 185, 0.25)';
+    ctx.lineWidth = 1.2;
+    for (let gx = x0 + 20; gx < x0 + w - 8; gx += 20) {
+      ctx.beginPath(); ctx.moveTo(gx, y0 + 6); ctx.lineTo(gx, y0 + h - 6); ctx.stroke();
+    }
+    for (let gy = y0 + 20; gy < y0 + h - 8; gy += 20) {
+      ctx.beginPath(); ctx.moveTo(x0 + 6, gy); ctx.lineTo(x0 + w - 6, gy); ctx.stroke();
+    }
+
+    // 2. Stacked wooden lumber planks in the center-left
+    const lx = x0 + Math.round(w * 0.16);
+    const ly = y0 + Math.round(h * 0.45);
+    const lw = Math.min(54, Math.round(w * 0.42));
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = i === 1 ? '#b47b47' : '#9c6334';
+      ctx.strokeStyle = '#5c3c26';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(lx + i * 3, ly - i * 7, lw, 10, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 3. Blueprint sign easel on the right
+    const bx = x0 + Math.round(w * 0.64);
+    const by = y0 + Math.round(h * 0.28);
+    ctx.strokeStyle = '#5c3c26';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(bx + 6, by + 28); ctx.lineTo(bx + 12, by + 4);
+    ctx.moveTo(bx + 26, by + 28); ctx.lineTo(bx + 20, by + 4);
+    ctx.stroke();
+    ctx.fillStyle = '#fdfbf7';
+    ctx.strokeStyle = '#7a583e';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, 32, 22, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Blueprint lines on board
+    ctx.strokeStyle = '#0f8e83';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(bx + 6, by + 5, 20, 12);
+    ctx.beginPath(); ctx.moveTo(bx + 6, by + 11); ctx.lineTo(bx + 26, by + 11); ctx.stroke();
+
+    // 4. Taut cream perimeter rope + 4 corner wooden posts
+    const corners = [
+      [x0 + 4, y0 + 4],
+      [x0 + w - 4, y0 + 4],
+      [x0 + w - 4, y0 + h - 4],
+      [x0 + 4, y0 + h - 4]
+    ];
+    ctx.strokeStyle = '#f7f3df';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 4]);
+    ctx.beginPath();
+    ctx.moveTo(corners[0][0], corners[0][1]);
+    for (let i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1]);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    for (const [cx, cy] of corners) {
+      ctx.fillStyle = '#7a583e';
+      ctx.strokeStyle = '#5c3c26';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 1, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Renders a live Animal Island UI floating countdown clock pill above every active Construction Site.
+   */
+  renderConstructionClocks(ctx, startCol, endCol, startRow, endRow) {
+    const now = Date.now();
+    const ts = this.tileSize || 64;
+
+    for (const layerName of ['solid', 'decor']) {
+      const layer = this.layers?.[layerName];
+      if (!layer || layer.size === 0) continue;
+
+      for (let ty = startRow - 2; ty <= endRow + 2; ty++) {
+        for (let tx = startCol - 2; tx <= endCol + 2; tx++) {
+          const cell = layer.get(this.getKey(tx, ty));
+          if (!cell || cell.isRoot === false) continue;
+          const site = cell.extraProps?.constructionSite;
+          if (!site || now >= site.finishAt) continue;
+
+          const gw = site.gridW || 1;
+          const totalMs = Math.max(1000, site.durationMs || (site.finishAt - (site.startedAt || now)));
+          const remMs = Math.max(0, site.finishAt - now);
+          const progress = Math.max(0, Math.min(1, 1 - remMs / totalMs));
+
+          const remSec = Math.ceil(remMs / 1000);
+          const mins = Math.floor(remSec / 60);
+          const secs = remSec % 60;
+          const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+          const cx = tx * ts + (gw * ts) * 0.5;
+          const bob = Math.sin(now * 0.004 + tx) * 2.5;
+          const cy = ty * ts - 18 + bob;
+
+          ctx.save();
+          const pillW = 94;
+          const pillH = 34;
+          const px = cx - pillW * 0.5;
+          const py = cy - pillH * 0.5;
+
+          // 3D solid drop shadow (Animal Island UI)
+          ctx.fillStyle = '#5c3c26';
+          ctx.beginPath();
+          ctx.roundRect(px, py + 4, pillW, pillH, 17);
+          ctx.fill();
+
+          // Warm parchment pill body
+          ctx.fillStyle = '#fdfbf7';
+          ctx.strokeStyle = '#7a583e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 17);
+          ctx.fill();
+          ctx.stroke();
+
+          // Clean vector clock icon on the left
+          const iconX = px + 18;
+          const iconY = py + 14;
+          ctx.fillStyle = '#e6f9f6';
+          ctx.strokeStyle = '#0f8e83';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(iconX, iconY, 8.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Clock hands (minute hand ticks smoothly!)
+          const handAngle = ((now % 6000) / 6000) * Math.PI * 2 - Math.PI / 2;
+          ctx.strokeStyle = '#794f27';
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(iconX, iconY);
+          ctx.lineTo(iconX, iconY - 4.5);
+          ctx.moveTo(iconX, iconY);
+          ctx.lineTo(iconX + Math.cos(handAngle) * 5, iconY + Math.sin(handAngle) * 5);
+          ctx.stroke();
+
+          // Remaining countdown text (MM:SS)
+          ctx.fillStyle = '#794f27';
+          ctx.font = '800 13px "JetBrains Mono", "Nunito", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(timeStr, px + 32, py + 14);
+
+          // Live mint-teal progress bar along bottom of pill
+          const barX = px + 12;
+          const barY = py + 26;
+          const barW = pillW - 24;
+          ctx.fillStyle = '#e7dfd1';
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, 4, 2);
+          ctx.fill();
+          ctx.fillStyle = '#19c8b9';
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, Math.max(4, barW * progress), 4, 2);
+          ctx.fill();
+
+          ctx.restore();
+        }
+      }
     }
   }
 
