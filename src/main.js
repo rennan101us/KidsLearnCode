@@ -1490,6 +1490,24 @@ class RPGApplication {
             }
           }
 
+          // 3b2. Clicar no Altar da Lua (struct_lunar_altar) para abrir o painel de encaixe dos 4 Cristais
+          const clickedAltarCell = this.tileMap.getTile('solid', clickTx, clickTy);
+          if (clickedAltarCell && clickedAltarCell.tileId === 'struct_lunar_altar') {
+            const aRootX = clickedAltarCell.rootX ?? clickTx;
+            const aRootY = clickedAltarCell.rootY ?? clickTy;
+            const aCx = (aRootX + 1.5) * tsFerry;
+            const aCy = (aRootY + 1.8) * tsFerry;
+            const aDist = Math.hypot(aCx - (this.player.x + 32), aCy - (this.player.y + 40));
+            if (aDist <= tsFerry * 3.8) {
+              soundFX.playPop(1.1);
+              this.openLunarAltarModal();
+              return;
+            } else {
+              this.showToast('Aproxime-se do Altar da Lua para encaixar os Cristais!');
+              return;
+            }
+          }
+
           // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) ou Fonte de Energia (struct_storm_power_source) para girar a direção do raio elétrico!
           const clickedPillarCell = this.tileMap.getTile('solid', clickTx, clickTy);
           if (clickedPillarCell && (clickedPillarCell.tileId === 'struct_thunder_pillar' || clickedPillarCell.tileId === 'struct_storm_power_source')) {
@@ -6144,18 +6162,8 @@ class RPGApplication {
 
         // 3. Altar dos 4 Cristais (Santuário Lunar — Takuna & Astra)
         if (tid === 'struct_lunar_altar') {
-          const sm = this.storyManager;
-          if (sm?.astraAwakened) {
-            this.showToast('O Santuário Lunar brilha em paz! Astra já acompanha sua jornada.', 4000);
-            return true;
-          }
-          if (sm?.canTriggerTakunaClimax()) {
-            this.showToast('Os 4 Cristais brilham! Takuna surge no horizonte — complete o Script Mestre da Lua Plena!', 5000);
-            this.openCodingChallengeModal('takuna_final_harmony');
-          } else {
-            const count = sm?.collectedCrystals?.size || 0;
-            this.showToast(`Altar dos 4 Cristais (${count}/4 restaurados). Restaure os Cristais das 4 ilhas para despertar Astra!`, 4500);
-          }
+          soundFX.playPop(1.1);
+          this.openLunarAltarModal();
           return true;
         }
 
@@ -6642,6 +6650,124 @@ class RPGApplication {
         this.showToast('Farol Principal da Ilha Tempestuosa aceso! A tempestade acalmou e o voo com dragão foi liberado na ilha!', 5500);
       }
     }
+  }
+
+  openLunarAltarModal() {
+    const existing = document.getElementById('lunar-altar-modal-overlay');
+    if (existing) existing.remove();
+
+    const sm = this.storyManager;
+    const CRYSTAL_SLOTS = [
+      { id: 'crystal_code_harmony', name: 'Cristal da Harmonia', island: 'Ilha Lua', color: '#19c8b9', dark: '#0f8e83', bg: '#e6f9f6' },
+      { id: 'crystal_code_ice', name: 'Cristal de Gelo', island: 'Ilha Glacial', color: '#38bdf8', dark: '#0284c7', bg: '#eef8ff' },
+      { id: 'crystal_code_magma', name: 'Cristal de Magma', island: 'Ilha Vulcânica', color: '#f97316', dark: '#c2410c', bg: '#fff4ec' },
+      { id: 'crystal_code_thunder', name: 'Cristal do Trovão', island: 'Ilha Tempestuosa', color: '#f59e0b', dark: '#b45309', bg: '#fefce8' }
+    ];
+
+    const overlay = document.createElement('div');
+    overlay.id = 'lunar-altar-modal-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.62);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const renderCard = () => {
+      const insertedCount = CRYSTAL_SLOTS.filter(c => sm?.hasInsertedCrystal?.(c.id)).length;
+      const allInserted = insertedCount === 4;
+      const astraAwakened = Boolean(sm?.astraAwakened);
+
+      const slotsHtml = CRYSTAL_SLOTS.map(c => {
+        const inserted = Boolean(sm?.hasInsertedCrystal?.(c.id));
+        const owned = Boolean(sm?.hasCrystal?.(c.id));
+        const gemFill = inserted ? c.color : (owned ? c.color : '#d6cbb8');
+        const gemStroke = inserted ? c.dark : (owned ? c.dark : '#8a7b66');
+        const statusText = inserted
+          ? 'Encaixado no Altar'
+          : (owned ? 'Na Mochila — Pronto para Encaixar' : `Faltando (${c.island})`);
+
+        const actionBtn = inserted
+          ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:50px;background:#e6f9f6;color:#0f8e83;font-weight:800;font-size:12px;border:2px solid #19c8b9;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Ativo
+            </span>`
+          : (owned
+              ? `<button class="altar-insert-btn" data-crystal="${c.id}" style="padding:8px 16px;border-radius:50px;border:none;background:${c.color};color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:800;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 ${c.dark};transition:transform .08s,box-shadow .08s;">Inserir Cristal</button>`
+              : `<span style="display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:50px;background:#f3ede0;color:#8a7b66;font-weight:700;font-size:12px;border:2px dashed #c4b89e;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Vazio
+                </span>`);
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:${inserted ? c.bg : '#f8f5ec'};border:2px solid ${inserted ? c.color : '#d8ccb6'};">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:42px;height:42px;border-radius:14px;background:${inserted ? '#fdfbf7' : '#ebe3d3'};border:2px solid ${gemStroke};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                  <polygon points="12,2 20,10 12,22 4,10" fill="${gemFill}" stroke="${gemStroke}" stroke-width="2" stroke-linejoin="round" opacity="${inserted ? '1' : (owned ? '0.85' : '0.45')}"/>
+                  ${inserted ? '<polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.65"/>' : ''}
+                </svg>
+              </div>
+              <div>
+                <div style="font-weight:800;font-size:15px;color:#794f27;">${c.name}</div>
+                <div style="font-size:12px;font-weight:700;color:${inserted ? '#0f8e83' : '#8a7b66'};">${statusText}</div>
+              </div>
+            </div>
+            ${actionBtn}
+          </div>`;
+      }).join('');
+
+      const footerAction = astraAwakened
+        ? `<div style="padding:12px 16px;border-radius:16px;background:#e6f9f6;border:2px solid #19c8b9;color:#0f8e83;font-weight:800;text-align:center;font-size:14px;">Santuário Lunar restaurado! Astra já acompanha sua jornada.</div>`
+        : (allInserted
+            ? `<button id="altar-awaken-btn" style="width:100%;padding:13px 20px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Despertar Astra — Script da Lua Plena</button>`
+            : `<div style="text-align:center;font-size:13px;font-weight:700;color:#8a7b66;">Encaixe os 4 Cristais das ilhas no Altar para despertar Astra (${insertedCount}/4).</div>`);
+
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:490px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 12px 0 0 rgba(92,60,38,0.28);font-family:Nunito,sans-serif;color:#794f27;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#fef08a"/></svg>
+              <h2 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:21px;font-weight:800;color:#794f27;">Altar da Lua</h2>
+            </div>
+            <button id="altar-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-weight:900;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">${slotsHtml}</div>
+          ${footerAction}
+        </div>`;
+
+      overlay.querySelector('#altar-close-btn')?.addEventListener('click', () => {
+        soundFX.playPop(0.95);
+        overlay.remove();
+      });
+
+      overlay.querySelectorAll('.altar-insert-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cid = btn.getAttribute('data-crystal');
+          if (sm?.insertCrystal?.(cid)) {
+            soundFX.playPop(1.35);
+            const info = CRYSTAL_SLOTS.find(s => s.id === cid);
+            this.showToast(`${info?.name || 'Cristal'} encaixado no Altar da Lua!`, 3500);
+            this.saveProgress?.();
+            renderCard();
+          }
+        });
+      });
+
+      overlay.querySelector('#altar-awaken-btn')?.addEventListener('click', () => {
+        soundFX.playPop(1.25);
+        overlay.remove();
+        this.showToast('Os 4 Cristais brilham no Altar! Complete o Script Mestre da Lua Plena!', 4500);
+        this.openCodingChallengeModal('takuna_final_harmony');
+      });
+    };
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        soundFX.playPop(0.95);
+        overlay.remove();
+      }
+    });
+
+    renderCard();
+    document.body.appendChild(overlay);
   }
 
   openFerryPortMenu() {

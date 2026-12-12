@@ -9,13 +9,35 @@
   <path d="M36 126 H156 V144 H36 Z" fill="#86758b" stroke="#3c5063" stroke-width="7.5" stroke-linejoin="round"/>
   <path d="M36 126 L46 114 H146 L156 126 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
   <!-- Central sanctuary plinth -->
-  <path d="M64 106 H128 V124 H64 Z" fill="#4f5d95" stroke="#3c5063" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M64 106 L72 98 H120 L128 106 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M60 106 H132 V126 H60 Z" fill="#4f5d95" stroke="#3c5063" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M60 106 L68 96 H124 L132 106 Z" fill="#82ccc7" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
   <!-- Side stone pillars with 3/4 caps -->
   <path d="M30 98 H48 V142 H30 Z" fill="#86758b" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
   <path d="M144 98 H162 V142 H144 Z" fill="#86758b" stroke="#3c5063" stroke-width="6.5" stroke-linejoin="round"/>
-  <path d="M26 90 H52 V100 H26 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M140 90 H166 V100 H140 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M24 88 H54 V100 H24 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M138 88 H168 V100 H138 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="5.5" stroke-linejoin="round"/>
   <!-- Lunar Crescent Crest -->
-  <path d="M106 28 C74 33 60 62 73 88 C84 110 113 114 128 98 C104 103 87 86 89 62 C90 47 97 35 106 28 Z" fill="#f8bd4d" stroke="#713c38" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M106 24 C74 29 60 58 73 84 C84 106 113 110 128 94 C104 99 87 82 89 58 C90 43 97 31 106 24 Z" fill="#f8bd4d" stroke="#713c38" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 4 INTEGRATED CARVED CRYSTAL SOCKETS (Empty dark recessed hollows until crystals are inserted) -->
+  <!-- Slot 1 (Left Pillar): Cristal da Harmonia -->
+  <g id="socket-harmony">
+    <ellipse cx="39" cy="88" rx="11" ry="6.5" fill="#3c5063" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="39,81 45,88 39,93 33,88" fill="#182230" stroke="#19c8b9" stroke-width="1.6" stroke-opacity="0.55"/>
+  </g>
+  <!-- Slot 2 (Center-Left Plinth): Cristal de Gelo -->
+  <g id="socket-ice">
+    <ellipse cx="75" cy="116" rx="11" ry="6.5" fill="#3c5063" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="75,109 81,116 75,121 69,116" fill="#182230" stroke="#38bdf8" stroke-width="1.6" stroke-opacity="0.55"/>
+  </g>
+  <!-- Slot 3 (Center-Right Plinth): Cristal de Magma -->
+  <g id="socket-magma">
+    <ellipse cx="117" cy="116" rx="11" ry="6.5" fill="#3c5063" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="117,109 123,116 117,121 111,116" fill="#182230" stroke="#f97316" stroke-width="1.6" stroke-opacity="0.55"/>
+  </g>
+  <!-- Slot 4 (Right Pillar): Cristal do Trovão -->
+  <g id="socket-thunder">
+    <ellipse cx="153" cy="88" rx="11" ry="6.5" fill="#3c5063" stroke="#1e293b" stroke-width="2.5"/>
+    <polygon points="153,81 159,88 153,93 147,88" fill="#182230" stroke="#facc15" stroke-width="1.6" stroke-opacity="0.55"/>
+  </g>
 </svg>

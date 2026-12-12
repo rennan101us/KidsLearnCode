@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="128" viewBox="0 0 768 128" role="img">
+  <title>animated stone plaza fountain</title>
+  <g transform="translate(0, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="33.0" ry="8.8" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="18.0" ry="4.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.75"/>
+    <path d="M34.0 87 Q48 83.5 60 86 M72 88 Q84 84.0 97.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="14.1" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 26.0 42 46 M64 21 Q82 26.0 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 26.0 42 46 M64 21 Q82 26.0 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-0"/>
+    <path d="M40 52 Q29 67.0 32 82 M88 52 Q99 63.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 67.0 32 82 M88 52 Q99 63.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-0"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="3.0" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="3.0" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="18.0" r="4.6" fill="#e0f7fa"/>
+    <circle cx="48" cy="28.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="28.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="56.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="56.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+  <g transform="translate(128, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="34.7" ry="8.4" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="21.0" ry="5.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.53"/>
+    <path d="M36.6 87 Q48 82.8 60 86 M72 88 Q84 82.7 96.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="13.9" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 27.7 42 46 M64 21 Q82 24.3 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 27.7 42 46 M64 21 Q82 24.3 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-5"/>
+    <path d="M40 52 Q29 66.0 32 82 M88 52 Q99 64.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 66.0 32 82 M88 52 Q99 64.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-5"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="19.2" r="4.0" fill="#e0f7fa"/>
+    <circle cx="48" cy="33.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="33.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="62.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="62.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+  <g transform="translate(256, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="34.7" ry="7.6" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="24.0" ry="6.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.31"/>
+    <path d="M36.6 87 Q48 81.3 60 86 M72 88 Q84 82.7 94.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="11.0" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 27.7 42 46 M64 21 Q82 24.3 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 27.7 42 46 M64 21 Q82 24.3 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-10"/>
+    <path d="M40 52 Q29 64.0 32 82 M88 52 Q99 66.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 64.0 32 82 M88 52 Q99 66.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-10"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="19.2" r="4.0" fill="#e0f7fa"/>
+    <circle cx="48" cy="38.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="38.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="68.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="68.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+  <g transform="translate(384, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="33.0" ry="7.2" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="18.0" ry="4.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.75"/>
+    <path d="M34.0 87 Q48 80.5 60 86 M72 88 Q84 84.0 93.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="14.1" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 26.0 42 46 M64 21 Q82 26.0 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 26.0 42 46 M64 21 Q82 26.0 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-15"/>
+    <path d="M40 52 Q29 63.0 32 82 M88 52 Q99 67.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 63.0 32 82 M88 52 Q99 67.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-15"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="3.0" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="3.0" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="18.0" r="4.6" fill="#e0f7fa"/>
+    <circle cx="48" cy="43.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="43.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="74.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="74.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+  <g transform="translate(512, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="31.3" ry="7.6" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="21.0" ry="5.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.53"/>
+    <path d="M31.4 87 Q48 81.3 60 86 M72 88 Q84 85.3 94.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="13.9" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 24.3 42 46 M64 21 Q82 27.7 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 24.3 42 46 M64 21 Q82 27.7 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-20"/>
+    <path d="M40 52 Q29 64.0 32 82 M88 52 Q99 66.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 64.0 32 82 M88 52 Q99 66.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-20"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="16.8" r="4.0" fill="#e0f7fa"/>
+    <circle cx="48" cy="30.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="30.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="56.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="56.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+  <g transform="translate(640, 0)">
+
+    <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+    <!-- Outer stone basin -->
+    <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+    <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+    <!-- Animated sparkling pool water -->
+    <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+    <ellipse cx="64" cy="84" rx="31.3" ry="8.4" fill="#3dd4c6" opacity=".7"/>
+    <ellipse cx="64" cy="84" rx="24.0" ry="6.5" fill="none" stroke="#e0f7fa" stroke-width="1.8" opacity="0.31"/>
+    <path d="M31.4 87 Q48 82.8 60 86 M72 88 Q84 85.3 96.0 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+    <!-- Center stone pedestal -->
+    <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- Upper bowl -->
+    <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+    <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+    <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+    <ellipse cx="64" cy="48" rx="11.0" ry="3" fill="#7dd3fc" opacity=".7"/>
+    <!-- Top finial -->
+    <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+    <!-- Animated cascading water arcs -->
+    <path d="M64 21 Q46 24.3 42 46 M64 21 Q82 27.7 86 46" fill="none" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    <path d="M64 21 Q46 24.3 42 46 M64 21 Q82 27.7 86 46" fill="none" stroke="#e0f7fa" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 4" stroke-dashoffset="-25"/>
+    <path d="M40 52 Q29 66.0 32 82 M88 52 Q99 64.0 96 82" fill="none" stroke="#7dd3fc" stroke-width="4.4" stroke-linecap="round" opacity=".78"/>
+    <path d="M40 52 Q29 66.0 32 82 M88 52 Q99 64.0 96 82" fill="none" stroke="#e0f7fa" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="8 5" stroke-dashoffset="-25"/>
+    <!-- Splash foam & droplets -->
+    <circle cx="32" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="96" cy="83" r="4.2" fill="#e0f7fa"/>
+    <circle cx="42" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="86" cy="47" r="2.4" fill="#e0f7fa" opacity=".9"/>
+    <circle cx="64" cy="16.8" r="4.0" fill="#e0f7fa"/>
+    <circle cx="48" cy="35.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="80" cy="35.0" r="1.8" fill="#ffffff" opacity=".85"/>
+    <circle cx="30" cy="62.0" r="2.0" fill="#ffffff" opacity=".8"/>
+    <circle cx="98" cy="62.0" r="2.0" fill="#ffffff" opacity=".8"/>
+  
+  </g>
+</svg>

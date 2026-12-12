@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
   <title>struct water well</title>
-  <g id="escala-visual" transform="matrix(0.85000000 0 0 0.79591837 9.60000000 27.26530612)">
+  <g transform="matrix(1.06 0 0 1.06 -3.84 -3.84)">
   <g transform="scale(2 2)">
-  <ellipse cx="32" cy="57" rx="22" ry="4" fill="#513d3f" opacity=".23"/>
-  <path d="M10 39Q31 31 54 39V50Q33 62 10 50Z" fill="#697e97" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <ellipse cx="32" cy="39" rx="22" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2"/>
-  <ellipse cx="32" cy="39" rx="15" ry="4" fill="#167e82" stroke="#3c5063" stroke-width="2"/>
-  <path d="M13 48Q32 54 51 48M22 49V55M43 49V55" fill="none" stroke="#3c5063" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="14" y="20" width="5" height="22" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
-  <path d="M16 22V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="45" y="20" width="5" height="22" rx="1.3" fill="#c77341" stroke="#713c38" stroke-width="2"/>
-  <path d="M47 22V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8 24 19 9H45L56 24Z" fill="#c77341" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M15 20H49M20 14H44" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 24V34" fill="none" stroke="#713c38" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="58" rx="24" ry="5" fill="#513d3f" opacity=".24"/>
+  <path d="M9 39Q31 30 55 39V51Q33 63 9 51Z" fill="#697e97" stroke="#3c5063" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="39" rx="23" ry="8.5" fill="#bbd0d0" stroke="#3c5063" stroke-width="2"/>
+  <ellipse cx="32" cy="39" rx="16" ry="4.5" fill="#167e82" stroke="#3c5063" stroke-width="2"/>
+  <path d="M12 49Q32 55 52 49M22 50V56M43 50V56" fill="none" stroke="#3c5063" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="13" y="18" width="5.5" height="24" rx="1.4" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M15 20V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round"/>
+  <rect x="45.5" y="18" width="5.5" height="24" rx="1.4" fill="#c77341" stroke="#713c38" stroke-width="2"/>
+  <path d="M47.5 20V40" fill="none" stroke="#eda65a" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M7 22 18 6H46L57 22Z" fill="#c77341" stroke="#713c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 18H50M19 11H45" fill="none" stroke="#eda65a" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M32 22V34" fill="none" stroke="#713c38" stroke-width="1.6" stroke-linecap="round"/>
   <path d="M27 34H37L35 42H29Z" fill="#c77341" stroke="#713c38" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   </g>

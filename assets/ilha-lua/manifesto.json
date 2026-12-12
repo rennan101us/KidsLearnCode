@@ -1816,10 +1816,10 @@
     "cenario": [
       {
         "areaVisivelPx": [
-          21,
-          40,
-          86,
-          78
+          4,
+          4,
+          120,
+          120
         ],
         "arquivo": "cenario/struct_water_well.svg",
         "grade": [
@@ -4122,10 +4122,10 @@
           1
         ],
         "areaVisivelPx": [
-          0,
-          0,
-          64,
-          64
+          4,
+          2,
+          56,
+          60
         ]
       }
     ]
@@ -5216,7 +5216,16 @@
           108
         ]
       }
-    ]
+    ],
+    "animacao": {
+      "arquivo": "animacoes/struct_stone_fountain.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        128,
+        128
+      ],
+      "quadros": 6
+    }
   },
   "prop_mailbox_wood": {
     "nome": "Caixa de Correio da Vila",

@@ -108,6 +108,7 @@ export const HERO_SIDE_QUESTS = [
 export class StoryProgressionManager {
   constructor() {
     this.collectedCrystals = new Set();
+    this.insertedCrystals = new Set();
     this.completedSideQuests = new Set();
     this.astraAwakened = false;
     this.takunaEclipseActive = false;
@@ -117,9 +118,6 @@ export class StoryProgressionManager {
     if (!CODE_CRYSTALS.some(c => c.id === crystalId)) return false;
     if (this.collectedCrystals.has(crystalId)) return false;
     this.collectedCrystals.add(crystalId);
-    if (this.canTriggerTakunaClimax()) {
-      this.takunaEclipseActive = true;
-    }
     return true;
   }
 
@@ -127,8 +125,23 @@ export class StoryProgressionManager {
     return this.collectedCrystals.has(crystalId);
   }
 
+  insertCrystal(crystalId) {
+    if (!CODE_CRYSTALS.some(c => c.id === crystalId)) return false;
+    if (!this.collectedCrystals.has(crystalId)) return false;
+    if (this.insertedCrystals.has(crystalId)) return false;
+    this.insertedCrystals.add(crystalId);
+    if (this.canTriggerTakunaClimax()) {
+      this.takunaEclipseActive = true;
+    }
+    return true;
+  }
+
+  hasInsertedCrystal(crystalId) {
+    return this.insertedCrystals.has(crystalId);
+  }
+
   canTriggerTakunaClimax() {
-    return CODE_CRYSTALS.every(c => this.collectedCrystals.has(c.id)) && !this.astraAwakened;
+    return CODE_CRYSTALS.every(c => this.insertedCrystals.has(c.id)) && !this.astraAwakened;
   }
 
   completeTakunaClimax(dragonManager = null) {
@@ -193,6 +206,7 @@ export class StoryProgressionManager {
   exportState() {
     return {
       crystals: Array.from(this.collectedCrystals),
+      insertedCrystals: Array.from(this.insertedCrystals),
       sideQuests: Array.from(this.completedSideQuests),
       astraAwakened: this.astraAwakened,
       takunaEclipseActive: this.takunaEclipseActive
@@ -202,6 +216,11 @@ export class StoryProgressionManager {
   importState(data) {
     if (!data || typeof data !== 'object') return;
     this.collectedCrystals = new Set(Array.isArray(data.crystals) ? data.crystals : []);
+    this.insertedCrystals = new Set(
+      Array.isArray(data.insertedCrystals)
+        ? data.insertedCrystals
+        : (data.astraAwakened ? CODE_CRYSTALS.map(c => c.id) : [])
+    );
     this.completedSideQuests = new Set(Array.isArray(data.sideQuests) ? data.sideQuests : []);
     this.astraAwakened = Boolean(data.astraAwakened);
     this.takunaEclipseActive = Boolean(data.takunaEclipseActive);

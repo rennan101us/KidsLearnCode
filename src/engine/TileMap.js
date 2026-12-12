@@ -1370,58 +1370,19 @@ export class TileMap {
             this.temporaryPuddleTiles.delete(key);
             evaporated.push({ x: cx, y: cy, type: 'puddle' });
           }
-          const groundCell = this.layers.ground?.get(key);
-          if (groundCell && groundCell.tileId) {
-            const id = groundCell.tileId.toLowerCase();
-            if (id === 'water-animated' || id.includes('water') || id.includes('river') || id.includes('ocean')) {
-              this.setTile('ground', tx, ty, 'soil-01');
-              evaporated.push({ x: cx, y: cy, type: 'water' });
-            }
-          }
+          // Permanent water and magma tiles are protected from dragon skill destruction
         }
       }
     }
     return evaporated;
   }
 
-  // 4. Freeze Water into Solid Walkable Ice Bridges (Ice, Frost)
+  // 4. Freeze Water — Permanent water & magma tiles are protected from dragon skill destruction
   freezeWaterAt(worldX, worldY, radius = 48, durationSeconds = 10, assetLoader = null) {
-    const frozen = [];
-    const minTx = Math.floor((worldX - radius) / this.tileSize);
-    const maxTx = Math.floor((worldX + radius) / this.tileSize);
-    const minTy = Math.floor((worldY - radius) / this.tileSize);
-    const maxTy = Math.floor((worldY + radius) / this.tileSize);
-
-    for (let ty = minTy; ty <= maxTy; ty++) {
-      for (let tx = minTx; tx <= maxTx; tx++) {
-        const cx = tx * this.tileSize + 32;
-        const cy = ty * this.tileSize + 32;
-        if (Math.hypot(cx - worldX, cy - worldY) <= radius) {
-          const key = this.getKey(tx, ty);
-          const groundCell = this.layers.ground?.get(key);
-          if (groundCell && groundCell.tileId) {
-            const id = groundCell.tileId.toLowerCase();
-            if (id === 'water-animated' || id.includes('water') || id.includes('river') || id.includes('ocean')) {
-              this.temporaryIceTiles.set(key, {
-                tx,
-                ty,
-                originalTileId: groundCell.tileId,
-                expiresAt: Date.now() + durationSeconds * 1000
-              });
-              frozen.push({ x: cx, y: cy, tx, ty });
-            } else if (id === 'magma-animated' || id === 'magma-stylized') {
-              this.setTile('ground', tx, ty, 'tile_ground_basalt', true, tx, ty, 0, false);
-              this.invalidateSpatialCaches();
-              frozen.push({ x: cx, y: cy, tx, ty, cooledMagma: true });
-            }
-          }
-        }
-      }
-    }
-    return frozen;
+    return [];
   }
 
-  // 5. Create Water Puddles on Soil / Grass (Water, Ocean, Rain)
+  // 5. Create Water Puddles on Soil / Grass (Water, Ocean, Rain) — never over water or magma
   createPuddleAt(worldX, worldY, radius = 48, durationSeconds = 14) {
     const puddles = [];
     const minTx = Math.floor((worldX - radius) / this.tileSize);
@@ -1435,6 +1396,8 @@ export class TileMap {
         const cy = ty * this.tileSize + 32;
         if (Math.hypot(cx - worldX, cy - worldY) <= radius) {
           const key = this.getKey(tx, ty);
+          const gId = (this.layers.ground?.get(key)?.tileId || '').toLowerCase();
+          if (gId.includes('water') || gId.includes('magma') || gId.includes('lava')) continue;
           this.temporaryPuddleTiles.set(key, {
             tx,
             ty,
@@ -2014,6 +1977,98 @@ export class TileMap {
           ctx.drawImage(img, destX - seamPad / 2, destY - seamPad / 2, rawW + seamPad, rawH + seamPad);
         }
         ctx.imageSmoothingEnabled = smoothing;
+
+        // Live 4-Crystal Socket Overlay integrated directly onto the Lunar Altar
+        if (cell.tileId === 'struct_lunar_altar' && !isReflection) {
+          const sm = (typeof window !== 'undefined' && window.game?.storyManager) || null;
+          const nowSec = performance.now() * 0.001;
+          const sockets = [
+            { id: 'crystal_code_harmony', ox: 39, oy: 84, color: '#19c8b9', hi: '#a7f3d0', dark: '#0f766e' },
+            { id: 'crystal_code_ice', ox: 75, oy: 112, color: '#38bdf8', hi: '#e0f2fe', dark: '#0369a1' },
+            { id: 'crystal_code_magma', ox: 117, oy: 112, color: '#f97316', hi: '#fed7aa', dark: '#9a3412' },
+            { id: 'crystal_code_thunder', ox: 153, oy: 84, color: '#facc15', hi: '#fef9c3', dark: '#a16207' }
+          ];
+          const sxScale = rawW / 192;
+          const syScale = rawH / 192;
+          let insertedCount = 0;
+
+          ctx.save();
+          for (let si = 0; si < sockets.length; si++) {
+            const sk = sockets[si];
+            const isInserted = Boolean(sm?.hasInsertedCrystal?.(sk.id));
+            const isOwned = Boolean(sm?.hasCrystal?.(sk.id));
+            const cx = destX + sk.ox * sxScale;
+            const cy = destY + sk.oy * syScale;
+
+            if (isInserted) {
+              insertedCount++;
+              const bob = Math.sin(nowSec * 3.1 + si * 1.4) * 3.2 * syScale;
+              const pulse = 0.85 + 0.15 * Math.sin(nowSec * 4.2 + si);
+              // Radiant socket glow
+              const grad = ctx.createRadialGradient(cx, cy + bob - 4 * syScale, 2, cx, cy + bob - 4 * syScale, 22 * sxScale);
+              grad.addColorStop(0, sk.hi);
+              grad.addColorStop(0.45, sk.color + 'bb');
+              grad.addColorStop(1, sk.color + '00');
+              ctx.globalAlpha = 0.85 * pulse;
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(cx, cy + bob - 4 * syScale, 22 * sxScale, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Faceted floating crystal gem
+              ctx.globalAlpha = 1;
+              const cw = 9 * sxScale;
+              const ch = 15 * syScale;
+              const gy = cy + bob - 5 * syScale;
+              ctx.beginPath();
+              ctx.moveTo(cx, gy - ch);
+              ctx.lineTo(cx + cw, gy - ch * 0.15);
+              ctx.lineTo(cx, gy + ch * 0.72);
+              ctx.lineTo(cx - cw, gy - ch * 0.15);
+              ctx.closePath();
+              ctx.fillStyle = sk.color;
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = sk.dark;
+              ctx.stroke();
+
+              // Bright upper-left facet highlight
+              ctx.beginPath();
+              ctx.moveTo(cx, gy - ch + 2);
+              ctx.lineTo(cx - cw * 0.65, gy - ch * 0.15);
+              ctx.lineTo(cx, gy - ch * 0.05);
+              ctx.closePath();
+              ctx.fillStyle = sk.hi;
+              ctx.fill();
+            } else if (isOwned) {
+              // Inviting pulsing ring on empty socket when player already has this crystal ready to insert!
+              const ringAlpha = 0.4 + 0.45 * Math.sin(nowSec * 5.0 + si);
+              ctx.globalAlpha = ringAlpha;
+              ctx.strokeStyle = sk.color;
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy + 4 * syScale, 12 * sxScale, 7 * syScale, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+
+          // When all 4 crystals are inserted, add a soft radiant Lunar Crescent aura!
+          if (insertedCount === 4) {
+            const lx = destX + 96 * sxScale;
+            const ly = destY + 62 * syScale;
+            const auraR = (42 + 6 * Math.sin(nowSec * 2.8)) * sxScale;
+            const lGrad = ctx.createRadialGradient(lx, ly, 4, lx, ly, auraR);
+            lGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+            lGrad.addColorStop(0.6, 'rgba(25, 200, 185, 0.22)');
+            lGrad.addColorStop(1, 'rgba(25, 200, 185, 0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = lGrad;
+            ctx.beginPath();
+            ctx.arc(lx, ly, auraR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
 
         // Borda costeira automática para tile_ground_storm_path quando encosta em água (sem ponte/píer)
         if (cell.tileId === 'tile_ground_storm_path' && !isReflection) {
