@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>cozy lit stone fireplace</title>
+  <!-- Warm hearth floor glow -->
+  <ellipse cx="64" cy="114" rx="52" ry="12" fill="#f97316" opacity=".28"/>
+  <!-- Chimney stack -->
+  <rect x="36" y="8" width="56" height="44" rx="4" fill="#697e97" stroke="#3c5063" stroke-width="2.6"/>
+  <path d="M38 22 H90 M38 36 H90 M56 8 V22 M74 22 V36 M52 36 V50" stroke="#3c5063" stroke-width="1.6"/>
+  <!-- Main hearth body -->
+  <rect x="16" y="48" width="96" height="68" rx="6" fill="#829ab5" stroke="#3c5063" stroke-width="2.6"/>
+  <!-- Wooden mantel shelf -->
+  <rect x="12" y="42" width="104" height="12" rx="4" fill="#c77341" stroke="#713c38" stroke-width="2.4"/>
+  <path d="M16 46 H112" stroke="#eda65a" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Cute candle & picture on mantel -->
+  <rect x="24" y="30" width="6" height="12" rx="1.5" fill="#f8f3e3" stroke="#713c38" stroke-width="1.4"/>
+  <ellipse cx="27" cy="27" rx="2.5" ry="3.5" fill="#facc15"/>
+  <rect x="92" y="28" width="14" height="14" rx="2" fill="#f8f3e3" stroke="#713c38" stroke-width="1.6"/>
+  <circle cx="99" cy="35" r="3.5" fill="#19c8b9"/>
+  <!-- Dark firebox opening -->
+  <path d="M36 116 V76 Q36 60 64 60 Q92 60 92 76 V116 Z" fill="#1e120d" stroke="#3c5063" stroke-width="2.6"/>
+  <!-- Burning logs -->
+  <rect x="44" y="102" width="40" height="8" rx="3" fill="#713c38" stroke="#2d150c" stroke-width="1.6"/>
+  <!-- Crackling cel-shaded fire -->
+  <path d="M46 104 Q44 82 64 68 Q84 82 82 104 Z" fill="#ea580c"/>
+  <path d="M52 104 Q52 86 64 76 Q76 86 76 104 Z" fill="#f59e0b"/>
+  <path d="M57 104 Q58 92 64 85 Q70 92 71 104 Z" fill="#fef08a"/>
+  <!-- Stone hearth base -->
+  <rect x="12" y="110" width="104" height="8" rx="3" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+</svg>

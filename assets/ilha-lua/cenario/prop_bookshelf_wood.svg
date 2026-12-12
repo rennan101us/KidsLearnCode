@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="128" viewBox="0 0 64 128" role="img">
+  <title>wooden bookshelf</title>
+  <ellipse cx="32" cy="120" rx="26" ry="5" fill="#513d3f" opacity=".25"/>
+  <!-- Frame -->
+  <rect x="8" y="14" width="48" height="104" rx="5" fill="#995334" stroke="#713c38" stroke-width="2.6"/>
+  <rect x="6" y="10" width="52" height="8" rx="3" fill="#c77341" stroke="#713c38" stroke-width="2.4"/>
+  <path d="M10 13 H54" stroke="#eda65a" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- 3 Recessed shelves -->
+  <rect x="13" y="22" width="38" height="24" rx="2" fill="#5a3222"/>
+  <rect x="13" y="52" width="38" height="24" rx="2" fill="#5a3222"/>
+  <rect x="13" y="82" width="38" height="26" rx="2" fill="#5a3222"/>
+  <!-- Shelf 1 books -->
+  <rect x="15" y="27" width="6" height="19" rx="1" fill="#db5b58" stroke="#713c38" stroke-width="1.2"/>
+  <rect x="21" y="25" width="7" height="21" rx="1" fill="#19c8b9" stroke="#0f8e83" stroke-width="1.2"/>
+  <rect x="28" y="29" width="6" height="17" rx="1" fill="#f59e0b" stroke="#713c38" stroke-width="1.2"/>
+  <rect x="35" y="26" width="7" height="20" rx="1" fill="#6366f1" stroke="#312e81" stroke-width="1.2"/>
+  <rect x="43" y="30" width="6" height="16" rx="1" fill="#45a853" stroke="#214b34" stroke-width="1.2"/>
+  <!-- Shelf 2 books + golden globe -->
+  <rect x="15" y="56" width="7" height="20" rx="1" fill="#f59e0b" stroke="#713c38" stroke-width="1.2"/>
+  <rect x="22" y="58" width="6" height="18" rx="1" fill="#db5b58" stroke="#713c38" stroke-width="1.2"/>
+  <circle cx="40" cy="65" r="7" fill="#3dd4c6" stroke="#0f8e83" stroke-width="1.4"/>
+  <path d="M35 74 H45" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Shelf 3 books -->
+  <rect x="16" y="86" width="8" height="22" rx="1" fill="#19c8b9" stroke="#0f8e83" stroke-width="1.2"/>
+  <rect x="24" y="89" width="7" height="19" rx="1" fill="#f8f3e3" stroke="#713c38" stroke-width="1.2"/>
+  <rect x="32" y="85" width="8" height="23" rx="1" fill="#a855f7" stroke="#581c87" stroke-width="1.2"/>
+  <rect x="41" y="90" width="7" height="18" rx="1" fill="#db5b58" stroke="#713c38" stroke-width="1.2"/>
+</svg>

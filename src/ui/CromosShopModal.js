@@ -67,7 +67,14 @@ export const SHOP_CATALOG = {
   decor: [
     { id: 'struct_lantern_post', name: 'Poste de Iluminação Medieval', price: 75, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_lantern_post.svg', desc: 'Ilumina trilhas e praças da Ilha Lua à noite.' },
     { id: 'struct_water_well', name: 'Poço de Pedra da Vila', price: 110, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_water_well.svg', desc: 'Decoração clássica para o centro da sua ilha.' },
-    { id: 'prop_bed_canopy', name: 'Cama Real com Dossel', price: 150, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_bed_canopy.svg', desc: 'Cama nobre para o interior da sua casa.' }
+    { id: 'struct_stone_fountain', name: 'Fonte de Pedra da Praça', price: 180, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_stone_fountain.svg', desc: 'Fonte esculpida com água cristalina para a praça.' },
+    { id: 'struct_floral_arch', name: 'Arco Floral de Jardim', price: 125, count: 1, category: 'structure', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/struct_floral_arch.svg', desc: 'Arco de madeira com trepadeiras e flores para entradas.' },
+    { id: 'prop_bed_canopy', name: 'Cama Real com Dossel', price: 150, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_bed_canopy.svg', desc: 'Cama nobre para o interior da sua casa.' },
+    { id: 'prop_cozy_sofa', name: 'Sofá Aconchegante', price: 140, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_cozy_sofa.svg', desc: 'Sofá macio com almofadas coloridas para a sala.' },
+    { id: 'prop_round_rug', name: 'Tapete Redondo Aconchegante', price: 85, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_round_rug.svg', desc: 'Tapete tecido artesanal para aquecer o piso da casa.' },
+    { id: 'prop_bookshelf_wood', name: 'Estante de Livros', price: 120, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_bookshelf_wood.svg', desc: 'Estante de carvalho repleta de grimórios de Lua.' },
+    { id: 'prop_wardrobe_wood', name: 'Guarda-Roupas de Carvalho', price: 135, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_wardrobe_wood.svg', desc: 'Armário com espelho para guardar seus visuais.' },
+    { id: 'prop_table_lamp', name: 'Abajur de Mesa Aconchegante', price: 65, count: 1, category: 'furniture', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/prop_table_lamp.svg', desc: 'Criado-mudo com abajur que ilumina a casa à noite.' }
   ]
 };
 

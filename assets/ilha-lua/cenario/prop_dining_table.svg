@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64" viewBox="0 0 128 64" role="img">
+  <title>rustic dining table</title>
+  <ellipse cx="64" cy="56" rx="54" ry="6" fill="#513d3f" opacity=".24"/>
+  <!-- Table legs -->
+  <rect x="16" y="34" width="8" height="22" rx="2" fill="#995334" stroke="#713c38" stroke-width="2"/>
+  <rect x="104" y="34" width="8" height="22" rx="2" fill="#995334" stroke="#713c38" stroke-width="2"/>
+  <rect x="26" y="38" width="6" height="14" rx="1.5" fill="#7c4228" stroke="#713c38" stroke-width="1.6"/>
+  <rect x="96" y="38" width="6" height="14" rx="1.5" fill="#7c4228" stroke="#713c38" stroke-width="1.6"/>
+  <!-- Tabletop -->
+  <rect x="10" y="16" width="108" height="24" rx="6" fill="#c77341" stroke="#713c38" stroke-width="2.4"/>
+  <path d="M14 20 H114" stroke="#eda65a" stroke-width="2" stroke-linecap="round"/>
+  <rect x="12" y="34" width="104" height="6" rx="2" fill="#995334" stroke="#713c38" stroke-width="1.8"/>
+  <!-- Woven cream table runner -->
+  <rect x="46" y="16" width="36" height="24" fill="#f8f3e3" stroke="#c4b89e" stroke-width="1.6"/>
+  <path d="M46 21 H82 M46 35 H82" stroke="#19c8b9" stroke-width="2"/>
+  <!-- Cozy teapot & teacup -->
+  <ellipse cx="60" cy="26" rx="7" ry="5.5" fill="#19c8b9" stroke="#0f8e83" stroke-width="1.6"/>
+  <circle cx="60" cy="21" r="2" fill="#f59e0b"/>
+  <circle cx="73" cy="29" r="3.5" fill="#f8f3e3" stroke="#713c38" stroke-width="1.4"/>
+</svg>

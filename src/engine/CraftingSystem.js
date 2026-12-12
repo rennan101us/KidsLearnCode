@@ -14,7 +14,16 @@ export class CraftingSystem {
   constructor(inventorySystem) {
     // Fonte única de materiais: o mesmo InventorySystem usado pela Mochila.
     this.inventorySystem = inventorySystem;
-    this.unlockedRecipeIds = new Set(['prop_wood_stump']);
+    this.unlockedRecipeIds = new Set([
+      'prop_wood_stump',
+      'prop_park_bench',
+      'prop_mailbox_wood',
+      'prop_garden_planter',
+      'prop_dining_table',
+      'prop_fireplace_lit',
+      'prop_indoor_plant',
+      'prop_kitchen_stove'
+    ]);
 
     this.recipes = [
       // 1. Mobílias & Habitação (Bambu)
@@ -73,6 +82,62 @@ export class CraftingSystem {
         category: 'furniture',
         materials: [{ item: 'wood_log', count: 12 }, { item: 'iron_ore', count: 6 }],
         description: 'Residência medieval completa com telhado de barro e lareira.'
+      },
+      {
+        id: 'prop_park_bench',
+        assetId: 'prop_park_bench',
+        name: 'Banco de Praça de Madeira',
+        category: 'furniture',
+        materials: [{ item: 'wood_log', count: 3 }, { item: 'iron_ore', count: 1 }],
+        description: 'Banco aconchegante de carvalho para praças e jardins da Ilha Lua.'
+      },
+      {
+        id: 'prop_mailbox_wood',
+        assetId: 'prop_mailbox_wood',
+        name: 'Caixa de Correio da Vila',
+        category: 'furniture',
+        materials: [{ item: 'wood_log', count: 2 }, { item: 'iron_ore', count: 1 }],
+        description: 'Caixa de correio pintada para colocar na entrada da sua casa.'
+      },
+      {
+        id: 'prop_garden_planter',
+        assetId: 'prop_garden_planter',
+        name: 'Vaso de Jardim Florido',
+        category: 'nature',
+        materials: [{ item: 'wood_log', count: 2 }, { item: 'soft_hay', count: 2 }],
+        description: 'Floreira de barro repleta de flores coloridas para trilhas e fachadas.'
+      },
+      {
+        id: 'prop_dining_table',
+        assetId: 'prop_dining_table',
+        name: 'Mesa de Jantar Rústica',
+        category: 'furniture',
+        materials: [{ item: 'wood_log', count: 5 }],
+        description: 'Mesa espaçosa com trilho bordado e bule de chá para a sua casa.'
+      },
+      {
+        id: 'prop_fireplace_lit',
+        assetId: 'prop_fireplace_lit',
+        name: 'Lareira de Pedra Acesa',
+        category: 'furniture',
+        materials: [{ item: 'iron_ore', count: 4 }, { item: 'fire_stone', count: 1 }, { item: 'wood_log', count: 2 }],
+        description: 'Lareira acolhedora com fogo aceso que ilumina e aquece o ambiente.'
+      },
+      {
+        id: 'prop_indoor_plant',
+        assetId: 'prop_indoor_plant',
+        name: 'Planta em Vaso de Cerâmica',
+        category: 'furniture',
+        materials: [{ item: 'soft_hay', count: 2 }, { item: 'wood_log', count: 1 }],
+        description: 'Vaso artesanal com folhagem verde para alegrar os cantos da casa.'
+      },
+      {
+        id: 'prop_kitchen_stove',
+        assetId: 'prop_kitchen_stove',
+        name: 'Fogão e Bancada de Cozinha',
+        category: 'furniture',
+        materials: [{ item: 'wood_log', count: 4 }, { item: 'iron_ore', count: 3 }, { item: 'fire_stone', count: 1 }],
+        description: 'Bancada de pedra com forno aquecido e panela de cobre fumegante.'
       },
 
       // 2. Forja de Dragões, Natureza & Glacial (Brutus, Flora & Pingo)

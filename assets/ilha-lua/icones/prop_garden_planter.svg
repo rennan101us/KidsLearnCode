@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>garden flower planter</title>
+  <ellipse cx="32" cy="56" rx="22" ry="5" fill="#513d3f" opacity=".24"/>
+  <!-- Terracotta planter box -->
+  <path d="M12 36 H52 L48 54 H16 Z" fill="#c7643b" stroke="#713c38" stroke-width="2.2" stroke-linejoin="round"/>
+  <rect x="10" y="32" width="44" height="6" rx="2.5" fill="#de7c4f" stroke="#713c38" stroke-width="2.2"/>
+  <path d="M14 35 H50" stroke="#f5b084" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- Lush foliage -->
+  <ellipse cx="22" cy="28" rx="10" ry="9" fill="#2a7243" stroke="#214b34" stroke-width="1.8"/>
+  <ellipse cx="42" cy="28" rx="10" ry="9" fill="#2a7243" stroke="#214b34" stroke-width="1.8"/>
+  <ellipse cx="32" cy="24" rx="13" ry="11" fill="#45a853" stroke="#214b34" stroke-width="1.8"/>
+  <ellipse cx="30" cy="20" rx="7" ry="5" fill="#79cf69"/>
+  <!-- Blooming flowers -->
+  <circle cx="21" cy="24" r="4.2" fill="#f472b6" stroke="#713c38" stroke-width="1.2"/>
+  <circle cx="32" cy="17" r="4.6" fill="#fde047" stroke="#713c38" stroke-width="1.2"/>
+  <circle cx="43" cy="24" r="4.2" fill="#3dd4c6" stroke="#0f8e83" stroke-width="1.2"/>
+  <circle cx="32" cy="28" r="3.6" fill="#f8f3e3" stroke="#713c38" stroke-width="1.2"/>
+</svg>

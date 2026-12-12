@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>stone plaza fountain</title>
+  <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
+  <!-- Outer stone basin -->
+  <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>
+  <ellipse cx="64" cy="82" rx="52" ry="18" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.6"/>
+  <!-- Sparkling pool water -->
+  <ellipse cx="64" cy="83" rx="43" ry="13" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+  <ellipse cx="64" cy="84" rx="34" ry="8" fill="#3dd4c6" opacity=".65"/>
+  <path d="M36 86 Q48 82 60 86 M72 88 Q84 85 94 87" fill="none" stroke="#e0f7fa" stroke-width="2" stroke-linecap="round"/>
+  <!-- Center stone pedestal -->
+  <path d="M54 54 H74 L78 82 H50 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- Upper bowl -->
+  <path d="M36 48 Q64 40 92 48 L84 60 Q64 66 44 60 Z" fill="#829ab5" stroke="#3c5063" stroke-width="2.4" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="48" rx="28" ry="8" fill="#bbd0d0" stroke="#3c5063" stroke-width="2.2"/>
+  <ellipse cx="64" cy="48" rx="21" ry="5" fill="#19c8b9"/>
+  <!-- Top finial -->
+  <path d="M58 26 Q64 18 70 26 L72 48 H56 Z" fill="#9fb5c9" stroke="#3c5063" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Cascading water arcs -->
+  <path d="M64 22 Q46 28 42 46 M64 22 Q82 28 86 46" fill="none" stroke="#e0f7fa" stroke-width="3" stroke-linecap="round"/>
+  <path d="M40 52 Q30 66 32 82 M88 52 Q98 66 96 82" fill="none" stroke="#e0f7fa" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>
+  <circle cx="32" cy="83" r="3.5" fill="#e0f7fa"/>
+  <circle cx="96" cy="83" r="3.5" fill="#e0f7fa"/>
+  <circle cx="64" cy="19" r="4" fill="#e0f7fa"/>
+</svg>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>cozy woven round rug</title>
+  <!-- Soft outer woven cream rug -->
+  <ellipse cx="64" cy="64" rx="56" ry="44" fill="#f8f3e3" stroke="#c4b89e" stroke-width="3"/>
+  <!-- Mint-teal ring -->
+  <ellipse cx="64" cy="64" rx="45" ry="35" fill="#19c8b9" stroke="#0f8e83" stroke-width="2"/>
+  <!-- Inner warm cream ring -->
+  <ellipse cx="64" cy="64" rx="34" ry="26" fill="#fdfbf7" stroke="#dfd2b5" stroke-width="1.8"/>
+  <!-- Coral medallion center -->
+  <ellipse cx="64" cy="64" rx="20" ry="15" fill="#db5b58" stroke="#a43f50" stroke-width="2"/>
+  <!-- Golden crescent star center -->
+  <path d="M64 54 L67 61 L74 64 L67 67 L64 74 L61 67 L54 64 L61 61 Z" fill="#f59e0b" stroke="#713c38" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Decorative stitch dashes -->
+  <ellipse cx="64" cy="64" rx="50" ry="39" fill="none" stroke="#713c38" stroke-width="1.5" stroke-dasharray="5 5" opacity=".45"/>
+</svg>

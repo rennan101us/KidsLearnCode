@@ -13,7 +13,7 @@ const LEGACY_ITEM_ICONS = {
   coin: 'gold_coin', seed: 'pumpkin_seed', fish: 'sea_bass', flower: 'magic_flower'
 };
 
-const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|struct_wooden_pier(_north)?$|struct_storm_bridge_on$|prop_animated_campfire$|tile_animated_waterfall$)/;
+const PASSABLE_STRUCTURES = /^(struct_(bridge|ramp|stairs)_|struct_wooden_pier(_north)?$|struct_storm_bridge_on$|prop_animated_campfire$|tile_animated_waterfall$|prop_round_rug$|struct_floral_arch$)/;
 
 function getTileCategory(id, previous) {
   if (previous) return previous.category;
@@ -27,7 +27,7 @@ function getTileCategory(id, previous) {
 function getTileLayer(id, previous) {
   if (previous) return previous.layer;
   if (id.startsWith('tile_ground_') || /^(struct_(ramp|stairs|bridge_volcanic)_)/.test(id)) return 'ground';
-  if (id.startsWith('tile_decor_') || id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier' || id === 'struct_wooden_pier_north' || id === 'struct_storm_bridge_on') return 'decor';
+  if (id.startsWith('tile_decor_') || id === 'tile_animated_waterfall' || id === 'prop_animated_campfire' || id === 'struct_wooden_pier' || id === 'struct_wooden_pier_north' || id === 'struct_storm_bridge_on' || id === 'prop_round_rug') return 'decor';
   return 'solid';
 }
 

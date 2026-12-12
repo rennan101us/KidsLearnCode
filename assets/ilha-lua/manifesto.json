@@ -5165,5 +5165,369 @@
         ]
       }
     ]
+  },
+  "prop_park_bench": {
+    "nome": "Banco de Praça de Madeira",
+    "icone": "icones/prop_park_bench.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_park_bench",
+        "arquivo": "cenario/prop_park_bench.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          12,
+          112,
+          48
+        ]
+      }
+    ]
+  },
+  "struct_stone_fountain": {
+    "nome": "Fonte de Pedra da Praça",
+    "icone": "icones/struct_stone_fountain.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "struct_stone_fountain",
+        "arquivo": "cenario/struct_stone_fountain.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          8,
+          12,
+          112,
+          108
+        ]
+      }
+    ]
+  },
+  "prop_mailbox_wood": {
+    "nome": "Caixa de Correio da Vila",
+    "icone": "icones/prop_mailbox_wood.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_mailbox_wood",
+        "arquivo": "cenario/prop_mailbox_wood.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          14,
+          10,
+          36,
+          50
+        ]
+      }
+    ]
+  },
+  "struct_floral_arch": {
+    "nome": "Arco Floral de Jardim",
+    "icone": "icones/struct_floral_arch.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "struct_floral_arch",
+        "arquivo": "cenario/struct_floral_arch.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          8,
+          8,
+          112,
+          114
+        ]
+      }
+    ]
+  },
+  "prop_garden_planter": {
+    "nome": "Vaso de Jardim Florido",
+    "icone": "icones/prop_garden_planter.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_garden_planter",
+        "arquivo": "cenario/prop_garden_planter.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          12,
+          44,
+          46
+        ]
+      }
+    ]
+  },
+  "prop_cozy_sofa": {
+    "nome": "Sofá Aconchegante",
+    "icone": "icones/prop_cozy_sofa.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_cozy_sofa",
+        "arquivo": "cenario/prop_cozy_sofa.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          10,
+          112,
+          50
+        ]
+      }
+    ]
+  },
+  "prop_dining_table": {
+    "nome": "Mesa de Jantar Rústica",
+    "icone": "icones/prop_dining_table.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_dining_table",
+        "arquivo": "cenario/prop_dining_table.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          10,
+          112,
+          50
+        ]
+      }
+    ]
+  },
+  "prop_round_rug": {
+    "nome": "Tapete Redondo Aconchegante",
+    "icone": "icones/prop_round_rug.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "prop_round_rug",
+        "arquivo": "cenario/prop_round_rug.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          8,
+          16,
+          112,
+          96
+        ]
+      }
+    ]
+  },
+  "prop_bookshelf_wood": {
+    "nome": "Estante de Livros",
+    "icone": "icones/prop_bookshelf_wood.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "prop_bookshelf_wood",
+        "arquivo": "cenario/prop_bookshelf_wood.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "areaVisivelPx": [
+          6,
+          10,
+          52,
+          112
+        ]
+      }
+    ]
+  },
+  "prop_fireplace_lit": {
+    "nome": "Lareira de Pedra Acesa",
+    "icone": "icones/prop_fireplace_lit.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "prop_fireplace_lit",
+        "arquivo": "cenario/prop_fireplace_lit.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          10,
+          8,
+          108,
+          114
+        ]
+      }
+    ]
+  },
+  "prop_wardrobe_wood": {
+    "nome": "Guarda-Roupas de Carvalho",
+    "icone": "icones/prop_wardrobe_wood.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      128
+    ],
+    "cenario": [
+      {
+        "variante": "prop_wardrobe_wood",
+        "arquivo": "cenario/prop_wardrobe_wood.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "areaVisivelPx": [
+          6,
+          10,
+          52,
+          112
+        ]
+      }
+    ]
+  },
+  "prop_indoor_plant": {
+    "nome": "Planta em Vaso de Cerâmica",
+    "icone": "icones/prop_indoor_plant.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_indoor_plant",
+        "arquivo": "cenario/prop_indoor_plant.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          14,
+          6,
+          36,
+          54
+        ]
+      }
+    ]
+  },
+  "prop_table_lamp": {
+    "nome": "Abajur de Mesa Aconchegante",
+    "icone": "icones/prop_table_lamp.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_table_lamp",
+        "arquivo": "cenario/prop_table_lamp.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          14,
+          8,
+          36,
+          52
+        ]
+      }
+    ]
+  },
+  "prop_kitchen_stove": {
+    "nome": "Fogão e Bancada de Cozinha",
+    "icone": "icones/prop_kitchen_stove.svg",
+    "areaVisivelIconePx": [
+      0,
+      0,
+      128,
+      64
+    ],
+    "cenario": [
+      {
+        "variante": "prop_kitchen_stove",
+        "arquivo": "cenario/prop_kitchen_stove.svg",
+        "grade": [
+          2,
+          1
+        ],
+        "areaVisivelPx": [
+          8,
+          8,
+          112,
+          52
+        ]
+      }
+    ]
   }
 }

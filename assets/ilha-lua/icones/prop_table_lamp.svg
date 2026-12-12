@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>cozy nightstand table lamp</title>
+  <ellipse cx="32" cy="57" rx="16" ry="4" fill="#513d3f" opacity=".24"/>
+  <!-- Warm lamp glow halo -->
+  <circle cx="32" cy="22" r="20" fill="#fde047" opacity=".24"/>
+  <!-- Small wooden nightstand -->
+  <rect x="17" y="34" width="30" height="22" rx="3" fill="#c77341" stroke="#713c38" stroke-width="2.2"/>
+  <rect x="21" y="39" width="22" height="10" rx="2" fill="#b86535" stroke="#713c38" stroke-width="1.6"/>
+  <circle cx="32" cy="44" r="2" fill="#f59e0b"/>
+  <!-- Lamp stem -->
+  <rect x="30" y="25" width="4" height="10" fill="#f59e0b" stroke="#713c38" stroke-width="1.4"/>
+  <!-- Glowing lampshade -->
+  <path d="M22 12 H42 L47 26 H17 Z" fill="#fef08a" stroke="#713c38" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M23 15 H41" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>
