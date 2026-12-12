@@ -1515,6 +1515,19 @@ export class TileMap {
           const cell = layer.get(this.getKey(tx, ty));
           if (!cell) continue;
 
+          // Se for água ou magma na camada 'ground', mas estiver coberto por píer/ponte/plataforma, não bloqueia
+          if (layerName === 'ground') {
+            const gId = (cell.tileId || '').toLowerCase();
+            const isGroundWater = gId === 'water-wind-waker' || gId === 'water-animated' || gId.includes('water') || gId.includes('ocean') || gId.includes('river');
+            if (isGroundWater && !this.isWaterAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader)) {
+              continue;
+            }
+            const isGroundMagma = gId === 'magma-animated' || gId === 'magma-stylized' || gId.includes('magma') || gId.includes('lava');
+            if (isGroundMagma && !this.isMagmaAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader)) {
+              continue;
+            }
+          }
+
           const meta = assetLoader ? assetLoader.getTileMetadata(cell.tileId) : null;
 
           // Se ignoreCharacters estiver ativo, ignora células que representam NPCs/Heróis dinâmicos

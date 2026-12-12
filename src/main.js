@@ -1451,23 +1451,36 @@ class RPGApplication {
           }
 
           // 3b. Clicar no Barco do Barnabé para viajar entre ilhas!
-          const clickTx = Math.floor(worldPos.x / this.tileMap.tileSize);
-          const clickTy = Math.floor(worldPos.y / this.tileMap.tileSize);
+          const tsFerry = this.tileMap.tileSize || 64;
+          const clickTx = Math.floor(worldPos.x / tsFerry);
+          const clickTy = Math.floor(worldPos.y / tsFerry);
           let clickedFerry = null;
           for (let fdy = -1; fdy <= 1 && !clickedFerry; fdy++) {
             for (let fdx = -1; fdx <= 1 && !clickedFerry; fdx++) {
               const fCell = this.tileMap.getTile('solid', clickTx + fdx, clickTy + fdy);
               if (fCell && String(fCell.tileId || '').startsWith('struct_barnabe_ferry')) {
+                const rootX = fCell.rootX ?? (clickTx + fdx);
+                const rootY = fCell.rootY ?? (clickTy + fdy);
+                const meta = this.assetLoader?.getTileMetadata(fCell.tileId);
+                const gw = meta?.gridW || 5;
+                const gh = meta?.gridH || 3;
                 clickedFerry = {
-                  x: ((fCell.rootX ?? (clickTx + fdx)) + 2) * this.tileMap.tileSize,
-                  y: ((fCell.rootY ?? (clickTy + fdy)) + 1.5) * this.tileMap.tileSize
+                  minX: rootX * tsFerry,
+                  minY: rootY * tsFerry,
+                  maxX: (rootX + gw) * tsFerry,
+                  maxY: (rootY + gh) * tsFerry
                 };
               }
             }
           }
           if (clickedFerry) {
-            const pDist = Math.hypot(clickedFerry.x - (this.player.x + 32), clickedFerry.y - (this.player.y + 32));
-            if (pDist <= 340) {
+            const px = this.player.x + 32;
+            const py = this.player.y + 40;
+            const nearestX = Math.max(clickedFerry.minX, Math.min(px, clickedFerry.maxX));
+            const nearestY = Math.max(clickedFerry.minY, Math.min(py, clickedFerry.maxY));
+            const pDist = Math.hypot(px - nearestX, py - nearestY);
+            // Exige proximidade de 2 a 3 tiles (~180px) do barco/cais
+            if (pDist <= tsFerry * 2.75) {
               soundFX.playPop(1.15);
               this.openFerryPortMenu();
               return;
@@ -6175,37 +6188,112 @@ class RPGApplication {
 
   openFerryPortMenu() {
     if (typeof document === 'undefined') return;
+    if (!document.getElementById('ferry-port-modal-styles')) {
+      const style = document.createElement('style');
+      style.id = 'ferry-port-modal-styles';
+      style.textContent = `
+        @keyframes ferryModalPopIn {
+          0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        #ferry-port-modal .ferry-modal-card {
+          width: min(380px, 90vw);
+          background: #fdfbf7;
+          border: 4px solid #7a583e;
+          border-radius: 24px;
+          box-shadow: 0 10px 0 #5c3c26;
+          padding: 20px 22px 22px;
+          color: #794f27;
+          animation: ferryModalPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #ferry-port-modal .ferry-port-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 13px 20px;
+          border-radius: 50px;
+          border: 2px solid #0f8e83;
+          background: #e6f9f6;
+          color: #794f27;
+          font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+          font-weight: 800;
+          font-size: 1rem;
+          cursor: var(--animal-cursor-pointer, pointer);
+          box-shadow: 0 4px 0 0 #0f8e83;
+          transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.14s ease;
+          user-select: none;
+        }
+        #ferry-port-modal .ferry-port-btn:hover {
+          background: #d3f5ef;
+          transform: translateY(-1px);
+          box-shadow: 0 5px 0 0 #0f8e83;
+        }
+        #ferry-port-modal .ferry-port-btn:active,
+        #ferry-port-modal .ferry-port-btn.is-pressed {
+          transform: translateY(3px);
+          box-shadow: 0 1px 0 0 #0f8e83;
+        }
+        #ferry-port-modal .ferry-close-btn {
+          background: #ea580c;
+          color: #fdfbf7;
+          border: none;
+          border-radius: 50px;
+          width: 36px;
+          height: 36px;
+          cursor: var(--animal-cursor-pointer, pointer);
+          box-shadow: 0 4px 0 0 #9a3412;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.14s ease;
+          flex-shrink: 0;
+        }
+        #ferry-port-modal .ferry-close-btn:hover {
+          background: #f97316;
+        }
+        #ferry-port-modal .ferry-close-btn:active {
+          transform: translateY(3px);
+          box-shadow: 0 1px 0 0 #9a3412;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
     let modal = document.getElementById('ferry-port-modal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'ferry-port-modal';
-      modal.style.cssText = 'position:fixed;inset:0;z-index:9650;display:none;align-items:center;justify-content:center;background:rgba(42,30,18,0.55);font-family:Nunito,Outfit,sans-serif;';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9650;display:none;align-items:center;justify-content:center;background:rgba(42,30,18,0.55);font-family:var(--animal-font,Nunito,Outfit,sans-serif);';
+      modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) {
+          soundFX.playPop(0.9);
+          modal.style.display = 'none';
+        }
+      });
       document.body.appendChild(modal);
     }
 
     const ports = [
-      { id: 'ilha_lua', name: 'Ilha Lua (Ato 1)', sub: 'Vila Central & Santuário Lunar', tx: 32, ty: 9 },
-      { id: 'ilha_glacial', name: 'Ilha Glacial (Ato 2)', sub: 'Pico dos Icebergs & Puzzle de Gelo', tx: 32, ty: 54 },
-      { id: 'ilha_vulcanica', name: 'Ilha Vulcânica (Ato 3)', sub: 'Forja de Magma & Caldeira', tx: -36, ty: -2 },
-      { id: 'ilha_tempestade', name: 'Ilha da Tempestade (Ato 4)', sub: 'Arquipélago dos Trovões & Farol', tx: 104, ty: -2 }
+      { id: 'ilha_lua', name: 'Ilha Lua', tx: 32, ty: 9 },
+      { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53 },
+      { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2 },
+      { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 104, ty: -2 }
     ];
 
     modal.innerHTML = `
-      <div style="width:min(460px,92vw);background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;box-shadow:0 10px 0 #5c3c26;padding:20px 22px;color:#794f27;">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-          <div>
-            <h3 style="margin:0;font-family:Cinzel,serif;font-size:1.2rem;color:#794f27;">Balsa Real do Barnabé</h3>
-            <span style="font-size:0.82rem;color:#8a7b66;font-weight:700;">Escolha o porto do arquipélago para zarpar</span>
-          </div>
-          <button id="btn-close-ferry-menu" style="background:#ea580c;color:#fdfbf7;border:none;border-radius:50px;width:34px;height:34px;cursor:pointer;box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;" aria-label="Fechar">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      <div class="ferry-modal-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;">
+          <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Balsa Real do Barnabé</h3>
+          <button type="button" id="btn-close-ferry-menu" class="ferry-close-btn" aria-label="Fechar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-direction:column;gap:11px;">
           ${ports.map(p => `
-            <button data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}" style="text-align:left;padding:12px 16px;border-radius:18px;border:2px solid #0f8e83;background:#e6f9f6;color:#794f27;cursor:pointer;box-shadow:0 4px 0 #0f8e83;">
-              <div style="font-weight:800;font-size:0.98rem;">${p.name}</div>
-              <div style="font-size:0.8rem;color:#725d42;font-weight:600;">${p.sub}</div>
+            <button type="button" class="ferry-port-btn" data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}">
+              <span>${p.name}</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
           `).join('')}
         </div>
@@ -6213,16 +6301,22 @@ class RPGApplication {
     `;
 
     modal.style.display = 'flex';
-    modal.querySelector('#btn-close-ferry-menu')?.addEventListener('click', () => { modal.style.display = 'none'; });
-    modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.style.display = 'none'; });
+    modal.querySelector('#btn-close-ferry-menu')?.addEventListener('click', () => {
+      soundFX.playPop(0.9);
+      setTimeout(() => { modal.style.display = 'none'; }, 90);
+    });
     modal.querySelectorAll('[data-port-tx]').forEach(btn => {
       btn.addEventListener('click', () => {
         const tx = Number(btn.dataset.portTx);
         const ty = Number(btn.dataset.portTy);
         const name = btn.dataset.portName;
-        modal.style.display = 'none';
+        btn.classList.add('is-pressed');
         soundFX.playPop(1.2);
-        this.startFerryVoyage({ tx, ty, name });
+        setTimeout(() => {
+          btn.classList.remove('is-pressed');
+          modal.style.display = 'none';
+          this.startFerryVoyage({ tx, ty, name });
+        }, 110);
       });
     });
   }

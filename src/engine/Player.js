@@ -541,6 +541,19 @@ export class Player {
           const cell = layer.get(tileMap.getKey(tx, ty));
           if (!cell) continue;
 
+          // Se for um tile de água ou magma na camada 'ground', mas estiver coberto por cais, ponte ou plataforma, permite caminhar normalmente
+          if (layerName === 'ground') {
+            const gId = (cell.tileId || '').toLowerCase();
+            const isGroundWater = gId === 'water-wind-waker' || gId === 'water-animated' || gId.includes('water') || gId.includes('ocean') || gId.includes('river');
+            if (isGroundWater && !tileMap.isWaterAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader)) {
+              continue;
+            }
+            const isGroundMagma = gId === 'magma-animated' || gId === 'magma-stylized' || gId.includes('magma') || gId.includes('lava');
+            if (isGroundMagma && !tileMap.isMagmaAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader)) {
+              continue;
+            }
+          }
+
           // Se montado em dragão aquático, ignora colisores e tiles de água para nadar livremente
           if (isMountedWater) {
             const isWaterTile = cell.tileId === 'water-animated' || 
