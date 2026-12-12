@@ -2314,7 +2314,7 @@ export class TileMap {
         } else {
           const tid = cell.tileId || '';
           const underlayId = cell.underlay?.tileId;
-          if (underlayId === 'water-wind-waker' || (/_(edge|outer_corner|inner_corner|coast)/.test(tid) && (
+          if (underlayId === 'water-wind-waker' || tid.startsWith('dirt-edge-') || (/_(edge|outer_corner|inner_corner|coast)/.test(tid) && (
             isWaterCellAt(x, y - 1) || isWaterCellAt(x, y + 1) || isWaterCellAt(x - 1, y) || isWaterCellAt(x + 1, y) ||
             isWaterCellAt(x - 1, y - 1) || isWaterCellAt(x + 1, y - 1) || isWaterCellAt(x - 1, y + 1) || isWaterCellAt(x + 1, y + 1)
           ))) {

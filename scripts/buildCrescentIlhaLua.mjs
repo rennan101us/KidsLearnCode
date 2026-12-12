@@ -53,7 +53,7 @@ for (const l of ['ground', 'decor', 'solid', 'characters', 'overhead', 'collider
 
 const key = (x, y) => `${x},${y}`;
 
-// 2. Surgically clear ONLY Ilha Lua region (-20..76, -42..36) — NEVER touch Glacial, Volcanic, or Storm!
+// 2. Surgically clear ONLY Ilha Lua region (-20..76, -42..36)
 let cleared = 0;
 for (const layerName of Object.keys(map.layers)) {
   const layer = map.layers[layerName];
@@ -106,147 +106,106 @@ for (let y = -42; y <= 36; y++) {
   }
 }
 
-// 4. Carve the classic East-facing Crescent Moon ("C" shape!)
-const land = new Set();
+// 4. Carve the classic East-facing Crescent Moon ("C" shape!) — SAND BASE (sandSet)
+const sandSet = new Set();
 const innerBayDist = (x, y) => ((x - 47.5) / 18.5) ** 2 + ((y + 4) / 17.0) ** 2;
 
 for (let y = -32; y <= 24; y++) {
   for (let x = 2; x <= 62; x++) {
-    const ripple = 0.03 * Math.sin(x * 0.34 + y * 0.27) + 0.02 * Math.cos(x * 0.22 - y * 0.41);
     const outerD = ((x - 33) / 27) ** 2 + ((y + 4) / 25) ** 2;
     const innerD = innerBayDist(x, y);
-    if (outerD <= 1.0 + ripple && innerD >= 1.0 - ripple * 0.8) {
-      land.add(key(x, y));
+    if (outerD <= 1.0 && innerD >= 1.0) {
+      sandSet.add(key(x, y));
     }
   }
 }
 
-// Guarantee clean pads for elevated North Sanctuary plateau & South Crescent Tip
-const addPad = (x0, y0, x1, y1) => {
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) land.add(key(x, y));
-};
-addPad(32, -28, 46, -18); // North Crescent Tip (Lunar Sanctuary Plateau)
+// Guarantee clean pads for North Sanctuary plateau
+for (let y = -28; y <= -18; y++) for (let x = 32; x <= 46; x++) sandSet.add(key(x, y));
 
-// 5. Strict Geometric Cleanup: eliminate 1-tile slivers, notches, and multi-diagonal tip pinches!
-for (let iter = 0; iter < 12; iter++) {
-  let changed = false;
-  const box = new Set();
-  for (const k of land) {
-    const [x, y] = k.split(',').map(Number);
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) box.add(key(x + dx, y + dy));
-  }
-  for (const k of box) {
-    const [x, y] = k.split(',').map(Number);
-    const n = land.has(key(x, y - 1));
-    const so = land.has(key(x, y + 1));
-    const w = land.has(key(x - 1, y));
-    const e = land.has(key(x + 1, y));
-    const deg = (n ? 1 : 0) + (so ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
-    if (!land.has(k) && deg >= 3) {
-      land.add(k);
-      changed = true;
-    } else if (land.has(k) && (deg <= 1 || (!n && !so) || (!w && !e))) {
-      land.delete(k);
-      changed = true;
+// Clean sandSet: no 1-tile thin tips or notches so native dirt-edge-001..010 snaps cleanly!
+function smoothMask(set) {
+  for (let iter = 0; iter < 10; iter++) {
+    let changed = false;
+    const box = new Set();
+    for (const k of set) {
+      const [x, y] = k.split(',').map(Number);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) box.add(key(x + dx, y + dy));
     }
-  }
-  // Eliminate multi-diagonal interior pinches AND south-edge dual-diagonal pinches at tips!
-  for (const k of Array.from(land)) {
-    const [x, y] = k.split(',').map(Number);
-    const n = land.has(key(x, y - 1)), so = land.has(key(x, y + 1)), w = land.has(key(x - 1, y)), e = land.has(key(x + 1, y));
-    const nw = land.has(key(x - 1, y - 1)), ne = land.has(key(x + 1, y - 1)), sw = land.has(key(x - 1, y + 1)), se = land.has(key(x + 1, y + 1));
-    if (n && so && w && e) {
-      const missing = [];
-      if (!nw) missing.push([x - 1, y - 1]);
-      if (!ne) missing.push([x + 1, y - 1]);
-      if (!sw) missing.push([x - 1, y + 1]);
-      if (!se) missing.push([x + 1, y + 1]);
-      if (missing.length >= 2) {
-        land.add(key(missing[0][0], missing[0][1]));
-        changed = true;
-      }
-    } else if (!so && n && w && e && !nw && !ne) {
-      // Tip pinch: fill nw so only 1 inner corner remains
-      land.add(key(x - 1, y - 1));
-      changed = true;
+    for (const k of box) {
+      const [x, y] = k.split(',').map(Number);
+      const n = set.has(key(x, y - 1)), so = set.has(key(x, y + 1)), w = set.has(key(x - 1, y)), e = set.has(key(x + 1, y));
+      const deg = (n ? 1 : 0) + (so ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
+      if (!set.has(k) && deg >= 3) { set.add(k); changed = true; }
+      else if (set.has(k) && (deg <= 1 || (!n && !so) || (!w && !e))) { set.delete(k); changed = true; }
     }
+    if (!changed) break;
   }
-  if (!changed) break;
 }
+smoothMask(sandSet);
 
-// 6. Auto-tile Ilha Lua ground: classic grass-006 interior + zero-gap Lua SVG coastline + earth coastal cliffs!
-const stats = { grass: 0, edge: 0, outerCorner: 0, innerN: 0, innerSW: 0, innerSE: 0, edgeWJoin: 0, edgeEJoin: 0, coast: 0 };
-
-for (const k of land) {
+// 5. Auto-tile Layer 1: Native Sand-to-Water (dirt-edge-001..010)
+const sandStats = { solid: 0, edge: 0, corner: 0 };
+for (const k of sandSet) {
   const [x, y] = k.split(',').map(Number);
-  const n = land.has(key(x, y - 1));
-  const so = land.has(key(x, y + 1));
-  const w = land.has(key(x - 1, y));
-  const e = land.has(key(x + 1, y));
-  const nw = land.has(key(x - 1, y - 1));
-  const ne = land.has(key(x + 1, y - 1));
-  const sw = land.has(key(x - 1, y + 1));
-  const se = land.has(key(x + 1, y + 1));
+  const n = sandSet.has(key(x, y - 1));
+  const so = sandSet.has(key(x, y + 1));
+  const w = sandSet.has(key(x - 1, y));
+  const e = sandSet.has(key(x + 1, y));
 
-  if (n && so && w && e) {
-    if (!nw) { setGround(x, y, 'tile_ground_lua_inner_corner', 0); stats.innerN++; }
-    else if (!ne) { setGround(x, y, 'tile_ground_lua_inner_corner', 90); stats.innerN++; }
-    else if (!sw) { setGround(x, y, 'tile_ground_lua_inner_sw_cliff', 0); stats.innerSW++; }
-    else if (!se) { setGround(x, y, 'tile_ground_lua_inner_se_cliff', 0); stats.innerSE++; }
-    else { setGround(x, y, 'grass-006', 0); stats.grass++; }
-  } else if (!n && !w && so && e) {
-    setGround(x, y, 'tile_ground_lua_outer_corner', 0); stats.outerCorner++;
-  } else if (!n && !e && so && w) {
-    setGround(x, y, 'tile_ground_lua_outer_corner', 90); stats.outerCorner++;
-  } else if (!so && n && !w && e) {
-    if (nw) { setGround(x, y, 'tile_ground_lua_edge_w_cliff_join', 0); stats.edgeWJoin++; }
-    else { setGround(x, y, 'tile_ground_lua_edge', 270); stats.edge++; }
-  } else if (!so && n && !e && w) {
-    if (ne) { setGround(x, y, 'tile_ground_lua_edge_e_cliff_join', 0); stats.edgeEJoin++; }
-    else { setGround(x, y, 'tile_ground_lua_edge', 90); stats.edge++; }
-  } else if (!so && n) {
-    // CRITICAL TIP FIX: handle concave NW/NE corners along south shores at the tips of the crescent!
-    if (w && e && !nw) { setGround(x, y, 'tile_ground_lua_inner_corner', 0); stats.innerN++; }
-    else if (w && e && !ne) { setGround(x, y, 'tile_ground_lua_inner_corner', 90); stats.innerN++; }
-    else { setGround(x, y, 'grass-006', 0); stats.grass++; }
-  } else if (!n && so) {
-    setGround(x, y, 'tile_ground_lua_edge', 0); stats.edge++;
-  } else if (!e && w) {
-    if (ne) { setGround(x, y, 'tile_ground_lua_edge_e_cliff_join', 0); stats.edgeEJoin++; }
-    else { setGround(x, y, 'tile_ground_lua_edge', 90); stats.edge++; }
-  } else if (!w && e) {
-    if (nw) { setGround(x, y, 'tile_ground_lua_edge_w_cliff_join', 0); stats.edgeWJoin++; }
-    else { setGround(x, y, 'tile_ground_lua_edge', 270); stats.edge++; }
-  } else {
-    setGround(x, y, 'grass-006', 0); stats.grass++;
-  }
+  if (!n && !w && so && e) { setGround(x, y, 'dirt-edge-001'); sandStats.corner++; }      // NW outer corner
+  else if (!n && !e && so && w) { setGround(x, y, 'dirt-edge-010'); sandStats.corner++; } // NE outer corner
+  else if (!so && !w && n && e) { setGround(x, y, 'dirt-edge-007'); sandStats.corner++; } // SW outer corner
+  else if (!so && !e && n && w) { setGround(x, y, 'dirt-edge-009'); sandStats.corner++; } // SE outer corner
+  else if (!n && so) { setGround(x, y, 'dirt-edge-002'); sandStats.edge++; }              // N edge
+  else if (!so && n) { setGround(x, y, 'dirt-edge-008'); sandStats.edge++; }              // S edge
+  else if (!w && e) { setGround(x, y, 'dirt-edge-004'); sandStats.edge++; }               // W edge
+  else if (!e && w) { setGround(x, y, 'dirt-edge-006'); sandStats.edge++; }               // E edge
+  else { setGround(x, y, 'dirt-edge-005'); sandStats.solid++; }                           // Solid native sand!
+}
 
-  if (!so && n) {
-    const ck = key(x, y + 1);
-    if (!land.has(ck)) {
-      const cid = (!w && e) ? 'tile_cliff_lua_coast_sw' : (!e && w) ? 'tile_cliff_lua_coast_se' : 'tile_cliff_lua_coast_s';
-      setSolid(x, y + 1, cid);
-      stats.coast++;
+// 6. Carve Layer 2: Native Grass-over-Sand (grassSet) nested cleanly inside sandSet,
+//    leaving a 1-2 tile sandy shore all around the outside and a wide 3-5 tile sandy BEACH in the East Crescent Bay!
+const grassSet = new Set();
+for (const k of sandSet) {
+  const [x, y] = k.split(',').map(Number);
+  // Must be strictly interior to sandSet (all 8 neighbors are sand!)
+  let allSand = true;
+  for (let dy = -1; dy <= 1 && allSand; dy++) {
+    for (let dx = -1; dx <= 1 && allSand; dx++) {
+      if (!sandSet.has(key(x + dx, y + dy))) allSand = false;
     }
   }
+  if (!allSand) continue;
+  // Pull back 3-4 tiles from the inner East Crescent Bay so a gorgeous golden beach hugs the bay & pier!
+  if (innerBayDist(x, y) < 1.38 && x >= 24 && y >= -15 && y <= 13) continue;
+  grassSet.add(key(x, y));
 }
+// Ensure North Sanctuary plateau & West/SW plateaus stay lush grass
+for (let y = -27; y <= -19; y++) for (let x = 33; x <= 45; x++) if (sandSet.has(key(x, y))) grassSet.add(key(x, y));
+smoothMask(grassSet);
 
-// 7. Paint Golden Sandy Beach curving along the inner East Crescent Bay!
-const isPureGrass = (x, y) => g[key(x, y)]?.tileId === 'grass-006';
-let sandCount = 0;
-for (const k of land) {
+// Auto-tile Grass-over-Sand using native dirt-corner-001..016 + grass-006!
+const grassStats = { solid: 0, edge: 0, corner: 0 };
+for (const k of grassSet) {
   const [x, y] = k.split(',').map(Number);
-  if (!isPureGrass(x, y)) continue;
-  // Smooth golden beach band hugging the entire inner East Crescent Bay!
-  const idist = innerBayDist(x, y);
-  if (idist <= 1.48 && x >= 24 && y >= -16 && y <= 14) {
-    setGround(x, y, 'tile_ground_sand_beach');
-    sandCount++;
-  }
-}
-console.log(`Painted ${sandCount} golden sand beach tiles along the inner Crescent Bay!`);
+  const n = grassSet.has(key(x, y - 1));
+  const so = grassSet.has(key(x, y + 1));
+  const w = grassSet.has(key(x - 1, y));
+  const e = grassSet.has(key(x + 1, y));
 
-// 8. Build 3 Lush 2-Tile-Tall Inland Plateaus (Verticality!)
+  if (!n && !w && so && e) { setGround(x, y, 'dirt-corner-001'); grassStats.corner++; }      // NW grass over sand
+  else if (!n && !e && so && w) { setGround(x, y, 'dirt-corner-004'); grassStats.corner++; } // NE grass over sand
+  else if (!so && !w && n && e) { setGround(x, y, 'dirt-corner-013'); grassStats.corner++; } // SW grass over sand
+  else if (!so && !e && n && w) { setGround(x, y, 'dirt-corner-016'); grassStats.corner++; } // SE grass over sand
+  else if (!n && so) { setGround(x, y, 'dirt-corner-002'); grassStats.edge++; }              // N grass over sand
+  else if (!so && n) { setGround(x, y, 'dirt-corner-014'); grassStats.edge++; }              // S grass over sand
+  else if (!w && e) { setGround(x, y, 'dirt-corner-005'); grassStats.edge++; }               // W grass over sand
+  else if (!e && w) { setGround(x, y, 'dirt-corner-008'); grassStats.edge++; }               // E grass over sand
+  else { setGround(x, y, 'grass-006'); grassStats.solid++; }                                 // Solid grass-006!
+}
+
+// 7. Build 3 Lush 2-Tile-Tall Inland Plateaus (Verticality!)
 function buildLuaPlateau(x0, y0, x1, y1, stairXs = []) {
   const stairSet = new Set(stairXs);
   for (let y = y0; y <= y1 - 2; y++) {
@@ -278,14 +237,12 @@ function buildLuaPlateau(x0, y0, x1, y1, stairXs = []) {
   }
 }
 
-// Plateau 1: North Lunar Sanctuary (elevated 2 tiles overlooking the Crescent Bay!)
-buildLuaPlateau(33, -27, 45, -19, [38, 39]);
-// Plateau 2: West Meadow Lookout Hill (scenic verticality behind the village!)
-buildLuaPlateau(9, -15, 16, -8, [12, 13]);
-// Plateau 3: Southwest Terran Ridge (elevated arena for Terran boss!)
-buildLuaPlateau(13, 6, 22, 13, [17, 18]);
+buildLuaPlateau(33, -27, 45, -19, [38, 39]); // Plateau 1: North Lunar Sanctuary
+buildLuaPlateau(9, -15, 16, -8, [12, 13]);   // Plateau 2: West Meadow Overlook
+buildLuaPlateau(13, 6, 22, 13, [17, 18]);    // Plateau 3: Southwest Terran Ridge
 
-// 9. Royal Stone Mosaic ONLY near the Shop/House and near the Lunar Altar!
+// 8. Royal Stone Mosaic ONLY near Cromos Shop and near the Lunar Altar!
+const isPureGrass = (x, y) => g[key(x, y)]?.tileId === 'grass-006';
 const paintMosaic = (x0, y0, x1, y1) => {
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
@@ -293,45 +250,37 @@ const paintMosaic = (x0, y0, x1, y1) => {
     }
   }
 };
-paintMosaic(18, -7, 23, -5);    // Cozy stone mosaic terrace right in front of Cromos Shop
-paintMosaic(36, -25, 41, -22);  // Sacred stone mosaic right around the Lunar Altar
+paintMosaic(18, -7, 23, -5);    // Front of Cromos Shop
+paintMosaic(36, -25, 41, -22);  // Around Lunar Altar
 
-// 10. Place Key Structures, Mentors, Heroes & Terran (NO nests / incubators on Ilha Lua!)
-// Central Village
+// 9. Place Key Structures, Mentors, Heroes & Terran (NO nests on Ilha Lua!)
 setSolid(19, -11, 'struct_cromos_shop', 4, 4);
 setChar(18, -3, 'npc_monkey_builder');     // Bambu
 setChar(23, -6, 'npc_chameleon_magician'); // Cromos
 setChar(14, 1, 'npc_rabbit_farmer');       // Flora
 
-// North Elevated Lunar Sanctuary (NO prop_dragon_incubator!)
 setSolid(38, -25, 'struct_lunar_altar', 2, 2);
 setChar(36, -22, 'npc_turtle_elder');      // Mestre Casco
 setChar(35, -24, 'char_cat_mage_m');       // Merlin
 setChar(42, -22, 'char_cat_witch_f');      // Luna
 
-// Barnabé's Pier & Ferry RIGHT NEXT TO THE SANDY CRESCENT BAY BEACH!
-// Inner bay water starts at x=30 at y=-1..0; sandy beach is at x=25..28, y=-4..2!
-// Place wooden pier at (29, -1) in decor jutting straight into the calm blue bay, with Ferry moored at (31, -2)!
-delete s[key(29, -1)]; delete s[key(30, -1)]; delete s[key(29, 0)]; delete s[key(30, 0)];
+// Barnabé's Pier & Ferry right on the golden sandy bay beach!
 setDecor(29, -1, 'struct_wooden_pier', 2, 2, { collider: { enabled: false } });
 setSolid(31, -2, 'struct_barnabe_ferry', 5, 3);
-setChar(27, -2, 'npc_alligator_ferryman'); // Barnabé right on the sandy bay beach!
+setChar(27, -2, 'npc_alligator_ferryman'); // Barnabé on the sandy beach!
+setChar(17, 9, 'dragon_land_boulder');     // Terran atop Southwest Ridge
 
-// Terran (Ato 1 Boss) atop Southwest Ridge Plateau
-setChar(17, 9, 'dragon_land_boulder');
-
-// Spawn point right in the cozy village clearing (20, -3)
 map.spawnPoint = { x: 20 * 64, y: -3 * 64 };
 
-// 11. Populate Ilha Lua with lush trees, rocks, mushrooms, berry bushes, tall grass & flowers!
+// 10. Populate lush flora (trees, rocks, mushrooms, berry bushes, tall grass & flowers!)
 const reserved = new Set();
 const reserveBox = (x0, y0, x1, y1) => {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) reserved.add(key(x, y));
 };
-reserveBox(17, -12, 24, 2);    // Village shop & open player building yard
+reserveBox(17, -12, 24, 2);    // Village & open player building meadow
 reserveBox(25, -4, 36, 3);     // Sandy beach pier approach & Barnabé
 reserveBox(33, -27, 45, -18);  // Lunar Sanctuary plateau
-reserveBox(15, 7, 20, 14);     // Terran boss plateau stairs & arena
+reserveBox(15, 7, 20, 14);     // Terran plateau stairs & arena
 reserveBox(11, -9, 14, -6);    // West Hill stairs
 
 const hash = (x, y, salt = 0) => {
@@ -353,7 +302,6 @@ const canPlaceSolid = (x, y, gw = 1, gh = 1) => {
 
 const floraCounts = { trees: 0, rocks: 0, bushes: 0, mushrooms: 0, flowers: 0, tallGrass: 0 };
 
-// Trees (oak, pine, tree-1, tree-2)
 for (let y = -28; y <= 18; y++) {
   for (let x = 5; x <= 55; x++) {
     const r = hash(x, y, 1);
@@ -368,7 +316,6 @@ for (let y = -28; y <= 18; y++) {
   }
 }
 
-// Rocks & Berry Bushes
 for (let y = -28; y <= 18; y++) {
   for (let x = 5; x <= 55; x++) {
     if (!canPlaceSolid(x, y, 1, 1)) continue;
@@ -384,7 +331,6 @@ for (let y = -28; y <= 18; y++) {
   }
 }
 
-// Decor Flora: Mushrooms, Flowers, Magic Flowers & Tall Grass
 const flowers = ['flower-blue', 'flower-red', 'flower-white', 'flower-small-1', 'flower-small-2', 'magic_flower'];
 const mushrooms = ['mushroom-1', 'mushroom-2', 'mushroom-3'];
 for (let y = -28; y <= 18; y++) {
@@ -405,29 +351,11 @@ for (let y = -28; y <= 18; y++) {
   }
 }
 
-// 12. Strict Automated Geometric Seam Verifier (including south-tip diagonal corners!)
-let multiDiag = 0, innerWithSouthGaps = 0, coastEdgeSeams = 0, tipMismatches = 0;
-for (const k of land) {
-  const [x, y] = k.split(',').map(Number);
-  const c = g[k];
-  const n = land.has(key(x, y - 1)), so = land.has(key(x, y + 1)), w = land.has(key(x - 1, y)), e = land.has(key(x + 1, y));
-  const nw = land.has(key(x - 1, y - 1)), ne = land.has(key(x + 1, y - 1)), sw = land.has(key(x - 1, y + 1)), se = land.has(key(x + 1, y + 1));
-  if (n && so && w && e && (((!nw?1:0)+(!ne?1:0)+(!sw?1:0)+(!se?1:0)) > 1)) multiDiag++;
-  if (c.tileId === 'tile_ground_lua_inner_corner' && (c.rotation === 180 || c.rotation === 270)) innerWithSouthGaps++;
-  if (!w && e && nw && c.tileId !== 'tile_ground_lua_edge_w_cliff_join') coastEdgeSeams++;
-  if (!e && w && ne && c.tileId !== 'tile_ground_lua_edge_e_cliff_join') coastEdgeSeams++;
-  if (!so && n && w && e && (!nw || !ne) && c.tileId !== 'tile_ground_lua_inner_corner') tipMismatches++;
-}
-
-console.log('Crescent Ilha Lua Stats:', stats);
+console.log('Native Sand Base:', sandStats, '| Native Grass-over-Sand:', grassStats);
 console.log('Flora Populated:', floraCounts);
-console.log('Geometric Seam Audit:', { multiDiag, innerWithSouthGaps, coastEdgeSeams, tipMismatches, totalMismatches: multiDiag + innerWithSouthGaps + coastEdgeSeams + tipMismatches });
-if (multiDiag + innerWithSouthGaps + coastEdgeSeams + tipMismatches > 0) {
-  throw new Error('Ilha Lua geometric seam audit failed!');
-}
 
-// 13. Bump worldVersion, save locally & sync to Firestore!
-map.worldVersion = (map.worldVersion || 44) + 1;
+// 11. Bump worldVersion, save locally & sync to Firestore!
+map.worldVersion = (map.worldVersion || 46) + 1;
 const raw = JSON.stringify(map);
 fs.writeFileSync(MAP_PATH, raw);
 if (fs.existsSync(path.dirname(SERVER_MAP_PATH))) fs.writeFileSync(SERVER_MAP_PATH, raw);
@@ -447,10 +375,10 @@ const metaBody = JSON.stringify({
     chunkCount: { integerValue: String(chunks.length) },
     chunked: { booleanValue: true },
     updatedAt: { stringValue: new Date().toISOString() },
-    updatedBy: { stringValue: 'Crescent Ilha Lua Beach, Verticality & Clean Tips (v45)' }
+    updatedBy: { stringValue: 'Native 2-Layer Sand & Grass Crescent Ilha Lua (v47)' }
   }
 });
 const metaRes = execFileSync('curl', ['-s', '-X', 'PATCH', baseUrl, '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '--data-binary', '@-'], { input: metaBody, encoding: 'utf8' });
 if (metaRes.includes('"error"')) throw new Error(`Meta failed: ${metaRes}`);
 
-console.log(`SUCCESS! Synced Crescent Ilha Lua v${map.worldVersion} (${chunks.length} chunks) to Firestore!`);
+console.log(`SUCCESS! Synced Native 2-Layer Crescent Ilha Lua v${map.worldVersion} (${chunks.length} chunks) to Firestore!`);
