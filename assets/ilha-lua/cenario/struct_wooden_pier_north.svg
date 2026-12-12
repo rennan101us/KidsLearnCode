@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
+  <title>wooden pier north</title>
+  <!-- Water shadow & foam around submerged pilings on left, right, and north tip -->
+  <ellipse cx="64" cy="18" rx="44" ry="8" fill="#0f766e" opacity=".24"/>
+  <path d="M22 14 Q42 10 64 14 Q86 10 106 14" fill="none" stroke="#e0f7ff" stroke-width="3.2" stroke-linecap="round" opacity=".82"/>
+  <path d="M18 46 Q14 60 18 74 M110 46 Q114 60 110 74" fill="none" stroke="#e0f7ff" stroke-width="2.8" stroke-linecap="round" opacity=".7"/>
+  <!-- Submerged wooden pilings visible along sides -->
+  <rect x="20" y="22" width="12" height="18" fill="#934a3e" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="96" y="22" width="12" height="18" fill="#934a3e" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="20" y="68" width="12" height="18" fill="#934a3e" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="96" y="68" width="12" height="18" fill="#934a3e" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Side support beams (3/4 top-down thickness) -->
+  <rect x="24" y="14" width="80" height="110" rx="2" fill="#934a3e" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Spacious walkable wooden plank deck pointing NORTH (80x110px free walking surface!) -->
+  <rect x="26" y="10" width="76" height="114" fill="#c77341" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Horizontal wooden planks & warm highlights -->
+  <path d="M30 18 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 32 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 46 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 60 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 74 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 88 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 102 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M30 116 H98" stroke="#eda65a" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  <path d="M26 25 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 39 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 53 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 67 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 81 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 95 H102" stroke="#713c38" stroke-width="3"/>
+  <path d="M26 109 H102" stroke="#713c38" stroke-width="3"/>
+  <!-- Side stringer nail lines -->
+  <path d="M38 12 V122 M90 12 V122" fill="none" stroke="#934a3e" stroke-width="2.2" opacity=".65"/>
+  <!-- Side mooring ropes along left & right edges (leaving full center deck clear!) -->
+  <path d="M24 18 Q18 42 24 66 Q18 90 24 114" fill="none" stroke="#f9dfb1" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M104 18 Q110 42 104 66 Q110 90 104 114" fill="none" stroke="#f9dfb1" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- Corner & midpoint mooring bollards -->
+  <rect x="17" y="8" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="97" y="8" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="17" y="56" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="97" y="56" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="17" y="106" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="97" y="106" width="14" height="16" fill="#eda65a" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+</svg>

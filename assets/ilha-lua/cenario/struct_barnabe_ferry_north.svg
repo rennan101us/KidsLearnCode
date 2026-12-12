@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 192 256" role="img">
+  <title>barnabe royal ferry north</title>
+  <!-- Trailing water wake behind stern -->
+  <ellipse cx="96" cy="226" rx="64" ry="14" fill="#0f766e" opacity=".28"/>
+  <path d="M40 228 Q68 238 96 232 Q124 238 152 228" fill="none" stroke="#e0f7ff" stroke-width="6" stroke-linecap="round" opacity=".88"/>
+  <path d="M56 242 Q96 250 136 242" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linecap="round" opacity=".7"/>
+  <!-- Wooden hull tapered toward north bow -->
+  <path d="M96 42 C136 62 152 126 146 208 L136 226 H56 L46 208 C40 126 56 62 96 42 Z" fill="#c77341" stroke="#713c38" stroke-width="7" stroke-linejoin="round"/>
+  <!-- Outer hull shadow & deck trim -->
+  <path d="M56 206 H136 L132 224 H60 Z" fill="#934a3e" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M96 54 C128 72 140 128 136 198 H56 C52 128 64 72 96 54 Z" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Deck planks -->
+  <path d="M74 72 V194 M96 58 V194 M118 72 V194" stroke="#934a3e" stroke-width="2.6" opacity=".65"/>
+  <!-- Stern deckhouse cabin (back view with glowing teal cabin windows!) -->
+  <rect x="64" y="168" width="64" height="36" rx="4" fill="#c77341" stroke="#713c38" stroke-width="5.5"/>
+  <rect x="58" y="162" width="76" height="12" rx="3" fill="#eda65a" stroke="#713c38" stroke-width="5"/>
+  <rect x="74" y="180" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="3.8"/>
+  <rect x="102" y="180" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="3.8"/>
+  <!-- Mast & billowing cream + mint-teal sail viewed from stern -->
+  <rect x="90" y="22" width="12" height="118" fill="#934a3e" stroke="#713c38" stroke-width="5"/>
+  <path d="M36 74 Q96 52 156 74 L148 130 Q96 116 44 130 Z" fill="#f9dfb1" stroke="#713c38" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M42 104 Q96 90 150 104 L148 124 Q96 112 44 124 Z" fill="#19c8b9"/>
+  <!-- Crow nest & red pennant flag -->
+  <rect x="76" y="34" width="40" height="12" rx="2" fill="#c77341" stroke="#713c38" stroke-width="4.5"/>
+  <path d="M102 22 Q126 18 144 26 Q124 36 102 33 Z" fill="#d46d53" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+</svg>

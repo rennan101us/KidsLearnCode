@@ -4263,5 +4263,63 @@
         ]
       }
     ]
+  },
+  "struct_wooden_pier_north": {
+    "nome": "Cais de Madeira (Norte)",
+    "icone": "icones/struct_wooden_pier.svg",
+    "cenario": [
+      {
+        "variante": "struct_wooden_pier_north",
+        "arquivo": "cenario/struct_wooden_pier_north.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          16,
+          8,
+          96,
+          116
+        ]
+      }
+    ]
+  },
+  "struct_barnabe_ferry_north": {
+    "nome": "Balsa Real do Barnabé (Norte)",
+    "cenario": [
+      {
+        "variante": "struct_barnabe_ferry_north",
+        "arquivo": "cenario/struct_barnabe_ferry_north.svg",
+        "grade": [
+          3,
+          4
+        ],
+        "areaVisivelPx": [
+          24,
+          16,
+          144,
+          224
+        ]
+      }
+    ]
+  },
+  "struct_barnabe_ferry_south": {
+    "nome": "Balsa Real do Barnabé (Sul)",
+    "cenario": [
+      {
+        "variante": "struct_barnabe_ferry_south",
+        "arquivo": "cenario/struct_barnabe_ferry_south.svg",
+        "grade": [
+          3,
+          4
+        ],
+        "areaVisivelPx": [
+          24,
+          16,
+          144,
+          224
+        ]
+      }
+    ]
   }
 }

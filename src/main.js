@@ -1450,6 +1450,33 @@ class RPGApplication {
             }
           }
 
+          // 3b. Clicar no Barco do Barnabé para viajar entre ilhas!
+          const clickTx = Math.floor(worldPos.x / this.tileMap.tileSize);
+          const clickTy = Math.floor(worldPos.y / this.tileMap.tileSize);
+          let clickedFerry = null;
+          for (let fdy = -1; fdy <= 1 && !clickedFerry; fdy++) {
+            for (let fdx = -1; fdx <= 1 && !clickedFerry; fdx++) {
+              const fCell = this.tileMap.getTile('solid', clickTx + fdx, clickTy + fdy);
+              if (fCell && String(fCell.tileId || '').startsWith('struct_barnabe_ferry')) {
+                clickedFerry = {
+                  x: ((fCell.rootX ?? (clickTx + fdx)) + 2) * this.tileMap.tileSize,
+                  y: ((fCell.rootY ?? (clickTy + fdy)) + 1.5) * this.tileMap.tileSize
+                };
+              }
+            }
+          }
+          if (clickedFerry) {
+            const pDist = Math.hypot(clickedFerry.x - (this.player.x + 32), clickedFerry.y - (this.player.y + 32));
+            if (pDist <= 340) {
+              soundFX.playPop(1.15);
+              this.openFerryPortMenu();
+              return;
+            } else {
+              this.showToast('Suba no cais e aproxime-se do barco do Barnabé para zarpar!');
+              return;
+            }
+          }
+
           const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
 
           // A tecla de interação continua disponível para ninhos instalados pelo jogador.
@@ -2233,7 +2260,8 @@ class RPGApplication {
     items = [],
     alreadyCreditedCurrency = false,
     alreadyAddedItems = [],
-    originWorldPos = null
+    originWorldPos = null,
+    onComplete = null
   } = {}) {
     const safeXP = Math.max(0, Math.floor(Number(xp) || 0));
     const safeGold = Math.max(0, Math.floor(Number(gold) || 0));
@@ -2286,10 +2314,18 @@ class RPGApplication {
         xp: safeXP,
         gold: safeGold,
         items: confirmedItems,
-        originWorldPos
+        originWorldPos,
+        onComplete
       });
     } else {
       this.updateGlobalWalletPills();
+      if (typeof onComplete === 'function') {
+        try {
+          onComplete();
+        } catch (err) {
+          console.error('Erro no onComplete de grantReward:', err);
+        }
+      }
     }
 
     return {
@@ -5058,7 +5094,7 @@ class RPGApplication {
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
-      if (!this.chestOpeningFX?.hasMovementLock()) {
+      if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
       }
 
@@ -5095,6 +5131,11 @@ class RPGApplication {
       // Update Wandering Animal Island NPCs & Heroes AI
       if (this.npcManager && !this.indoorSceneManager?.isInIndoorScene()) {
         this.npcManager.update(deltaTime, this.player, this.multiplayerClient, this.dayNightSystem, this.tileMap);
+      }
+
+      // Update live Ferry Voyage animation (when sailing between islands!)
+      if (this.ferryVoyage?.active) {
+        this.updateFerryVoyage(deltaTime);
       }
 
       // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
@@ -5597,6 +5638,10 @@ class RPGApplication {
       this.ctx.restore();
     }
 
+    if (this.mode === 'play' && this.ferryVoyage?.active) {
+      this.renderFerryVoyage(this.ctx);
+    }
+
     // 1. Day / Night Atmospheric Lighting Tint & Deep Night Darkness Overlay (Play Mode)
     if (this.mode === 'play' && this.biomeWeatherController) {
       this.biomeWeatherController.render(this.ctx, this.canvas.width, this.canvas.height);
@@ -5911,7 +5956,7 @@ class RPGApplication {
         const tx = ptx + dx;
         const ty = pty + dy;
         const decorCell = this.tileMap.getTile('decor', tx, ty);
-        if (decorCell && String(decorCell.tileId || '') === 'struct_wooden_pier') {
+        if (decorCell && (String(decorCell.tileId || '') === 'struct_wooden_pier' || String(decorCell.tileId || '') === 'struct_wooden_pier_north')) {
           soundFX.playPop(1.1);
           this.openFerryPortMenu();
           return true;
@@ -5928,7 +5973,7 @@ class RPGApplication {
         }
 
         // 2. Balsa Real do Barnabé (Menu de Portos entre as 4 Ilhas)
-        if (tid === 'struct_barnabe_ferry' || tid === 'struct_wooden_pier') {
+        if (tid.startsWith('struct_barnabe_ferry') || tid === 'struct_wooden_pier' || tid === 'struct_wooden_pier_north') {
           soundFX.playPop(1.1);
           this.openFerryPortMenu();
           return true;
@@ -6109,6 +6154,9 @@ class RPGApplication {
                 originWorldPos: {
                   x: worldX + tileSize * 0.5,
                   y: worldY + tileSize * 0.35
+                },
+                onComplete: () => {
+                  this.chestOpeningFX?.triggerPoof(chestKey);
                 }
               });
               this.triggerAutoSave();
@@ -6174,15 +6222,189 @@ class RPGApplication {
         const name = btn.dataset.portName;
         modal.style.display = 'none';
         soundFX.playPop(1.2);
-        this.indoorSceneManager?.playFadeTransition(() => {
-          const ts = this.tileMap?.tileSize || 64;
-          this.player.x = tx * ts;
-          this.player.y = ty * ts;
-          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-          this.triggerAutoSave();
-        }, { message: `Navegando para ${name}...`, holdSeconds: 0.35 });
+        this.startFerryVoyage({ tx, ty, name });
       });
     });
+  }
+
+  startFerryVoyage(dest) {
+    if (!dest || !this.tileMap || !this.player) return;
+    const ts = this.tileMap.tileSize || 64;
+    const startX = this.player.x + 32;
+    const startY = this.player.y + 32;
+    const endX = dest.tx * ts + 32;
+    const endY = dest.ty * ts + 32;
+
+    // Se já estiver no mesmo porto, apenas avisa
+    if (Math.hypot(endX - startX, endY - startY) < ts * 4) {
+      this.showToast(`Você já está ancorado em ${dest.name}!`, 2600);
+      return;
+    }
+
+    // Desmonta dragão com segurança antes de embarcar
+    if (this.player.isMounted && this.dragonManager) {
+      this.dragonManager.mode = 'follow';
+      this.dragonManager.flightAltitude = 0;
+      this.dragonManager.targetFlightAltitude = 0;
+      this.player.isMounted = false;
+    }
+
+    // Curva oceânica suave evitando atravessar o miolo das ilhas
+    const midX = (startX + endX) * 0.5;
+    let midY = (startY + endY) * 0.5;
+    // Se a rota passa horizontalmente por cima da Ilha Lua (x entre 0 e 70, y entre -25 e 20), contorna pelo canal sul (y = 32 * ts)!
+    if (midX > 0 && midX < 70 * ts && midY > -22 * ts && midY < 24 * ts) {
+      midY = 34 * ts;
+    }
+
+    this.ferryVoyage = {
+      active: true,
+      dest,
+      startX,
+      startY,
+      ctrlX: midX,
+      ctrlY: midY,
+      endX,
+      endY,
+      x: startX,
+      y: startY,
+      prevX: startX,
+      prevY: startY,
+      heading: 'east',
+      elapsed: 0,
+      duration: 2.6,
+      wake: []
+    };
+  }
+
+  updateFerryVoyage(dt) {
+    const v = this.ferryVoyage;
+    if (!v || !v.active) return;
+
+    v.elapsed += dt;
+    const rawT = Math.min(1, v.elapsed / v.duration);
+    // Ease-in-out cúbico suave (zarpa acelerando e atraca desacelerando!)
+    const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+    const omt = 1 - t;
+
+    v.prevX = v.x;
+    v.prevY = v.y;
+    v.x = omt * omt * v.startX + 2 * omt * t * v.ctrlX + t * t * v.endX;
+    v.y = omt * omt * v.startY + 2 * omt * t * v.ctrlY + t * t * v.endY;
+
+    const dx = v.x - v.prevX;
+    const dy = v.y - v.prevY;
+    if (Math.hypot(dx, dy) > 0.25) {
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        v.heading = dx >= 0 ? 'east' : 'west';
+      } else {
+        v.heading = dy >= 0 ? 'south' : 'north';
+      }
+    }
+
+    // Sincroniza posição do player a bordo e câmera acompanhando o barco
+    this.player.x = v.x - 32;
+    this.player.y = v.y - 32;
+    this.player.direction = v.heading;
+    this.camera?.follow(v.x, v.y, 0.35);
+
+    // Partículas de espuma branca no rastro da água
+    if (Math.random() < 0.7) {
+      v.wake.push({
+        x: v.x + (Math.random() - 0.5) * 24,
+        y: v.y + 18 + (Math.random() - 0.5) * 14,
+        r: 7 + Math.random() * 6,
+        life: 0,
+        maxLife: 0.55
+      });
+    }
+    for (let i = v.wake.length - 1; i >= 0; i--) {
+      v.wake[i].life += dt;
+      v.wake[i].r += dt * 18;
+      if (v.wake[i].life >= v.wake[i].maxLife) v.wake.splice(i, 1);
+    }
+
+    if (rawT >= 1) {
+      const ts = this.tileMap?.tileSize || 64;
+      this.player.x = v.dest.tx * ts;
+      this.player.y = v.dest.ty * ts;
+      this.camera?.follow(this.player.x + 32, this.player.y + 32, 1.0);
+      this.ferryVoyage = null;
+      soundFX.playPop(1.3);
+      this.showToast(`Chegou em ${v.dest.name}!`, 3200);
+      this.triggerAutoSave();
+    }
+  }
+
+  renderFerryVoyage(ctx) {
+    const v = this.ferryVoyage;
+    if (!v || !v.active || !this.camera) return;
+
+    const zoom = this.camera.zoom || 1;
+    const screen = this.camera.worldToScreen(v.x, v.y);
+    const bobY = Math.sin(v.elapsed * 6.5) * 4 * zoom;
+
+    ctx.save();
+
+    // 1. Rastro de espuma branca na água
+    for (let i = 0; i < v.wake.length; i++) {
+      const p = v.wake[i];
+      const ps = this.camera.worldToScreen(p.x, p.y);
+      const alpha = (1 - p.life / p.maxLife) * 0.65;
+      ctx.fillStyle = `rgba(224, 247, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(ps.x, ps.y, p.r * zoom, p.r * 0.55 * zoom, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Sprite do barco na perspectiva correta (Norte, Sul, Leste ou Oeste espelhado)
+    const spriteId =
+      v.heading === 'north' ? 'struct_barnabe_ferry_north' :
+      v.heading === 'south' ? 'struct_barnabe_ferry_south' :
+      'struct_barnabe_ferry';
+    const meta = this.assetLoader?.getTileMetadata?.(spriteId);
+    const img = meta?.src ? this.assetLoader.getImage(meta.src) : null;
+
+    if (img) {
+      const isVertical = v.heading === 'north' || v.heading === 'south';
+      const drawW = (isVertical ? 148 : 220) * zoom;
+      const drawH = (isVertical ? 196 : 132) * zoom;
+
+      ctx.save();
+      ctx.translate(screen.x, screen.y + bobY);
+      if (v.heading === 'west') ctx.scale(-1, 1);
+      ctx.drawImage(img, -drawW / 2, -drawH * 0.62, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 3. Banner aconchegante Animal Island UI no topo da tela
+    const label = `Navegando para ${v.dest.name}...`;
+    ctx.font = '800 15px "Nunito", sans-serif';
+    const tw = ctx.measureText(label).width;
+    const bw = tw + 44;
+    const bh = 38;
+    const bx = (this.canvas.width - bw) / 2;
+    const by = 22;
+
+    ctx.fillStyle = '#0f8e83';
+    ctx.beginPath();
+    ctx.roundRect(bx, by + 4, bw, bh, 50);
+    ctx.fill();
+
+    ctx.fillStyle = '#fdfbf7';
+    ctx.strokeStyle = '#19c8b9';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 50);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#794f27';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, this.canvas.width / 2, by + bh / 2);
+
+    ctx.restore();
   }
 
   interactWithNPC(npc) {
