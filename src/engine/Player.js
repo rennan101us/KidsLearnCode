@@ -443,6 +443,20 @@ export class Player {
 
     const feet = this.getFeetBox(testPlayerX, testPlayerY);
 
+    // Bloqueio estrito de caminhar sobre lava/magma a pé (apenas dragões de fogo/voadores/míticos podem cruzar magma!)
+    const isFireMount = isMounted && (
+      activeDragon.element === 'Fogo' || activeDragon.element === 'fire' ||
+      activeDragon.category === 'mythic' || activeDragon.id?.includes('fire') ||
+      activeDragon.id?.includes('pyro') || activeDragon.id?.includes('ignis') || activeDragon.id?.includes('magma')
+    );
+    if (!isFireMount && !(isMountedFly && flightAlt >= 15)) {
+      const fCx = feet.x + feet.w * 0.5;
+      const fCy = feet.y + feet.h * 0.5;
+      if (tileMap.isMagmaAt(fCx, fCy, assetLoader)) {
+        return true;
+      }
+    }
+
     // Prevenção de colisão física contra NPCs vivos que passeiam pela ilha (quando no chão ou voo rasante)
     if (npcManager && typeof npcManager.getEntities === 'function' && flightAlt < 30) {
       const curFeet = this.getFeetBox(this.x, this.y);

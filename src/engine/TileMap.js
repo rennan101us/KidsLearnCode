@@ -605,6 +605,8 @@ export class TileMap {
       if (cell && cell.tileId) {
         const id = cell.tileId.toLowerCase();
         if (isWaterfallTile(id)) continue;
+        // Flat decorative overlays (shadows, burnt grass, flowers) never act as bridges over water
+        if (id.startsWith('tile_decor_') || id.startsWith('flower') || id === 'tall-grass' || id.startsWith('mushroom')) continue;
         // If it's a bridge, platform, path, or any non-water structure, it covers the water
         const isWaterTile = id === 'water-wind-waker' || id === 'water-animated' || id.includes('water');
         if (!isWaterTile) {
@@ -641,6 +643,8 @@ export class TileMap {
       if (cell && cell.tileId) {
         const id = cell.tileId.toLowerCase();
         if (isWaterfallTile(id)) continue;
+        // Flat decorative overlays (shadows, burnt grass, flowers) never act as bridges over magma
+        if (id.startsWith('tile_decor_') || id.startsWith('flower') || id === 'tall-grass' || id.startsWith('mushroom')) continue;
         const isMagmaTile = id === 'magma-animated' || id === 'magma-stylized' || id.includes('magma') || id.includes('lava');
         if (!isMagmaTile) return false;
       }
