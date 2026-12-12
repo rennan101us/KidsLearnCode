@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Penhasco da Ilha Lua (Base)</title>
+
+  
+  <rect x="0" y="0" width="64" height="64" fill="#7a583e"/>
+  <rect x="2" y="0" width="60" height="64" fill="#9c704c"/>
+  <path d="M2 16 L29 20 L62 14" fill="none" stroke="#5c3c26" stroke-width="2"/>
+  <path d="M2 38 L38 34 L62 40" fill="none" stroke="#5c3c26" stroke-width="2"/>
+  <rect x="5" y="22" width="15" height="10" rx="3" fill="#b88962" opacity="0.5"/>
+  <rect x="28" y="42" width="14" height="10" rx="3" fill="#b88962" opacity="0.45"/>
+
+  <rect x="0" y="54" width="64" height="10" fill="#7a583e"/>
+  <path d="M0 56 Q16 53 32 56 T64 56 V64 H0 Z" fill="#5c3c26"/>
+
+</svg>

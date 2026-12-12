@@ -5005,5 +5005,214 @@
         ]
       }
     ]
+  },
+  "tile_cliff_lua_top": {
+    "nome": "Penhasco da Ilha Lua (Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_top",
+        "arquivo": "cenario/tile_cliff_lua_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_base": {
+    "nome": "Penhasco da Ilha Lua (Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_base",
+        "arquivo": "cenario/tile_cliff_lua_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_left_top": {
+    "nome": "Penhasco da Ilha Lua (Canto Esq. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_left_top",
+        "arquivo": "cenario/tile_cliff_lua_left_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_left_base": {
+    "nome": "Penhasco da Ilha Lua (Canto Esq. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_left_base",
+        "arquivo": "cenario/tile_cliff_lua_left_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_right_top": {
+    "nome": "Penhasco da Ilha Lua (Canto Dir. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_right_top",
+        "arquivo": "cenario/tile_cliff_lua_right_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_right_base": {
+    "nome": "Penhasco da Ilha Lua (Canto Dir. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_right_base",
+        "arquivo": "cenario/tile_cliff_lua_right_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_rim_n": {
+    "nome": "Borda Norte de Platô da Ilha Lua",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_rim_n",
+        "arquivo": "cenario/tile_cliff_lua_rim_n.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_rim_w": {
+    "nome": "Borda Oeste de Platô da Ilha Lua",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_rim_w",
+        "arquivo": "cenario/tile_cliff_lua_rim_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_rim_e": {
+    "nome": "Borda Leste de Platô da Ilha Lua",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_rim_e",
+        "arquivo": "cenario/tile_cliff_lua_rim_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_rim_nw": {
+    "nome": "Canto NO de Platô da Ilha Lua",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_rim_nw",
+        "arquivo": "cenario/tile_cliff_lua_rim_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_rim_ne": {
+    "nome": "Canto NE de Platô da Ilha Lua",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_rim_ne",
+        "arquivo": "cenario/tile_cliff_lua_rim_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

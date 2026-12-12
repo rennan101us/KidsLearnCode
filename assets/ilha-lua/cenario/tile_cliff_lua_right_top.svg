@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Penhasco da Ilha Lua (Dir. Topo)</title>
+
+  
+  <rect x="0" y="0" width="54" height="64" fill="#7a583e"/>
+  <rect x="2" y="0" width="50" height="64" fill="#9c704c"/>
+  <path d="M2 16 L24 20 L52 14" fill="none" stroke="#5c3c26" stroke-width="2"/>
+  <path d="M2 38 L32 34 L52 40" fill="none" stroke="#5c3c26" stroke-width="2"/>
+  <rect x="5" y="22" width="13" height="10" rx="3" fill="#b88962" opacity="0.5"/>
+  <rect x="24" y="42" width="12" height="10" rx="3" fill="#b88962" opacity="0.45"/>
+
+  <rect x="0" y="0" width="54" height="12" fill="#70c0a0"/>
+  <path d="M0 11 Q18 16 36 11 T54 11 L54 16 Q36 21 18 16 T0 16 Z" fill="#5c3c26"/>
+  <path d="M0 8 Q18 13 36 8 T54 8 L54 12 Q36 17 18 12 T0 12 Z" fill="#58b890"/>
+  <rect x="52" y="0" width="4" height="64" fill="#5c3c26"/>
+
+</svg>
