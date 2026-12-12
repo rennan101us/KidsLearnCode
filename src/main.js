@@ -8030,8 +8030,24 @@ class RPGApplication {
           skillBtn.id = `dragon-skill-btn-${i}`;
           skillBtn.setAttribute('data-skill-idx', i);
 
-          const aoeDesc = this.dragonManager.getAoEDescription(activeDragon);
-          skillBtn.title = `[Tecla ${i + 1}] ${skill.name} - ${skill.desc || ''} (Alcance: ${aoeDesc})`;
+          const reqLvl = this.dragonManager.getSkillRequiredLevel(i);
+          const isUnlocked = this.dragonManager.isSkillUnlocked(activeDragon, i);
+          const lvl = activeDragon.level || 1;
+          const reachTiles = i === 0
+            ? Math.min(6, 2 + Math.floor((lvl - 1) / 10))
+            : i === 1
+              ? Math.min(8, 3 + Math.floor((lvl - 1) / 9))
+              : i === 2
+                ? Math.min(10, 4 + Math.floor((lvl - 1) / 8))
+                : 0;
+          const rangeText = i === 3 ? 'Esquiva' : `${reachTiles} tiles`;
+          skillBtn.title = isUnlocked
+            ? `[Tecla ${i + 1}] ${skill.name} - ${skill.desc || ''} (Alcance: ${rangeText})`
+            : `[Bloqueada] ${skill.name} — Requer Dragão Nível ${reqLvl}`;
+          if (!isUnlocked) {
+            skillBtn.style.opacity = '0.58';
+            skillBtn.style.filter = 'grayscale(0.55)';
+          }
 
           skillBtn.innerHTML = `
             <span class="dragon-skill-key-badge">${i + 1}</span>
@@ -8039,6 +8055,10 @@ class RPGApplication {
               ${getDragonSkillIconSvg(skill, activeDragon, { size: 32 })}
             </div>
             <span class="dragon-skill-name-label">${skill.name.split(' ')[0]}</span>
+            <div class="dragon-skill-lock-overlay" id="dragon-skill-lock-${i}" style="display:${isUnlocked ? 'none' : 'flex'};position:absolute;inset:0;border-radius:inherit;background:rgba(45,30,18,0.68);color:#fdfbf7;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:900;pointer-events:none;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Nv.${reqLvl}</span>
+            </div>
             <div class="dragon-skill-cooldown-overlay" id="dragon-skill-cd-${i}" style="display: none;">
               <div class="dragon-skill-cooldown-fill" id="dragon-skill-cd-fill-${i}"></div>
               <span class="dragon-skill-cd-text">0.0s</span>
@@ -8050,10 +8070,66 @@ class RPGApplication {
               soundFX.playPop(0.8);
               return;
             }
-            this.dragonManager.castSkill(i, this.player, this.tileMap, this.camera);
+            const res = this.dragonManager.castSkill(i, this.player, this.tileMap, this.camera);
+            if (res && !res.success && res.reason) {
+              soundFX.playPop(0.75);
+              this.showToast(res.reason, 2800);
+            }
           });
 
           skillBar.appendChild(skillBtn);
+        }
+
+        // Feed Dragon button right beside the 4 skills for gradual HP recovery!
+        const feedBtn = document.createElement('button');
+        feedBtn.id = 'dragon-feed-btn';
+        feedBtn.className = 'dragon-skill-btn';
+        feedBtn.title = 'Alimentar Dragão (recupera HP gradualmente usando Fruta Energética, Peixe ou Flor)';
+        feedBtn.style.cssText = 'border-color:#0f8e83;background:#e6f9f6;';
+        feedBtn.innerHTML = `
+          <div class="dragon-skill-icon-wrap" style="color:#0f8e83;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/>
+              <path d="M10 2c1 .5 2 2 2 5"/>
+            </svg>
+          </div>
+          <span class="dragon-skill-name-label" id="dragon-feed-label" style="color:#0f8e83;">Comida</span>
+        `;
+        feedBtn.addEventListener('click', () => {
+          const foodPriority = ['sea_bass', 'item_energy_berry', 'magic_flower', 'seed_berry_bush', 'soft_hay'];
+          const foundFood = foodPriority.find(fid => (this.inventorySystem?.getItemCount?.(fid) || 0) > 0);
+          if (!foundFood) {
+            soundFX.playPop(0.75);
+            this.showToast('Sem comida na mochila! Compre Fruta Energética no Cromos ou pesque Robalos.', 3200);
+            return;
+          }
+          const res = this.dragonManager.feedActiveDragon(foundFood, this.inventorySystem);
+          if (res?.success) {
+            this.showToast(res.message, 3000);
+            this.updateInventoryUI?.();
+          } else if (res?.reason) {
+            soundFX.playPop(0.8);
+            this.showToast(res.reason, 2600);
+          }
+        });
+        skillBar.appendChild(feedBtn);
+      }
+
+      // Dynamically sync lock overlays (in case dragon leveled up!) & food count
+      const feedLabel = document.getElementById('dragon-feed-label');
+      if (feedLabel && this.inventorySystem) {
+        const totalFood = ['sea_bass', 'item_energy_berry', 'magic_flower', 'seed_berry_bush', 'soft_hay']
+          .reduce((sum, fid) => sum + (this.inventorySystem.getItemCount?.(fid) || 0), 0);
+        feedLabel.textContent = totalFood > 0 ? `Curar (${totalFood})` : 'Comida';
+      }
+      for (let i = 0; i < 4; i++) {
+        const lockEl = document.getElementById(`dragon-skill-lock-${i}`);
+        const skillBtn = document.getElementById(`dragon-skill-btn-${i}`);
+        const isUnlocked = this.dragonManager.isSkillUnlocked(activeDragon, i);
+        if (lockEl) lockEl.style.display = isUnlocked ? 'none' : 'flex';
+        if (skillBtn) {
+          skillBtn.style.opacity = isUnlocked ? '' : '0.58';
+          skillBtn.style.filter = isUnlocked ? '' : 'grayscale(0.55)';
         }
       }
 

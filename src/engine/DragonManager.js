@@ -1,5 +1,16 @@
 import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonSprites.js';
 import { DragonSkillVFX } from './vfx/DragonSkillVFX.js';
+import { soundFX } from './SoundFX.js';
+
+export const SKILL_UNLOCK_LEVELS = [1, 6, 12, 3]; // Slot 1 (Básica): Nv.1 | Slot 2 (Área): Nv.6 | Slot 3 (Suprema): Nv.12 | Slot 4 (Esquiva): Nv.3
+
+export const DRAGON_FOOD_ITEMS = {
+  item_energy_berry: { name: 'Fruta Energética', hpPct: 0.55, energy: 45, duration: 8 },
+  sea_bass: { name: 'Robalo Fresco', hpPct: 0.65, energy: 35, duration: 8 },
+  magic_flower: { name: 'Flor Astral', hpPct: 0.50, energy: 40, duration: 8 },
+  seed_berry_bush: { name: 'Frutas Silvestres', hpPct: 0.35, energy: 25, duration: 8 },
+  soft_hay: { name: 'Feno Fresco', hpPct: 0.30, energy: 20, duration: 8 }
+};
 
 /**
  * Dragon Manager - Sprint 5 Complete System
@@ -1041,17 +1052,17 @@ export class DragonManager {
     const startTx = Math.floor((baseWorldX + 32) / tileSize);
     const startTy = Math.floor((baseWorldY + 44) / tileSize);
 
-    // Reach in tiles in the direction of the attack (minimum 3 tiles forward for all skills)
-    let reach = 3;
+    // Reach in tiles in the direction of the attack — proportional to dragon level with explicit max caps!
+    let reach = 2;
     if (slotIndex === 0) {
-      // Skill 1: Fast direct line (3 to 7 tiles)
-      reach = Math.max(3, Math.min(7, 3 + Math.floor((level - 1) / 18)));
+      // Skill 1 (Básica): 2 tiles at Lv.1 -> max 6 tiles at Lv.41+
+      reach = Math.max(2, Math.min(6, 2 + Math.floor((level - 1) / 10)));
     } else if (slotIndex === 1) {
-      // Skill 2: Terrain cone / blast (4 to 8 tiles)
-      reach = Math.max(4, Math.min(8, 4 + Math.floor((level - 1) / 14)));
+      // Skill 2 (Área / Terreno): 3 tiles at Lv.1 -> max 8 tiles at Lv.46+
+      reach = Math.max(3, Math.min(8, 3 + Math.floor((level - 1) / 9)));
     } else if (slotIndex === 2) {
-      // Skill 3: Ultimate devastation (5 to 12 tiles)
-      reach = Math.max(5, Math.min(12, 5 + Math.floor((level - 1) / 10)));
+      // Skill 3 (Suprema): 4 tiles at Lv.1 -> max 10 tiles at Lv.49+
+      reach = Math.max(4, Math.min(10, 4 + Math.floor((level - 1) / 8)));
     }
 
     const tileMap = new Map();
@@ -1088,19 +1099,126 @@ export class DragonManager {
       }
     }
 
-    // High level (80+) Mega Screen-Wide AoE
-    if (level >= 80) {
-      const extraRadius = isUltimate ? 5 : 3;
-      for (let dy = -extraRadius; dy <= extraRadius; dy++) {
-        for (let dx = -extraRadius; dx <= extraRadius; dx++) {
-          if (Math.hypot(dx, dy) <= extraRadius) {
-            addTile(startTx + dx, startTy + dy, Math.hypot(dx, dy));
-          }
-        }
+    return Array.from(tileMap.values());
+  }
+
+  getSkillRequiredLevel(slotIndex) {
+    return SKILL_UNLOCK_LEVELS[slotIndex] || 1;
+  }
+
+  isSkillUnlocked(dragon, slotIndex) {
+    const lvl = dragon?.level || 1;
+    return lvl >= this.getSkillRequiredLevel(slotIndex);
+  }
+
+  spawnCartoonPoof(cx, cy) {
+    // Play crisp cartoon "poof" sound
+    try { soundFX?.playPoof?.(); } catch (_) {}
+
+    // 14 expanding fluffy cartoon smoke clouds
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+      const spd = 28 + Math.random() * 68;
+      this.combatParticles.push({
+        type: 'poof_cloud',
+        x: cx + Math.cos(ang) * (6 + Math.random() * 10),
+        y: cy + Math.sin(ang) * (6 + Math.random() * 10),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 14,
+        drag: 0.90,
+        size: 13 + Math.random() * 11,
+        growth: 16,
+        color: i % 3 === 0 ? '#f8f8f0' : '#fdfbf7',
+        strokeColor: '#64748b',
+        alpha: 1.0,
+        life: 0,
+        maxLife: 0.65 + Math.random() * 0.25
+      });
+    }
+    // Central big cartoon puff
+    this.combatParticles.push({
+      type: 'poof_cloud',
+      x: cx,
+      y: cy - 4,
+      vx: 0,
+      vy: -8,
+      drag: 0.92,
+      size: 22,
+      growth: 24,
+      color: '#ffffff',
+      strokeColor: '#64748b',
+      alpha: 1.0,
+      life: 0,
+      maxLife: 0.72
+    });
+    // 6 popping golden cartoon stars
+    for (let s = 0; s < 6; s++) {
+      const ang = (s / 6) * Math.PI * 2 + 0.25;
+      const spd = 70 + Math.random() * 45;
+      this.combatParticles.push({
+        type: 'star_spark',
+        x: cx,
+        y: cy - 4,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 18,
+        drag: 0.92,
+        size: 6 + Math.random() * 3,
+        color: s % 2 === 0 ? '#fde047' : '#ffffff',
+        angle: Math.random() * Math.PI,
+        rotSpeed: 6,
+        alpha: 1.0,
+        life: 0,
+        maxLife: 0.55
+      });
+    }
+  }
+
+  feedActiveDragon(itemId, inventorySystem = null) {
+    const dragon = this.getActiveDragon();
+    if (!dragon) return { success: false, reason: 'Nenhum dragão ativo na equipe para alimentar!' };
+    const food = DRAGON_FOOD_ITEMS[itemId];
+    if (!food) return { success: false, reason: 'Este item não pode ser dado como alimento ao dragão.' };
+
+    const maxHp = dragon.maxHp || 100;
+    const maxEnergy = dragon.maxEnergy || 100;
+    if ((dragon.hp ?? maxHp) >= maxHp && (dragon.energy ?? maxEnergy) >= maxEnergy) {
+      return { success: false, reason: `${dragon.name} já está com HP e energia cheios!` };
+    }
+
+    if (inventorySystem && typeof inventorySystem.removeItem === 'function') {
+      const removed = inventorySystem.removeItem(itemId, 1);
+      if (!removed) {
+        return { success: false, reason: `Você não possui ${food.name} na mochila!` };
       }
     }
 
-    return Array.from(tileMap.values());
+    const totalHeal = Math.max(15, Math.round(maxHp * food.hpPct));
+    dragon.hpRegenRemaining = (dragon.hpRegenRemaining || 0) + totalHeal;
+    dragon.hpRegenRate = Math.max(totalHeal / (food.duration || 8), 4);
+    dragon.hpRegenTickAccum = 0.85;
+    dragon.energy = Math.min(maxEnergy, (dragon.energy ?? maxEnergy) + food.energy);
+
+    try { soundFX?.playPop?.(1.3); } catch (_) {}
+    const fxX = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+      ? window.game.player.x + 32 : this.x + 32;
+    const fxY = (this.mode === 'mounted' && typeof window !== 'undefined' && window.game?.player)
+      ? window.game.player.y + 18 : this.y + 18;
+    this.damageNumbers.push({
+      x: fxX,
+      y: fxY,
+      text: `Alimentado! +${totalHeal} HP`,
+      color: '#10b981',
+      alpha: 1.0,
+      life: 0,
+      maxLife: 1.3
+    });
+
+    return {
+      success: true,
+      foodName: food.name,
+      totalHeal,
+      message: `${dragon.name} comeu ${food.name} e está recuperando +${totalHeal} HP gradualmente!`
+    };
   }
 
   getAoEDescription(dragon) {
@@ -1133,6 +1251,14 @@ export class DragonManager {
     const skill = skills[slotIndex];
     if (!skill) {
       return { success: false, reason: 'Habilidade não disponível!' };
+    }
+
+    const reqLevel = this.getSkillRequiredLevel(slotIndex);
+    if ((dragon.level || 1) < reqLevel) {
+      return {
+        success: false,
+        reason: `${skill.name} bloqueada! Requer dragão Nível ${reqLevel} (atual: Nv.${dragon.level || 1}).`
+      };
     }
 
     // Cooldown check
@@ -1247,6 +1373,7 @@ export class DragonManager {
 
     // Check wild dragons in AoE (Damage, Push & AI Combat Reactions)
     for (const wild of this.wildDragons.values()) {
+      if (wild.fsmState === 'respawning' || wild.hp <= 0) continue;
       for (const tile of affectedTiles) {
         if (Math.hypot(wild.x + 32 - tile.x, wild.y + 32 - tile.y) < 54) {
           wild.x += kx * knockbackDist;
@@ -1266,18 +1393,18 @@ export class DragonManager {
           });
 
           if (wild.hp <= 0) {
-            // Duelo de Sintonia vencido: dragão se acalma, concede XP/Cristal e descansa
+            // Dragão selvagem derrotado: fumaça cartoon + som "poof", desaparece e entra em respawn de 5 minutos (300s)!
             if (typeof this.addExperienceToActive === 'function') {
               this.addExperienceToActive(60);
             }
             if (typeof this.onWildDragonDefeated === 'function') {
               this.onWildDragonDefeated(wild, dragon);
             }
-            wild.fsmState = 'sleep';
-            wild.stateTimer = 10.0;
-            wild.emote = { type: 'zzz', timer: 5.0 };
-            wild.hp = wild.maxHp || 100;
-            this.spawnSummonParticles(wild.x + 32, wild.y + 32, wild);
+            this.spawnCartoonPoof(wild.x + 32, wild.y + 32);
+            wild.fsmState = 'respawning';
+            wild.respawnTimer = 300.0; // 5 minutos para respawn
+            wild.hp = 0;
+            wild.emote = null;
           } else if (wild.personality === 'timid') {
             // Timid dragon flees in terror
             wild.fsmState = 'flee';
@@ -1659,19 +1786,8 @@ export class DragonManager {
       }
     }
 
-    // Create Defeat & Reverse Hatch Egg Transformation Animation
-    this.defeatAnimations.push({
-      x: animX,
-      y: animY,
-      dragon: { ...dragon },
-      timer: 0,
-      duration: 2.6,
-      color: dragon.color || '#38bdf8',
-      secondaryColor: dragon.secondaryColor || '#fef08a'
-    });
-
-    // Spawn initial magical summoning poof
-    this.spawnSummonParticles(animX, animY, dragon);
+    // Cartoon smoke poof + "poof" sound: dragon vanishes cleanly on defeat!
+    this.spawnCartoonPoof(animX, animY);
 
     // Convert dragon to Egg and insert into Inventory System
     let egg = null;
@@ -1733,10 +1849,47 @@ export class DragonManager {
     }
     this.updateWildDragons(dt, player, tileMap);
 
-    // 0b. Check if Active Dragon was Defeated (HP <= 0) -> Trigger Reverse Egg Crystallization
+    // 0b. Check if Active Dragon was Defeated (HP <= 0) -> Cartoon Poof & Vanish
     const activeDragon = this.getActiveDragon();
     if (activeDragon && activeDragon.hp !== undefined && activeDragon.hp <= 0) {
       this.triggerDragonDefeat(activeDragon, player, inventorySystem);
+    } else if (activeDragon && activeDragon.hpRegenRemaining > 0) {
+      // Gradual HP recovery (HoT) from feeding the player's dragon
+      const maxHp = activeDragon.maxHp || 100;
+      const healStep = Math.min(activeDragon.hpRegenRemaining, (activeDragon.hpRegenRate || 8) * dt);
+      activeDragon.hp = Math.min(maxHp, (activeDragon.hp ?? maxHp) + healStep);
+      activeDragon.hpRegenRemaining = Math.max(0, activeDragon.hpRegenRemaining - healStep);
+      activeDragon.hpRegenTickAccum = (activeDragon.hpRegenTickAccum || 0) + dt;
+      if (activeDragon.hpRegenTickAccum >= 1.0) {
+        activeDragon.hpRegenTickAccum -= 1.0;
+        const tickAmt = Math.max(1, Math.round(activeDragon.hpRegenRate || 8));
+        const fxX = (this.mode === 'mounted' && player) ? player.x + 32 : this.x + 32;
+        const fxY = (this.mode === 'mounted' && player) ? player.y + 8 : this.y + 8;
+        this.damageNumbers.push({
+          x: fxX + (Math.random() - 0.5) * 18,
+          y: fxY,
+          text: `+${tickAmt} HP`,
+          color: '#10b981',
+          alpha: 1.0,
+          life: 0,
+          maxLife: 0.9
+        });
+        this.combatParticles.push({
+          type: 'star_spark',
+          x: fxX + (Math.random() - 0.5) * 26,
+          y: fxY + 12,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -26,
+          size: 5,
+          color: '#34d399',
+          alpha: 1.0,
+          life: 0,
+          maxLife: 0.7
+        });
+      }
+      if (activeDragon.hp >= maxHp) {
+        activeDragon.hpRegenRemaining = 0;
+      }
     }
 
     // 0c. Update active defeat & egg transformation animations
@@ -2285,6 +2438,22 @@ export class DragonManager {
   // Update FSM for all Wild Dragons (Chase, Attack, Flee, Roam, Sleep)
   updateWildDragons(dt, player, tileMap) {
     for (const entity of this.wildDragons.values()) {
+      // Handle 5-minute respawn timer for defeated wild dragons
+      if (entity.fsmState === 'respawning') {
+        entity.respawnTimer = (entity.respawnTimer || 0) - dt;
+        if (entity.respawnTimer <= 0) {
+          entity.x = entity.originX;
+          entity.y = entity.originY;
+          entity.targetX = entity.originX;
+          entity.targetY = entity.originY;
+          entity.hp = entity.maxHp || 120;
+          entity.energy = entity.maxEnergy || 100;
+          entity.fsmState = 'idle';
+          entity.stateTimer = 2.0 + Math.random() * 2.0;
+          this.spawnCartoonPoof(entity.x + 32, entity.y + 32);
+        }
+        continue;
+      }
       entity.animTimer += dt;
 
       // Energy regeneration & Attack Cooldown
@@ -2670,6 +2839,7 @@ export class DragonManager {
   }
 
   renderWildDragonEntityBody(ctx, entity, player = null) {
+    if (entity.fsmState === 'respawning') return;
     ctx.save();
 
     const dir = entity.direction || 'south';
@@ -2821,6 +2991,7 @@ export class DragonManager {
   }
 
   renderWildDragonEntityOverlay(ctx, entity, player = null) {
+    if (entity.fsmState === 'respawning') return;
     ctx.save();
 
     const alt = entity.flightAltitude || 0;
@@ -3709,7 +3880,25 @@ export class DragonManager {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      if (p.type === 'slash_wave') {
+      if (p.type === 'poof_cloud') {
+        // Fluffy cel-shaded cartoon smoke puff with crisp outline & highlight
+        const rad = Math.max(3, p.size || 16);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = p.color || '#fdfbf7';
+        ctx.strokeStyle = p.strokeColor || '#64748b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Soft inner white highlight crescent
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-rad * 0.28, -rad * 0.28, rad * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (p.type === 'slash_wave') {
         // Crescent energy blade traveling forward in facing direction
         ctx.save();
         ctx.translate(p.x, p.y);
