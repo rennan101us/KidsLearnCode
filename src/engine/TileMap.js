@@ -2784,18 +2784,17 @@ export class TileMap {
     const decor = this.layers.decor;
     const S = this.tileSize;
 
-    const isGlacialInteriorLand = (nx, ny) => {
-      const cell = ground.get(this.getKey(nx, ny));
-      if (!cell || !cell.tileId) return false;
-      const id = cell.tileId;
-      return id === 'tile_ground_snow' || id === 'tile_ground_glacial_path';
-    };
-
-    const isGlacialAnySnowLand = (nx, ny) => {
+    const solid = this.layers.solid;
+    const isGlacialSnowLand = (nx, ny) => {
       const cell = ground.get(this.getKey(nx, ny));
       if (!cell || !cell.tileId) return false;
       const id = cell.tileId;
       return id.startsWith('tile_ground_snow') || id === 'tile_ground_glacial_path';
+    };
+
+    const hasCoastalCliffAt = (nx, ny) => {
+      const c = solid?.get(this.getKey(nx, ny));
+      return Boolean(c?.tileId?.startsWith('tile_cliff_glacial_coast'));
     };
 
     const hasWaterfallAt = (nx, ny) => {
@@ -2806,10 +2805,10 @@ export class TileMap {
     };
 
     const drawBand = (x, y, bn, bs, bw, be, bnw, bne, bsw, bse, padN, padS, padW, padE, rad, innerR, color) => {
-      const top = bn ? padN : -18;
-      const bottom = bs ? padS : -18;
-      const left = bw ? padW : -18;
-      const right = be ? padE : -18;
+      const top = bn ? padN : -20;
+      const bottom = bs ? padS : -20;
+      const left = bw ? padW : -20;
+      const right = be ? padE : -20;
       const rx = x + left;
       const ry = y + top;
       const rw = Math.max(0, S - left - right);
@@ -2819,49 +2818,43 @@ export class TileMap {
       ctx.fillStyle = color;
       if (bn || bs || bw || be) {
         ctx.beginPath();
-        ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+        ctx.rect(x - 1, y - 1, S + 2, S + 2);
         if (rw > 0 && rh > 0) ctx.roundRect(rx, ry, rw, rh, r);
         ctx.fill('evenodd');
       }
       if (!bn && !bw && bnw) {
-        ctx.beginPath(); ctx.moveTo(x - 0.6, y - 0.6); ctx.arc(x, y, innerR, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 1, y - 1); ctx.arc(x, y, innerR, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
       }
       if (!bn && !be && bne) {
-        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y - 0.6); ctx.arc(x + S, y, innerR, Math.PI * 0.5, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + S + 1, y - 1); ctx.arc(x + S, y, innerR, Math.PI * 0.5, Math.PI); ctx.closePath(); ctx.fill();
       }
       if (!bs && !bw && bsw) {
-        ctx.beginPath(); ctx.moveTo(x - 0.6, y + S + 0.6); ctx.arc(x, y + S, innerR, -Math.PI * 0.5, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 1, y + S + 1); ctx.arc(x, y + S, innerR, -Math.PI * 0.5, 0); ctx.closePath(); ctx.fill();
       }
       if (!bs && !be && bse) {
-        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y + S + 0.6); ctx.arc(x + S, y + S, innerR, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + S + 1, y + S + 1); ctx.arc(x + S, y + S, innerR, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
       }
     };
 
     for (let i = 0; i < waveCells.length; i++) {
       const { tx, ty, x, y } = waveCells[i];
-      // Detecta se esta célula de água é um canal/bacia interna (ou desembocadura tocando a costa da ilha)
-      // — nunca pinta margem interna no oceano aberto fora da ilha!
-      const anyN = isGlacialAnySnowLand(tx, ty - 1);
-      const anyS = isGlacialAnySnowLand(tx, ty + 1);
-      const anyW = isGlacialAnySnowLand(tx - 1, ty);
-      const anyE = isGlacialAnySnowLand(tx + 1, ty);
-      const isChannelMouth = (anyN && anyS) || (anyW && anyE);
-      const checkBank = isChannelMouth ? isGlacialAnySnowLand : isGlacialInteriorLand;
+      // Pula células de água cobertas pela falésia costeira sul 3D de iceberg
+      if (hasCoastalCliffAt(tx, ty)) continue;
 
-      const bn = checkBank(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
-      const bs = checkBank(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
-      const bw = checkBank(tx - 1, ty);
-      const be = checkBank(tx + 1, ty);
-      const bnw = checkBank(tx - 1, ty - 1);
-      const bne = checkBank(tx + 1, ty - 1);
-      const bsw = checkBank(tx - 1, ty + 1);
-      const bse = checkBank(tx + 1, ty + 1);
+      const bn = isGlacialSnowLand(tx, ty - 1) && !hasWaterfallAt(tx, ty - 1) && !hasWaterfallAt(tx, ty);
+      const bs = isGlacialSnowLand(tx, ty + 1) && !hasWaterfallAt(tx, ty + 1);
+      const bw = isGlacialSnowLand(tx - 1, ty);
+      const be = isGlacialSnowLand(tx + 1, ty);
+      const bnw = isGlacialSnowLand(tx - 1, ty - 1);
+      const bne = isGlacialSnowLand(tx + 1, ty - 1);
+      const bsw = isGlacialSnowLand(tx - 1, ty + 1);
+      const bse = isGlacialSnowLand(tx + 1, ty + 1);
 
       if (!bn && !bs && !bw && !be && !bnw && !bne && !bsw && !bse) continue;
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+      ctx.rect(x, y, S + 0.5, S + 0.5);
       ctx.clip();
 
       // 1. Crisp white icy foam halo lapping the snow bank
