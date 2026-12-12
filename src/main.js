@@ -7952,6 +7952,9 @@ class RPGApplication {
       config.name = cleanName;
 
       this.player.setCustomAvatar(config);
+      if (this.player.clothingState && this.player.clothingState !== 'intact') {
+        this.player.restoreClothing?.();
+      }
       this.player.onboardingCompleted = true;
 
       const userId = this.supabaseClient?.user?.id;
