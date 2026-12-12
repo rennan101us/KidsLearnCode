@@ -2001,16 +2001,6 @@ export class TileMap {
         }
         ctx.imageSmoothingEnabled = smoothing;
 
-        // Farol da Tempestade desligado: escurece sutilmente a cúpula de vidro enquanto não estiver energizado
-        if (cell.tileId === 'struct_storm_lighthouse' && !cell.charged && !isReflection) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-          ctx.beginPath();
-          ctx.arc(destX + rawW * 0.5, destY + 62, 22, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
         // Borda costeira automática para tile_ground_storm_path quando encosta em água (sem ponte/píer)
         if (cell.tileId === 'tile_ground_storm_path' && !isReflection) {
           const ts = this.tileSize || 64;
@@ -2787,19 +2777,29 @@ export class TileMap {
           ctx.fill();
         } else if (cell.tileId === 'struct_storm_lighthouse' && cell.charged) {
           const lx = tx * ts + ts * 2;
-          const ly = ty * ts + 56;
+          const ly = ty * ts + 82;
+          // Lit lantern room glow
+          const bulbGrad = ctx.createRadialGradient(lx, ly, 4, lx, ly, 46);
+          bulbGrad.addColorStop(0, 'rgba(254, 252, 232, 0.98)');
+          bulbGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.78)');
+          bulbGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = bulbGrad;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 46, 0, Math.PI * 2);
+          ctx.fill();
+          // Single smooth rotating golden beam
           const angle = now * 0.85;
           ctx.save();
           ctx.translate(lx, ly);
           ctx.rotate(angle);
-          const beamGrad = ctx.createLinearGradient(0, 0, 320, 0);
-          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+          const beamGrad = ctx.createLinearGradient(0, 0, 340, 0);
+          beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.68)');
           beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
           ctx.fillStyle = beamGrad;
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.lineTo(320, -64);
-          ctx.lineTo(320, 64);
+          ctx.lineTo(340, -68);
+          ctx.lineTo(340, 68);
           ctx.closePath();
           ctx.fill();
           ctx.restore();

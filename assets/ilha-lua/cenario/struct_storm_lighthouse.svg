@@ -32,13 +32,10 @@
     <path d="M60 116 H196 V132 H60 Z" fill="#697e97" stroke="#3c5063" stroke-width="9" stroke-linejoin="round"/>
     <path d="M60 116 L68 108 H188 L196 116 Z" fill="#bbd0d0" stroke="#3c5063" stroke-width="6" stroke-linejoin="round"/>
     <path d="M68 112 V94 H188 V112 M92 94 V112 M116 94 V112 M140 94 V112 M164 94 V112" fill="none" stroke="#3c5063" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- Lantern glass room -->
-    <path d="M86 54 H170 V112 H86 Z" fill="#fef08a" opacity="0.85" stroke="#3c5063" stroke-width="9" stroke-linejoin="round"/>
-    <ellipse cx="128" cy="82" rx="18" ry="18" fill="#ffffff" opacity="0.85"/>
+    <!-- Lantern glass room (unlit slate-glass when off; single rotating beam rendered dynamically when energized) -->
+    <path d="M86 54 H170 V112 H86 Z" fill="#475569" stroke="#3c5063" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M92 60 H164 V106 H92 Z" fill="#64748b" opacity="0.55"/>
     <path d="M108 54 V112 M148 54 V112 M86 83 H170" fill="none" stroke="#3c5063" stroke-width="5.5"/>
-    <!-- Front rotating light beams & flare -->
-    <path d="M86 78 L4 44 V112 Z" fill="#fef08a" opacity=".34"/>
-    <path d="M170 78 L252 44 V112 Z" fill="#fef08a" opacity=".34"/>
     
     <!-- Pitched slate-indigo roof -->
     <path d="M68 56 L96 20 H160 L188 56 L180 62 H76 Z" fill="#4f5d95" stroke="#3c5063" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
