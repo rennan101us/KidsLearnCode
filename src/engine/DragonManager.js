@@ -1708,6 +1708,19 @@ export class DragonManager {
     return { success: true, transformedToEgg: true, dragon, egg };
   }
 
+  /**
+   * Checks whether a dragon feet box at (worldX, worldY) collides with walls, cliffs, buildings or colliders.
+   * Mounted high flight (flightAltitude >= 30) freely flies over walls/obstacles.
+   */
+  isDragonPositionBlocked(worldX, worldY, tileMap, opts = {}) {
+    if (!tileMap || typeof tileMap.checkCollision !== 'function') return false;
+    const alt = opts.flightAltitude || 0;
+    if (alt >= 30) return false;
+    const cat = opts.category || 'land';
+    const ignoreWater = (cat === 'water' || cat === 'mythic' || alt >= 15);
+    return tileMap.checkCollision(worldX + 18, worldY + 42, 28, 18, this.assetLoader, ignoreWater, null, true);
+  }
+
   // Update Game Loop AI & Combat Logic
   update(deltaTime, player, tileMap, inventorySystem = null) {
     const dt = Math.min(deltaTime / 1000, 0.1);
@@ -1839,25 +1852,58 @@ export class DragonManager {
       this.direction = player.direction;
       this.state = 'mounted';
     } else if (this.mode === 'follow') {
-      // Follow target anchor point spaced comfortably behind player
+      // Follow target anchor point spaced comfortably behind player, avoiding walls/cliffs/colliders!
       const tileSize = (tileMap && tileMap.tileSize) ? tileMap.tileSize : 64;
-      const followDist = Math.max(88, tileSize * 1.45); // ~92px distance behind player for generous breathing room
-      let offsetX = 0;
-      let offsetY = 0;
-      if (player.direction === 'east') { offsetX = -followDist; offsetY = 4; }
-      else if (player.direction === 'west') { offsetX = followDist; offsetY = 4; }
-      else if (player.direction === 'north') { offsetX = 0; offsetY = followDist; }
-      else if (player.direction === 'south') { offsetX = 0; offsetY = -followDist; }
+      const followDist = Math.max(76, tileSize * 1.25);
+      const dirOffsets = {
+        east:  [[-followDist, 4], [0, -followDist], [0, followDist], [followDist, 4]],
+        west:  [[followDist, 4], [0, -followDist], [0, followDist], [-followDist, 4]],
+        north: [[0, followDist], [-followDist, 4], [followDist, 4], [0, -followDist]],
+        south: [[0, -followDist], [-followDist, 4], [followDist, 4], [0, followDist]]
+      };
+      const candidates = dirOffsets[player.direction] || dirOffsets.south;
+      const checkOpts = { category: dragon.category, flightAltitude: 0 };
 
-      this.targetX = player.x + offsetX;
-      this.targetY = player.y + offsetY;
+      let chosenX = player.x;
+      let chosenY = player.y;
+      for (const [ox, oy] of candidates) {
+        const cx = player.x + ox;
+        const cy = player.y + oy;
+        if (!this.isDragonPositionBlocked(cx, cy, tileMap, checkOpts)) {
+          chosenX = cx;
+          chosenY = cy;
+          break;
+        }
+      }
 
-      // Smooth exponential lerp toward target
+      this.targetX = chosenX;
+      this.targetY = chosenY;
+
+      // Smooth exponential lerp with axis-separated wall/collider collision checking
       const lerpSpeed = player.isSprinting ? 12.0 : 8.0;
-      this.x += (this.targetX - this.x) * Math.min(1.0, lerpSpeed * dt);
-      this.y += (this.targetY - this.y) * Math.min(1.0, lerpSpeed * dt);
+      const stepFactor = Math.min(1.0, lerpSpeed * dt);
+      const nextX = this.x + (this.targetX - this.x) * stepFactor;
+      const nextY = this.y + (this.targetY - this.y) * stepFactor;
+
+      const currentlyBlocked = this.isDragonPositionBlocked(this.x, this.y, tileMap, checkOpts);
+      if (currentlyBlocked) {
+        this.x = this.targetX;
+        this.y = this.targetY;
+      } else {
+        if (!this.isDragonPositionBlocked(nextX, this.y, tileMap, checkOpts)) {
+          this.x = nextX;
+        }
+        if (!this.isDragonPositionBlocked(this.x, nextY, tileMap, checkOpts)) {
+          this.y = nextY;
+        }
+      }
 
       const dist = Math.hypot(this.targetX - this.x, this.targetY - this.y);
+      if (dist > 280) {
+        this.x = this.targetX;
+        this.y = this.targetY;
+      }
+
       this.state = dist > 8 ? 'follow' : 'idle';
       this.direction = player.direction;
     }
@@ -2314,8 +2360,22 @@ export class DragonManager {
               if (entity.category === 'fly' && entity.flightAltitude > 10) speed = 46;
               else if (entity.category === 'water') speed = 36;
 
-              entity.x += (dx / dist) * speed * dt;
-              entity.y += (dy / dist) * speed * dt;
+              const stepX = (dx / dist) * speed * dt;
+              const stepY = (dy / dist) * speed * dt;
+              const wOpts = { category: entity.category, flightAltitude: 0 };
+              let moved = false;
+              if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) {
+                entity.x += stepX;
+                moved = true;
+              }
+              if (!this.isDragonPositionBlocked(entity.x, entity.y + stepY, tileMap, wOpts)) {
+                entity.y += stepY;
+                moved = true;
+              }
+              if (!moved) {
+                entity.fsmState = 'idle';
+                entity.stateTimer = 1.2 + Math.random() * 1.5;
+              }
 
               if (Math.abs(dx) > Math.abs(dy)) {
                 entity.direction = dx > 0 ? 'east' : 'west';
@@ -2354,8 +2414,15 @@ export class DragonManager {
 
             if (dist > 65) {
               const speed = (entity.category === 'fly' ? 62 : 48);
-              entity.x += (dx / dist) * speed * dt;
-              entity.y += (dy / dist) * speed * dt;
+              const stepX = (dx / dist) * speed * dt;
+              const stepY = (dy / dist) * speed * dt;
+              const wOpts = { category: entity.category, flightAltitude: 0 };
+              if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) {
+                entity.x += stepX;
+              }
+              if (!this.isDragonPositionBlocked(entity.x, entity.y + stepY, tileMap, wOpts)) {
+                entity.y += stepY;
+              }
             } else {
               // In attack range
               entity.fsmState = 'attack';
