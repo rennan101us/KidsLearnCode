@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Totem de Reset Vulcânico</title>
+
+  <ellipse cx="32" cy="56" rx="18" ry="6" fill="#0f172a" opacity="0.42"/>
+  <!-- Obsidian pedestal -->
+  <path d="M18 54 L22 20 L32 10 L42 20 L46 54 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M23 50 L25 22 L32 15 L39 22 L41 50 Z" fill="#334155"/>
+  <!-- Glowing circular reset arrow rune -->
+  <circle cx="32" cy="32" r="10" fill="#0f172a" stroke="#f59e0b" stroke-width="2.2"/>
+  <path d="M36 29 A5.5 5.5 0 1 0 36.5 34.5" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round"/>
+  <polygon points="37,25 38,31 32,30" fill="#fef08a"/>
+  <!-- Glowing amber crown jewel -->
+  <polygon points="32,12 36,18 32,22 28,18" fill="#fbbf24" stroke="#7c2d12" stroke-width="1.2"/>
+
+</svg>

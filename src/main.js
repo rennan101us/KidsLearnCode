@@ -1510,6 +1510,19 @@ class RPGApplication {
             }
           }
 
+          // 3d. Clicar no Totem de Reset Vulcânico ou na Rocha Empurrável
+          if (clickedPillarCell && clickedPillarCell.tileId === 'struct_volcanic_reset_totem') {
+            const tCx = clickTx * tsFerry + tsFerry * 0.5;
+            const tCy = clickTy * tsFerry + tsFerry * 0.5;
+            if (Math.hypot(tCx - (this.player.x + 32), tCy - (this.player.y + 40)) <= tsFerry * 3.0) {
+              this.resetVolcanicPuzzle(clickedPillarCell);
+              return;
+            } else {
+              this.showToast('Aproxime-se do Totem de Reset para reiniciar o puzzle!');
+              return;
+            }
+          }
+
           const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
 
           // A tecla de interação continua disponível para ninhos instalados pelo jogador.
@@ -5183,6 +5196,7 @@ class RPGApplication {
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
       if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
+        this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
       }
 
@@ -5242,11 +5256,12 @@ class RPGApplication {
           const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig);
           this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * climateMul;
         }
-        // Nevasca da Ilha Glacial & Tempestade Elétrica da Ilha Tempestuosa (bloqueia voo até acender o Farol Principal)
+        // Nevasca (Glacial), Cinzas/Calor (Vulcânica) & Tempestade Elétrica (Tempestuosa antes do Farol) bloqueiam voo
         if (this.dragonManager) {
           const curBiomeId = this.biomeWeatherController.currentBiomeId;
           const isOutdoors = !this.indoorSceneManager?.isInIndoorScene();
           const inGlacial = curBiomeId === 'ilha_glacial' && isOutdoors;
+          const inVolcanic = curBiomeId === 'ilha_vulcanica' && isOutdoors;
           const inStormLocked = curBiomeId === 'ilha_tempestade' && !this.stormLighthouseLit && isOutdoors;
           if (curBiomeId === 'ilha_tempestade' && isOutdoors) {
             this._stormCircuitSyncAcc = (this._stormCircuitSyncAcc || 0) + deltaTime;
@@ -5261,21 +5276,24 @@ class RPGApplication {
             this._constructionTickAcc = 0;
             this.updateConstructionSites();
           }
-          this.dragonManager.isFlightBlockedByBlizzard = inGlacial || inStormLocked;
+          this.dragonManager.isFlightBlockedByBlizzard = inGlacial || inVolcanic || inStormLocked;
           if (!this.dragonManager.onFlightBlocked) {
             this.dragonManager.onFlightBlocked = () => {
               const nowMs = Date.now();
               if (nowMs - (this._lastBlizzardToastMs || 0) > 3000) {
                 this._lastBlizzardToastMs = nowMs;
-                if (this.biomeWeatherController.currentBiomeId === 'ilha_tempestade') {
+                const bid = this.biomeWeatherController.currentBiomeId;
+                if (bid === 'ilha_tempestade') {
                   this.showToast('Tempestade elétrica intensa! Energize os geradores e acenda o Farol Principal para liberar o voo.', 4000);
+                } else if (bid === 'ilha_vulcanica') {
+                  this.showToast('As cinzas e o calor vulcânico impedem o voo! Explore a pé e empurre as rochas para cruzar a lava.', 4000);
                 } else {
                   this.showToast('A nevasca da Ilha Glacial é forte demais para voar! Explore a pé e resolva os puzzles de gelo.', 3800);
                 }
               }
             };
           }
-          if ((inGlacial || inStormLocked) && (this.dragonManager.flightAltitude > 2 || this.dragonManager.targetFlightAltitude > 0)) {
+          if ((inGlacial || inVolcanic || inStormLocked) && (this.dragonManager.flightAltitude > 2 || this.dragonManager.targetFlightAltitude > 0)) {
             this.dragonManager.targetFlightAltitude = 0;
             this.dragonManager.flightAltitude = Math.max(0, (this.dragonManager.flightAltitude || 0) - 180 * deltaTime);
             const nowMs = Date.now();
@@ -5283,6 +5301,8 @@ class RPGApplication {
               this._lastBlizzardToastMs = nowMs;
               if (inStormLocked) {
                 this.showToast('Raios e ventos fortes! Acenda o Farol Principal para voar na Ilha Tempestuosa — pouso forçado!', 4200);
+              } else if (inVolcanic) {
+                this.showToast('Cinzas vulcânicas intensas! Impossível voar na Ilha Vulcânica — pouso forçado!', 4000);
               } else {
                 this.showToast('Nevasca intensa! Impossível voar na Ilha Glacial — pouso forçado!', 4000);
               }
@@ -5845,8 +5865,8 @@ class RPGApplication {
     if (id.startsWith('tile_ground_magma_cracks') || id.startsWith('struct_bridge_volcanic')) {
       return { r: 255, g: 98, b: 24, radius: 115, intensity: 0.65, glowAlpha: 0.14, flicker: 0.05, speed: 3.0, isDenseLiquid: true };
     }
-    if (id === 'nature_spire_lava' || id === 'struct_cave_volcanic' || id === 'nature_rock_volcanic_boulder') {
-      return { r: 255, g: 110, b: 28, radius: 155, intensity: 0.78, glowAlpha: 0.20, flicker: 0.06, speed: 4.1 };
+    if (id === 'nature_spire_lava' || id === 'struct_cave_volcanic' || id === 'nature_rock_volcanic_boulder' || id === 'struct_volcanic_push_boulder' || id === 'struct_volcanic_reset_totem' || id === 'tile_ground_basalt_cooled') {
+      return { r: 255, g: 132, b: 36, radius: 155, intensity: 0.80, glowAlpha: 0.22, flicker: 0.06, speed: 4.1 };
     }
     return null;
   }
@@ -6204,6 +6224,18 @@ class RPGApplication {
           }
         }
 
+        // 6c. Totem de Reset & Rocha Empurrável da Ilha Vulcânica (tecla E)
+        if (tid === 'struct_volcanic_reset_totem') {
+          this.resetVolcanicPuzzle(cell);
+          return true;
+        }
+        if (tid === 'struct_volcanic_push_boulder') {
+          const dMap = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] };
+          const [pdx, pdy] = dMap[this.player.direction] || [0, 1];
+          this.tryPushVolcanicBoulder(tx, ty, pdx, pdy);
+          return true;
+        }
+
         // 7. Pilares Condutivos da Ruína Elétrica (carregar todos abre a barreira central)
         if (tid === 'struct_thunder_pillar' && cell.puzzleGroup) {
           if (!cell.charged) {
@@ -6325,6 +6357,171 @@ class RPGApplication {
       }
     }
     return false;
+  }
+
+  updateVolcanicBoulderPush(deltaTime) {
+    if (!this.player || !this.tileMap || this.indoorSceneManager?.isInIndoorScene()) return;
+    if (this._boulderPushCooldown > 0) {
+      this._boulderPushCooldown -= deltaTime;
+      return;
+    }
+    const keys = this.player.keys || {};
+    let dx = 0, dy = 0;
+    if (keys.up || keys.w) dy = -1;
+    else if (keys.down || keys.s) dy = 1;
+    else if (keys.left || keys.a) dx = -1;
+    else if (keys.right || keys.d) dx = 1;
+
+    if (dx === 0 && dy === 0) {
+      this._boulderPushHoldTimer = 0;
+      return;
+    }
+
+    const ts = this.tileMap.tileSize || 64;
+    const ptx = Math.floor((this.player.x + 32) / ts);
+    const pty = Math.floor((this.player.y + 44) / ts);
+    const btx = ptx + dx;
+    const bty = pty + dy;
+    const bCell = this.tileMap.getTile('solid', btx, bty);
+    if (!bCell || bCell.tileId !== 'struct_volcanic_push_boulder') {
+      this._boulderPushHoldTimer = 0;
+      return;
+    }
+
+    this._boulderPushHoldTimer = (this._boulderPushHoldTimer || 0) + deltaTime;
+    if (this._boulderPushHoldTimer >= 0.16) {
+      this._boulderPushHoldTimer = 0;
+      this._boulderPushCooldown = 0.24;
+      this.tryPushVolcanicBoulder(btx, bty, dx, dy);
+    }
+  }
+
+  tryPushVolcanicBoulder(bx, by, dx, dy) {
+    if (!this.tileMap || (dx === 0 && dy === 0)) return false;
+    const bKey = this.tileMap.getKey(bx, by);
+    const bCell = this.tileMap.layers.solid?.get(bKey);
+    if (!bCell || bCell.tileId !== 'struct_volcanic_push_boulder') return false;
+
+    const nx = bx + dx;
+    const ny = by + dy;
+    const nKey = this.tileMap.getKey(nx, ny);
+    const ts = this.tileMap.tileSize || 64;
+
+    // Bloqueia se houver outro objeto sólido, colisor invisível ou água no destino
+    if (this.tileMap.layers.solid?.has(nKey) || this.tileMap.layers.colliders?.has(nKey)) {
+      return false;
+    }
+    if (this.tileMap.isWaterAt(nx * ts + 32, ny * ts + 32, this.assetLoader)) {
+      return false;
+    }
+
+    const destGround = this.tileMap.layers.ground?.get(nKey);
+    if (!destGround) return false;
+
+    // Caso 1: Destino é LAVA / MAGMA -> pedra afunda e cria plataforma caminhável de basalto resfriado!
+    if (this.tileMap.isMagmaAt(nx * ts + 32, ny * ts + 32, this.assetLoader)) {
+      this.tileMap.layers.solid.delete(bKey);
+      this.tileMap.layers.ground.set(nKey, {
+        tileId: 'tile_ground_basalt_cooled',
+        isRoot: true,
+        rootX: nx,
+        rootY: ny,
+        rotation: 0,
+        flipX: false,
+        puzzleGroup: bCell.puzzleGroup || null,
+        originLavaTileId: destGround.tileId || 'magma-stylized'
+      });
+      this.tileMap.invalidateSpatialCaches();
+      soundFX.playPop(0.75);
+      // Partículas de vapor & faíscas na lava
+      const cx = nx * ts + 32, cy = ny * ts + 32;
+      for (let i = 0; i < 14; i++) {
+        this.tileMap.groundParticles.push({
+          x: cx + (Math.random() - 0.5) * 28,
+          y: cy + (Math.random() - 0.5) * 24,
+          vx: (Math.random() - 0.5) * 55,
+          vy: -25 - Math.random() * 45,
+          color: i % 2 === 0 ? '#fbbf24' : '#e2e8f0',
+          size: 3 + Math.random() * 3,
+          life: 0,
+          maxLife: 0.65
+        });
+      }
+      if (!this._shownLavaBridgeHint) {
+        this._shownLavaBridgeHint = true;
+        this.showToast('A rocha afundou na lava e criou uma plataforma caminhável de basalto!', 3800);
+      }
+      return true;
+    }
+
+    // Caso 2: Destino é terreno firme (basalto, basalto resfriado, ponte) -> desliza a pedra 1 tile!
+    this.tileMap.layers.solid.delete(bKey);
+    this.tileMap.layers.solid.set(nKey, {
+      ...bCell,
+      isRoot: true,
+      rootX: nx,
+      rootY: ny
+    });
+    this.tileMap.invalidateSpatialCaches();
+    soundFX.playPop(0.62);
+    const cx = nx * ts + 32, cy = ny * ts + 42;
+    for (let i = 0; i < 6; i++) {
+      this.tileMap.groundParticles.push({
+        x: cx + (Math.random() - 0.5) * 22,
+        y: cy,
+        vx: (Math.random() - 0.5) * 35,
+        vy: -12 - Math.random() * 20,
+        color: '#94a3b8',
+        size: 2.5 + Math.random() * 2,
+        life: 0,
+        maxLife: 0.4
+      });
+    }
+    return true;
+  }
+
+  resetVolcanicPuzzle(totemCell) {
+    if (!this.tileMap || !totemCell || !totemCell.puzzleGroup) return;
+    const grp = totemCell.puzzleGroup;
+    const origins = Array.isArray(totemCell.boulderOrigins) ? totemCell.boulderOrigins : [];
+    if (origins.length === 0) return;
+
+    // 1. Restaura todas as plataformas de basalto resfriado desse puzzle de volta para lava
+    for (const [k, c] of Array.from(this.tileMap.layers.ground.entries())) {
+      if (c && c.tileId === 'tile_ground_basalt_cooled' && c.puzzleGroup === grp) {
+        const [x, y] = k.split(',').map(Number);
+        this.tileMap.layers.ground.set(k, {
+          tileId: c.originLavaTileId || 'magma-stylized',
+          isRoot: true,
+          rootX: x,
+          rootY: y,
+          rotation: 0,
+          flipX: false
+        });
+      }
+    }
+
+    // 2. Remove todas as rochas empurráveis atuais desse grupo e recoloca nas posições iniciais
+    for (const [k, c] of Array.from(this.tileMap.layers.solid.entries())) {
+      if (c && c.tileId === 'struct_volcanic_push_boulder' && c.puzzleGroup === grp) {
+        this.tileMap.layers.solid.delete(k);
+      }
+    }
+    for (const [ox, oy] of origins) {
+      this.tileMap.layers.solid.set(this.tileMap.getKey(ox, oy), {
+        tileId: 'struct_volcanic_push_boulder',
+        isRoot: true,
+        rootX: ox,
+        rootY: oy,
+        rotation: 0,
+        flipX: false,
+        puzzleGroup: grp
+      });
+    }
+
+    this.tileMap.invalidateSpatialCaches();
+    soundFX.playPop(1.18);
+    this.showToast('Puzzle vulcânico reiniciado! As rochas voltaram à posição inicial.', 3200);
   }
 
   applyWorldGlobeWrap() {

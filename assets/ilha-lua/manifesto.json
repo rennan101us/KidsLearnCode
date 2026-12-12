@@ -5024,5 +5024,62 @@
         ]
       }
     ]
+  },
+  "struct_volcanic_push_boulder": {
+    "nome": "Rocha Vulcânica Empurrável",
+    "cenario": [
+      {
+        "variante": "struct_volcanic_push_boulder",
+        "arquivo": "cenario/struct_volcanic_push_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          10,
+          6,
+          44,
+          52
+        ]
+      }
+    ]
+  },
+  "tile_ground_basalt_cooled": {
+    "nome": "Plataforma de Basalto Resfriado",
+    "cenario": [
+      {
+        "variante": "tile_ground_basalt_cooled",
+        "arquivo": "cenario/tile_ground_basalt_cooled.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_volcanic_reset_totem": {
+    "nome": "Totem de Reset Vulcânico",
+    "cenario": [
+      {
+        "variante": "struct_volcanic_reset_totem",
+        "arquivo": "cenario/struct_volcanic_reset_totem.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          10,
+          32,
+          48
+        ]
+      }
+    ]
   }
 }

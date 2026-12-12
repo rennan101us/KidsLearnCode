@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Rocha Vulcânica Empurrável</title>
+
+  <ellipse cx="32" cy="56" rx="24" ry="6" fill="#0f172a" opacity="0.45"/>
+  <!-- Heavy beveled basalt cube-boulder -->
+  <path d="M12 14 L20 6 H44 L52 14 V46 L44 54 H20 L12 46 Z" fill="#2b384c" stroke="#141c28" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M16 15 L22 9 H42 L48 15 V38 L42 44 H22 L16 38 Z" fill="#3f516b" stroke="#1e293b" stroke-width="2"/>
+  <path d="M18 16 L23 11 H41 L46 16 V24 H18 Z" fill="#566b8a" opacity="0.65"/>
+  <!-- Glowing amber push-rune emblem in center (4 directional chevrons!) -->
+  <circle cx="32" cy="27" r="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2.2"/>
+  <path d="M32 20 L36 25 H28 Z M32 34 L36 29 H28 Z M25 27 L30 23 V31 Z M39 27 L34 23 V31 Z" fill="#fbbf24"/>
+  <!-- Magma cracks near base -->
+  <path d="M16 42 L24 46 M48 42 L40 46" stroke="#f97316" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+
+</svg>

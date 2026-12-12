@@ -1104,7 +1104,8 @@ export class TileMap {
             if (cell && cell.tileId) {
               const id = cell.tileId.toLowerCase();
 
-              // Stage 1: Large Rock / Boulder -> Break into Smaller Rock
+              // Stage 1: Large Rock / Boulder -> Break into Smaller Rock (NEVER break Sokoban puzzle boulders!)
+              if (id === 'struct_volcanic_push_boulder' || id === 'struct_volcanic_reset_totem') continue;
               if (id === 'rock-1' || id.includes('boulder') || id.includes('rock_large') || id.includes('rock-large')) {
                 const nextRock = id.includes('iron')
                   ? 'iron_ore'
