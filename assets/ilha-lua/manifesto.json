@@ -2019,6 +2019,20 @@
           64,
           64
         ],
+        "arquivo": "cenario/tile_ground_basalt_edge_vert.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_edge_vert"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
         "arquivo": "cenario/tile_ground_basalt_outer_corner.svg",
         "grade": [
           1,

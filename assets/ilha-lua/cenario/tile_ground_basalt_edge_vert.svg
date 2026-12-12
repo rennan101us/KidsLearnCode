@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>basalt shoreline vertical edge</title>
+  <!-- Foam halo in water along west rim (seamless top-to-bottom at x=10) -->
+  <path d="M10 0 Q7 16 10 32 Q7 48 10 64 H18 V0 Z" fill="#e0f7fa" opacity="0.65"/>
+  <!-- Full land fill from x=14 to 64 -->
+  <rect x="14" y="0" width="50" height="64" fill="#264966"/>
+  <!-- Faceted rocky basalt rim along x=10..22 -->
+  <path d="M12 0 L10 10 L13 22 L10 34 L13 48 L10 58 L12 64 H22 L24 54 L21 42 L24 28 L21 14 L23 0 Z" fill="#234663" stroke="#0e1f2e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M13 2 L11 11 L14 20 L18 10 Z M13 24 L11 35 L14 45 L18 34 Z M13 48 L11 58 L13 63 H18 V50 Z" fill="#3d6f96"/>
+  <!-- Subtle basalt ground pebbles -->
+  <path d="M36 16 Q44 12 52 17 Q44 19 36 16 Z" fill="#325e82" opacity="0.45"/>
+  <path d="M40 44 Q48 41 55 45 Q48 47 40 44 Z" fill="#1e3a52" opacity="0.7"/>
+</svg>
