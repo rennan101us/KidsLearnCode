@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>polar fishing supply crate</title>
+  <ellipse cx="32" cy="54" rx="20" ry="6" fill="#0c4a6e" opacity="0.26"/>
+  <rect x="14" y="16" width="36" height="36" rx="4" fill="#8b5a2b" stroke="#082f49" stroke-width="2.2"/>
+  <path d="M14 28 H50 M14 40 H50 M26 16 V52 M38 16 V52" stroke="#5c3a1e" stroke-width="2"/>
+  <!-- Snow cap on crate -->
+  <path d="M13 18 Q24 12 34 17 Q44 13 51 18 V23 Q42 26 32 22 Q22 26 13 22 Z" fill="#ffffff" stroke="#082f49" stroke-width="1.4"/>
+</svg>

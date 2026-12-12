@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>glacial iceberg coast south</title>
+  <path d="M0 44 Q16 40 32 45 Q48 40 64 44 V54 Q48 58 32 53 Q16 58 0 54 Z" fill="#bae6fd" opacity="0.65"/>
+  <path d="M0 42 Q16 39 32 43 Q48 39 64 42 V48 Q48 51 32 47 Q16 51 0 48 Z" fill="#ffffff" opacity="0.92"/>
+  <rect x="0" y="0" width="64" height="44" fill="#0369a1"/>
+  <g>
+    <path d="M0 7 L8 2 L16 7 V44 H0 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 9 L16 7 V44 H8 Z" fill="#0369a1"/>
+    <path d="M0 7 L8 2 L16 7 L8 11 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M3 14 L6 12 L3 28 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M16 9 L24 4 L32 9 V44 H16 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M24 11 L32 9 V44 H24 Z" fill="#0369a1"/>
+    <path d="M16 9 L24 4 L32 9 L24 13 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M19 16 L22 14 L19 30 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M32 7 L40 2 L48 7 V44 H32 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M40 9 L48 7 V44 H40 Z" fill="#0369a1"/>
+    <path d="M32 7 L40 2 L48 7 L40 11 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M35 14 L38 12 L35 28 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M48 9 L56 4 L64 9 V44 H48 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M56 11 L64 9 V44 H56 Z" fill="#0369a1"/>
+    <path d="M48 9 L56 4 L64 9 L56 13 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M51 16 L54 14 L51 30 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <path d="M0 0 H64 V8 Q48 13 32 8 Q16 13 0 8 Z" fill="#ffffff" stroke="#082f49" stroke-width="1.4"/>
+  <path d="M0 43 Q16 46 32 43 Q48 46 64 43" fill="none" stroke="#082f49" stroke-width="2.4"/>
+</svg>

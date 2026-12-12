@@ -5596,12 +5596,12 @@ class RPGApplication {
         id.includes('thunder') || id.includes('electric') || id.includes('lightning') || id.includes('volt')) {
       return { r: 56, g: 189, b: 248, radius: 215, intensity: 0.92, glowAlpha: 0.30, flicker: 0.12, speed: 11.0 };
     }
-    // 5. Cristais Vulcânicos Luminosos
-    if (id === 'prop_volcanic_crystal_blue') {
-      return { r: 56, g: 189, b: 248, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.5 };
+    // 5. Cristais Vulcânicos & Glaciais Luminosos
+    if (id === 'prop_volcanic_crystal_blue' || id === 'prop_glacial_crystal_cyan' || id === 'struct_cave_glacial' || id === 'struct_eternal_ice_wall' || id === 'nature_rock_ice_boulder') {
+      return { r: 56, g: 189, b: 248, radius: 150, intensity: 0.78, glowAlpha: 0.24, flicker: 0.05, speed: 3.4 };
     }
-    if (id === 'prop_volcanic_crystal_purple') {
-      return { r: 168, g: 85, b: 247, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.2 };
+    if (id === 'prop_volcanic_crystal_purple' || id === 'prop_glacial_crystal_aurora') {
+      return { r: 168, g: 85, b: 247, radius: 145, intensity: 0.76, glowAlpha: 0.24, flicker: 0.05, speed: 3.1 };
     }
     if (id === 'prop_volcanic_crystal_red') {
       return { r: 255, g: 82, b: 96, radius: 135, intensity: 0.72, glowAlpha: 0.22, flicker: 0.05, speed: 3.8 };

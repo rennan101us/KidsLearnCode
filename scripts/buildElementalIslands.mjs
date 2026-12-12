@@ -25,7 +25,7 @@ for (const entry of Object.values(manifest)) {
 }
 
 const REGIONS = {
-  ilha_glacial: { minX: 6, maxX: 62, minY: 46, maxY: 96 },
+  ilha_glacial: { minX: -8, maxX: 74, minY: 46, maxY: 120 },
   ilha_vulcanica: { minX: -112, maxX: -24, minY: -44, maxY: 34 },
   ilha_tempestade: { minX: 94, maxX: 152, minY: -28, maxY: 22 }
 };
@@ -214,159 +214,473 @@ function paintLine(layers, x1, y1, x2, y2, tileId) {
 }
 
 // ============================================================================
-// 1. ILHA GLACIAL (Ato 2) — Fiorde em Meia-Lua + Lago Congelado + Pico dos Icebergs
+// 1. ILHA GLACIAL v2 (Ato 2) — Geleira Cristalina Estilo Zelda / Celeste (4 Níveis)
+//    Costa Escalonada Estanque + Vila Polar de 3 Iglus + Lago Congelado + Cachoeiras
 // ============================================================================
+function paintSteppedGlacialCoast(layers, region, isLandFn) {
+  const landSet = new Set();
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (isLandFn(x, y)) landSet.add(keyOf(x, y));
+    }
+  }
+  const has = (x, y) => landSet.has(keyOf(x, y));
+  const inNorthBay = (x, y) => x >= 29 && x <= 36 && y >= 48 && y <= 54;
+
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (!has(x, y)) {
+        setCell(layers, 'ground', x, y, 'water-wind-waker');
+        continue;
+      }
+
+      const n = has(x, y - 1);
+      const s = has(x, y + 1);
+      const w = has(x - 1, y);
+      const e = has(x + 1, y);
+      const nw = has(x - 1, y - 1);
+      const ne = has(x + 1, y - 1);
+      const sw = has(x - 1, y + 1);
+      const se = has(x + 1, y + 1);
+
+      let tileId = 'tile_ground_snow';
+      let rotation = 0;
+
+      // Borda Sul com falésia de iceberg costeira: mantém neve cheia embaixo para encaixe 100% rente!
+      if (!s) {
+        if (!w) { tileId = 'tile_ground_snow_edge'; rotation = 270; }
+        else if (!e) { tileId = 'tile_ground_snow_edge'; rotation = 90; }
+        else { tileId = 'tile_ground_snow'; rotation = 0; }
+        setCell(layers, 'ground', x, y, tileId, { rotation });
+        continue;
+      }
+
+      // Junções estanques de canto interno com a falésia costeira sul
+      if (!e && ne && s && !inNorthBay(x + 1, y - 1)) {
+        setCell(layers, 'ground', x, y, 'tile_ground_snow_coast_join_e', { rotation: 0 });
+        continue;
+      }
+      if (!w && nw && s && !inNorthBay(x - 1, y - 1)) {
+        setCell(layers, 'ground', x, y, 'tile_ground_snow_coast_join_w', { rotation: 0 });
+        continue;
+      }
+
+      if (!n && !w && s && e) { tileId = 'tile_ground_snow_outer_corner'; rotation = 0; }
+      else if (!n && !e && s && w) { tileId = 'tile_ground_snow_outer_corner'; rotation = 90; }
+      else if (!s && !e && n && w) { tileId = 'tile_ground_snow_outer_corner'; rotation = 180; }
+      else if (!s && !w && n && e) { tileId = 'tile_ground_snow_outer_corner'; rotation = 270; }
+      else if (!n && s) { tileId = 'tile_ground_snow_edge'; rotation = 0; }
+      else if (!e && w) { tileId = 'tile_ground_snow_edge'; rotation = 90; }
+      else if (!s && n) { tileId = 'tile_ground_snow_edge'; rotation = 180; }
+      else if (!w && e) { tileId = 'tile_ground_snow_edge'; rotation = 270; }
+      else if (n && s && w && e) {
+        if (!nw) { tileId = 'tile_ground_snow_inner_corner'; rotation = 0; }
+        else if (!ne) { tileId = 'tile_ground_snow_inner_corner'; rotation = 90; }
+        else if (!se) { tileId = inNorthBay(x + 1, y) ? 'tile_ground_snow_inner_corner' : 'tile_ground_snow'; rotation = inNorthBay(x + 1, y) ? 180 : 0; }
+        else if (!sw) { tileId = inNorthBay(x - 1, y) ? 'tile_ground_snow_inner_corner' : 'tile_ground_snow'; rotation = inNorthBay(x - 1, y) ? 270 : 0; }
+      }
+
+      setCell(layers, 'ground', x, y, tileId, { rotation });
+    }
+  }
+
+  // Falésia de iceberg contínua em TODA a borda sul sobre water-wind-waker
+  for (let y = region.minY; y <= region.maxY; y++) {
+    for (let x = region.minX; x <= region.maxX; x++) {
+      if (!has(x, y) || has(x, y + 1)) continue;
+      const wy = y + 1;
+      if (wy <= region.maxY && !has(x, wy)) {
+        setCell(layers, 'ground', x, wy, 'water-wind-waker');
+        const w = has(x - 1, y);
+        const e = has(x + 1, y);
+        let coastTile = 'tile_cliff_glacial_coast_s';
+        if (!w && e) coastTile = 'tile_cliff_glacial_coast_sw';
+        else if (!e && w) coastTile = 'tile_cliff_glacial_coast_se';
+        setCell(layers, 'solid', x, wy, coastTile);
+      }
+    }
+  }
+
+  return landSet;
+}
+
+function buildZeldaGlacialMountain(layers, rect, {
+  stairsXs = [],
+  waterfallXs = [],
+  cave = null,
+  skipNorthFromX = null,
+  skipNorthToX = null
+} = {}) {
+  const stairSet = new Set(stairsXs);
+  const waterSet = new Set(waterfallXs);
+  const skipN = (x) => skipNorthFromX !== null && skipNorthToX !== null && x >= skipNorthFromX && x <= skipNorthToX;
+
+  for (let y = rect.minY; y <= rect.maxY; y++) {
+    for (let x = rect.minX; x <= rect.maxX; x++) {
+      setCell(layers, 'ground', x, y, 'tile_ground_snow');
+    }
+  }
+
+  const northY = rect.minY - 1;
+  if (!skipN(rect.minX - 1)) {
+    setCell(layers, 'ground', rect.minX - 1, northY, 'tile_ground_snow');
+    setCell(layers, 'solid', rect.minX - 1, northY, 'tile_cliff_glacial_rim_nw');
+  }
+  for (let x = rect.minX; x <= rect.maxX; x++) {
+    if (skipN(x)) continue;
+    setCell(layers, 'ground', x, northY, 'tile_ground_snow');
+    setCell(layers, 'solid', x, northY, 'tile_cliff_glacial_rim_n');
+  }
+  if (!skipN(rect.maxX + 1)) {
+    setCell(layers, 'ground', rect.maxX + 1, northY, 'tile_ground_snow');
+    setCell(layers, 'solid', rect.maxX + 1, northY, 'tile_cliff_glacial_rim_ne');
+  }
+
+  for (let y = rect.minY; y <= rect.maxY; y++) {
+    setCell(layers, 'ground', rect.minX - 1, y, 'tile_ground_snow');
+    setCell(layers, 'solid', rect.minX - 1, y, 'tile_cliff_glacial_rim_w');
+    setCell(layers, 'ground', rect.maxX + 1, y, 'tile_ground_snow');
+    setCell(layers, 'solid', rect.maxX + 1, y, 'tile_cliff_glacial_rim_e');
+  }
+
+  const topY = rect.maxY + 1;
+  const baseY = rect.maxY + 2;
+  const shadowY = rect.maxY + 3;
+
+  setCell(layers, 'ground', rect.minX - 1, topY, 'tile_ground_snow');
+  setCell(layers, 'ground', rect.minX - 1, baseY, 'tile_ground_snow');
+  setCell(layers, 'solid', rect.minX - 1, topY, 'tile_cliff_glacial_left_top');
+  setCell(layers, 'solid', rect.minX - 1, baseY, 'tile_cliff_glacial_left_base');
+
+  setCell(layers, 'ground', rect.maxX + 1, topY, 'tile_ground_snow');
+  setCell(layers, 'ground', rect.maxX + 1, baseY, 'tile_ground_snow');
+  setCell(layers, 'solid', rect.maxX + 1, topY, 'tile_cliff_glacial_right_top');
+  setCell(layers, 'solid', rect.maxX + 1, baseY, 'tile_cliff_glacial_right_base');
+
+  for (let x = rect.minX; x <= rect.maxX; x++) {
+    setCell(layers, 'ground', x, topY, 'tile_ground_snow');
+    setCell(layers, 'ground', x, baseY, 'tile_ground_snow');
+
+    if (cave && x === cave.x) {
+      setCell(layers, 'solid', x, topY, cave.tileId, { extra: { indoorTarget: cave.indoorTarget } });
+      continue;
+    }
+    if (cave && x === cave.x + 1) continue;
+
+    if (stairSet.has(x)) {
+      delete layers.solid[keyOf(x, topY)];
+      delete layers.solid[keyOf(x, baseY)];
+      setCell(layers, 'ground', x, topY, 'struct_stairs_glacial_north');
+      continue;
+    }
+
+    setCell(layers, 'solid', x, topY, 'tile_cliff_glacial_top');
+    setCell(layers, 'solid', x, baseY, 'tile_cliff_glacial_base');
+
+    if (waterSet.has(x)) {
+      setCell(layers, 'overhead', x, topY, 'tile_animated_waterfall_topo');
+      setCell(layers, 'overhead', x, baseY, 'tile_animated_waterfall_corpo');
+      setCell(layers, 'decor', x, shadowY, 'tile_animated_waterfall_base');
+    } else {
+      setCell(layers, 'decor', x, shadowY, 'tile_decor_cliff_shadow');
+    }
+  }
+}
+
 function buildGlacialIsland(layers) {
   const r = REGIONS.ilha_glacial;
   clearRegion(layers, r);
 
+  // Silhueta escalonada limpa (~82x74) sem degraus diagonais de 1 tile!
   const isLand = (x, y) => {
-    // Corpo principal em meia-lua / fiorde orgânico
-    const dx = (x - 34) / 24;
-    const dy = (y - 72) / 21;
-    const mainOval = (dx * dx + dy * dy) <= 1.0;
+    const northVillageBay = (x >= 24 && x <= 52 && y >= 50 && y <= 68);
+    const mainGlacier = (x >= 0 && x <= 60 && y >= 62 && y <= 108);
+    const westIcePeak = (x >= -4 && x <= 38 && y >= 52 && y <= 98);
+    const eastNoxPromontory = (x >= 52 && x <= 68 && y >= 72 && y <= 108);
+    const southLakeShelf = (x >= 10 && x <= 54 && y >= 108 && y <= 114);
 
-    // Baía abrigada do porto ao norte (recorte orgânico no fiorde)
-    const bayDx = (x - 33) / 6.2;
-    const bayDy = (y - 49) / 4.2;
-    const inNorthBay = (bayDx * bayDx + bayDy * bayDy) < 1.0 && y <= 52;
+    // Baía abrigada do porto do Barnabé ao norte (desembarque fixo em 32, 54)
+    const pierCove = (x >= 30 && x <= 35 && y >= 50 && y <= 52);
+    if (pierCove) return false;
 
-    // Península oeste (Pico dos Icebergs)
-    const westDx = (x - 18) / 9.5;
-    const westDy = (y - 62) / 13.5;
-    const inWestPeninsula = (westDx * westDx + westDy * westDy) <= 1.0;
-
-    // Promontório leste (Caverna e Cachoeira)
-    const eastDx = (x - 50) / 9.0;
-    const eastDy = (y - 64) / 11.5;
-    const inEastPromontory = (eastDx * eastDx + eastDy * eastDy) <= 1.0;
-
-    // Ilhota Glacial do Sudeste (separada por um canal estreito de água)
-    const seDx = (x - 51) / 6.5;
-    const seDy = (y - 86) / 5.5;
-    const inSeIslet = (seDx * seDx + seDy * seDy) <= 1.0;
-
-    // Canal entre o corpo principal e a ilhota SE
-    const inSeChannel = (x >= 44 && x <= 57 && y >= 78 && y <= 80);
-
-    if (inSeIslet) return true;
-    if (inSeChannel) return false;
-    if (inNorthBay) return false;
-    return mainOval || inWestPeninsula || inEastPromontory;
+    return northVillageBay || mainGlacier || westIcePeak || eastNoxPromontory || southLakeShelf;
   };
 
-  paintOrganicLand(layers, r, isLand, 'tile_ground_snow');
-
-  // --- Lago Congelado central (Mini-puzzle Ice Slide no overworld) + Ilhota do Ninho de Glacius ---
-  for (let y = 70; y <= 81; y++) {
-    for (let x = 23; x <= 41; x++) {
-      const dist = Math.hypot((x - 32) / 9.5, (y - 75.5) / 6.0);
-      if (dist <= 1.0) {
-        setCell(layers, 'ground', x, y, 'tile_ground_ice');
+  const landSet = paintSteppedGlacialCoast(layers, r, isLand);
+  const hasLand = (x, y) => landSet.has(keyOf(x, y));
+  const placeIfFree = (layer, x, y, tileId, opts = {}) => {
+    const [gw, gh] = opts.size || TILE_SIZES.get(tileId) || [1, 1];
+    for (let dy = 0; dy < gh; dy++) {
+      for (let dx = 0; dx < gw; dx++) {
+        const tx = x + dx, ty = y + dy;
+        if (!hasLand(tx, ty)) return false;
+        const k = keyOf(tx, ty);
+        if (layers.solid[k] || layers.characters[k]) return false;
+        const g = layers.ground[k]?.tileId;
+        if (g === 'water-wind-waker' || g === 'tile_ground_ice' || g === 'tile_ground_glacial_path' || g === 'struct_stairs_glacial_north') return false;
       }
     }
-  }
-  // Ilhota nevada central (x: 30..34, y: 74..77)
-  for (let y = 74; y <= 77; y++) {
-    for (let x = 30; x <= 34; x++) {
-      setCell(layers, 'ground', x, y, 'tile_ground_snow');
+    setCell(layers, layer, x, y, tileId, opts);
+    return true;
+  };
+
+  // ==========================================================================
+  // NÍVEL 0 (Baía Norte): PORTO DO BARNABÉ & VILA POLAR DEDICADA (3 IGLUS)
+  // ==========================================================================
+  setCell(layers, 'solid', 31, 51, 'struct_wooden_pier');
+  setCell(layers, 'solid', 34, 50, 'struct_barnabe_ferry');
+
+  // Praça central da Vila Polar (x: 38..48, y: 54..64) + estrada do píer
+  paintLine(layers, 32, 54, 42, 54, 'tile_ground_glacial_path');
+  paintLine(layers, 42, 54, 42, 62, 'tile_ground_glacial_path');
+  for (let y = 55; y <= 62; y++) {
+    for (let x = 39; x <= 47; x++) {
+      setCell(layers, 'ground', x, y, 'tile_ground_glacial_path');
     }
   }
-  // Rochas-guia do puzzle de gelo no overworld (entrada por norte (32,69) -> desliza até (32,74)!)
-  // Mais rochas laterais para dar sensação de lago glacial esculpido
-  for (const [rx, ry] of [[26, 73], [28, 78], [37, 73], [36, 79], [25, 76], [39, 76]]) {
+  // Estrada da Vila Polar descendo pelo leste até a base do Nível 1 (x=50, y=62..97)
+  paintLine(layers, 47, 60, 50, 60, 'tile_ground_glacial_path');
+  paintLine(layers, 50, 60, 50, 97, 'tile_ground_glacial_path');
+  paintLine(layers, 50, 97, 42, 97, 'tile_ground_glacial_path');
+
+  // Fogueira central, poço, lanternas, boneco de neve, caixotes e placa
+  setCell(layers, 'decor', 43, 58, 'prop_animated_campfire');
+  setCell(layers, 'solid', 46, 58, 'struct_water_well');
+  setCell(layers, 'solid', 40, 55, 'struct_lantern_post');
+  setCell(layers, 'solid', 46, 62, 'struct_lantern_post');
+  setCell(layers, 'solid', 40, 62, 'prop_glacial_snowman');
+  setCell(layers, 'solid', 37, 55, 'prop_glacial_crate');
+  setCell(layers, 'solid', 38, 55, 'prop_glacial_crate');
+  setCell(layers, 'solid', 48, 59, 'prop_glacial_sign');
+
+  // Iglu 1: Pingo dos Icebergs
+  setCell(layers, 'solid', 40, 51, 'struct_polar_igloo');
+  setCell(layers, 'characters', 42, 56, 'npc_penguin_angler');
+
+  // Iglu 2: Vlad (Herói Noturno)
+  setCell(layers, 'solid', 47, 52, 'struct_polar_igloo');
+  setCell(layers, 'characters', 46, 56, 'char_bat_vampire_m');
+
+  // Iglu 3: Carmilla (Heroína Noturna)
+  setCell(layers, 'solid', 47, 62, 'struct_polar_igloo');
+  setCell(layers, 'characters', 44, 61, 'char_bat_vampire_f');
+
+  // ==========================================================================
+  // MACIÇO DOS ICEBERGS EM 3 TERRAÇOS ELEVADOS (NÍVEIS 1 -> 2 -> 3)
+  // ==========================================================================
+
+  // NÍVEL 1 (Terraço Inferior da Geleira): minX=4..maxX=48, minY=82..maxY=94
+  // Paredão sul de 2 tiles em y=95..96 | Escada principal (42..43) + Atalho Oeste (10..11) | Cachoeira dupla (28..29)
+  buildZeldaGlacialMountain(layers, { minX: 4, maxX: 48, minY: 82, maxY: 94 }, {
+    stairsXs: [42, 43, 10, 11],
+    waterfallXs: [28, 29],
+    skipNorthFromX: 5,
+    skipNorthToX: 45
+  });
+
+  // NÍVEL 2 (Encosta da Caverna dos Icebergs): minX=6..maxX=44, minY=69..maxY=79
+  // Paredão sul de 2 tiles em y=80..81 | Escada principal (36..37) + Atalho Oeste (10..11) | Cachoeira (18)
+  buildZeldaGlacialMountain(layers, { minX: 6, maxX: 44, minY: 69, maxY: 79 }, {
+    stairsXs: [36, 37, 10, 11],
+    waterfallXs: [18],
+    skipNorthFromX: 7,
+    skipNorthToX: 35
+  });
+
+  // NÍVEL 3 (Cume — Pico dos Icebergs & Boss Glacius): minX=8..maxX=34, minY=56..maxY=66
+  // Paredão sul em y=67..68 | Caverna dos Icebergs ESCAVADA no paredão (20..21) | Escada do Cume (28..29) | Cachoeira (14)
+  buildZeldaGlacialMountain(layers, { minX: 8, maxX: 34, minY: 56, maxY: 66 }, {
+    stairsXs: [28, 29],
+    waterfallXs: [14],
+    cave: { x: 20, tileId: 'struct_cave_glacial', indoorTarget: 'cave_glacial' }
+  });
+
+  // ==========================================================================
+  // LAGOS DE GELO ESPELHADO (BORDAS AUTOMÁTICAS 8-VIZINHOS!) & BACIAS DE CACHOEIRA
+  // ==========================================================================
+
+  // 1) Nascente de água no Nível 3 alimentando a cachoeira em x=14
+  for (let y = 64; y <= 66; y++) {
+    for (let x = 13; x <= 15; x++) setCell(layers, 'ground', x, y, 'water-wind-waker');
+  }
+
+  // 2) Lagoa Gelada no Nível 2 (recebe cachoeira em 14,69 e alimenta cachoeira em 18,80!)
+  for (let y = 69; y <= 73; y++) {
+    for (let x = 12; x <= 17; x++) setCell(layers, 'ground', x, y, 'tile_ground_ice');
+  }
+  for (let y = 69; y <= 70; y++) {
+    for (let x = 13; x <= 15; x++) setCell(layers, 'ground', x, y, 'water-wind-waker');
+  }
+  for (let y = 77; y <= 79; y++) {
+    for (let x = 17; x <= 19; x++) setCell(layers, 'ground', x, y, 'water-wind-waker');
+  }
+
+  // 3) Lago Congelado Intermediário no Nível 1 (recebe cachoeira em 18,82 e alimenta cachoeira dupla em 28..29!)
+  for (let y = 82; y <= 90; y++) {
+    for (let x = 16; x <= 23; x++) setCell(layers, 'ground', x, y, 'tile_ground_ice');
+  }
+  setCell(layers, 'ground', 18, 82, 'water-wind-waker');
+  setCell(layers, 'ground', 19, 82, 'water-wind-waker');
+  for (let y = 92; y <= 94; y++) {
+    for (let x = 27; x <= 30; x++) setCell(layers, 'ground', x, y, 'water-wind-waker');
+  }
+
+  // 4) GRANDE LAGO CONGELADO CENTRAL (Nível 0 Sul: x=14..46, y=99..110) + ILHOTA DO NINHO DE GLACIUS!
+  for (let y = 99; y <= 110; y++) {
+    for (let x = 15; x <= 45; x++) {
+      if ((y === 99 || y === 110) && (x < 19 || x > 41)) continue;
+      setCell(layers, 'ground', x, y, 'tile_ground_ice');
+    }
+  }
+  // Bacia de água viva recebendo a cachoeira dupla em (28..29, 97..99)
+  for (let y = 97; y <= 99; y++) {
+    for (let x = 27; x <= 30; x++) setCell(layers, 'ground', x, y, 'water-wind-waker');
+  }
+  // Ilhota nevada central (x=28..33, y=102..106) com o Ninho de Glacius!
+  for (let y = 102; y <= 106; y++) {
+    for (let x = 28; x <= 33; x++) setCell(layers, 'ground', x, y, 'tile_ground_snow');
+  }
+  setCell(layers, 'solid', 30, 103, 'struct_dragon_nest_frost');
+  setCell(layers, 'solid', 28, 102, 'prop_glacial_crystal_cyan');
+  setCell(layers, 'solid', 33, 102, 'prop_glacial_crystal_cyan');
+  // Rochas-guia no lago congelado
+  for (const [rx, ry] of [[21, 102], [23, 107], [38, 102], [37, 108], [18, 105], [42, 105]]) {
     setCell(layers, 'solid', rx, ry, 'nature_rock_ice');
   }
-  // Ninho escondido de Glacius na ilhota central!
-  setCell(layers, 'solid', 32, 75, 'struct_dragon_nest_frost');
 
-  // --- Porto do Barnabé na Baía Norte ---
-  setCell(layers, 'solid', 31, 51, 'struct_wooden_pier');
-  setCell(layers, 'solid', 34, 49, 'struct_barnabe_ferry');
+  // ==========================================================================
+  // TRILHAS, ARENA DO BOSS GLACIUS, ROTAS QUEBRÁVEIS & CÂMARA DE GELO ETERNO
+  // ==========================================================================
 
-  // --- Acampamento Polar do Pingo (Tier 0, x: 26..38, y: 54..62) ---
-  paintLine(layers, 32, 53, 32, 68, 'tile_ground_cobblestone');
-  paintLine(layers, 22, 68, 46, 68, 'tile_ground_cobblestone');
-  paintLine(layers, 32, 60, 44, 60, 'tile_ground_cobblestone');
-  setCell(layers, 'solid', 27, 56, 'struct_polar_igloo');
-  setCell(layers, 'solid', 35, 56, 'struct_polar_igloo');
-  setCell(layers, 'decor', 31, 59, 'prop_animated_campfire');
-  setCell(layers, 'solid', 30, 56, 'struct_lantern_post');
-  setCell(layers, 'solid', 34, 59, 'struct_water_well');
-  setCell(layers, 'characters', 32, 57, 'npc_penguin_angler');
+  // Trilhas Nível 1: Escada (42..43, 94) -> Escada Nível 2 (36..37, 82) + rota oeste até Atalho Quebrável
+  paintLine(layers, 42, 94, 42, 86, 'tile_ground_glacial_path');
+  paintLine(layers, 43, 94, 43, 86, 'tile_ground_glacial_path');
+  paintLine(layers, 42, 86, 36, 86, 'tile_ground_glacial_path');
+  paintLine(layers, 36, 86, 36, 82, 'tile_ground_glacial_path');
+  paintLine(layers, 37, 86, 37, 82, 'tile_ground_glacial_path');
+  paintLine(layers, 36, 91, 10, 91, 'tile_ground_glacial_path');
+  paintLine(layers, 10, 94, 10, 82, 'tile_ground_glacial_path');
+  paintLine(layers, 11, 94, 11, 82, 'tile_ground_glacial_path');
 
-  // --- Tier 1 (Leste): Platô da Caverna dos Icebergs & Cachoeira Glacial ---
-  buildPlateau(layers, { minX: 43, maxX: 55, minY: 57, maxY: 69 }, 'tile_cliff_glacial', {
-    stairsXs: [45, 46]
-  });
-  // Cachoeira glacial caindo do paredão leste em x=51, y=69..71
-  setCell(layers, 'decor', 51, 69, 'tile_animated_waterfall_topo');
-  setCell(layers, 'decor', 51, 70, 'tile_animated_waterfall_corpo');
-  setCell(layers, 'decor', 51, 71, 'tile_animated_waterfall_base');
-  // Poça de água na base da cachoeira
-  for (let wx = 50; wx <= 52; wx++) {
-    setCell(layers, 'ground', wx, 72, 'water-wind-waker');
-    setCell(layers, 'ground', wx, 73, 'water-wind-waker');
+  // ROTA QUEBRÁVEL #1 (Atalho Oeste Nível 1): barreira de rochas de gelo quebráveis!
+  for (let x = 7; x <= 13; x++) {
+    setCell(layers, 'solid', x, 87, 'nature_rock_ice_boulder');
   }
-  // Entrada física da Caverna dos Icebergs (2x2) conectada ao IndoorSceneManager
-  setCell(layers, 'solid', 48, 59, 'struct_cave_glacial', {
-    extra: { indoorTarget: 'cave_glacial' }
-  });
-  paintLine(layers, 45, 69, 49, 62, 'tile_ground_cobblestone');
-  // Heróis noturnos Vlad & Carmilla perto da caverna
-  setCell(layers, 'characters', 46, 63, 'char_bat_vampire_m');
-  setCell(layers, 'characters', 52, 63, 'char_bat_vampire_f');
-  setCell(layers, 'decor', 47, 62, 'prop_animated_campfire');
+  setCell(layers, 'solid', 14, 87, 'nature_rock_ice');
+  setCell(layers, 'solid', 6, 87, 'nature_rock_ice');
+  setCell(layers, 'solid', 13, 89, 'prop_glacial_sign');
 
-  // --- Tier 2 (Oeste): Pico dos Icebergs (Arena do Boss Glacius) ---
-  buildPlateau(layers, { minX: 12, maxX: 24, minY: 54, maxY: 65 }, 'tile_cliff_glacial', {
-    stairsXs: [21, 22]
+  // Trilhas Nível 2: Escada (36..37, 79) -> Caverna dos Icebergs (20..21, 69) & Escada do Cume (28..29, 69)
+  paintLine(layers, 36, 79, 36, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 37, 79, 37, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 36, 74, 20, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 20, 74, 20, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 21, 74, 21, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 28, 74, 28, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 29, 74, 29, 69, 'tile_ground_glacial_path');
+  paintLine(layers, 10, 79, 10, 74, 'tile_ground_glacial_path');
+  paintLine(layers, 10, 74, 20, 74, 'tile_ground_glacial_path');
+
+  // ROTA QUEBRÁVEL #2 (Alcova Secreta de Cristais Aurora — Leste do Nível 2, x=40..44, y=70..78)
+  for (let y = 72; y <= 76; y++) {
+    setCell(layers, 'solid', 39, y, 'nature_rock_ice_boulder');
+  }
+  setCell(layers, 'solid', 39, 71, 'nature_rock_ice');
+  setCell(layers, 'solid', 39, 77, 'nature_rock_ice');
+  setCell(layers, 'solid', 42, 74, 'struct_treasure_chest_rare', {
+    extra: { chestId: 'chest_glacial_aurora', rewardGold: 300, rewardItem: { id: 'glacial_crystal', name: 'Cristal Glacial', count: 2 } }
   });
-  // Arena de mosaico no topo do Pico
-  for (let y = 57; y <= 62; y++) {
-    for (let x = 15; x <= 21; x++) {
-      setCell(layers, 'ground', x, y, 'tile_ground_stone_mosaic');
+  setCell(layers, 'solid', 41, 71, 'prop_glacial_crystal_aurora');
+  setCell(layers, 'solid', 43, 76, 'prop_glacial_crystal_cyan');
+
+  // NÍVEL 3 — ARENA DO PICO DOS ICEBERGS (Boss Glacius!)
+  for (let y = 58; y <= 64; y++) {
+    for (let x = 16; x <= 28; x++) {
+      setCell(layers, 'ground', x, y, 'tile_ground_glacial_path');
     }
   }
-  paintLine(layers, 21, 65, 18, 62, 'tile_ground_cobblestone');
-  setCell(layers, 'solid', 14, 57, 'struct_lantern_post');
-  setCell(layers, 'solid', 22, 57, 'struct_lantern_post');
-  setCell(layers, 'characters', 18, 59, 'dragon_water_frost'); // Boss Glacius no topo!
-
-  // --- Ponte para Ilhota SE + Câmara secreta de Gelo Eterno (Backtracking com Ignis) ---
-  for (let by = 78; by <= 80; by += 2) {
-    setCell(layers, 'solid', 48, by, 'struct_bridge_wood_vert', { collider: { enabled: false } });
+  paintLine(layers, 28, 66, 28, 64, 'tile_ground_glacial_path');
+  paintLine(layers, 29, 66, 29, 64, 'tile_ground_glacial_path');
+  for (const [lx, ly] of [[15, 58], [29, 58], [15, 64], [29, 64]]) {
+    setCell(layers, 'solid', lx, ly, 'struct_lantern_post');
   }
-  // Parede de Gelo Eterno protegendo um tesouro raro no extremo SE
-  setCell(layers, 'solid', 51, 84, 'struct_eternal_ice_wall');
-  setCell(layers, 'solid', 52, 84, 'struct_eternal_ice_wall');
-  setCell(layers, 'solid', 50, 85, 'nature_rock_ice');
-  setCell(layers, 'solid', 53, 85, 'nature_rock_ice');
-  setCell(layers, 'solid', 50, 86, 'nature_rock_ice');
-  setCell(layers, 'solid', 53, 86, 'nature_rock_ice');
-  setCell(layers, 'solid', 51, 87, 'nature_rock_ice');
-  setCell(layers, 'solid', 52, 87, 'nature_rock_ice');
-  setCell(layers, 'solid', 51, 86, 'struct_treasure_chest_rare', {
-    extra: { chestId: 'chest_glacial_overworld', rewardGold: 250, rewardItem: { id: 'blue_pearl', name: 'Pérola Azul', count: 2 } }
-  });
-  // Nox patrulhando a enseada escura do sul
-  setCell(layers, 'characters', 46, 85, 'dragon_water_abyss');
+  setCell(layers, 'characters', 22, 61, 'dragon_water_frost'); // Boss Glacius no topo!
 
-  // --- Floresta de Pinheiros Nevados & Rochas de Gelo (com espaçamento para 2x3) ---
+  // PROMONTÓRIO LESTE — ENSEADA SOMBRIA DO NOX + CÂMARA DE GELO ETERNO (Backtracking com Ignis!)
+  paintLine(layers, 50, 84, 58, 84, 'tile_ground_glacial_path');
+  paintLine(layers, 58, 84, 58, 96, 'tile_ground_glacial_path');
+  // Parede de Gelo Eterno selando a Câmara Secreta no extremo sudeste (y=98, x=59..62)
+  for (let x = 58; x <= 62; x++) {
+    setCell(layers, 'solid', x, 98, 'struct_eternal_ice_wall');
+  }
+  for (let y = 99; y <= 104; y++) {
+    setCell(layers, 'solid', 57, y, 'nature_rock_ice');
+    setCell(layers, 'solid', 63, y, 'nature_rock_ice');
+  }
+  for (let x = 58; x <= 62; x++) {
+    setCell(layers, 'solid', x, 104, 'nature_rock_ice');
+  }
+  setCell(layers, 'solid', 60, 101, 'struct_treasure_chest_rare', {
+    extra: { chestId: 'chest_glacial_overworld', rewardGold: 350, rewardItem: { id: 'blue_pearl', name: 'Pérola Azul', count: 3 } }
+  });
+  setCell(layers, 'solid', 58, 101, 'prop_glacial_crystal_aurora');
+  setCell(layers, 'solid', 62, 101, 'prop_glacial_crystal_cyan');
+
+  // Baú raro na Enseada Sombria do Nox
+  setCell(layers, 'solid', 64, 78, 'struct_treasure_chest_rare', {
+    extra: { chestId: 'chest_glacial_nox_cove', rewardGold: 260, rewardItem: { id: 'blue_pearl', name: 'Pérola Azul', count: 2 } }
+  });
+
+  // ==========================================================================
+  // 6 DRAGÕES GLACIAIS LONGE DA VILA POLAR (Boss Glacius + 3 Glacius jovens + 2 Nox)
+  // ==========================================================================
+  setCell(layers, 'characters', 14, 75, 'dragon_water_frost'); // Glacius jovem no Nível 2 Oeste
+  setCell(layers, 'characters', 26, 86, 'dragon_water_frost'); // Glacius jovem no Nível 1 Centro
+  setCell(layers, 'characters', 45, 90, 'dragon_water_frost'); // Glacius jovem no Nível 1 Leste
+  setCell(layers, 'characters', 61, 84, 'dragon_water_abyss'); // Nox na Enseada Sombria Leste
+  setCell(layers, 'characters', 12, 106, 'dragon_water_abyss'); // Nox na margem sudoeste do Lago
+
+  // ==========================================================================
+  // COMPLEXIDADE AMBIENTAL: PINHEIROS NEVADOS, PICOS DE ICEBERG, CRISTAIS E ROCHAS
+  // ==========================================================================
   const pines = [
-    [14, 71], [17, 74], [19, 80], [24, 84], [30, 86], [37, 86],
-    [40, 54], [44, 52], [13, 50], [21, 50], [54, 73]
+    [25, 52], [35, 56], [51, 64], [54, 75], [64, 88], [52, 101],
+    [12, 110], [48, 108], [5, 101], [2, 92], [1, 78], [2, 65],
+    [32, 83], [44, 83], [24, 76], [9, 60], [31, 58]
   ];
-  for (const [px, py] of pines) {
-    if (isLand(px, py) && isLand(px + 1, py + 2)) {
-      setCell(layers, 'solid', px, py, 'nature_pine_snow');
+  for (const [px, py] of pines) placeIfFree('solid', px, py, 'nature_pine_snow');
+
+  const iceSpires = [
+    [1, 56], [3, 70], [0, 84], [10, 58], [31, 61], [62, 74],
+    [64, 94], [52, 90], [24, 89], [33, 70], [45, 102]
+  ];
+  for (const [sx, sy] of iceSpires) placeIfFree('solid', sx, sy, 'nature_spire_glacial');
+
+  const crystals = [
+    [12, 62, 'prop_glacial_crystal_cyan'], [32, 64, 'prop_glacial_crystal_aurora'],
+    [16, 77, 'prop_glacial_crystal_cyan'], [32, 76, 'prop_glacial_crystal_aurora'],
+    [8, 92, 'prop_glacial_crystal_cyan'], [34, 92, 'prop_glacial_crystal_cyan'],
+    [55, 80, 'prop_glacial_crystal_aurora'], [63, 86, 'prop_glacial_crystal_cyan'],
+    [14, 109, 'prop_glacial_crystal_cyan'], [46, 111, 'prop_glacial_crystal_aurora']
+  ];
+  for (const [cx, cy, tid] of crystals) placeIfFree('solid', cx, cy, tid);
+
+  const iceRocks = [
+    [26, 59], [52, 70], [56, 76], [62, 81], [54, 94], [48, 99],
+    [16, 97], [8, 104], [22, 112], [38, 112], [6, 84], [30, 88],
+    [40, 84], [12, 71], [25, 71], [12, 58], [29, 57], [2, 62]
+  ];
+  for (const [rx, ry] of iceRocks) placeIfFree('solid', rx, ry, 'nature_rock_ice');
+
+  const frostShrubs = [
+    [35, 54], [44, 54], [49, 66], [53, 82], [56, 92], [44, 96],
+    [38, 88], [29, 85], [15, 92], [23, 75], [33, 73], [14, 63],
+    [26, 65], [18, 111], [42, 111], [10, 99]
+  ];
+  for (const [fx, fy] of frostShrubs) {
+    if (hasLand(fx, fy) && !layers.decor[keyOf(fx, fy)] && !layers.solid[keyOf(fx, fy)]) {
+      setCell(layers, 'decor', fx, fy, 'tile_decor_frost_shrub');
     }
-  }
-  const extraIceRocks = [
-    [15, 68], [26, 65], [39, 64], [21, 77], [43, 74], [34, 88], [27, 88]
-  ];
-  for (const [rx, ry] of extraIceRocks) {
-    if (isLand(rx, ry)) setCell(layers, 'solid', rx, ry, 'nature_rock_ice');
   }
 }
 
@@ -1058,24 +1372,30 @@ function buildStormIsland(layers) {
 
 function main() {
   const data = JSON.parse(fs.readFileSync(DEFAULT_MAP_PATH, 'utf8'));
+  const args = new Set(process.argv.slice(2));
+  const onlyArg = process.argv.find(a => a.startsWith('--only='))?.split('=')[1] || null;
 
-  // Snapshot rápido da Ilha Lua para garantir integridade 100%
-  const luaCountBefore = Object.keys(data.layers.ground).filter(k => {
+  // Snapshots de integridade para garantir 100% intactas Ilha Lua e Ilha Vulcânica editada pelo Admin
+  const countRegionGround = (minX, maxX, minY, maxY) => Object.keys(data.layers.ground).filter(k => {
     const [x, y] = k.split(',').map(Number);
-    return x >= 0 && x <= 70 && y >= -25 && y <= 20;
+    return x >= minX && x <= maxX && y >= minY && y <= maxY;
   }).length;
 
-  buildGlacialIsland(data.layers);
-  buildVolcanicIsland(data.layers);
-  buildStormIsland(data.layers);
+  const luaCountBefore = countRegionGround(0, 70, -25, 20);
+  const volcanicCountBefore = countRegionGround(-112, -24, -44, 34);
 
-  const luaCountAfter = Object.keys(data.layers.ground).filter(k => {
-    const [x, y] = k.split(',').map(Number);
-    return x >= 0 && x <= 70 && y >= -25 && y <= 20;
-  }).length;
+  if (!onlyArg || onlyArg === 'glacial') buildGlacialIsland(data.layers);
+  if (onlyArg === 'volcanic' || args.has('--include-volcanic')) buildVolcanicIsland(data.layers);
+  if (onlyArg === 'storm') buildStormIsland(data.layers);
+
+  const luaCountAfter = countRegionGround(0, 70, -25, 20);
+  const volcanicCountAfter = countRegionGround(-112, -24, -44, 34);
 
   if (luaCountBefore !== luaCountAfter) {
-    throw new Error(`Integridade violada! Ilha Lua ground tiles mudou de ${luaCountBefore} para ${luaCountAfter}`);
+    throw new Error(`Integridade violada! Ilha Lua mudou de ${luaCountBefore} para ${luaCountAfter}`);
+  }
+  if (!args.has('--include-volcanic') && onlyArg !== 'volcanic' && volcanicCountBefore !== volcanicCountAfter) {
+    throw new Error(`Integridade violada! Ilha Vulcânica do Admin mudou de ${volcanicCountBefore} para ${volcanicCountAfter}`);
   }
 
   // Sobe worldVersion para atualizar automaticamente saves locais e Firestore

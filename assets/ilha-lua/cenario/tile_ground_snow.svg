@@ -1,11 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>tile ground snow</title>
-  <rect x="0" y="0" width="64" height="64" fill="#eaf6ff"/>
-  <path d="M8 18 Q18 14 28 18" fill="none" stroke="#cde7fa" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M36 46 Q46 42 56 46" fill="none" stroke="#cde7fa" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="16" cy="44" r="2.2" fill="#ffffff"/>
-  <circle cx="48" cy="18" r="2.5" fill="#ffffff"/>
-  <circle cx="32" cy="30" r="1.8" fill="#ffffff"/>
-  <circle cx="52" cy="54" r="1.6" fill="#b4def7"/>
-  <circle cx="14" cy="10" r="1.5" fill="#b4def7"/>
+  <title>crystalline snow ground</title>
+  <rect width="64" height="64" fill="#eef6ff"/>
+  <path d="M8 14 Q16 11 24 14 Q16 16 8 14 Z" fill="#dbeafe"/>
+  <path d="M38 12 Q46 9 55 13 Q46 15 38 12 Z" fill="#ffffff"/>
+  <path d="M12 46 Q20 42 30 47 Q20 49 12 46 Z" fill="#dbeafe"/>
+  <path d="M40 48 Q48 45 56 49 Q48 51 40 48 Z" fill="#bfdbfe" opacity="0.55"/>
+  <circle cx="18" cy="30" r="1.5" fill="#ffffff"/>
+  <circle cx="48" cy="28" r="1.8" fill="#bfdbfe" opacity="0.6"/>
 </svg>

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>crystalline glacier cliff top</title>
+  <rect width="64" height="64" fill="#0c4a6e"/>
+  <rect x="0" y="0" width="64" height="10" fill="#eef6ff"/>
+  <g>
+    <path d="M0 13 L8 8 L16 13 V64 H0 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 15 L16 13 V64 H8 Z" fill="#0369a1"/>
+    <path d="M0 13 L8 8 L16 13 L8 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M3 20 L6 18 L3 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M14 16 L23 11 L32 16 V64 H14 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M23 18 L32 16 V64 H23 Z" fill="#0369a1"/>
+    <path d="M14 16 L23 11 L32 16 L23 20 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M17 23 L21 21 L17 37 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M30 12 L39 7 L48 12 V64 H30 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M39 14 L48 12 V64 H39 Z" fill="#0369a1"/>
+    <path d="M30 12 L39 7 L48 12 L39 16 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M33 19 L37 17 L33 33 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M46 15 L55 10 L64 15 V64 H46 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M55 17 L64 15 V64 H55 Z" fill="#0369a1"/>
+    <path d="M46 15 L55 10 L64 15 L55 19 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M49 22 L53 20 L49 36 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M4 37 L12 32 L20 37 V64 H4 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M12 39 L20 37 V64 H12 Z" fill="#0369a1"/>
+    <path d="M4 37 L12 32 L20 37 L12 41 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M7 44 L10 42 L7 58 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M22 33 L31 28 L40 33 V64 H22 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M31 35 L40 33 V64 H31 Z" fill="#0369a1"/>
+    <path d="M22 33 L31 28 L40 33 L31 37 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M25 40 L29 38 L25 54 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M42 39 L51 34 L60 39 V64 H42 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M51 41 L60 39 V64 H51 Z" fill="#0369a1"/>
+    <path d="M42 39 L51 34 L60 39 L51 43 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M45 46 L49 44 L45 60 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <!-- Thick snow overhang lip on top -->
+  <path d="M0 0 H64 V11 Q56 17 48 11 Q40 17 32 11 Q24 17 16 11 Q8 17 0 11 Z" fill="#dbeafe"/>
+  <path d="M0 0 H64 V7 Q56 12 48 7 Q40 12 32 7 Q24 12 16 7 Q8 12 0 7 Z" fill="#ffffff"/>
+  <path d="M0 11 Q8 17 16 11 Q24 17 32 11 Q40 17 48 11 Q56 17 64 11" fill="none" stroke="#082f49" stroke-width="2"/>
+</svg>

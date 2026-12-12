@@ -1106,7 +1106,11 @@ export class TileMap {
 
               // Stage 1: Large Rock / Boulder -> Break into Smaller Rock
               if (id === 'rock-1' || id.includes('boulder') || id.includes('rock_large') || id.includes('rock-large')) {
-                const nextRock = id.includes('volcanic') ? 'nature_rock_volcanic' : 'rock-2';
+                const nextRock = id.includes('volcanic')
+                  ? 'nature_rock_volcanic'
+                  : (id.includes('ice') || id.includes('glacial'))
+                    ? 'nature_rock_ice'
+                    : 'rock-2';
                 this.setTile(layerName, tx, ty, nextRock);
                 affected.push({ x: cx, y: cy, from: cell.tileId, to: nextRock, stage: 1 });
 
@@ -2324,9 +2328,16 @@ export class TileMap {
         this.renderMagmaBanks(ctx, magmaCells);
       }
 
+      const iceCells = [];
       for (let i = 0; i < regularGroundCells.length; i++) {
         const item = regularGroundCells[i];
         this.drawTileCell(ctx, item.cell, item.x, item.y, assetLoader, isEditor, showColliders);
+        if (item.cell.tileId === 'tile_ground_ice') {
+          iceCells.push({ x: item.x * this.tileSize, y: item.y * this.tileSize, tx: item.x, ty: item.y });
+        }
+      }
+      if (iceCells.length > 0) {
+        this.renderIceBanks(ctx, iceCells);
       }
       return;
     }
@@ -2673,6 +2684,83 @@ export class TileMap {
       drawBand(x, y, n, s, w, e, nw, ne, sw, se, 9, 5.5, 5.5, 5.5, 11, 7.5, '#1b344a');
       // 4. Outer blue-slate basalt ground blend (100% seamless with tile_ground_basalt!)
       drawBand(x, y, n, s, w, e, nw, ne, sw, se, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#264966');
+
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Automatic 8-neighbor organic snow-to-mirror-ice bank renderer for tile_ground_ice.
+   * Handles all 256 combinations (lakes, narrow frozen streams, islets, inner corners) live in Play & Editor!
+   */
+  renderIceBanks(ctx, iceCells) {
+    const ground = this.layers.ground;
+    const S = this.tileSize;
+
+    const isIceOrWater = (nx, ny) => {
+      const cell = ground.get(this.getKey(nx, ny));
+      if (!cell || !cell.tileId) return false;
+      const id = cell.tileId;
+      return id === 'tile_ground_ice' || id === 'water-wind-waker' || id === 'water-animated';
+    };
+
+    const drawBand = (x, y, n, s, w, e, nw, ne, sw, se, padN, padS, padW, padE, rad, innerR, color) => {
+      const top = n ? -18 : padN;
+      const bottom = s ? -18 : padS;
+      const left = w ? -18 : padW;
+      const right = e ? -18 : padE;
+      const rx = x + left;
+      const ry = y + top;
+      const rw = Math.max(0, S - left - right);
+      const rh = Math.max(0, S - top - bottom);
+      const r = Math.min(rad, rw / 2, rh / 2);
+
+      ctx.fillStyle = color;
+      if (!n || !s || !w || !e) {
+        ctx.beginPath();
+        ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+        if (rw > 0 && rh > 0) ctx.roundRect(rx, ry, rw, rh, r);
+        ctx.fill('evenodd');
+      }
+      if (n && w && !nw) {
+        ctx.beginPath(); ctx.moveTo(x - 0.6, y - 0.6); ctx.arc(x, y, innerR, 0, Math.PI * 0.5); ctx.closePath(); ctx.fill();
+      }
+      if (n && e && !ne) {
+        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y - 0.6); ctx.arc(x + S, y, innerR, Math.PI * 0.5, Math.PI); ctx.closePath(); ctx.fill();
+      }
+      if (s && w && !sw) {
+        ctx.beginPath(); ctx.moveTo(x - 0.6, y + S + 0.6); ctx.arc(x, y + S, innerR, -Math.PI * 0.5, 0); ctx.closePath(); ctx.fill();
+      }
+      if (s && e && !se) {
+        ctx.beginPath(); ctx.moveTo(x + S + 0.6, y + S + 0.6); ctx.arc(x + S, y + S, innerR, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+      }
+    };
+
+    for (let i = 0; i < iceCells.length; i++) {
+      const { tx, ty, x, y } = iceCells[i];
+      const n = isIceOrWater(tx, ty - 1);
+      const s = isIceOrWater(tx, ty + 1);
+      const w = isIceOrWater(tx - 1, ty);
+      const e = isIceOrWater(tx + 1, ty);
+      const nw = isIceOrWater(tx - 1, ty - 1);
+      const ne = isIceOrWater(tx + 1, ty - 1);
+      const sw = isIceOrWater(tx - 1, ty + 1);
+      const se = isIceOrWater(tx + 1, ty + 1);
+      if (n && s && w && e && nw && ne && sw && se) continue;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - 0.6, y - 0.6, S + 1.2, S + 1.2);
+      ctx.clip();
+
+      // 1. Frosty white-cyan ice shoreline shimmer
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 14, 11, 11, 11, 15, 13, 'rgba(224, 242, 254, 0.85)');
+      // 2. Recessed crisp glacier blue snow-bank edge
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 10, 7, 7, 7, 13, 9, '#7dd3fc');
+      // 3. Soft snow shadow contour
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 7.5, 5, 5, 5, 11, 7, '#bae6fd');
+      // 4. Pure snow ground blend (#eef6ff matches tile_ground_snow.svg!)
+      drawBand(x, y, n, s, w, e, nw, ne, sw, se, 4.5, 3.5, 3.5, 3.5, 9, 4.5, '#eef6ff');
 
       ctx.restore();
     }

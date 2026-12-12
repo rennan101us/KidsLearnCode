@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>glacier plateau ne rim</title>
+  <rect width="64" height="64" fill="#eef6ff"/>
+  <path d="M0 14 H48 Q58 14 58 24 V64 H48 V24 H0 Z" fill="#0c4a6e" opacity="0.26"/>
+  <path d="M0 20 H44 Q50 20 50 26 V64 H34 V35 H0 Z" fill="#38bdf8" stroke="#082f49" stroke-width="2"/>
+  <path d="M0 23 H39 Q43 23 43 27 V64 H37 V29 H0 Z" fill="#ffffff"/>
+</svg>

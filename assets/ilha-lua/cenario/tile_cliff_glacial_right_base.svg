@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>glacier cliff right base</title>
+  <rect width="64" height="64" fill="#eef6ff"/>
+  <path d="M0 58 H50 V0 H58 V58 Q58 64 52 64 H0 Z" fill="#0c4a6e" opacity="0.32"/>
+  <rect x="0" y="0" width="50" height="58" fill="#0c4a6e"/>
+  <g>
+    <path d="M0 3 L8 -2 L16 3 V56 H0 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 5 L16 3 V56 H8 Z" fill="#0369a1"/>
+    <path d="M0 3 L8 -2 L16 3 L8 7 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M3 10 L6 8 L3 24 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M16 6 L25 1 L34 6 V56 H16 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M25 8 L34 6 V56 H25 Z" fill="#0369a1"/>
+    <path d="M16 6 L25 1 L34 6 L25 10 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M19 13 L23 11 L19 27 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M34 3 L42 -2 L50 3 V56 H34 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M42 5 L50 3 V56 H42 Z" fill="#0369a1"/>
+    <path d="M34 3 L42 -2 L50 3 L42 7 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M37 10 L40 8 L37 24 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M8 27 L16 22 L24 27 V57 H8 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M16 29 L24 27 V57 H16 Z" fill="#0369a1"/>
+    <path d="M8 27 L16 22 L24 27 L16 31 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M11 34 L14 32 L11 48 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M28 25 L36 20 L44 25 V57 H28 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M36 27 L44 25 V57 H36 Z" fill="#0369a1"/>
+    <path d="M28 25 L36 20 L44 25 L36 29 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M31 32 L34 30 L31 46 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <path d="M50 0 V56 Q50 59 45 59 H0" fill="none" stroke="#082f49" stroke-width="2.8"/>
+</svg>

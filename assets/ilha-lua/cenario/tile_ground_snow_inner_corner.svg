@@ -1,15 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
-  <title>tile ground snow inner corner</title>
-  <defs><clipPath id="c_tile_ground_snow_i"><path d="M0 0 H38 Q39 20 48 27 Q54 32 64 32 V64 H0 Z"/></clipPath></defs>
-  <path d="M0 0 H38 Q39 20 48 27 Q54 32 64 32 V64 H0 Z" fill="#a8d8f5"/>
-  <g transform="translate(-3 3)"><path d="M0 0 H38 Q39 20 48 27 Q54 32 64 32 V64 H0 Z" fill="#eaf6ff"/></g>
-  <g clip-path="url(#c_tile_ground_snow_i)" opacity=".85">
-  <path d="M8 18 Q18 14 28 18" fill="none" stroke="#cde7fa" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M36 46 Q46 42 56 46" fill="none" stroke="#cde7fa" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="16" cy="44" r="2.2" fill="#ffffff"/>
-  <circle cx="48" cy="18" r="2.5" fill="#ffffff"/>
-  <circle cx="32" cy="30" r="1.8" fill="#ffffff"/>
-  <circle cx="52" cy="54" r="1.6" fill="#b4def7"/>
-  <circle cx="14" cy="10" r="1.5" fill="#b4def7"/>
-  </g>
+  <title>glacial snow inner corner</title>
+  <path d="M14 0 H64 V64 H0 V14 Q14 14 14 0 Z" fill="#eef6ff"/>
+  <path d="M12 0 H21 V13 Q21 21 13 21 H0 V12 H11 Q12 12 12 11 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M14 2 H18 V13 Q18 18 13 18 H2 V14 H12 Q14 14 14 12 Z" fill="#ffffff"/>
 </svg>

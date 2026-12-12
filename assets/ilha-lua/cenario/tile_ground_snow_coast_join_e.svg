@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>glacial coast inner join east</title>
+  <path d="M46 42 H64 V54 H54 V64 H46 Z" fill="#bae6fd" opacity="0.65"/>
+  <path d="M48 41 H64 V48 H52 V64 H48 Z" fill="#ffffff" opacity="0.9"/>
+  <rect x="0" y="0" width="50" height="64" fill="#eef6ff"/>
+  <path d="M48 0 H64 V44 H48 Z" fill="#0369a1" stroke="#082f49" stroke-width="1.8"/>
+  <path d="M50 0 L57 3 L64 0 V43 H50 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.4"/>
+  <path d="M50 0 L57 3 L64 0 L57 7 Z" fill="#ffffff"/>
+  <path d="M42 0 H52 V64 H42 L45 48 L41 32 L45 16 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M45 0 H49 V64 H45 Z" fill="#ffffff"/>
+</svg>

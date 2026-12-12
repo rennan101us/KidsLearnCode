@@ -2754,10 +2754,10 @@
           2
         ],
         "areaVisivelPx": [
-          10,
-          12,
-          108,
-          104
+          0,
+          0,
+          128,
+          128
         ]
       }
     ]
@@ -3624,6 +3624,500 @@
       {
         "variante": "tile_ground_basalt_coast_join_w",
         "arquivo": "cenario/tile_ground_basalt_coast_join_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_snow_coast_join_e": {
+    "nome": "Junção Costeira Glacial (Leste)",
+    "cenario": [
+      {
+        "variante": "tile_ground_snow_coast_join_e",
+        "arquivo": "cenario/tile_ground_snow_coast_join_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_snow_coast_join_w": {
+    "nome": "Junção Costeira Glacial (Oeste)",
+    "cenario": [
+      {
+        "variante": "tile_ground_snow_coast_join_w",
+        "arquivo": "cenario/tile_ground_snow_coast_join_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_coast_s": {
+    "nome": "Falésia de Iceberg Costeira (Sul)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_coast_s",
+        "arquivo": "cenario/tile_cliff_glacial_coast_s.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_coast_sw": {
+    "nome": "Falésia de Iceberg Costeira (SO)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_coast_sw",
+        "arquivo": "cenario/tile_cliff_glacial_coast_sw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_coast_se": {
+    "nome": "Falésia de Iceberg Costeira (SE)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_coast_se",
+        "arquivo": "cenario/tile_cliff_glacial_coast_se.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_top": {
+    "nome": "Penhasco Glacial (Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_top",
+        "arquivo": "cenario/tile_cliff_glacial_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_base": {
+    "nome": "Penhasco Glacial (Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_base",
+        "arquivo": "cenario/tile_cliff_glacial_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_left_top": {
+    "nome": "Penhasco Glacial (Canto Esq. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_left_top",
+        "arquivo": "cenario/tile_cliff_glacial_left_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_left_base": {
+    "nome": "Penhasco Glacial (Canto Esq. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_left_base",
+        "arquivo": "cenario/tile_cliff_glacial_left_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_right_top": {
+    "nome": "Penhasco Glacial (Canto Dir. Topo)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_right_top",
+        "arquivo": "cenario/tile_cliff_glacial_right_top.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_right_base": {
+    "nome": "Penhasco Glacial (Canto Dir. Base)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_right_base",
+        "arquivo": "cenario/tile_cliff_glacial_right_base.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_rim_n": {
+    "nome": "Borda Norte de Platô Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_rim_n",
+        "arquivo": "cenario/tile_cliff_glacial_rim_n.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_rim_w": {
+    "nome": "Borda Oeste de Platô Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_rim_w",
+        "arquivo": "cenario/tile_cliff_glacial_rim_w.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_rim_e": {
+    "nome": "Borda Leste de Platô Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_rim_e",
+        "arquivo": "cenario/tile_cliff_glacial_rim_e.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_rim_nw": {
+    "nome": "Canto NO de Platô Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_rim_nw",
+        "arquivo": "cenario/tile_cliff_glacial_rim_nw.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_glacial_rim_ne": {
+    "nome": "Canto NE de Platô Glacial",
+    "cenario": [
+      {
+        "variante": "tile_cliff_glacial_rim_ne",
+        "arquivo": "cenario/tile_cliff_glacial_rim_ne.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "struct_stairs_glacial_north": {
+    "nome": "Escada Esculpida em Gelo",
+    "cenario": [
+      {
+        "variante": "struct_stairs_glacial_north",
+        "arquivo": "cenario/struct_stairs_glacial_north.svg",
+        "grade": [
+          1,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          128
+        ]
+      }
+    ]
+  },
+  "tile_ground_glacial_path": {
+    "nome": "Trilha de Pedras Geladas",
+    "cenario": [
+      {
+        "variante": "tile_ground_glacial_path",
+        "arquivo": "cenario/tile_ground_glacial_path.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "nature_spire_glacial": {
+    "nome": "Picos de Iceberg Cristalino",
+    "cenario": [
+      {
+        "variante": "nature_spire_glacial",
+        "arquivo": "cenario/nature_spire_glacial.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          128,
+          128
+        ]
+      }
+    ]
+  },
+  "nature_rock_ice_boulder": {
+    "nome": "Rocha de Gelo Quebrável",
+    "cenario": [
+      {
+        "variante": "nature_rock_ice_boulder",
+        "arquivo": "cenario/nature_rock_ice_boulder.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_glacial_crystal_cyan": {
+    "nome": "Cristal Glacial Ciano",
+    "cenario": [
+      {
+        "variante": "prop_glacial_crystal_cyan",
+        "arquivo": "cenario/prop_glacial_crystal_cyan.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_glacial_crystal_aurora": {
+    "nome": "Cristal Glacial Aurora",
+    "cenario": [
+      {
+        "variante": "prop_glacial_crystal_aurora",
+        "arquivo": "cenario/prop_glacial_crystal_aurora.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_glacial_snowman": {
+    "nome": "Boneco de Neve Polar",
+    "cenario": [
+      {
+        "variante": "prop_glacial_snowman",
+        "arquivo": "cenario/prop_glacial_snowman.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_glacial_crate": {
+    "nome": "Caixote de Pesca Polar",
+    "cenario": [
+      {
+        "variante": "prop_glacial_crate",
+        "arquivo": "cenario/prop_glacial_crate.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "prop_glacial_sign": {
+    "nome": "Placa Nevada de Trilha",
+    "cenario": [
+      {
+        "variante": "prop_glacial_sign",
+        "arquivo": "cenario/prop_glacial_sign.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_decor_frost_shrub": {
+    "nome": "Vegetação Ártica Gelada",
+    "cenario": [
+      {
+        "variante": "tile_decor_frost_shrub",
+        "arquivo": "cenario/tile_decor_frost_shrub.svg",
         "grade": [
           1,
           1

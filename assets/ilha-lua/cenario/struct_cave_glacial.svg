@@ -1,16 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
-  <title>glacial cave entrance</title>
-  <!-- Bloco glacial mais quadrado com base reta (estilo RPG-overworld-tileset) -->
-  <path d="M10 118 V30 Q10 16 24 16 H104 Q118 16 118 30 V118 Z" fill="#6fb6e3" stroke="#3b7ba8" stroke-width="5.2" stroke-linejoin="round"/>
-  <!-- Sombra lateral direita em 2 tons limpos -->
-  <path d="M92 18 H104 Q116 18 116 30 V116 H92 Z" fill="#589fd0"/>
-  <!-- Neve fofa em ondas no topo -->
-  <path d="M10 42 V30 Q10 16 24 16 H104 Q118 16 118 30 V42 Q104 49 90 42 Q77 49 64 42 Q51 49 38 42 Q24 49 10 42 Z" fill="#eef8ff" stroke="#3b7ba8" stroke-width="4" stroke-linejoin="round"/>
-  <!-- Manchas orgânicas suaves sem contorno -->
-  <ellipse cx="24" cy="76" rx="7" ry="4.5" fill="#86c6ed"/>
-  <ellipse cx="104" cy="78" rx="7" ry="4.5" fill="#4f94c4"/>
-  <ellipse cx="23" cy="98" rx="6" ry="3.8" fill="#589fd0"/>
-  <!-- Entrada profunda 100% preta proporcional ao player (~52x60px) -->
-  <path d="M38 118 V74 C38 56 90 56 90 74 V118 Z" fill="#101824" stroke="#3b7ba8" stroke-width="4.8" stroke-linejoin="round"/>
-  <path d="M43 118 V77 C43 62 85 62 85 77 V118 Z" fill="#070a0f"/>
+  <title>glacial mountain cave entrance</title>
+  <rect width="128" height="122" fill="#0c4a6e"/>
+  <rect x="0" y="0" width="128" height="10" fill="#eef6ff"/>
+  <g>
+    <path d="M0 13 L9 8 L18 13 V120 H0 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M9 15 L18 13 V120 H9 Z" fill="#0369a1"/>
+    <path d="M0 13 L9 8 L18 13 L9 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M3 20 L7 18 L3 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M16 15 L25 10 L34 15 V120 H16 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M25 17 L34 15 V120 H25 Z" fill="#0369a1"/>
+    <path d="M16 15 L25 10 L34 15 L25 19 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M19 22 L23 20 L19 36 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M34 13 L44 8 L54 13 V64 H34 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M44 15 L54 13 V64 H44 Z" fill="#0369a1"/>
+    <path d="M34 13 L44 8 L54 13 L44 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M37 20 L42 18 L37 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M54 11 L64 6 L74 11 V64 H54 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M64 13 L74 11 V64 H64 Z" fill="#0369a1"/>
+    <path d="M54 11 L64 6 L74 11 L64 15 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M57 18 L62 16 L57 32 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M74 13 L84 8 L94 13 V64 H74 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M84 15 L94 13 V64 H84 Z" fill="#0369a1"/>
+    <path d="M74 13 L84 8 L94 13 L84 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M77 20 L82 18 L77 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M94 15 L103 10 L112 15 V120 H94 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M103 17 L112 15 V120 H103 Z" fill="#0369a1"/>
+    <path d="M94 15 L103 10 L112 15 L103 19 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M97 22 L101 20 L97 36 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M110 13 L119 8 L128 13 V120 H110 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M119 15 L128 13 V120 H119 Z" fill="#0369a1"/>
+    <path d="M110 13 L119 8 L128 13 L119 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M113 20 L117 18 L113 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <!-- Snow overhang lip across full 128px width -->
+  <path d="M0 0 H128 V11 Q120 17 112 11 Q104 17 96 11 Q88 17 80 11 Q72 17 64 11 Q56 17 48 11 Q40 17 32 11 Q24 17 16 11 Q8 17 0 11 Z" fill="#dbeafe"/>
+  <path d="M0 0 H128 V7 Q120 12 112 7 Q104 12 96 7 Q88 12 80 7 Q72 12 64 7 Q56 12 48 7 Q40 12 32 7 Q24 12 16 7 Q8 12 0 7 Z" fill="#ffffff"/>
+  <path d="M0 11 Q8 17 16 11 Q24 17 32 11 Q40 17 48 11 Q56 17 64 11 Q72 17 80 11 Q88 17 96 11 Q104 17 112 11 Q120 17 128 11" fill="none" stroke="#082f49" stroke-width="2"/>
+  <!-- Crystalline ice arch -->
+  <path d="M26 122 V66 C26 32 102 32 102 66 V122 Z" fill="#38bdf8" stroke="#082f49" stroke-width="3.8" stroke-linejoin="round"/>
+  <!-- Glowing cyan ice veins -->
+  <path d="M16 42 L20 64 L14 86 L19 106 M112 42 L108 64 L114 86 L109 106" fill="none" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Deep dark glacial tunnel with cyan mist glow -->
+  <path d="M36 122 V72 C36 46 92 46 92 72 V122 Z" fill="#082032" stroke="#082f49" stroke-width="3.4"/>
+  <path d="M42 122 V75 C42 54 86 54 86 75 V122 Z" fill="#030d17"/>
+  <!-- Icicles hanging from top of tunnel -->
+  <polygon points="48,58 53,72 58,58" fill="#bae6fd"/>
+  <polygon points="62,56 66,68 70,56" fill="#e0f2fe"/>
+  <polygon points="74,58 78,70 82,58" fill="#bae6fd"/>
+  <ellipse cx="64" cy="116" rx="20" ry="6" fill="#38bdf8" opacity="0.35"/>
+  <path d="M0 119 H36 V123 H0 Z M92 119 H128 V123 H92 Z" fill="#082f49"/>
 </svg>

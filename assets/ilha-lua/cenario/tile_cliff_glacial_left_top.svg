@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>glacier cliff left top</title>
+  <rect width="64" height="64" fill="#eef6ff"/>
+  <rect x="6" y="0" width="10" height="64" fill="#0c4a6e" opacity="0.24"/>
+  <rect x="14" y="8" width="50" height="56" fill="#0c4a6e"/>
+  <g>
+    <path d="M14 13 L22 8 L30 13 V64 H14 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M22 15 L30 13 V64 H22 Z" fill="#0369a1"/>
+    <path d="M14 13 L22 8 L30 13 L22 17 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M17 20 L20 18 L17 34 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M28 12 L37 7 L46 12 V64 H28 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M37 14 L46 12 V64 H37 Z" fill="#0369a1"/>
+    <path d="M28 12 L37 7 L46 12 L37 16 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M31 19 L35 17 L31 33 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M46 15 L55 10 L64 15 V64 H46 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M55 17 L64 15 V64 H55 Z" fill="#0369a1"/>
+    <path d="M46 15 L55 10 L64 15 L55 19 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M49 22 L53 20 L49 36 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M18 35 L26 30 L34 35 V64 H18 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M26 37 L34 35 V64 H26 Z" fill="#0369a1"/>
+    <path d="M18 35 L26 30 L34 35 L26 39 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M21 42 L24 40 L21 56 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <g>
+    <path d="M38 39 L47 34 L56 39 V64 H38 Z" fill="#0284c7" stroke="#082f49" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M47 41 L56 39 V64 H47 Z" fill="#0369a1"/>
+    <path d="M38 39 L47 34 L56 39 L47 43 Z" fill="#38bdf8" stroke="#082f49" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M41 46 L45 44 L41 60 Z" fill="#bae6fd" opacity="0.45"/>
+  </g>
+  <path d="M14 0 H64 V11 Q56 17 48 11 Q40 17 32 11 Q23 16 14 9 Z" fill="#ffffff" stroke="#082f49" stroke-width="1.8"/>
+  <path d="M14 0 V64" stroke="#082f49" stroke-width="2.4"/>
+</svg>
