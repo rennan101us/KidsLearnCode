@@ -4739,5 +4739,81 @@
         ]
       }
     ]
+  },
+  "tile_ground_storm_inner_sw_cliff": {
+    "nome": "Canto Interno Costeiro SO (Transição de Falésia)",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_inner_sw_cliff",
+        "arquivo": "cenario/tile_ground_storm_inner_sw_cliff.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_storm_inner_se_cliff": {
+    "nome": "Canto Interno Costeiro SE (Transição de Falésia)",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_inner_se_cliff",
+        "arquivo": "cenario/tile_ground_storm_inner_se_cliff.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_storm_edge_w_cliff_join": {
+    "nome": "Borda Oeste com Junção de Falésia Sul",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_edge_w_cliff_join",
+        "arquivo": "cenario/tile_ground_storm_edge_w_cliff_join.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_ground_storm_edge_e_cliff_join": {
+    "nome": "Borda Leste com Junção de Falésia Sul",
+    "cenario": [
+      {
+        "variante": "tile_ground_storm_edge_e_cliff_join",
+        "arquivo": "cenario/tile_ground_storm_edge_e_cliff_join.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
   }
 }

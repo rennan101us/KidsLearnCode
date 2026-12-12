@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>Canto Interno Costeiro SE (Transição de Falésia)</title>
+
+  
+  <rect x="0" y="0" width="64" height="64" fill="#3e4f65"/>
+  <path d="M2 10 Q14 7 26 11 L24 26 Q12 29 3 25 Z" fill="#546881" opacity="0.45"/>
+  <path d="M36 6 Q50 5 60 11 L58 24 Q46 27 35 22 Z" fill="#2f3e52" opacity="0.55"/>
+  <path d="M8 36 Q20 33 30 39 L28 55 Q16 58 6 53 Z" fill="#2f3e52" opacity="0.5"/>
+  <path d="M38 38 Q52 35 61 41 L59 56 Q48 59 37 54 Z" fill="#546881" opacity="0.4"/>
+  <ellipse cx="18" cy="18" rx="4.5" ry="1.8" fill="#6b819c" opacity="0.35"/>
+  <ellipse cx="48" cy="48" rx="5" ry="2" fill="#6b819c" opacity="0.3"/>
+
+  <path d="M64 62 H48 Q46 62 46 64" fill="none" stroke="#16202e" stroke-width="4"/>
+  <path d="M64 63 H49 Q46 63 46 64" fill="none" stroke="#275d56" stroke-width="2.6"/>
+
+</svg>
