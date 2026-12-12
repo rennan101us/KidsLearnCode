@@ -892,16 +892,6 @@ export class DialogueAndChatSystem {
 
     const choices = [];
 
-    // Pet / bond choice
-    choices.push({
-      label: 'Acariciar Dragão',
-      action: () => {
-        soundFX.playPop(1.5);
-        if (callbacks.onPet) callbacks.onPet(dragonData);
-        this.closeNPCDialogue();
-      }
-    });
-
     if (!isPartyMember && dragonManager) {
       choices.push({
         label: `Adicionar à Bolsa de Dragões (Nível ${level})`,
@@ -919,7 +909,7 @@ export class DialogueAndChatSystem {
     }
 
     choices.push({
-      label: 'Observar em silêncio',
+      label: 'Fechar',
       action: () => this.closeNPCDialogue()
     });
 

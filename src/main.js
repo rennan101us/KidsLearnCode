@@ -1884,7 +1884,12 @@ class RPGApplication {
           const rect = this.canvas.getBoundingClientRect();
           const worldPos = this.camera.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
           const hoveredDragon = this.findNearbyDragon(worldPos.x - 32, worldPos.y - 32, 52);
-          this.canvas.style.cursor = hoveredDragon ? 'help' : '';
+          if (hoveredDragon) {
+            const animalQuestionCursor = `url("data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 3 L5 23 L10.5 18.2 L14.5 26.5 L18 24.8 L14 16.6 L21 16.2 Z" fill="#fdfbf7" stroke="#794f27" stroke-width="2.2" stroke-linejoin="round"/><circle cx="23.5" cy="23.5" r="7.5" fill="#19c8b9" stroke="#794f27" stroke-width="1.8"/><text x="23.5" y="27" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="11" fill="#fdfbf7">?</text></svg>')}") 5 3, help`;
+            this.canvas.style.cursor = animalQuestionCursor;
+          } else {
+            this.canvas.style.cursor = '';
+          }
         }
       }
     });
@@ -5230,6 +5235,7 @@ class RPGApplication {
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
       if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
+        this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
       }
@@ -7553,6 +7559,37 @@ class RPGApplication {
     }
   }
 
+  checkAutoEnterHouseOrTent() {
+    if (!this.tileMap || !this.player || this.mode !== 'play') return;
+    if (this.player.isDialogueActive || this.dragonManager?.isMounted?.()) return;
+    if (this.indoorSceneManager?.isIndoor?.()) return;
+    const now = performance.now();
+    if (this._indoorAutoEnterCooldownUntil && now < this._indoorAutoEnterCooldownUntil) return;
+
+    const ts = this.tileMap.tileSize || 64;
+    const px = this.player.x + 32;
+    const py = this.player.y + 44;
+    const ptx = Math.floor(px / ts);
+    const pty = Math.floor(py / ts);
+
+    // Check only the tile the player is stepping on or directly facing north into (doorway)
+    for (const [dx, dy] of [[0, 0], [0, -1]]) {
+      const cell = this.tileMap.getTile('solid', ptx + dx, pty + dy);
+      if (!cell || !cell.tileId) continue;
+      const tid = String(cell.tileId);
+      const isHouseOrTent = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'prop_tent_adventurer' || cell.indoorTarget === 'house';
+      if (!isHouseOrTent) continue;
+
+      this._indoorAutoEnterCooldownUntil = now + 2000;
+      soundFX.playPop(1.05);
+      this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
+        this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+        this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+      });
+      return;
+    }
+  }
+
   interactWithDragon(dragon) {
     // Apenas o dragão companheiro do próprio jogador pode ser interagido (clicando nele)
     if (!dragon || !dragon.isCompanion) return;
@@ -7570,41 +7607,52 @@ class RPGApplication {
       { id: 'soft_hay', name: 'Feno Fresco', icon: 'assets/ilha-lua/icones/soft_hay.svg' }
     ];
 
+    // Calculate dragon's current screen position so the 3 bubbles float directly above it
+    const rect = this.canvas.getBoundingClientRect();
+    const wx = (this.dragonManager?.mode === 'mounted' ? this.player.x : (this.dragonManager?.x ?? this.player.x)) + 32;
+    const wy = (this.dragonManager?.mode === 'mounted' ? this.player.y : (this.dragonManager?.y ?? this.player.y)) + 8;
+    const screenPt = this.camera?.worldToScreen ? this.camera.worldToScreen(wx, wy) : { x: rect.width / 2, y: rect.height / 2 };
+    const anchorX = Math.max(120, Math.min(window.innerWidth - 120, rect.left + screenPt.x));
+    const anchorY = Math.max(115, Math.min(window.innerHeight - 90, rect.top + screenPt.y));
+
     const overlay = document.createElement('div');
     overlay.id = 'dragon-quick-action-menu';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:9996;display:flex;align-items:center;justify-content:center;background:rgba(45,30,18,0.28);font-family:Nunito,Outfit,sans-serif;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9996;background:transparent;font-family:Nunito,Outfit,sans-serif;';
 
-    const card = document.createElement('div');
-    card.style.cssText = 'background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:14px 18px;box-shadow:0 8px 0 0 rgba(92,60,38,0.28);display:flex;flex-direction:column;align-items:center;gap:12px;min-width:210px;';
+    const cluster = document.createElement('div');
+    cluster.style.cssText = `position:fixed;left:${anchorX}px;top:${anchorY}px;transform:translate(-50%,0);pointer-events:auto;`;
 
     const renderMainIcons = () => {
-      card.innerHTML = `
-        <div style="display:flex;align-items:center;gap:14px;">
-          <button id="dq-heart-btn" title="Carinho" aria-label="Carinho" style="width:52px;height:52px;border-radius:50px;border:none;background:#fee2e2;color:#ef4444;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #dc2626;display:flex;align-items:center;justify-content:center;">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      cluster.innerHTML = `
+        <div style="position:relative;width:0;height:0;">
+          <!-- Left bubble: Heart -->
+          <button id="dq-heart-btn" title="Carinho" aria-label="Carinho" style="position:absolute;left:-76px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#fee2e2;color:#ef4444;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #dc2626;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           </button>
-          <button id="dq-food-btn" title="Alimentar" aria-label="Alimentar" style="width:52px;height:52px;border-radius:50px;border:none;background:#fef3c7;color:#ea580c;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #d97706;display:flex;align-items:center;justify-content:center;">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/><path d="M12 5c0-1.8.8-3 2-3.5" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
+          <!-- Center-up bubble: Food (elevated higher!) -->
+          <button id="dq-food-btn" title="Alimentar" aria-label="Alimentar" style="position:absolute;left:-25px;top:-78px;width:50px;height:50px;border-radius:50%;border:3px solid #7a583e;background:#fef3c7;color:#ea580c;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #d97706;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/><path d="M12 5c0-1.8.8-3 2-3.5" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
           </button>
-          <button id="dq-info-btn" title="Informações do Dragão" aria-label="Informações" style="width:52px;height:52px;border-radius:50px;border:none;background:#e6f9f6;color:#0f8e83;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;display:flex;align-items:center;justify-content:center;">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="10.8" y="6.5" width="2.4" height="7" rx="1.2" fill="#fdfbf7"/><circle cx="12" cy="16.8" r="1.4" fill="#fdfbf7"/></svg>
+          <!-- Right bubble: Info (!) -->
+          <button id="dq-info-btn" title="Informações do Dragão" aria-label="Informações" style="position:absolute;left:28px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#e6f9f6;color:#0f8e83;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="10.8" y="6.5" width="2.4" height="7" rx="1.2" fill="#fdfbf7"/><circle cx="12" cy="16.8" r="1.4" fill="#fdfbf7"/></svg>
           </button>
         </div>
       `;
 
-      card.querySelector('#dq-heart-btn')?.addEventListener('click', () => {
+      cluster.querySelector('#dq-heart-btn')?.addEventListener('click', () => {
         overlay.remove();
         const fxX = (this.dragonManager?.mode === 'mounted' ? this.player.x : (this.dragonManager?.x ?? this.player.x)) + 32;
         const fxY = (this.dragonManager?.mode === 'mounted' ? this.player.y : (this.dragonManager?.y ?? this.player.y)) + 16;
         this.dragonManager?.spawnPetHearts?.(fxX, fxY);
       });
 
-      card.querySelector('#dq-food-btn')?.addEventListener('click', () => {
+      cluster.querySelector('#dq-food-btn')?.addEventListener('click', () => {
         soundFX.playPop(1.1);
         renderFoodPicker();
       });
 
-      card.querySelector('#dq-info-btn')?.addEventListener('click', () => {
+      cluster.querySelector('#dq-info-btn')?.addEventListener('click', () => {
         soundFX.playPop(1.1);
         overlay.remove();
         this.player.isDialogueActive = true;
@@ -7624,28 +7672,28 @@ class RPGApplication {
 
       const itemsHtml = ownedFoods.length > 0
         ? ownedFoods.map(f => `
-            <button class="dq-pick-food" data-food-id="${f.id}" data-food-icon="${f.icon}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:8px 14px;border-radius:50px;border:2px solid #0f8e83;background:#e6f9f6;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">
+            <button class="dq-pick-food" data-food-id="${f.id}" data-food-icon="${f.icon}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 12px;border-radius:50px;border:2px solid #0f8e83;background:#e6f9f6;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">
               <span style="display:flex;align-items:center;gap:8px;">
-                <img src="${f.icon}" alt="" width="24" height="24" style="object-fit:contain;"/>
+                <img src="${f.icon}" alt="" width="22" height="22" style="object-fit:contain;"/>
                 <span>${f.name}</span>
               </span>
               <span style="padding:2px 8px;border-radius:50px;background:#fdfbf7;border:1.5px solid #0f8e83;color:#0f8e83;font-size:12px;">x${f.count}</span>
             </button>`).join('')
-        : `<div style="font-size:13px;font-weight:700;color:#8a7b66;text-align:center;padding:8px 4px;">Sem comidas na mochila!</div>`;
+        : `<div style="font-size:12px;font-weight:700;color:#8a7b66;text-align:center;padding:6px 4px;">Sem comidas na mochila!</div>`;
 
-      card.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:8px;width:240px;">
+      cluster.innerHTML = `
+        <div style="transform:translateY(-100%);margin-top:-18px;background:#fdfbf7;border:3px solid #7a583e;border-radius:20px;padding:12px 14px;box-shadow:0 6px 0 0 rgba(92,60,38,0.28);display:flex;flex-direction:column;gap:7px;width:225px;">
           ${itemsHtml}
-          <button id="dq-back-btn" style="margin-top:4px;padding:7px 14px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:12px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">Voltar</button>
+          <button id="dq-back-btn" style="margin-top:2px;padding:6px 12px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-family:Nunito,sans-serif;font-weight:800;font-size:12px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">Voltar</button>
         </div>
       `;
 
-      card.querySelector('#dq-back-btn')?.addEventListener('click', () => {
+      cluster.querySelector('#dq-back-btn')?.addEventListener('click', () => {
         soundFX.playPop(0.95);
         renderMainIcons();
       });
 
-      card.querySelectorAll('.dq-pick-food').forEach(btn => {
+      cluster.querySelectorAll('.dq-pick-food').forEach(btn => {
         btn.addEventListener('click', () => {
           const fid = btn.getAttribute('data-food-id');
           const ficon = btn.getAttribute('data-food-icon');
@@ -7671,7 +7719,7 @@ class RPGApplication {
     });
 
     renderMainIcons();
-    overlay.appendChild(card);
+    overlay.appendChild(cluster);
     document.body.appendChild(overlay);
   }
 
