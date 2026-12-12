@@ -2033,6 +2033,20 @@
           64,
           64
         ],
+        "arquivo": "cenario/tile_ground_basalt_edge_vert_right.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "variante": "tile_ground_basalt_edge_vert_right"
+      },
+      {
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ],
         "arquivo": "cenario/tile_ground_basalt_outer_corner.svg",
         "grade": [
           1,

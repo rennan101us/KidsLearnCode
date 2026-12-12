@@ -3,7 +3,7 @@ export const UNKNOWN_ITEM_ART = ISLAND_ART_DIR + 'icones/unknown_item.svg';
 
 const VARIANT_LABELS = {
   east: 'Leste', north: 'Norte', south: 'Sul', open: 'Aberto',
-  edge: 'Borda', edge_vert: 'Borda Vertical', outer_corner: 'Canto externo', inner_corner: 'Canto interno',
+  edge: 'Borda', edge_vert: 'Borda Vertical', edge_vert_right: 'Borda Vertical Direita', outer_corner: 'Canto externo', inner_corner: 'Canto interno',
   topo: 'Topo', corpo: 'Corpo', base: 'Base'
 };
 
