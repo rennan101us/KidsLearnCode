@@ -804,10 +804,11 @@ export class DragonManager {
     // Out of Combat Timer for Gradual HP Regeneration
     this.outOfCombatTimer = 0; // When > 0, dragon is in battle
 
-    // Battle Arena, Camera & NPC Manager references (injected by main.js)
+    // Battle Arena, Camera, NPC Manager & Farming System references (injected by main.js)
     this.battleArena = null;
     this.camera = null;
     this.npcManager = null;
+    this.farmingSystem = null;
 
     // Animated Sprite Assets Loader & Cache
     this.dragonSpriteFrames = {};
@@ -2277,6 +2278,20 @@ export class DragonManager {
         }
         if (act.action.includes('puddle') || act.action.includes('create_puddle') || act.action.includes('water') || act.elem === 'water') {
           tm.createPuddleAt(act.x, act.y, 40, 14);
+          if (this.farmingSystem && typeof this.farmingSystem.waterArea === 'function') {
+            const waterRes = this.farmingSystem.waterArea(act.x, act.y, 68, tm.tileSize || 64);
+            if (waterRes?.wateredCount > 0) {
+              this.damageNumbers.push({
+                x: act.x,
+                y: act.y - 18,
+                text: 'REGADO!',
+                color: '#19c8b9',
+                alpha: 1.0,
+                life: 0,
+                maxLife: 0.95
+              });
+            }
+          }
         }
       }
       this.pendingTerrainActions.splice(i, 1);

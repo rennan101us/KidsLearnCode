@@ -11,6 +11,7 @@ import { DialogueAndChatSystem } from './engine/DialogueAndChatSystem.js';
 import { CraftingSystem, CRAFTING_MATERIAL_NAMES } from './engine/CraftingSystem.js';
 import { DragonManager, DRAGON_CATALOG, DRAGON_FOOD_ITEMS, getDragonAvatarSvg } from './engine/DragonManager.js';
 import { BattleArenaManager, isHeroNpcId } from './engine/BattleArenaManager.js';
+import { FarmingSystem, FARM_SEEDS } from './engine/FarmingSystem.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from './engine/BlocklyLuaSystem.js';
 import { MultiplayerClient } from './engine/MultiplayerClient.js';
 import { CharacterRegistry, PLAYABLE_HEROES, hasAvailableQuestForNpc } from './engine/CharacterRegistry.js';
@@ -119,12 +120,14 @@ class RPGApplication {
     this.lastRenderTimestamp = performance.now();
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
     this.battleArena = new BattleArenaManager();
+    this.farmingSystem = new FarmingSystem();
     this.player = new Player(320, 320);
     this.player.dragonManager = this.dragonManager;
     if (this.dragonManager) {
       this.dragonManager.battleArena = this.battleArena;
       this.dragonManager.camera = this.camera;
       this.dragonManager.npcManager = this.npcManager;
+      this.dragonManager.farmingSystem = this.farmingSystem;
     }
     this.battleArena.onToast = (msg, dur) => this.showToast?.(msg, dur);
     this.battleArena.onBannerChange = (banner) => {
@@ -312,6 +315,30 @@ class RPGApplication {
         this.showToast(sqRes.message, 4800);
         if (sqRes.completed) return;
       }
+    }
+
+    // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
+    if (npc.id === 'npc_rabbit_farmer' && this.farmingSystem && !this.farmingSystem.hasClaimedStarterSeeds) {
+      this.farmingSystem.hasClaimedStarterSeeds = true;
+      const starterSeeds = [
+        { id: 'seed_wheat_packet', count: 2 },
+        { id: 'seed_berry_bush', count: 2 },
+        { id: 'pumpkin_seed', count: 1 }
+      ];
+      for (const st of starterSeeds) {
+        const meta = FARM_SEEDS[st.id];
+        if (meta) {
+          this.inventorySystem?.addItem(meta.id, st.count, {
+            name: meta.name,
+            category: 'nature',
+            iconKey: 'seed',
+            desc: meta.desc
+          });
+        }
+      }
+      soundFX.playSuccess?.();
+      this.showToast('Flora dos Brotos presenteou você com sementes para a Horta da Ilha Lua! Plante nos canteiros e regue com skill de água.', 5200);
+      this.triggerAutoSave?.();
     }
 
     this.player.isDialogueActive = true;
@@ -1690,6 +1717,22 @@ class RPGApplication {
             }
           }
 
+          // 3e. Clicar em Canteiro de Agricultura na Ilha Lua (Horta da Flora: plantar / checar rega / colher)
+          if (!this.indoorSceneManager?.isIndoor && !this.battleArena?.isActive() && this.farmingSystem) {
+            const clickedPlot = this.farmingSystem.getPlotAtWorld(worldPos.x, worldPos.y, tsFerry);
+            if (clickedPlot) {
+              const plotCx = clickedPlot.tx * tsFerry + tsFerry * 0.5;
+              const plotCy = clickedPlot.ty * tsFerry + tsFerry * 0.5;
+              if (Math.hypot(plotCx - pCenterXMech, plotCy - pCenterYMech) <= tsFerry * 2.8) {
+                this.interactWithFarmPlot(clickedPlot);
+                return;
+              } else {
+                this.showToast('Aproxime-se do canteiro da Horta da Ilha Lua para plantar ou colher!', 2600);
+                return;
+              }
+            }
+          }
+
           const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
 
           // A tecla de interação continua disponível para ninhos instalados pelo jogador.
@@ -2799,6 +2842,7 @@ class RPGApplication {
           activeDragonId: this.dragonManager.getActiveDragon()?.id,
           mode: this.dragonManager.mode
         },
+        farming: this.farmingSystem?.toJSON?.() || null,
         codingProgress: {
           completedLessons: Array.from(this.blocklySystem.completedLessons),
           unlockedAssets: Array.from(this.blocklySystem.unlockedAssets),
@@ -3059,6 +3103,9 @@ class RPGApplication {
         }
 
         // 4. Restaurar Dragões
+        if (data.farming && this.farmingSystem) {
+          this.farmingSystem.fromJSON(data.farming);
+        }
         if (data.dragons) {
           if (data.dragons.party && Array.isArray(data.dragons.party) && data.dragons.party.length > 0) {
             this.dragonManager.dragonParty = data.dragons.party;
@@ -3575,13 +3622,14 @@ class RPGApplication {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
 
-    // Proteção das 3 ilhas elementais: jogador não pode pegar/mover objetos nessas ilhas (apenas quebrar pedras/árvores)
+    // Proteção das 3 ilhas elementais: jogador não pode pegar/mover objetos nessas ilhas
     if (this.isInProtectedElementalIsland(tx, ty)) {
       return null;
     }
 
-    // Chão ('ground') da Ilha Lua não pode ser destruído nem movido de lugar — apenas objetos acima do chão ('solid' e 'decor')!
-    for (const layerName of ['solid', 'decor']) {
+    // Regra estrita: o jogador NUNCA pode mover ou remover tiles/objetos originais criados pelo ADM/GM.
+    // Apenas tiles/objetos inseridos pelo próprio jogador (extraProps.placedByPlayer === true) podem ser movidos ou recolhidos.
+    for (const layerName of ['solid', 'decor', 'ground']) {
       let top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
       if (!top) continue;
 
@@ -3592,23 +3640,22 @@ class RPGApplication {
         if (!top || top.isTopStacked) continue;
       }
 
-      // Construções grandes (casas, barcos, farol, lojas, pontes, tendas, obras, etc.) NÃO podem ser colocadas na mochila nem arrastadas!
+      // Bloqueia absolutamente qualquer tile original do mapa do ADM/GM
+      if (top.cellData?.extraProps?.placedByPlayer !== true) {
+        continue;
+      }
+
+      // Construções grandes (casas, barcos, farol, lojas, pontes, tendas, obras, etc.) NÃO podem ser recolhidas/arrastadas
       if (top.cellData?.extraProps?.constructionSite || this.isLargeFixedStructure(top.tileId, top.meta)) {
         continue;
       }
 
-      // Saves antigos guardavam apenas o sprite. Reconhece os itens pelo catálogo e pela camada de colocação.
-      const legacyItemId = top.meta?.isIslandArt && this.inventoryPlacementLayer(top.meta) === layerName
-        ? [...this.assetLoader.islandPlacementIds].find(([, tileId]) => tileId === top.tileId)?.[0]
-        : null;
-      const inventoryItem = top.cellData.extraProps?.inventoryItem || (legacyItemId && {
-        id: legacyItemId,
+      const inventoryItem = top.cellData.extraProps?.inventoryItem || {
+        id: top.tileId,
         assetId: top.tileId,
-        name: top.meta.name || legacyItemId
-      });
-      if (inventoryItem || this.isTileIdMovable(top.tileId, top.meta)) {
-        return { tx: rootX, ty: rootY, layerName, inventoryItem };
-      }
+        name: top.meta?.name || top.tileId
+      };
+      return { tx: rootX, ty: rootY, layerName, inventoryItem };
     }
     return null;
   }
@@ -3618,6 +3665,14 @@ class RPGApplication {
     // Bloqueia posicionar/mover qualquer objeto sobre as 3 ilhas elementais em Play Mode
     if (this.isInProtectedElementalIsland(tx, ty)) return false;
     const size = this.tileMap.tileSize;
+    // Permite inserir novas tiles SOMENTE na Ilha Lua (ou dentro da casa do jogador)
+    if (this.biomeWeatherController) {
+      const isIndoorHouse = Boolean(this.indoorSceneManager?.isInIndoorScene() && this.indoorSceneManager.activeSceneId === 'house');
+      const held = this.playModeInteraction.heldObject;
+      const tile = held?.tileMeta || this.playModeInteraction.placingItem?.tileMeta;
+      const buildCheck = this.biomeWeatherController.canBuildAt(tx * size + 32, ty * size + 32, tile?.id, this.tileMap, isIndoorHouse);
+      if (!buildCheck.allowed) return false;
+    }
     const distance = Math.hypot(
       (tx + 0.5) * size - (this.player.x + 32),
       (ty + 0.5) * size - (this.player.y + 32)
@@ -3782,6 +3837,12 @@ class RPGApplication {
 
     const top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
     if (!top) return;
+    // Bloqueio extra: nunca mover tiles originais criados pelo ADM/GM
+    if (top.cellData?.extraProps?.placedByPlayer !== true) {
+      soundFX.playErrorBuzz();
+      this.showToast('Tiles originais da ilha não podem ser movidos ou removidos!', 2600);
+      return;
+    }
     if (!top.isTopStacked) {
       const rotated = top.cellData.rotation === 90 || top.cellData.rotation === 270;
       const width = (rotated ? top.meta?.gridH : top.meta?.gridW) || 1;
@@ -3804,6 +3865,13 @@ class RPGApplication {
     if (!popped) {
       this.unlockObject(tx, ty);
       return;
+    }
+
+    // Se era um piso ('ground') colocado pelo jogador por cima de um piso original do ADM/GM, restaura o original imediatamente!
+    if (layerName === 'ground' && popped.cellData?.extraProps?.originalGroundCell) {
+      const orig = popped.cellData.extraProps.originalGroundCell;
+      this.tileMap.layers.ground.set(this.tileMap.getKey(tx, ty), { ...orig });
+      this.tileMap.invalidateSpatialCaches?.();
     }
 
     const cellData = popped.cellData;
@@ -3889,6 +3957,12 @@ class RPGApplication {
   stashHeldWorldObjectInInventory(clientX, clientY) {
     if (this.playModeInteraction.activeMode !== 'move_object' || !this.playModeInteraction.heldObject) return;
     const { originTx, originTy, cellData } = this.playModeInteraction.heldObject;
+    if (cellData?.extraProps?.placedByPlayer !== true) {
+      soundFX.playErrorBuzz();
+      this.showToast('Tiles originais da ilha não podem ser removidos!', 2600);
+      this.cancelPlayModeInteraction();
+      return;
+    }
     const tileId = cellData?.tileId || 'prop_crate';
     const tileMeta = this.assetLoader?.getTileMetadata(tileId);
     const originalItem = cellData.extraProps?.inventoryItem;
@@ -4076,11 +4150,25 @@ class RPGApplication {
           durationMs
         };
       }
+      // Preserva o piso original do ADM/GM quando o jogador insere uma nova tile de chão por cima na Ilha Lua
+      let originalGroundCell = null;
+      if (layer === 'ground') {
+        const existingGround = this.tileMap.layers?.ground?.get(this.tileMap.getKey(targetTx, targetTy));
+        if (existingGround) {
+          originalGroundCell = existingGround.extraProps?.originalGroundCell
+            ? { ...existingGround.extraProps.originalGroundCell }
+            : { ...existingGround };
+        }
+      }
+      const extraProps = {
+        placedByPlayer: true,
+        inventoryItem: item,
+        ...(constructionSite ? { constructionSite } : {}),
+        ...(originalGroundCell ? { originalGroundCell } : {})
+      };
       const cellData = {
         tileId,
-        extraProps: constructionSite
-          ? { inventoryItem: item, constructionSite }
-          : { inventoryItem: item }
+        extraProps
       };
       if (!this.placeWorldObject(layer, targetTx, targetTy, tileMeta, cellData)) {
         this.cancelPlayModeInteraction();
@@ -5499,6 +5587,11 @@ class RPGApplication {
         }
       }
 
+      // Update Farming System (Ilha Lua Horta da Flora: watered crop growth & particles)
+      if (this.farmingSystem) {
+        this.farmingSystem.update(dtSec);
+      }
+
       // Update Multiplayer Client & Broadcast Local Movement
       if (this.multiplayerClient) {
         this.multiplayerClient.update(deltaTime, this.dialogueSystem);
@@ -5690,6 +5783,16 @@ class RPGApplication {
         // Advanced 2.5D Y-Sort Depth Sorting for all solid objects and characters
         for (const layerName of rawLayerOrder) {
           if (layerName === 'solid') {
+            // Render Ilha Lua Farming Beds (soil & watered crops) BEFORE entities
+            if (this.farmingSystem && !this.indoorSceneManager?.isIndoor && this.mode === 'play') {
+              try {
+                const tsFarm = this.tileMap?.tileSize || 64;
+                this.farmingSystem.renderFloor(this.ctx, tsFarm);
+                this.farmingSystem.renderCrops(this.ctx, tsFarm);
+              } catch (farmErr) {
+                console.error('Error rendering farming plots:', farmErr);
+              }
+            }
             // Render Battle Arena Floor (red pulsing border + ground telegraphs) & Dragon Underlay BEFORE entities
             if (this.battleArena?.isActive() && this.mode === 'play') {
               try {
@@ -8093,6 +8196,30 @@ class RPGApplication {
       }
     }
 
+    // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
+    if (npc.id === 'npc_rabbit_farmer' && this.farmingSystem && !this.farmingSystem.hasClaimedStarterSeeds) {
+      this.farmingSystem.hasClaimedStarterSeeds = true;
+      const starterSeeds = [
+        { id: 'seed_wheat_packet', count: 2 },
+        { id: 'seed_berry_bush', count: 2 },
+        { id: 'pumpkin_seed', count: 1 }
+      ];
+      for (const st of starterSeeds) {
+        const meta = FARM_SEEDS[st.id];
+        if (meta) {
+          this.inventorySystem?.addItem(meta.id, st.count, {
+            name: meta.name,
+            category: 'nature',
+            iconKey: 'seed',
+            desc: meta.desc
+          });
+        }
+      }
+      soundFX.playSuccess?.();
+      this.showToast('Flora dos Brotos presenteou você com sementes para a Horta da Ilha Lua! Plante nos canteiros e regue com skill de água.', 5200);
+      this.triggerAutoSave?.();
+    }
+
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
@@ -8141,6 +8268,122 @@ class RPGApplication {
       this.openBackpackModal?.('items');
     }
     soundFX.playPop(isOpen ? 0.9 : 1.15);
+  }
+
+  interactWithFarmPlot(plot) {
+    if (!plot || !this.farmingSystem) return;
+
+    // 1. Se já existe planta madura: colhe imediatamente!
+    if (plot.seedId && plot.stage >= 3) {
+      const res = this.farmingSystem.harvestAt(plot.tx, plot.ty, this.inventorySystem);
+      if (res.success) {
+        this.grantReward?.({
+          xp: res.xp || 20,
+          gold: 0,
+          alreadyAddedItems: res.inventoryResult ? [res.inventoryResult] : []
+        });
+        this.showToast(res.message, 3400);
+        this.triggerAutoSave?.();
+      } else if (res.reason) {
+        soundFX.playErrorBuzz?.();
+        this.showToast(res.reason, 2800);
+      }
+      return;
+    }
+
+    // 2. Se existe planta ainda crescendo: informa status / necessidade de rega com skill de água
+    if (plot.seedId) {
+      const pct = Math.round((plot.growth || 0) * 100);
+      if (plot.waterTimer <= 0) {
+        soundFX.playPop(0.85);
+        this.showToast(`Canteiro seco (${pct}%)! Monte seu dragão de água e use uma skill de água para regar.`, 3600);
+      } else {
+        soundFX.playPop(1.05);
+        this.showToast(`Planta regada crescendo (${pct}%)... Aguarde florescer para colher!`, 2600);
+      }
+      return;
+    }
+
+    // 3. Canteiro vazio: checa sementes disponíveis na mochila
+    const ownedSeeds = this.farmingSystem.getOwnedSeeds(this.inventorySystem);
+    if (ownedSeeds.length === 0) {
+      soundFX.playPop(0.8);
+      this.showToast('Sem sementes na mochila! Fale com a Flora dos Brotos (acima da horta) ou compre sementes no Cromos.', 4200);
+      return;
+    }
+
+    if (ownedSeeds.length === 1) {
+      const res = this.farmingSystem.plantSeedAt(plot.tx, plot.ty, ownedSeeds[0].id, this.inventorySystem);
+      if (res.success) {
+        this.showToast(res.message, 3200);
+        this.triggerAutoSave?.();
+      }
+      return;
+    }
+
+    this.openSeedPickerOverlay(plot, ownedSeeds);
+  }
+
+  openSeedPickerOverlay(plot, ownedSeeds) {
+    const existing = document.getElementById('farm-seed-picker-overlay');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'farm-seed-picker-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(30,20,10,0.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const rowsHtml = ownedSeeds.map(s => `
+      <button type="button" class="farm-seed-pick-btn" data-seed-id="${s.id}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 14px;border-radius:50px;border:2.5px solid #0f8e83;background:#e6f9f6;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:800;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">
+        <span style="display:flex;align-items:center;gap:10px;">
+          <img src="${s.icon}" alt="" width="26" height="26" style="object-fit:contain;" />
+          <span style="text-align:left;">
+            <span style="display:block;line-height:1.15;">${s.name}</span>
+            <span style="display:block;font-size:11px;font-weight:700;color:#725d42;">Cresce em ${s.growSeconds}s regada</span>
+          </span>
+        </span>
+        <span style="padding:3px 10px;border-radius:50px;background:#fdfbf7;border:1.5px solid #0f8e83;color:#0f8e83;font-size:12px;font-weight:900;">x${s.count}</span>
+      </button>
+    `).join('');
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:380px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:18px 20px;box-shadow:0 10px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0f8e83" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M12 13C7 13 4 9 4 4c5 0 8 3 8 9Z"/><path d="M12 13c5 0 8-4 8-9-5 0-8 3-8 9Z"/></svg>
+            <h3 style="margin:0;font-size:18px;font-weight:900;color:#794f27;">Escolher Semente</h3>
+          </div>
+          <button type="button" id="farm-seed-close-btn" aria-label="Fechar" style="width:34px;height:34px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #9a3412;display:flex;align-items:center;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <p style="margin:0 0 12px;font-size:12.5px;font-weight:700;color:#725d42;">Plante no canteiro e depois use uma skill de água do seu dragão para regar.</p>
+        <div style="display:flex;flex-direction:column;gap:9px;">${rowsHtml}</div>
+      </div>
+    `;
+
+    const close = () => {
+      soundFX.playPop(0.92);
+      overlay.remove();
+    };
+    overlay.querySelector('#farm-seed-close-btn')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelectorAll('.farm-seed-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sid = btn.getAttribute('data-seed-id');
+        overlay.remove();
+        const res = this.farmingSystem.plantSeedAt(plot.tx, plot.ty, sid, this.inventorySystem);
+        if (res.success) {
+          this.showToast(res.message, 3200);
+          this.triggerAutoSave?.();
+        } else if (res.reason) {
+          soundFX.playErrorBuzz?.();
+          this.showToast(res.reason, 2600);
+        }
+      });
+    });
+
+    document.body.appendChild(overlay);
+    soundFX.playPop(1.1);
   }
 
   startHeroNpcBattleFromDialogue(npcData) {
@@ -8642,7 +8885,31 @@ class RPGApplication {
       cluster.querySelector('#dq-info-btn')?.addEventListener('click', () => {
         soundFX.playPop(1.1);
         overlay.remove();
-        this.player.isDialogueActive = true;
+        // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
+    if (npc.id === 'npc_rabbit_farmer' && this.farmingSystem && !this.farmingSystem.hasClaimedStarterSeeds) {
+      this.farmingSystem.hasClaimedStarterSeeds = true;
+      const starterSeeds = [
+        { id: 'seed_wheat_packet', count: 2 },
+        { id: 'seed_berry_bush', count: 2 },
+        { id: 'pumpkin_seed', count: 1 }
+      ];
+      for (const st of starterSeeds) {
+        const meta = FARM_SEEDS[st.id];
+        if (meta) {
+          this.inventorySystem?.addItem(meta.id, st.count, {
+            name: meta.name,
+            category: 'nature',
+            iconKey: 'seed',
+            desc: meta.desc
+          });
+        }
+      }
+      soundFX.playSuccess?.();
+      this.showToast('Flora dos Brotos presenteou você com sementes para a Horta da Ilha Lua! Plante nos canteiros e regue com skill de água.', 5200);
+      this.triggerAutoSave?.();
+    }
+
+    this.player.isDialogueActive = true;
         this.player.resetKeys();
         this.activeDialogueNPC = dragon;
         this.dialogueSystem.openDragonConversation(dragon, this.dragonManager, {
