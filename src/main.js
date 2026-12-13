@@ -7981,25 +7981,44 @@ class RPGApplication {
         return true;
       }
       state.remaining -= 1;
-      const addRes = this.inventorySystem?.addItem('sea_bass', 1, {
-        name: 'Robalo da Ilha',
-        category: 'nature',
-        iconKey: 'fish',
-        desc: 'Peixe fresco pescado no poço da vila.'
-      });
       soundFX.playPop(1.3);
-      if (addRes?.success) {
-        this.rewardBubbleSystem?.spawnItemGain?.({ id: 'sea_bass', name: 'Robalo da Ilha', count: 1 }, 1);
-        this.showToast(`Você pescou 1 Robalo da Ilha no poço! (${state.remaining}/${WELL_LIMIT} restantes)`, 3200);
+      if (typeof this.grantReward === 'function') {
+        this.grantReward({
+          items: [{
+            id: 'sea_bass',
+            count: 1,
+            name: 'Robalo da Ilha',
+            category: 'nature',
+            iconKey: 'fish',
+            desc: 'Peixe fresco pescado no poço da vila.'
+          }],
+          originWorldPos: { x: rootX * ts + 32, y: rootY * ts + 16 }
+        });
       } else {
-        this.showToast('Você fisgou um peixe, mas sua mochila está cheia!', 3200);
+        this.inventorySystem?.addItem('sea_bass', 1, {
+          name: 'Robalo da Ilha',
+          category: 'nature',
+          iconKey: 'fish',
+          desc: 'Peixe fresco pescado no poço da vila.'
+        });
       }
+      this.showToast(`Você pescou 1 Robalo da Ilha no poço! (${state.remaining}/${WELL_LIMIT} restantes)`, 3200);
       this.triggerAutoSave?.();
       return true;
     }
 
-    // 4. Balançar árvores para cair frutas (1–2 Frutas Energéticas, cooldown de 3 min por árvore)
-    if (tid.includes('tree') || tid.includes('pine') || tid.includes('palm') || tid.includes('oak') || tid.includes('cherry') || tid.includes('arvore')) {
+    // 4. Balançar árvores vivas (exceto mortas, queimadas ou em chamas) para cair frutas em bolhas rumo à mochila
+    const isDeadOrBurningTree = (
+      tid.includes('dead') || tid.includes('morta') || tid.includes('burned') || tid.includes('burnt') ||
+      tid.includes('fire') || tid.includes('flame') || tid.includes('lava') || tid.includes('charred') ||
+      tid.includes('volcanic') || tid.includes('stump') || tid.includes('toco')
+    );
+    const isLivingTree = !isDeadOrBurningTree && (
+      tid.includes('tree') || tid.includes('pine') || tid.includes('palm') || tid.includes('oak') ||
+      tid.includes('cherry') || tid.includes('arvore') || tid.includes('cypress') || tid.includes('maple') ||
+      tid.includes('apple') || tid.includes('fruit') || tid.includes('willow') || tid.includes('birch') || tid.includes('cedar')
+    );
+    if (isLivingTree) {
       if (!this._treeFruitCooldowns) this._treeFruitCooldowns = new Map();
       const treeKey = `${rootX},${rootY}`;
       const TREE_COOLDOWN_MS = 3 * 60 * 1000;
@@ -8013,18 +8032,27 @@ class RPGApplication {
       }
       this._treeFruitCooldowns.set(treeKey, now + TREE_COOLDOWN_MS);
       const qty = Math.random() < 0.45 ? 2 : 1;
-      const addRes = this.inventorySystem?.addItem('item_energy_berry', qty, {
-        name: 'Fruta Energética',
-        category: 'nature',
-        iconKey: 'berry',
-        desc: 'Fruta fresca que caiu ao balançar uma árvore.'
-      });
-      if (addRes?.success) {
-        this.rewardBubbleSystem?.spawnItemGain?.({ id: 'item_energy_berry', name: 'Fruta Energética', count: qty }, qty);
-        this.showToast(`Você balançou a árvore e caíram +${qty} Fruta(s) Energética(s)!`, 3400);
+      if (typeof this.grantReward === 'function') {
+        this.grantReward({
+          items: [{
+            id: 'item_energy_berry',
+            count: qty,
+            name: 'Fruta Energética',
+            category: 'nature',
+            iconKey: 'berry',
+            desc: 'Fruta fresca que caiu ao balançar uma árvore.'
+          }],
+          originWorldPos: { x: rootX * ts + 32, y: rootY * ts + 16 }
+        });
       } else {
-        this.showToast('Frutas caíram da árvore, mas sua mochila está cheia!', 3200);
+        this.inventorySystem?.addItem('item_energy_berry', qty, {
+          name: 'Fruta Energética',
+          category: 'nature',
+          iconKey: 'berry',
+          desc: 'Fruta fresca que caiu ao balançar uma árvore.'
+        });
       }
+      this.showToast(`Você balançou a árvore e caíram +${qty} Fruta(s) Energética(s)!`, 3400);
       this.triggerAutoSave?.();
       return true;
     }
