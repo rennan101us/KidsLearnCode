@@ -624,19 +624,6 @@ export class Minimap {
         // Skip invisible colliders in non-editor mode
         if (meta.isInvisibleAsset && !isEditor) continue;
 
-        const gw = meta.gridW || 1;
-        const gh = meta.gridH || 1;
-
-        const worldX = tx * tileSize;
-        const worldY = ty * tileSize;
-        const widthPx = gw * tileSize;
-        const heightPx = gh * tileSize;
-
-        const mapX = (worldX - focusX) * scale;
-        const mapY = (worldY - focusY) * scale;
-        const mapW = widthPx * scale;
-        const mapH = heightPx * scale;
-
         if (cell.tileId && (cell.tileId.startsWith('npc_') || cell.tileId.startsWith('char_') || meta.isNPC)) {
           // NPC indicator dot
           ctx.save();
