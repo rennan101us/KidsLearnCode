@@ -318,33 +318,43 @@ export class Minimap {
     const panOffsetX = isExpandedMode ? this.expandedPan.x : 0;
     const panOffsetY = isExpandedMode ? this.expandedPan.y : 0;
 
-    // Determine focus center point (Player in Play mode, Camera or Player in Edit mode)
+    const tileSize = this.tileMap.tileSize || 64;
+
+    // Determine focus center point & scale:
+    // - Mapa Mundi expandido: enquadra automaticamente o arquipélago completo (todas as 4 ilhas)
+    // - Minimapa compacto: acompanha o jogador com o mesmo visual cartográfico limpo
     let focusX = this.player ? this.player.x + 32 : 0;
     let focusY = this.player ? this.player.y + 32 : 0;
+    let effScale = scale;
 
-    if (isEditor && this.camera && !isExpandedMode) {
+    if (isExpandedMode) {
+      const worldMinTx = -114;
+      const worldMaxTx = 184;
+      const worldMinTy = -52;
+      const worldMaxTy = 124;
+      const worldW = (worldMaxTx - worldMinTx) * tileSize;
+      const worldH = (worldMaxTy - worldMinTy) * tileSize;
+      focusX = ((worldMinTx + worldMaxTx) * 0.5) * tileSize;
+      focusY = ((worldMinTy + worldMaxTy) * 0.5) * tileSize;
+      const fitScale = Math.min((width * 0.92) / worldW, (height * 0.90) / worldH);
+      effScale = fitScale * (this.expandedZoom || 1.0);
+    } else if (isEditor && this.camera) {
       focusX = this.camera.x + (this.camera.viewportWidth / this.camera.zoom) / 2;
       focusY = this.camera.y + (this.camera.viewportHeight / this.camera.zoom) / 2;
     }
 
-    // Fundo cartográfico Zelda (oceano náutico calmo) quando expandido
-    if (isExpandedMode) {
-      ctx.fillStyle = '#2d6a80';
-      ctx.fillRect(0, 0, width, height);
-    } else {
-      ctx.fillStyle = 'rgba(20, 42, 56, 0.88)';
-      ctx.fillRect(0, 0, width, height);
-    }
+    // Mesmo fundo cartográfico Zelda (oceano náutico calmo) no minimapa compacto e no Mapa Mundi
+    ctx.fillStyle = '#2d6a80';
+    ctx.fillRect(0, 0, width, height);
 
     // World to minimap screen transform
     ctx.translate(centerX + panOffsetX, centerY + panOffsetY);
 
-    const tileSize = this.tileMap.tileSize;
-    const scaledTileSize = Math.max(1, tileSize * scale);
+    const scaledTileSize = Math.max(1, tileSize * effScale);
 
     // Grade náutica sutil estilo mapa cartográfico Zelda
     if (isExpandedMode) {
-      const gridStepPx = tileSize * 16 * scale;
+      const gridStepPx = tileSize * 20 * effScale;
       if (gridStepPx >= 18) {
         ctx.save();
         ctx.strokeStyle = 'rgba(253, 251, 247, 0.08)';
@@ -368,17 +378,21 @@ export class Minimap {
     }
 
     // Calculate visible tile range
-    const maxRadiusWorld = (Math.max(width, height) / 2) / scale + tileSize * 4;
-    const minTileX = Math.floor((focusX - maxRadiusWorld) / tileSize);
-    const maxTileX = Math.ceil((focusX + maxRadiusWorld) / tileSize);
-    const minTileY = Math.floor((focusY - maxRadiusWorld) / tileSize);
-    const maxTileY = Math.ceil((focusY + maxRadiusWorld) / tileSize);
+    const halfWWorld = ((width / 2) + Math.abs(panOffsetX)) / effScale + tileSize * 4;
+    const halfHWorld = ((height / 2) + Math.abs(panOffsetY)) / effScale + tileSize * 4;
+    const minTileX = Math.floor((focusX - halfWWorld) / tileSize);
+    const maxTileX = Math.ceil((focusX + halfWWorld) / tileSize);
+    const minTileY = Math.floor((focusY - halfHWorld) / tileSize);
+    const maxTileY = Math.ceil((focusY + halfHWorld) / tileSize);
 
-    // Render Layers from bottom to top according to layerOrder
-    const order = isExpandedMode ? ['ground', 'solid'] : (this.tileMap.layerOrder || ['ground', 'decor', 'solid', 'characters']);
+    // Ambos (minimapa compacto e Mapa Mundi expandido) usam o visual cartográfico limpo (ground + solid)
+    const order = ['ground', 'solid'];
     for (const layerName of order) {
-      this.renderTileLayer(ctx, layerName, focusX, focusY, scale, minTileX, maxTileX, minTileY, maxTileY, isEditor, isExpandedMode);
+      this.renderTileLayer(ctx, layerName, focusX, focusY, effScale, minTileX, maxTileX, minTileY, maxTileY, isEditor, true);
     }
+
+    // Keep local alias for downstream marker drawing
+    scale = effScale;
 
     // Render Spawn Point Marker (apenas no Modo Editor)
     if (isEditor && this.tileMap.spawnPoint) {
