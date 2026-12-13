@@ -59,7 +59,6 @@ const GAMEPLAY_SCENES = [
 const ROSTER_CHARACTERS = [
   {
     id: 'hero',
-    role: 'Herói Personalizável',
     name: 'Seu Personagem na Ilha',
     quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
     mp4: 'assets/videos/clip-characters.mp4',
@@ -74,7 +73,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'volt',
-    role: 'Dragão Voador/Raio',
     name: 'Volt, o Dragão das Nuvens',
     quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
@@ -90,7 +88,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'arquimedes',
-    role: 'NPC/Grão-Mestre',
     name: 'Dr. Arquimedes',
     quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
     mp4: 'assets/videos/clip-npc.mp4',
@@ -105,7 +102,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'zephyr',
-    role: 'Dragão Voador/Vento',
     name: 'Zephyr, Guardião dos Ventos',
     quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
     mp4: 'assets/videos/clip-zephyr.mp4',
@@ -121,7 +117,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'bambu',
-    role: 'Mestre do Código Lua',
     name: 'Bambu, o Engenheiro',
     quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
     mp4: 'assets/videos/clip-lua.mp4',
@@ -407,7 +402,6 @@ function initGameplayShowcase() {
 }
 
 function initCharacterRoster() {
-  const roleEl = document.getElementById('roster-role');
   const nameEl = document.getElementById('roster-name');
   const quoteEl = document.getElementById('roster-quote');
   const statsEl = document.getElementById('roster-stats');
@@ -421,7 +415,6 @@ function initCharacterRoster() {
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
-    if (roleEl) roleEl.textContent = ch.role;
     if (nameEl) nameEl.textContent = ch.name;
     if (quoteEl) quoteEl.textContent = ch.quote;
     if (statsEl) {
