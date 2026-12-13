@@ -7139,7 +7139,10 @@ class RPGApplication {
 
     const overlay = document.createElement('div');
     overlay.id = 'lunar-altar-modal-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.62);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+    overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;';
+
+    // Abre a Bolsa real na aba de Missões na sua posição original
+    this.openBackpackModal?.('quests');
 
     const renderCard = () => {
       const insertedCount = CRYSTAL_SLOTS.filter(c => sm?.hasInsertedCrystal?.(c.id)).length;
@@ -7153,7 +7156,7 @@ class RPGApplication {
         const gemStroke = inserted ? c.dark : '#8a7b66';
         const statusText = inserted
           ? 'Ativo no Santuário'
-          : (owned ? 'Arraste da bolsa ou clique' : `Faltando (${c.island})`);
+          : (owned ? 'Pronto para Encaixar' : `Faltando (${c.island})`);
 
         return `
           <div class="altar-pedestal-slot" data-slot-crystal="${c.id}" style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:18px;background:${inserted ? c.bg : '#f8f5ec'};border:2.5px ${inserted ? 'solid' : 'dashed'} ${inserted ? c.color : (owned ? c.dark : '#c4b89e')};box-shadow:${inserted ? `0 0 18px ${c.color}55, inset 0 0 10px ${c.color}25` : 'none'};transition:transform 0.15s,border-color 0.15s,background 0.15s;cursor:${!inserted && owned ? 'var(--animal-cursor-pointer,pointer)' : 'default'};">
@@ -7168,44 +7171,21 @@ class RPGApplication {
           </div>`;
       }).join('');
 
-      const bagCrystals = CRYSTAL_SLOTS.filter(c => sm?.hasCrystal?.(c.id) && !sm?.hasInsertedCrystal?.(c.id));
-      const bagTrayHtml = bagCrystals.length > 0
-        ? bagCrystals.map(c => `
-            <div class="altar-bag-crystal" draggable="true" data-drag-crystal="${c.id}" title="Arraste para o encaixe ${c.name}" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:50px;background:#fdfbf7;border:2.5px solid ${c.color};box-shadow:0 4px 0 0 ${c.dark};cursor:var(--animal-cursor-grab,grab);user-select:none;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <polygon points="12,2 20,10 12,22 4,10" fill="${c.color}" stroke="${c.dark}" stroke-width="2" stroke-linejoin="round"/>
-                <polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.65"/>
-              </svg>
-              <span style="font-weight:800;font-size:12px;color:#794f27;">${c.name}</span>
-            </div>
-          `).join('')
-        : `<span style="font-size:12px;font-weight:700;color:#8a7b66;">${allInserted ? 'Todos os 4 Cristais já estão encaixados no Altar!' : 'Explore as ilhas para encontrar os Cristais restantes.'}</span>`;
-
       const footerAction = astraAwakened
-        ? `<div style="padding:12px 16px;border-radius:16px;background:#e6f9f6;border:2px solid #19c8b9;color:#0f8e83;font-weight:800;text-align:center;font-size:14px;">Santuário Lunar restaurado! Astra já acompanha sua jornada.</div>`
+        ? `<div style="margin-top:14px;padding:12px 16px;border-radius:16px;background:#e6f9f6;border:2px solid #19c8b9;color:#0f8e83;font-weight:800;text-align:center;font-size:14px;">Santuário Lunar restaurado! Astra já acompanha sua jornada.</div>`
         : (allInserted
-            ? `<button id="altar-awaken-btn" style="width:100%;padding:13px 20px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Despertar Astra — Script da Lua Plena</button>`
-            : `<div style="text-align:center;font-size:12px;font-weight:700;color:#8a7b66;">Arraste os Cristais da bolsa para os encaixes do Altar (${insertedCount}/4).</div>`);
+            ? `<button id="altar-awaken-btn" style="margin-top:14px;width:100%;padding:13px 20px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Despertar Astra — Script da Lua Plena</button>`
+            : '');
 
       overlay.innerHTML = `
-        <div style="width:100%;max-width:540px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 12px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="pointer-events:auto;width:100%;max-width:480px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:20px 22px;box-shadow:0 12px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-            <div style="display:flex;align-items:center;gap:10px;">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#fef08a"/></svg>
-              <div>
-                <h2 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:21px;font-weight:900;color:#794f27;">Santuário do Altar da Lua</h2>
-                <span style="font-size:12px;font-weight:700;color:#8a7b66;">Encaixe os 4 Cristais Elementais (${insertedCount}/4)</span>
-              </div>
-            </div>
+            <h2 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:21px;font-weight:900;color:#794f27;">Santuário do Altar da Lua</h2>
             <button id="altar-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-weight:900;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;">${slotsHtml}</div>
-          <div style="background:#f7f3df;border:2px solid #c4b89e;border-radius:18px;padding:12px 14px;margin-bottom:14px;">
-            <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#8a7b66;margin-bottom:8px;">Sua Bolsa de Missões (Arraste para o Altar)</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">${bagTrayHtml}</div>
-          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">${slotsHtml}</div>
           ${footerAction}
         </div>`;
 
@@ -7221,17 +7201,9 @@ class RPGApplication {
           this.showToast(`${info?.name || 'Cristal'} encaixado no Altar da Lua!`, 3500);
           this.saveProgress?.();
           renderCard();
+          this.openBackpackModal?.('quests');
         }
       };
-
-      overlay.querySelectorAll('.altar-bag-crystal').forEach(el => {
-        el.addEventListener('dragstart', (e) => {
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', el.dataset.dragCrystal);
-          el.style.opacity = '0.55';
-        });
-        el.addEventListener('dragend', () => { el.style.opacity = ''; });
-      });
 
       overlay.querySelectorAll('.altar-pedestal-slot').forEach(slotEl => {
         const targetId = slotEl.dataset.slotCrystal;
@@ -7246,7 +7218,8 @@ class RPGApplication {
         slotEl.addEventListener('drop', (e) => {
           e.preventDefault();
           slotEl.style.transform = '';
-          const droppedId = e.dataTransfer.getData('text/plain');
+          const droppedId = this._draggingQuestCrystalId || e.dataTransfer.getData('text/plain');
+          this._draggingQuestCrystalId = null;
           if (droppedId === targetId) {
             tryInsert(targetId);
           } else {
@@ -9957,7 +9930,7 @@ class RPGApplication {
           return;
         }
         questsGrid.innerHTML = questEntries.map(q => `
-          <div style="background:#fdfbf7;border:2px solid #c4b89e;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;">
+          <div class="backpack-quest-card" draggable="true" data-quest-item-id="${q.id}" style="background:#fdfbf7;border:2px solid #c4b89e;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;cursor:var(--animal-cursor-grab,grab);user-select:none;">
             <div style="display:flex;align-items:center;gap:10px;">
               <div style="width:44px;height:44px;flex-shrink:0;border-radius:12px;background:#f7f3df;border:2px solid #e5dcc5;display:flex;align-items:center;justify-content:center;padding:4px;">${q.iconHtml}</div>
               <div style="min-width:0;">
@@ -9968,6 +9941,20 @@ class RPGApplication {
             <p style="margin:0;font-size:0.75rem;color:#8a7b66;line-height:1.3;">${q.desc}</p>
           </div>
         `).join('');
+
+        questsGrid.querySelectorAll('.backpack-quest-card').forEach(cardEl => {
+          cardEl.addEventListener('dragstart', (e) => {
+            const qid = cardEl.dataset.questItemId;
+            this._draggingQuestCrystalId = qid;
+            e.dataTransfer.effectAllowed = 'copyMove';
+            e.dataTransfer.setData('text/plain', qid);
+            cardEl.style.opacity = '0.55';
+          });
+          cardEl.addEventListener('dragend', () => {
+            this._draggingQuestCrystalId = null;
+            cardEl.style.opacity = '';
+          });
+        });
       };
 
       const contents = ['items', 'eggs', 'dragons', 'quests'];
