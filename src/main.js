@@ -7062,7 +7062,7 @@ class RPGApplication {
         targetId: 'dragon_water_frost',
         targetName: 'Glacius',
         targetIsland: 'ilha_glacial',
-        stampImg: 'assets/Dragon/dragon_water_frost/flying_south_front/dragon_flying_south_frame_1.svg'
+        stampImg: 'assets/Dragon/stamps/dragon_water_frost.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_magma')) {
@@ -7076,7 +7076,7 @@ class RPGApplication {
         targetId: 'dragon_land_magma',
         targetName: 'Ignis',
         targetIsland: 'ilha_vulcanica',
-        stampImg: 'assets/Dragon/dragon_land_magma/flying_south_front/dragon_flying_south_frame_1.svg'
+        stampImg: 'assets/Dragon/stamps/dragon_land_magma.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_thunder')) {
@@ -7090,7 +7090,7 @@ class RPGApplication {
         targetId: 'dragon_fly_storm',
         targetName: 'Volt',
         targetIsland: 'ilha_tempestade',
-        stampImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg'
+        stampImg: 'assets/Dragon/stamps/dragon_fly_storm.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_harmony')) {
@@ -7104,7 +7104,7 @@ class RPGApplication {
         targetId: 'dragon_land_boulder',
         targetName: 'Terran',
         targetIsland: 'ilha_lua',
-        stampImg: 'assets/Dragon/dragon_land_boulder/flying_south_front/dragon_flying_south_frame_1.svg'
+        stampImg: 'assets/Dragon/stamps/dragon_land_boulder.svg'
       };
     }
     return {
@@ -7246,9 +7246,13 @@ class RPGApplication {
     const playerName = this.getLocalPlayerName?.() || this.supabaseClient?.user?.nickname || 'Viajante';
     const stampLabel = obj.targetType === 'dragon' ? 'Derrotar' : (obj.targetType === 'npc' ? 'Procurar' : 'Visitar');
     const resolvedStampSrc = obj.stampImg || this.assetLoader?.getTileMetadata?.(obj.targetId)?.src || null;
+    const isFaceCropNpc = obj.targetType === 'npc' && resolvedStampSrc;
+    const stampImgStyle = isFaceCropNpc
+      ? 'width:52px;height:52px;object-fit:cover;object-position:center 12%;transform:scale(2.1);transform-origin:center 20%;display:block;'
+      : 'width:52px;height:52px;object-fit:contain;display:block;';
     const stampVisual = resolvedStampSrc
-      ? `<img src="${resolvedStampSrc}" alt="${obj.targetName || ''}" style="width:52px;height:52px;object-fit:contain;display:block;"/>`
-      : `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#fef3c7"/><path d="M5 20a7 7 0 0 1 14 0" fill="#e6f9f6"/></svg>`;
+      ? `<div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:#f7f3df;border:2px solid #d8ccb6;display:flex;align-items:center;justify-content:center;"><img src="${resolvedStampSrc}" alt="${obj.targetName || ''}" style="${stampImgStyle}"/></div>`
+      : `<div style="width:52px;height:52px;border-radius:50%;overflow:hidden;background:#f7f3df;border:2px solid #d8ccb6;display:flex;align-items:center;justify-content:center;"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#fef3c7"/><path d="M5 20a7 7 0 0 1 14 0" fill="#e6f9f6"/></svg></div>`;
 
     const overlay = document.createElement('div');
     overlay.id = 'mailbox-objective-modal';
