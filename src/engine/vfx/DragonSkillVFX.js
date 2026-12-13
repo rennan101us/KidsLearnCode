@@ -80,6 +80,7 @@ export class DragonSkillVFX {
     this.shared = null;
     this.sourceCache = new Map();
     this.activeEffects = [];
+    this._clearGeneration = 0;
     this.ppm = 36; // 2.0m flipbook * 36 = 72px (~1.12x of 64px tile)
     this.waveSpeed = 420; // Matches DragonManager tile-by-tile propagation speed
     this.maxTileSpawns = 6; // Keep per-cast flipbook count light for 60fps
@@ -93,6 +94,11 @@ export class DragonSkillVFX {
       const recipe = this.getRecipe(sk.element, sk.type);
       if (recipe?.path) this.loadSource(recipe.path);
     }
+  }
+
+  clear() {
+    this._clearGeneration = (this._clearGeneration || 0) + 1;
+    this.activeEffects.length = 0;
   }
 
   async ensureShared() {
@@ -195,7 +201,9 @@ export class DragonSkillVFX {
     }
 
     // Load assets asynchronously and enqueue active instances
+    const spawnGen = this._clearGeneration || 0;
     Promise.all([this.ensureShared(), this.loadSource(recipe.path)]).then(([shared, source]) => {
+      if (spawnGen !== (this._clearGeneration || 0)) return;
       if (!source) return;
       for (const sp of spawns) {
         if (this.activeEffects.length >= this.maxActiveEffects) {
