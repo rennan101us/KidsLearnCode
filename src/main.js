@@ -3718,13 +3718,9 @@ class RPGApplication {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
 
-    // Proteção das 3 ilhas elementais: jogador não pode pegar/mover objetos nessas ilhas
-    if (this.isInProtectedElementalIsland(tx, ty)) {
-      return null;
-    }
-
     // Regra estrita: o jogador NUNCA pode mover ou remover tiles/objetos originais criados pelo ADM/GM.
-    // Apenas tiles/objetos inseridos pelo próprio jogador (extraProps.placedByPlayer === true) podem ser movidos ou recolhidos.
+    // Qualquer item, objeto ou tile inserido pelo próprio jogador (extraProps.placedByPlayer === true)
+    // pode ser movido ou recolhido de volta para a mochila em qualquer ilha ou dentro da casa!
     for (const layerName of ['solid', 'decor', 'ground']) {
       let top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
       if (!top) continue;
@@ -3741,8 +3737,8 @@ class RPGApplication {
         continue;
       }
 
-      // Construções grandes (casas, barcos, farol, lojas, pontes, tendas, obras, etc.) NÃO podem ser recolhidas/arrastadas
-      if (top.cellData?.extraProps?.constructionSite || this.isLargeFixedStructure(top.tileId, top.meta)) {
+      // Apenas obras em andamento não podem ser recolhidas antes de concluir
+      if (top.cellData?.extraProps?.constructionSite) {
         continue;
       }
 
@@ -3790,13 +3786,19 @@ class RPGApplication {
 
   isItemAllowedIndoors(itemOrTile) {
     if (!itemOrTile) return false;
-    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '');
+    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '').toLowerCase();
     const cat = String(itemOrTile.category || '').toLowerCase();
+    const name = String(itemOrTile.name || '').toLowerCase();
+    // Bloqueia apenas grandes construções externas / árvores / terrenos de oceano dentro da casa
+    if (/(house|cottage|shop|ferry|boat|lighthouse|pier|bridge|cave|altar|water_well|fountain|floral_arch|tree|pine|palm|oak|water-wind-waker|magma)/i.test(id)) {
+      return false;
+    }
     if (cat === 'egg' || id.includes('egg') || id.includes('incubator')) return true;
-    if (/^(prop_bed_|prop_chair_|prop_table_|prop_cozy_sofa|prop_dining_table|prop_round_rug|prop_bookshelf_wood|prop_fireplace_lit|prop_wardrobe_wood|prop_indoor_plant|prop_kitchen_stove|prop_garden_planter|prop_wood_stump|chest|prop_volcanic_barrel|training_dummy_straw)$/i.test(id)) {
+    if (cat === 'furniture' || cat === 'decor' || cat === 'decoration' || cat === 'indoor') return true;
+    // Permite camas, escrivaninhas, cadeiras, mesas, sofás, cristais, tapetes, estantes, abajures, baús e plantas
+    if (/(bed|cama|desk|escrivaninha|chair|cadeira|stool|bench|sofa|table|mesa|rug|carpet|tapete|shelf|bookshelf|estante|wardrobe|armario|lamp|abajur|fireplace|lareira|plant|pot|vaso|planter|stove|fogao|chest|bau|crystal|cristal|gem|orb|mirror|espelho|barrel|dummy|stump)/i.test(id + ' ' + name)) {
       return true;
     }
-    if (cat === 'furniture' && !/house|tent|bench|mailbox|fountain|arch/i.test(id)) return true;
     return false;
   }
 
