@@ -7055,56 +7055,56 @@ class RPGApplication {
       return {
         badge: 'Ato 2 — Ilha Glacial',
         title: 'Restaurar o Cristal de Gelo',
-        description: 'Converse com o Barnabé no cais leste da Ilha Lua e viaje de barco até a Ilha Glacial. Resolva os puzzles de gelo deslizante, explore a Caverna Glacial e enfrente Glacius.',
+        description: 'Nesta nova etapa rumo à Ilha Glacial, procure o Barnabé no cais leste da Ilha Lua para embarcar de barco (a passagem custa 30 moedas). Ao chegar, atravesse as pistas de gelo deslizante, explore a Caverna Glacial e enfrente Glacius para recuperar o Cristal de Gelo.',
         hint: 'Passagem para a Ilha Glacial custa 30 moedas com o Barnabé no cais.',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_water_frost',
         targetName: 'Glacius',
         targetIsland: 'ilha_glacial',
-        stampImg: 'assets/Dragon/water_frost_dragon_side.png'
+        stampImg: 'assets/Dragon/dragon_water_frost/flying_south_front/dragon_flying_south_frame_1.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_magma')) {
       return {
         badge: 'Ato 3 — Ilha Vulcânica',
         title: 'Restaurar o Cristal de Magma',
-        description: 'Viaje com o Barnabé até a Ilha Vulcânica. Empurre as pedras na lava para abrir caminho pelos 7 puzzles, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte.',
+        description: 'Sua próxima jornada leva até a Ilha Vulcânica! Converse com o Barnabé no cais (passagem de 50 moedas), empurre as rochas sobre a lava para abrir caminho pelos 7 desafios, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte pelo Cristal de Magma.',
         hint: 'Passagem para a Ilha Vulcânica custa 50 moedas com o Barnabé no cais.',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_land_magma',
         targetName: 'Ignis',
         targetIsland: 'ilha_vulcanica',
-        stampImg: 'assets/Dragon/land_magma_dragon_side.png'
+        stampImg: 'assets/Dragon/dragon_land_magma/flying_south_front/dragon_flying_south_frame_1.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_thunder')) {
       return {
         badge: 'Ato 4 — Ilha Tempestuosa',
         title: 'Restaurar o Cristal do Trovão',
-        description: 'Viaje com o Barnabé até a Ilha Tempestuosa. Gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt.',
+        description: 'Os céus chamam na Ilha Tempestuosa! Embarque com o Barnabé no cais (passagem de 75 moedas), gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt pelo Cristal do Trovão.',
         hint: 'Passagem para a Ilha Tempestuosa custa 75 moedas com o Barnabé no cais.',
         progress: inserted,
         targetType: 'dragon',
-        targetId: 'dragon_fly_volt',
+        targetId: 'dragon_fly_storm',
         targetName: 'Volt',
         targetIsland: 'ilha_tempestade',
-        stampImg: 'assets/Dragon/fly_volt_dragon_side.png'
+        stampImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_harmony')) {
       return {
         badge: 'Ato 5 — Ilha Lua',
         title: 'Enfrentar Terran pelo Cristal da Harmonia',
-        description: 'Você reuniu os 3 cristais elementais! Terran despertou na Ilha Lua — derrote-o em batalha para conquistar o Cristal da Harmonia.',
+        description: 'Com os três cristais elementais em mãos, o guardião Terran finalmente despertou na Ilha Lua! Prepare seu dragão companheiro, derrote Terran em batalha para conquistar o Cristal da Harmonia e depois leve-o ao topo do Monte Lunar.',
         hint: 'Depois de conquistar o Cristal, leve-o ao Altar da Lua no norte da ilha para encaixá-lo!',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_land_boulder',
         targetName: 'Terran',
         targetIsland: 'ilha_lua',
-        stampImg: 'assets/Dragon/land_boulder_dragon_side.png'
+        stampImg: 'assets/Dragon/dragon_land_boulder/flying_south_front/dragon_flying_south_frame_1.svg'
       };
     }
     return {
@@ -7243,10 +7243,12 @@ class RPGApplication {
     if (existing) existing.remove();
 
     const obj = this.getCurrentPlayerObjective();
+    const playerName = this.getLocalPlayerName?.() || this.supabaseClient?.user?.nickname || 'Viajante';
     const stampLabel = obj.targetType === 'dragon' ? 'Derrotar' : (obj.targetType === 'npc' ? 'Procurar' : 'Visitar');
-    const stampVisual = obj.stampImg
-      ? `<img src="${obj.stampImg}" alt="${obj.targetName || ''}" style="width:48px;height:48px;object-fit:contain;display:block;"/>`
-      : `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#fef3c7"/><path d="M5 20a7 7 0 0 1 14 0" fill="#e6f9f6"/></svg>`;
+    const resolvedStampSrc = obj.stampImg || this.assetLoader?.getTileMetadata?.(obj.targetId)?.src || null;
+    const stampVisual = resolvedStampSrc
+      ? `<img src="${resolvedStampSrc}" alt="${obj.targetName || ''}" style="width:52px;height:52px;object-fit:contain;display:block;"/>`
+      : `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#fef3c7"/><path d="M5 20a7 7 0 0 1 14 0" fill="#e6f9f6"/></svg>`;
 
     const overlay = document.createElement('div');
     overlay.id = 'mailbox-objective-modal';
@@ -7255,19 +7257,16 @@ class RPGApplication {
       <div style="position:relative;width:100%;max-width:500px;background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;padding:0;overflow:hidden;box-shadow:0 12px 0 0 rgba(92,60,38,0.3);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
         <!-- Faixa postal decorativa estilo carta Animal Island -->
         <div style="height:10px;background:repeating-linear-gradient(135deg,#19c8b9 0 16px,#fdfbf7 16px 24px,#ea580c 24px 40px,#fdfbf7 40px 48px);border-bottom:2px solid #c4b89e;"></div>
-        <div style="padding:20px 24px 22px;background:repeating-linear-gradient(180deg,#fdfbf7 0 30px,#f5efe0 30px 31px);">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;">
-            <div>
-              <span style="display:inline-block;padding:3px 10px;border-radius:50px;background:#e6f9f6;border:1.5px solid #19c8b9;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;color:#0f8e83;margin-bottom:4px;">${obj.badge}</span>
-              <h3 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:20px;font-weight:900;color:#794f27;">Carta do Correio da Ilha</h3>
-              <div style="font-size:12px;font-weight:700;color:#8a7b66;">Para: Aventureiro da Ilha Lua</div>
+        <div style="padding:20px 26px 22px;background:#fdfbf7;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:10px;">
+            <div style="padding-top:4px;">
+              <div style="font-size:15px;font-weight:900;color:#794f27;">Para: ${playerName},</div>
             </div>
-            <!-- Selo Postal (Stamp) do NPC ou Dragão alvo + Botão Fechar -->
             <div style="display:flex;align-items:flex-start;gap:10px;flex-shrink:0;">
-              <div style="position:relative;background:#fffaf0;border:2.5px dashed #b45309;border-radius:10px;padding:6px 8px 5px;display:flex;flex-direction:column;align-items:center;min-width:74px;box-shadow:0 3px 0 rgba(122,88,62,0.18);transform:rotate(2deg);">
+              <div style="position:relative;background:#fffaf0;border:2.5px dashed #b45309;border-radius:10px;padding:6px 8px 5px;display:flex;flex-direction:column;align-items:center;min-width:76px;box-shadow:0 3px 0 rgba(122,88,62,0.18);transform:rotate(2deg);">
                 <span style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#b45309;">${stampLabel}</span>
                 <div style="margin:2px 0;">${stampVisual}</div>
-                <span style="font-size:10px;font-weight:900;color:#794f27;text-align:center;line-height:1.1;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${obj.targetName || 'Objetivo'}</span>
+                <span style="font-size:10px;font-weight:900;color:#794f27;text-align:center;line-height:1.1;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${obj.targetName || 'Objetivo'}</span>
               </div>
               <button id="mailbox-close-btn" type="button" aria-label="Fechar" style="width:34px;height:34px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -7275,17 +7274,13 @@ class RPGApplication {
             </div>
           </div>
 
-          <div style="padding:14px 16px;border-radius:16px;background:rgba(247,243,223,0.92);border:2px solid #d8ccb6;margin-bottom:12px;">
-            <div style="font-size:16px;font-weight:900;color:#794f27;margin-bottom:6px;">${obj.title}</div>
-            <p style="margin:0;font-size:14px;line-height:1.55;color:#725d42;font-weight:600;">${obj.description}</p>
+          <!-- Corpo dissertativo corrido direto sobre papel pautado (sem containers internos) -->
+          <div style="padding:2px 2px 10px;margin-bottom:16px;background:repeating-linear-gradient(180deg,transparent 0 29px,#dfd4be 29px 30px);line-height:30px;font-size:14.5px;font-weight:700;color:#725d42;">
+            ${obj.description} Até o momento, você já encaixou ${obj.progress} de 4 Cristais no Santuário do Altar da Lua. Boa viagem e coragem nessa jornada!
+            <div style="text-align:right;font-weight:900;color:#794f27;margin-top:0;">— Correio da Ilha Lua</div>
           </div>
 
-          <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:14px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:16px;font-size:13px;font-weight:700;color:#0f8e83;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-            <span>${obj.hint}</span>
-          </div>
-
-          <button id="mailbox-ok-btn" style="width:100%;padding:11px 18px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Guardar Carta (${obj.progress}/4 Cristais no Altar)</button>
+          <button id="mailbox-ok-btn" style="width:100%;padding:11px 18px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Guardar Carta</button>
         </div>
       </div>`;
 

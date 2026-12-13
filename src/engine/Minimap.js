@@ -327,15 +327,45 @@ export class Minimap {
       focusY = this.camera.y + (this.camera.viewportHeight / this.camera.zoom) / 2;
     }
 
-    // Fundo aconchegante pergaminho/oceano profundo
-    ctx.fillStyle = isExpandedMode ? '#0c1017' : 'rgba(12, 16, 23, 0.85)';
-    ctx.fillRect(0, 0, width, height);
+    // Fundo cartográfico Zelda (oceano náutico calmo) quando expandido
+    if (isExpandedMode) {
+      ctx.fillStyle = '#2d6a80';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      ctx.fillStyle = 'rgba(20, 42, 56, 0.88)';
+      ctx.fillRect(0, 0, width, height);
+    }
 
     // World to minimap screen transform
     ctx.translate(centerX + panOffsetX, centerY + panOffsetY);
 
     const tileSize = this.tileMap.tileSize;
     const scaledTileSize = Math.max(1, tileSize * scale);
+
+    // Grade náutica sutil estilo mapa cartográfico Zelda
+    if (isExpandedMode) {
+      const gridStepPx = tileSize * 16 * scale;
+      if (gridStepPx >= 18) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 251, 247, 0.08)';
+        ctx.lineWidth = 1;
+        const startGx = Math.floor((-width - panOffsetX) / gridStepPx) * gridStepPx;
+        const endGx = width - panOffsetX;
+        const startGy = Math.floor((-height - panOffsetY) / gridStepPx) * gridStepPx;
+        const endGy = height - panOffsetY;
+        ctx.beginPath();
+        for (let gx = startGx; gx <= endGx; gx += gridStepPx) {
+          ctx.moveTo(gx, startGy);
+          ctx.lineTo(gx, endGy);
+        }
+        for (let gy = startGy; gy <= endGy; gy += gridStepPx) {
+          ctx.moveTo(startGx, gy);
+          ctx.lineTo(endGx, gy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     // Calculate visible tile range
     const maxRadiusWorld = (Math.max(width, height) / 2) / scale + tileSize * 4;
@@ -345,13 +375,13 @@ export class Minimap {
     const maxTileY = Math.ceil((focusY + maxRadiusWorld) / tileSize);
 
     // Render Layers from bottom to top according to layerOrder
-    const order = this.tileMap.layerOrder || ['ground', 'decor', 'solid', 'characters'];
+    const order = isExpandedMode ? ['ground', 'solid'] : (this.tileMap.layerOrder || ['ground', 'decor', 'solid', 'characters']);
     for (const layerName of order) {
-      this.renderTileLayer(ctx, layerName, focusX, focusY, scale, minTileX, maxTileX, minTileY, maxTileY, isEditor);
+      this.renderTileLayer(ctx, layerName, focusX, focusY, scale, minTileX, maxTileX, minTileY, maxTileY, isEditor, isExpandedMode);
     }
 
-    // Render Spawn Point Marker
-    if (this.tileMap.spawnPoint) {
+    // Render Spawn Point Marker (apenas no Modo Editor)
+    if (isEditor && this.tileMap.spawnPoint) {
       const sp = this.tileMap.spawnPoint;
       const sx = (sp.x - focusX) * scale;
       const sy = (sp.y - focusY) * scale;
@@ -361,8 +391,8 @@ export class Minimap {
       ctx.fill();
     }
 
-    // Render Camera Viewport Rectangle in Editor mode or Expanded View
-    if (this.camera && (isEditor || isExpandedMode)) {
+    // Render Camera Viewport Rectangle (apenas no Modo Editor)
+    if (this.camera && isEditor) {
       const camWorldX = this.camera.x;
       const camWorldY = this.camera.y;
       const camWorldW = this.camera.viewportWidth / this.camera.zoom;
@@ -502,37 +532,12 @@ export class Minimap {
 
     ctx.restore();
 
-    // Rosa dos Ventos (Bússola N/S/L/O) no canto superior direito do mapa expandido
+    // Moldura sutil de pergaminho interno no Mapa Mundi expandido (sem bússola)
     if (isExpandedMode) {
       ctx.save();
-      const rx = width - 46;
-      const ry = 46;
-      ctx.fillStyle = 'rgba(253, 251, 247, 0.9)';
-      ctx.strokeStyle = '#7a583e';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(rx, ry, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.font = '900 11px "Nunito", "Outfit", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ea580c';
-      ctx.fillText('N', rx, ry - 16);
-      ctx.fillStyle = '#794f27';
-      ctx.fillText('S', rx, ry + 17);
-      ctx.fillText('L', rx + 16, ry);
-      ctx.fillText('O', rx - 16, ry);
-
-      ctx.fillStyle = '#19c8b9';
-      ctx.beginPath();
-      ctx.moveTo(rx, ry - 9);
-      ctx.lineTo(rx + 4, ry);
-      ctx.lineTo(rx, ry + 9);
-      ctx.lineTo(rx - 4, ry);
-      ctx.closePath();
-      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 251, 247, 0.22)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 10, width - 20, height - 20);
       ctx.restore();
     }
 
@@ -560,7 +565,31 @@ export class Minimap {
     }
   }
 
-  renderTileLayer(ctx, layerName, focusX, focusY, scale, minTileX, maxTileX, minTileY, maxTileY, isEditor) {
+  getCartographicColor(tileId = '', layerName = 'ground') {
+    const id = String(tileId || '').toLowerCase();
+    // Água/oceano fica transparente para fundir perfeitamente com o oceano náutico calmo
+    if (id.includes('water') || id.includes('ocean') || id.includes('sea')) return null;
+
+    if (layerName === 'solid') {
+      // No Mapa Mundi cartográfico, oculta poluição visual (flores, árvores miúdas, pedrinhas, NPCs)
+      if (id.includes('cliff') || id.includes('mountain')) return '#a27f5c';
+      if (id.includes('house') || id.includes('cottage') || id.includes('shop') || id.includes('igloo') || id.includes('tent')) return '#c2744e';
+      if (id.includes('altar') || id.includes('lighthouse') || id.includes('cave') || id.includes('ferry')) return '#d99b38';
+      return null;
+    }
+
+    // Terrenos (camada ground): paleta cartográfica harmoniosa por bioma
+    if (id.includes('magma') || id.includes('lava')) return '#c96b42';
+    if (id.includes('basalt') || id.includes('volcanic')) return '#6e625b';
+    if (id.includes('snow') || id.includes('ice') || id.includes('frost') || id.includes('glacial')) return '#d7eaf0';
+    if (id.includes('storm') || id.includes('thunder')) return '#787e99';
+    if (id.includes('mosaic') || id.includes('stone') || id.includes('stair') || id.includes('bridge')) return '#d4c8ae';
+    if (id.includes('dirt') || id.includes('sand') || id.includes('path') || id.includes('coast')) return '#e2cda0';
+    if (id.includes('grass')) return '#7cb387';
+    return '#96b08c';
+  }
+
+  renderTileLayer(ctx, layerName, focusX, focusY, scale, minTileX, maxTileX, minTileY, maxTileY, isEditor, isExpandedMode = false) {
     const layer = this.tileMap.layers[layerName];
     if (!layer || layer.size === 0) return;
 
@@ -572,6 +601,24 @@ export class Minimap {
         if (!cell || cell.isRoot === false) continue;
 
         const meta = this.assetLoader.getTileMetadata(cell.tileId);
+        const gridW = meta?.gridW || 1;
+        const gridH = meta?.gridH || 1;
+        const worldX = tx * tileSize;
+        const worldY = ty * tileSize;
+        const widthPx = gridW * tileSize;
+        const heightPx = gridH * tileSize;
+        const mapX = (worldX - focusX) * scale;
+        const mapY = (worldY - focusY) * scale;
+        const mapW = widthPx * scale;
+        const mapH = heightPx * scale;
+
+        if (isExpandedMode) {
+          const cartColor = this.getCartographicColor(cell.tileId, layerName);
+          if (!cartColor) continue;
+          ctx.fillStyle = cartColor;
+          ctx.fillRect(mapX - 0.35, mapY - 0.35, Math.max(1.2, mapW + 0.7), Math.max(1.2, mapH + 0.7));
+          continue;
+        }
         if (!meta) continue;
 
         // Skip invisible colliders in non-editor mode
