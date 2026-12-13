@@ -1,0 +1,240 @@
+/* Animal Island UI — Páginas Legais (Privacidade, Termos, Reembolso) */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #f8f8f0;
+  color: #725d42;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: #0f8e83;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #0b6f66;
+}
+
+.legal-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px 18px 56px;
+}
+
+.legal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.legal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #794f27;
+  font-family: 'Outfit', 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 1.18rem;
+}
+
+.legal-brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  background: #19c8b9;
+  color: #ffffff;
+  border: 2.5px solid #0f8e83;
+  box-shadow: 0 3px 0 0 #0f8e83;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legal-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 50px;
+  background: #fdfbf7;
+  border: 2px solid #c4b89e;
+  box-shadow: 0 3px 0 0 #c4b89e;
+  color: #794f27;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 800;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.legal-nav-pill:hover {
+  background: #f7f3df;
+  color: #794f27;
+}
+
+.legal-nav-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #c4b89e;
+}
+
+.legal-nav-pill.is-active {
+  background: #19c8b9;
+  border-color: #0f8e83;
+  box-shadow: 0 3px 0 0 #0f8e83;
+  color: #ffffff;
+}
+
+.legal-nav-pill.legal-nav-home {
+  background: #f7f3df;
+  border-color: #7a583e;
+  box-shadow: 0 3px 0 0 #5c3c26;
+}
+
+.legal-card {
+  background: #fdfbf7;
+  border: 3px solid #7a583e;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.12);
+}
+
+.legal-card-banner {
+  background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%);
+  padding: 28px 28px 24px;
+  border-bottom: 3px solid #7a583e;
+  color: #ffffff;
+}
+
+.legal-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 50px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin-bottom: 10px;
+}
+
+.legal-card-banner h1 {
+  margin: 0 0 6px;
+  font-family: 'Outfit', 'Nunito', sans-serif;
+  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.legal-card-banner p {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  opacity: 0.94;
+}
+
+.legal-content {
+  padding: 28px;
+}
+
+.legal-content h2 {
+  margin: 26px 0 10px;
+  font-family: 'Outfit', 'Nunito', sans-serif;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #794f27;
+}
+
+.legal-content h2:first-child {
+  margin-top: 0;
+}
+
+.legal-content h3 {
+  margin: 0 0 8px;
+  font-family: 'Outfit', 'Nunito', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #794f27;
+}
+
+.legal-content p {
+  margin: 0 0 12px;
+  font-size: 0.98rem;
+}
+
+.legal-content ul,
+.legal-content ol {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.legal-content li {
+  margin-bottom: 8px;
+  font-size: 0.96rem;
+}
+
+.legal-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #e6f9f6;
+  border: 2px solid #3dd4c6;
+  color: #5c452d;
+  margin-bottom: 22px;
+  font-size: 0.95rem;
+}
+
+.legal-callout svg {
+  flex-shrink: 0;
+  color: #0f8e83;
+  margin-top: 2px;
+}
+
+.legal-delete-box {
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #f7f3df;
+  border: 2px solid #c4b89e;
+  margin: 12px 0 16px;
+}
+
+.legal-delete-box p {
+  margin: 0;
+}
+
+.legal-footer {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #8a7b66;
+  padding: 0 6px;
+}
+
+@media (max-width: 600px) {
+  .legal-card-banner,
+  .legal-content {
+    padding: 20px 18px;
+  }
+}

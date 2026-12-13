@@ -1,0 +1,23 @@
+# Arquivos internos, binários locais e documentação não devem ir para produção na Vercel
+.git
+.agents
+.DS_Store
+Brain
+Dragons to make
+KidsLearnCode Server.app
+Skills
+docs
+scripts
+server
+state
+supabase
+tools
+cloudflared
+iniciar-servidor.command
+Painel-Servidor-KidsLearnCode.html
+serviceAccountKey.json
+.env
+.env.local
+.env.*.local
+*.md
+firebase-debug.log
