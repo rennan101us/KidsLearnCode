@@ -6993,10 +6993,10 @@ class RPGApplication {
     const timeSec = performance.now() * 0.001;
     const lights = this.collectVisibleLightSources(timeSec);
 
-    // 1. Passada Noturna / Crepúsculo com recortes reais para Lanterna do Jogador + Magma/Fogo/Postes/Elétrico
+    // 1. Passada Noturna / Crepúsculo com recorte SEMPRE ativo para a Lanterna do Jogador (mesmo no modo 'flat' ou em batalha!)
     if (ambient.alpha > 0.02) {
-      if (ambient.alpha >= 0.30 && lightingQuality === 'gradient') {
-        const scale = 0.5;
+      if (ambient.alpha >= 0.25) {
+        const scale = lightingQuality === 'gradient' ? 0.5 : 0.35;
         const lw = Math.max(1, Math.ceil(w * scale));
         const lh = Math.max(1, Math.ceil(h * scale));
         if (!this._lightmapCanvas) {
@@ -7012,10 +7012,10 @@ class RPGApplication {
         lctx.save();
         lctx.globalCompositeOperation = 'source-over';
         lctx.clearRect(0, 0, lw, lh);
-        lctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${Math.min(0.92, ambient.alpha + 0.08)})`;
+        lctx.fillStyle = `rgba(${ambient.r}, ${ambient.g}, ${ambient.b}, ${Math.min(0.88, ambient.alpha + 0.06)})`;
         lctx.fillRect(0, 0, lw, lh);
 
-        // Recorta escuridão ao redor do jogador e de todas as fontes de luz do mundo
+        // Recorta escuridão ao redor do jogador e (no modo gradient) de todas as fontes de luz do mundo
         lctx.globalCompositeOperation = 'destination-out';
 
         const cutLight = (sx, sy, radius, strength = 0.95) => {
@@ -7032,20 +7032,23 @@ class RPGApplication {
           lctx.fill();
         };
 
-        // Lanterna do jogador
+        // Lanterna do jogador (sempre visível, inclusive durante e após batalhas)
         const isMounted = Boolean(this.player.isMounted && (this.dragonManager?.isMounted?.() || this.dragonManager?.mode === 'mounted'));
         const flightAlt = isMounted ? (this.dragonManager?.flightAltitude || 0) : 0;
         const bounce = isMounted ? (Math.sin((this.dragonManager?.floatTimer || 0) * (flightAlt > 10 ? 8 : 4)) * (flightAlt > 10 ? 6 : 4)) : 0;
         const visualWorldX = this.player.x + ((this.player.width || 48) / 2);
         const visualWorldY = (this.player.y + ((this.player.height || 48) / 2)) - flightAlt + bounce;
         const playerScreen = this.camera.worldToScreen(visualWorldX, visualWorldY);
-        const playerRadius = isMounted ? (350 + Math.min(80, flightAlt * 0.45)) : 280;
-        cutLight(playerScreen.x, playerScreen.y, playerRadius, 0.96);
+        const inBattle = Boolean(this.battleArena?.isActive?.());
+        const playerRadius = inBattle ? 420 : (isMounted ? (350 + Math.min(80, flightAlt * 0.45)) : 290);
+        cutLight(playerScreen.x, playerScreen.y, playerRadius, 0.97);
 
         // Fontes de luz do mapa (magma, fogo, postes, farol, elétrico, cristais)
-        for (let i = 0; i < lights.length; i++) {
-          const l = lights[i];
-          cutLight(l.x, l.y, l.radius, l.intensity);
+        if (lightingQuality === 'gradient') {
+          for (let i = 0; i < lights.length; i++) {
+            const l = lights[i];
+            cutLight(l.x, l.y, l.radius, l.intensity);
+          }
         }
 
         lctx.restore();

@@ -136,7 +136,6 @@ export class PerformanceController {
         if (this.lowFpsDurationMs >= 2000) {
           this.autoDegraded = true;
           this.settings.waterReflections = 'low';
-          this.settings.lightingQuality = 'flat';
           this.settings.minimapFps = Math.min(this.settings.minimapFps || 10, 6);
         }
       } else if (this.currentFps >= 52) {

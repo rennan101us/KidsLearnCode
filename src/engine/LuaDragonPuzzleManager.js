@@ -912,7 +912,7 @@ export class LuaDragonPuzzleManager {
       return false;
     }
     if (puzzle.type === 'volcano') {
-      return this._countVolcanicBoulders(puzzle.puzzleGroup) === 0;
+      return this._isVolcanicBridgeComplete(puzzle);
     }
     if (puzzle.type === 'storm') {
       return this._isStormPuzzleSolved(puzzle);
@@ -930,6 +930,110 @@ export class LuaDragonPuzzleManager {
       }
     }
     return count;
+  }
+
+  /**
+   * Valida se os blocos de basalto resfriado (tile_ground_basalt_cooled) deste puzzle
+   * realmente formam uma ponte contínua conectando DOIS lados da lava que antes eram separados.
+   */
+  _isVolcanicBridgeComplete(puzzle) {
+    const tileMap = this.game?.tileMap;
+    const ground = tileMap?.layers?.ground;
+    if (!ground || !puzzle?.puzzleGroup) return false;
+
+    const ts = tileMap.tileSize || 64;
+    const bridgeSet = new Set();
+    const bridgeCoords = [];
+
+    for (const [k, cell] of ground.entries()) {
+      if (cell && cell.tileId === 'tile_ground_basalt_cooled' && cell.puzzleGroup === puzzle.puzzleGroup) {
+        bridgeSet.add(k);
+        const [tx, ty] = k.split(',').map(Number);
+        bridgeCoords.push([tx, ty, k]);
+      }
+    }
+
+    // Sem nenhum tile de ponte criado, nunca está resolvido
+    if (bridgeCoords.length === 0) return false;
+
+    const isFirmShore = (tx, ty) => {
+      const k = `${tx},${ty}`;
+      if (bridgeSet.has(k)) return false;
+      const g = ground.get(k);
+      if (!g) return false;
+      if (tileMap.isMagmaAt(tx * ts + 32, ty * ts + 32, this.game.assetLoader)) return false;
+      if (tileMap.isWaterAt(tx * ts + 32, ty * ts + 32, this.game.assetLoader)) return false;
+      if (tileMap.layers.solid?.has(k) || tileMap.layers.colliders?.has(k)) return false;
+      return true;
+    };
+
+    // Verifica se dois tiles de margem eram desconectados sem usar a ponte (BFS local de até 48 passos)
+    const areShoresConnectedWithoutBridge = (start, goal) => {
+      const visited = new Set([`${start[0]},${start[1]}`]);
+      const queue = [[start[0], start[1], 0]];
+      const goalKey = `${goal[0]},${goal[1]}`;
+      while (queue.length > 0) {
+        const [cx, cy, dist] = queue.shift();
+        if (dist >= 16) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          const nk = `${nx},${ny}`;
+          if (nk === goalKey) return true;
+          if (visited.has(nk)) continue;
+          if (!isFirmShore(nx, ny)) continue;
+          visited.add(nk);
+          queue.push([nx, ny, dist + 1]);
+        }
+      }
+      return false;
+    };
+
+    // Agrupa os tiles de ponte em componentes conectados ortogonalmente
+    const seenBridge = new Set();
+    for (const [bx, by, bk] of bridgeCoords) {
+      if (seenBridge.has(bk)) continue;
+      const comp = [];
+      const q = [[bx, by, bk]];
+      seenBridge.add(bk);
+      while (q.length > 0) {
+        const [cx, cy, ck] = q.shift();
+        comp.push([cx, cy]);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nk = `${cx + dx},${cy + dy}`;
+          if (bridgeSet.has(nk) && !seenBridge.has(nk)) {
+            seenBridge.add(nk);
+            q.push([cx + dx, cy + dy, nk]);
+          }
+        }
+      }
+
+      // Coleta todas as margens firmes adjacentes a este componente de ponte
+      const shores = [];
+      const shoreKeys = new Set();
+      for (const [cx, cy] of comp) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const sx = cx + dx;
+          const sy = cy + dy;
+          const sk = `${sx},${sy}`;
+          if (!shoreKeys.has(sk) && isFirmShore(sx, sy)) {
+            shoreKeys.add(sk);
+            shores.push([sx, sy]);
+          }
+        }
+      }
+
+      // Se a ponte conecta pelo menos duas margens que não eram conectadas sem a ponte -> RESOLVIDO!
+      for (let i = 0; i < shores.length; i++) {
+        for (let j = i + 1; j < shores.length; j++) {
+          if (!areShoresConnectedWithoutBridge(shores[i], shores[j])) {
+            return true;
+          }
+        }
+      }
+    }
+
+    return false;
   }
 
   _isStormPuzzleSolved(puzzle) {

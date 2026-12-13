@@ -26,10 +26,10 @@ const ICONS = {
 };
 
 const DIR_LABELS = {
-  up: { label: 'Mover Cima', fn: 'mover_cima' },
-  down: { label: 'Mover Baixo', fn: 'mover_baixo' },
-  left: { label: 'Mover Esquerda', fn: 'mover_esquerda' },
-  right: { label: 'Mover Direita', fn: 'mover_direita' }
+  up: { label: 'mover_cima', fn: 'mover_cima' },
+  down: { label: 'mover_baixo', fn: 'mover_baixo' },
+  left: { label: 'mover_esquerda', fn: 'mover_esquerda' },
+  right: { label: 'mover_direita', fn: 'mover_direita' }
 };
 
 export class LuaDragonPuzzleUI {
@@ -284,17 +284,18 @@ export class LuaDragonPuzzleUI {
     const isIce = this.puzzle.type === 'ice';
     const isStorm = this.puzzle.type === 'storm';
 
+    const arg = isIce ? '()' : '(1)';
     const items = [
-      { key: 'up', label: 'Cima', icon: ICONS.up, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'up', steps: 1 } },
-      { key: 'down', label: 'Baixo', icon: ICONS.down, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'down', steps: 1 } },
-      { key: 'left', label: 'Esquerda', icon: ICONS.left, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'left', steps: 1 } },
-      { key: 'right', label: 'Direita', icon: ICONS.right, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'right', steps: 1 } }
+      { key: 'up', label: `mover_cima${arg}`, icon: ICONS.up, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'up', steps: 1 } },
+      { key: 'down', label: `mover_baixo${arg}`, icon: ICONS.down, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'down', steps: 1 } },
+      { key: 'left', label: `mover_esquerda${arg}`, icon: ICONS.left, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'left', steps: 1 } },
+      { key: 'right', label: `mover_direita${arg}`, icon: ICONS.right, cls: 'ldp-pal-move', tpl: { type: 'move', dir: 'right', steps: 1 } }
     ];
 
     if (isStorm) {
       items.push({
         key: 'rotate',
-        label: 'Girar Raio',
+        label: 'girar_poste(1)',
         icon: ICONS.rotate,
         cls: 'ldp-pal-storm',
         tpl: { type: 'rotate', times: 1 }
@@ -303,7 +304,7 @@ export class LuaDragonPuzzleUI {
 
     items.push({
       key: 'repeat',
-      label: 'Repetir (para)',
+      label: 'for i = 1, 2 do',
       icon: ICONS.repeat,
       cls: 'ldp-pal-loop',
       tpl: { type: 'repeat', count: 2 }
@@ -314,7 +315,7 @@ export class LuaDragonPuzzleUI {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `ldp-pal-btn ${item.cls}`;
-      btn.innerHTML = `${item.icon}<span>${item.label}</span>`;
+      btn.innerHTML = `<span style="font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;">${item.label}</span>`;
       btn.title = isIce && item.tpl.type === 'move'
         ? `Adiciona ${DIR_LABELS[item.tpl.dir].fn}() (desliza até parar)`
         : `Adicionar bloco ${item.label}`;
@@ -362,14 +363,14 @@ export class LuaDragonPuzzleUI {
       const head = document.createElement('div');
       head.className = 'ldp-repeat-head';
       head.innerHTML = `
-        <div class="ldp-blk-main">
-          ${ICONS.repeat}
-          <span class="ldp-blk-text">Repetir</span>
+        <div class="ldp-blk-main" style="font-family: 'JetBrains Mono', monospace;">
+          <span class="ldp-blk-text">for i = 1,</span>
           <div class="ldp-stepper">
             <button type="button" class="ldp-step-btn" data-act="dec">${ICONS.minus}</button>
-            <span class="ldp-step-val">${blk.count || 2}x</span>
+            <span class="ldp-step-val">${blk.count || 2}</span>
             <button type="button" class="ldp-step-btn" data-act="inc">${ICONS.plus}</button>
           </div>
+          <span class="ldp-blk-text">do</span>
         </div>
         <div class="ldp-blk-actions">
           <button type="button" class="ldp-mini-btn" data-act="up" ${idx === 0 ? 'disabled' : ''}>${ICONS.chevUp}</button>
@@ -409,7 +410,8 @@ export class LuaDragonPuzzleUI {
 
       const foot = document.createElement('div');
       foot.className = 'ldp-repeat-foot';
-      foot.textContent = 'fim';
+      foot.style.fontFamily = "'JetBrains Mono', monospace";
+      foot.textContent = 'end';
 
       wrap.appendChild(head);
       wrap.appendChild(body);
@@ -423,21 +425,20 @@ export class LuaDragonPuzzleUI {
     const isActive = this.activeBlockId === blk.id;
     row.className = `ldp-block ${isMove ? 'ldp-blk-move' : 'ldp-blk-storm'}${isActive ? ' ldp-blk-active' : ''}`;
 
-    const icon = isMove ? (ICONS[blk.dir] || ICONS.right) : ICONS.rotate;
-    const label = isMove ? (DIR_LABELS[blk.dir]?.label || 'Mover') : 'Girar Raio';
+    const fnName = isMove ? (DIR_LABELS[blk.dir]?.fn || 'mover') : 'girar_poste';
     const showStepper = (isMove && !isIce) || !isMove;
-    const valText = isMove ? `${blk.steps || 1}` : `${blk.times || 1}x`;
+    const valText = isMove ? `${blk.steps || 1}` : `${blk.times || 1}`;
 
     row.innerHTML = `
-      <div class="ldp-blk-main">
-        ${icon}
-        <span class="ldp-blk-text">${label}</span>
+      <div class="ldp-blk-main" style="font-family: 'JetBrains Mono', monospace;">
+        <span class="ldp-blk-text">${fnName}${showStepper ? '(' : '()'}</span>
         ${showStepper ? `
           <div class="ldp-stepper">
             <button type="button" class="ldp-step-btn" data-act="dec">${ICONS.minus}</button>
             <span class="ldp-step-val">${valText}</span>
             <button type="button" class="ldp-step-btn" data-act="inc">${ICONS.plus}</button>
           </div>
+          <span class="ldp-blk-text">)</span>
         ` : ''}
       </div>
       <div class="ldp-blk-actions">
