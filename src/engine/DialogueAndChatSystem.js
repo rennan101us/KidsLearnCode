@@ -1,6 +1,7 @@
 // Animal Crossing Style Dialogue & In-Game Chat Bubble Queue System (Max 2 Bubbles Stack)
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
+import { getReactiveMasterGreeting, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
 export class DialogueAndChatSystem {
@@ -656,6 +657,43 @@ export class DialogueAndChatSystem {
     }
   }
 
+  // Exibe uma cena narrativa linear da campanha (Prólogo, Marcos de Ato, Cristais e Clímax)
+  playStoryBeat(beatData, onComplete = null) {
+    if (!beatData || !Array.isArray(beatData.pages) || beatData.pages.length === 0) {
+      onComplete?.();
+      return;
+    }
+
+    const fullNpc = beatData.speakerId ? getNPCData(beatData.speakerId) : null;
+    let resolvedPortrait = fullNpc?.portrait || 'assets/characters/char_cat_witch_f/portrait.jpg';
+    if (fullNpc?.avatarConfig && this.avatarRenderer) {
+      try {
+        resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(fullNpc.avatarConfig, 128);
+      } catch (_) {
+        // fallback portrait
+      }
+    }
+
+    const speakerMeta = {
+      name: beatData.speakerName || (fullNpc ? `${fullNpc.name} — ${fullNpc.role}` : 'Crônica de Takuna'),
+      portraitUrl: resolvedPortrait,
+      pitch: 480
+    };
+
+    const choices = [
+      {
+        label: beatData.buttonLabel || 'Continuar',
+        action: () => {
+          this.closeNPCDialogue();
+          onComplete?.();
+        }
+      }
+    ];
+
+    this.activeNpc = null;
+    this.startNPCDialogue(speakerMeta, beatData.pages, choices, null, null);
+  }
+
   // Open complete NPC conversation with structured, paginated speech bubbles
   openNpcConversation(npcData, blocklySystem, callbacks = {}) {
     if (!npcData) return;
@@ -703,41 +741,16 @@ export class DialogueAndChatSystem {
       pitch: 500
     };
 
-    // Sequential Linear Progression Check:
-    // If the player hasn't completed previous masters yet, guide them to the current pending master.
-    const masterIdx = MASTER_SEQUENCE.findIndex(m => m.id === npcData.id);
-    if (masterIdx > 0 && blocklySystem) {
-      const currentUnfinishedIndex = MASTER_SEQUENCE.findIndex(m => {
-        const prog = blocklySystem.getNpcProgress(m.id);
-        return !prog || !prog.isFinished;
-      });
-
-      if (currentUnfinishedIndex !== -1 && masterIdx > currentUnfinishedIndex) {
-        const requiredMaster = MASTER_SEQUENCE[currentUnfinishedIndex];
-        
-        let customLockedMessage = `Ainda não estamos prontos para trabalhar juntos! Primeiro você precisa completar todo o treinamento com ${requiredMaster.name}.`;
-
-        if (npcData.id === 'npc_bull_blacksmith') {
-          customLockedMessage = `Humpf! Antes de aprender os segredos da forja e criar ferramentas de ferro, você precisa dominar o básico com ${requiredMaster.name}! Complete as missões dele primeiro.`;
-        } else if (npcData.id === 'npc_rabbit_farmer') {
-          customLockedMessage = `Olá, jovem brotinho! A terra precisa de ferramentas adequadas antes de plantar. Conclua os ensinamentos com ${requiredMaster.name} antes de iniciarmos nossa horta mágica!`;
-        } else if (npcData.id === 'npc_alligator_ferryman') {
-          customLockedMessage = `Ora, ora... Para construirmos pontes resistentes e cercados seguros, precisamos da madeira nobre e essências de ${requiredMaster.name}! Procure-a na ilha e termine seus desafios.`;
-        } else if (npcData.id === 'npc_penguin_angler') {
-          customLockedMessage = `Brrr! As águas da ilha exigem pontes e caminhos seguros primeiro! Visite ${requiredMaster.name} e termine os projetos dele antes de começarmos a pescar!`;
-        } else if (npcData.id === 'npc_chameleon_magician') {
-          customLockedMessage = `Uma tela de arte precisa de infraestrutura e elementos aquáticos antes das cores! Conclua o treinamento com ${requiredMaster.name} antes de tecermos os pisos da ilha!`;
-        } else if (npcData.id === 'npc_shark_surfer') {
-          customLockedMessage = `E aí, fera! Antes de equipar a vila com grandes estruturas e rampas, aprenda a traçar todos os caminhos com ${requiredMaster.name}!`;
-        } else if (npcData.id === 'npc_owl_professor') {
-          customLockedMessage = `Pelas penas da sabedoria! O Grimório de Fogo e Magma requer uma base bem estruturada. Procure ${requiredMaster.name} e conclua as missões dele primeiro!`;
-        } else if (npcData.id === 'npc_turtle_elder') {
-          customLockedMessage = `Os dragões ancestrais só despertarão quando toda a ilha estiver em perfeita harmonia. Termine todos os ensinamentos com ${requiredMaster.name} antes de cuidarmos dos ninhos!`;
-        }
-
+    // Act/Island-based Progression Check (Single Source of Truth via StoryProgressionManager):
+    const storyManager = callbacks.storyManager || (typeof window !== 'undefined' ? window.game?.storyManager : null);
+    const dragonManager = callbacks.dragonManager || (typeof window !== 'undefined' ? window.game?.dragonManager : null);
+    if (storyManager && typeof storyManager.canInteractWithMaster === 'function' && blocklySystem) {
+      const access = storyManager.canInteractWithMaster(npcData.id, blocklySystem, dragonManager);
+      if (access && !access.allowed) {
+        const reqName = access.requiredMasterName || 'Bambu, o Engenheiro';
         const lockedPages = [
-          customLockedMessage,
-          `[Mestre Atual Recomendado: ${requiredMaster.name}]\nEncontre ${requiredMaster.name} na Ilha Lua e conclua seus desafios de programação no Estúdio de Códigos para avançar na sua jornada!`
+          access.reason || `Ainda não estamos prontos para trabalhar juntos! Procure primeiro ${reqName}.`,
+          `[Próximo Passo Recomendado: ${reqName}]\nSiga a seta guia na tela para concluir essa etapa e liberar novos desafios!`
         ];
 
         const lockedChoices = [];
@@ -752,7 +765,7 @@ export class DialogueAndChatSystem {
         }
         if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
           lockedChoices.push({
-            label: 'Viajar de Barco',
+            label: 'Ver Balsa Real',
             action: () => {
               this.closeNPCDialogue();
               callbacks.onOpenFerry();
@@ -760,7 +773,7 @@ export class DialogueAndChatSystem {
           });
         }
         lockedChoices.push({
-          label: `Entendido! Vou procurar ${requiredMaster.name.split(',')[0]}`,
+          label: `Entendido! Vou procurar ${reqName.split(',')[0]}`,
           action: () => this.closeNPCDialogue()
         });
 
@@ -771,8 +784,9 @@ export class DialogueAndChatSystem {
 
     if (progress.isFinished) {
       // All missions for this NPC are completed
+      const reactiveFinishedGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
       const pages = [
-        `Parabéns, grande arquiteto! Você completou todos os meus ${progress.totalCount} desafios de código na Ilha Lua!`,
+        reactiveFinishedGreeting || `Parabéns, grande arquiteto! Você completou todos os meus ${progress.totalCount} desafios de código na Ilha Lua!`,
         `Todas as minhas receitas de mobília, ferramentas e estruturas estão permanentemente liberadas na sua Bancada de Criação DIY!`,
         `Fique à vontade para explorar a ilha ou revisar seus desafios favoritos no Estúdio de Códigos a qualquer hora!`
       ];
@@ -818,9 +832,25 @@ export class DialogueAndChatSystem {
       // Active pending mission in the sequence (or secondary NPC greeting)
       const lesson = progress.nextLesson;
       if (!lesson) {
-        const pages = [
+        // Heróis Secundários (char_*) possuem Side Quests narrativas completas dentro do diálogo!
+        const sqRes = callbacks.sideQuestResult || null;
+        const sqScript = sqRes?.quest?.id ? HERO_SIDE_QUEST_DIALOGUES[sqRes.quest.id] : null;
+        let pages = [
           fullNpcData.greeting || 'Olá, nobre aventureiro! Que bom ver você explorando a Ilha Lua!'
         ];
+
+        if (sqRes && sqRes.found && sqScript) {
+          if (sqRes.completed && !sqRes.alreadyClaimed) {
+            pages = sqScript.complete;
+          } else if (sqRes.alreadyClaimed) {
+            pages = [sqScript.after];
+          } else {
+            pages = sqScript.intro;
+          }
+        } else if (sqRes && sqRes.found && !sqRes.alreadyClaimed && sqRes.message) {
+          pages = [fullNpcData.greeting || 'Olá!', sqRes.message];
+        }
+
         const choices = [
           ...(npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop ? [{
             label: 'Abrir Loja do Cromos',
@@ -845,8 +875,9 @@ export class DialogueAndChatSystem {
         return;
       }
 
+      const reactiveGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
       const pages = [
-        npcData.greeting || 'Olá, nobre aventureiro! Que bom ver você por aqui!',
+        reactiveGreeting || npcData.greeting || 'Olá, nobre aventureiro! Que bom ver você por aqui!',
         `[Missão ${progress.completedCount + 1} de ${progress.totalCount}: ${lesson.title}]\n\n${lesson.description}`,
         `Recompensa ao Concluir: ${lesson.unlockedAssetName}\nBônus de Criação: +${lesson.rewardXP} XP e +${lesson.rewardGold} Moedas da Ilha!`
       ];

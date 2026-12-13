@@ -209,9 +209,9 @@ export class LuaDragonPuzzleUI {
           <span class="ldp-target-hint" id="ldp-target-hint">Inserindo na função</span>
         </div>
         <div class="ldp-fn-box" id="ldp-fn-box">
-          <div class="ldp-fn-cap ldp-fn-cap-top">funcao comandar_dragao()</div>
+          <div class="ldp-fn-cap ldp-fn-cap-top">function comandar_dragao()</div>
           <div class="ldp-block-list" id="ldp-block-list"></div>
-          <div class="ldp-fn-cap ldp-fn-cap-bottom">fim</div>
+          <div class="ldp-fn-cap ldp-fn-cap-bottom">end</div>
         </div>
       </div>
 
@@ -465,14 +465,14 @@ export class LuaDragonPuzzleUI {
 
     const isIce = this.puzzle.type === 'ice';
     const lines = [];
-    lines.push({ html: `<span class="lua-kw">funcao</span> <span class="lua-fn">comandar_dragao</span>()`, active: false });
+    lines.push({ html: `<span class="lua-kw">function</span> <span class="lua-fn">comandar_dragao</span>()`, active: false });
 
     const emitBlocks = (list, indent) => {
       for (const blk of list) {
         const active = this.activeBlockId === blk.id;
         if (blk.type === 'repeat') {
           lines.push({
-            html: `${indent}<span class="lua-kw">para</span> i = <span class="lua-num">1</span>, <span class="lua-num">${blk.count || 2}</span> <span class="lua-kw">faca</span>`,
+            html: `${indent}<span class="lua-kw">for</span> i = <span class="lua-num">1</span>, <span class="lua-num">${blk.count || 2}</span> <span class="lua-kw">do</span>`,
             active: false
           });
           if (Array.isArray(blk.children) && blk.children.length > 0) {
@@ -480,7 +480,7 @@ export class LuaDragonPuzzleUI {
           } else {
             lines.push({ html: `${indent}  <span class="lua-cmt">-- adicione comandos</span>`, active: false });
           }
-          lines.push({ html: `${indent}<span class="lua-kw">fim</span>`, active: false });
+          lines.push({ html: `${indent}<span class="lua-kw">end</span>`, active: false });
         } else if (blk.type === 'move') {
           const fn = DIR_LABELS[blk.dir]?.fn || 'mover_direita';
           const arg = isIce ? '' : `<span class="lua-num">${blk.steps || 1}</span>`;
@@ -505,7 +505,7 @@ export class LuaDragonPuzzleUI {
       emitBlocks(this.blocks, '  ');
     }
 
-    lines.push({ html: `<span class="lua-kw">fim</span>`, active: false });
+    lines.push({ html: `<span class="lua-kw">end</span>`, active: false });
     lines.push({ html: `<span class="lua-fn">comandar_dragao</span>()`, active: false });
 
     pre.innerHTML = lines.map(l => `<div class="ldp-lua-line${l.active ? ' ldp-lua-line-active' : ''}">${l.html}</div>`).join('');

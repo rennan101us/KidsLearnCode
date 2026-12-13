@@ -1,0 +1,503 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { InventorySystem } from '../src/engine/InventorySystem.js';
+import { CraftingSystem } from '../src/engine/CraftingSystem.js';
+import { UndoRedoManager } from '../src/engine/UndoRedoManager.js';
+import { FeatureUnlockManager, FEATURE_MILESTONES } from '../src/engine/FeatureUnlockManager.js';
+import {
+  StoryProgressionManager,
+  CODE_CRYSTALS,
+  HERO_SIDE_QUESTS,
+} from '../src/engine/StoryProgressionManager.js';
+import {
+  DRAGON_CATALOG,
+  getDragonSpriteLayout,
+  getDragonMountLayout,
+} from '../src/engine/DragonManager.js';
+import { LuaDragonPuzzleManager } from '../src/engine/LuaDragonPuzzleManager.js';
+import { BlocklyLuaSystem, LUA_LESSONS } from '../src/engine/BlocklyLuaSystem.js';
+import { ScratchBlockEngine } from '../src/engine/ScratchBlockEngine.js';
+import {
+  getStoryBeatDialogue,
+  getReactiveMasterGreeting,
+  HERO_SIDE_QUEST_DIALOGUES,
+} from '../src/engine/StoryNarrativeScript.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+// ============================================================================
+// 1. InventorySystem
+// ============================================================================
+test('InventorySystem: adds, stacks, consolidates, separates quest items, and removes items', () => {
+  const inv = new InventorySystem();
+  assert.equal(inv.getItems().length, 0);
+
+  let notifyCount = 0;
+  inv.listeners.push(() => { notifyCount++; });
+
+  const r1 = inv.addItem('wood_log', 3, { name: 'Tora', category: 'resource' });
+  assert.equal(r1.success, true);
+  assert.equal(r1.isNew, true);
+  assert.equal(inv.getItemCount('wood_log'), 3);
+
+  // Adding same item stacks onto existing slot
+  const r2 = inv.addItem('wood_log', 2);
+  assert.equal(r2.isNew, false);
+  assert.equal(inv.getItemCount('wood_log'), 5);
+  assert.equal(inv.getItems().length, 1);
+
+  // Instance-timestamped IDs consolidate cleanly
+  inv.addItem('crate_1733142000000', 1);
+  inv.addItem('crate_1733142009999', 2);
+  assert.equal(inv.getItems().length, 2);
+
+  // Quest items are separated from regular pocket slots
+  inv.addItem('crystal_code_harmony', 1, { name: 'Cristal da Harmonia' });
+  assert.equal(inv.getQuestItems().length, 1);
+  assert.equal(inv.getRegularItems().length, 2);
+  assert.equal(inv.getPocketSlots(20).length, 20);
+
+  // Partial and full removal
+  assert.equal(inv.hasItem('wood_log', 5), true);
+  assert.equal(inv.removeItem('wood_log', 2), true);
+  assert.equal(inv.getItemCount('wood_log'), 3);
+  assert.equal(inv.removeItem('wood_log', 3), true);
+  assert.equal(inv.getItemCount('wood_log'), 0);
+  assert.equal(inv.removeItem('non_existent', 1), false);
+  assert.ok(notifyCount > 0);
+});
+
+test('InventorySystem: warms dragon eggs up to hatching threshold', () => {
+  const inv = new InventorySystem();
+  inv.eggs.push({ id: 'egg_1', name: 'Ovo Solar', warmth: 50, maxWarmth: 100 });
+
+  const notFound = inv.warmEgg('egg_missing', 25);
+  assert.equal(notFound.success, false);
+
+  const step1 = inv.warmEgg('egg_1', 25);
+  assert.equal(step1.success, true);
+  assert.equal(Boolean(step1.hatched), false);
+  assert.equal(inv.eggs[0].warmth, 75);
+
+  const step2 = inv.warmEgg('egg_1', 40);
+  assert.equal(step2.success, true);
+  assert.equal(step2.hatched, true);
+  assert.equal(inv.eggs[0].warmth, 100);
+});
+
+// ============================================================================
+// 2. CraftingSystem
+// ============================================================================
+test('CraftingSystem: validates materials, crafts items, deducts resources, and refunds', () => {
+  const inv = new InventorySystem();
+  const crafting = new CraftingSystem(inv);
+
+  // Unknown recipe
+  const bad = crafting.craftItem('recipe_does_not_exist');
+  assert.equal(bad.success, false);
+
+  // Insufficient materials
+  const noMats = crafting.craftItem('prop_wood_stump');
+  assert.equal(noMats.success, false);
+
+  // Add enough wood_log (prop_wood_stump requires 2)
+  inv.addItem('wood_log', 5);
+  let craftedAnimMs = 0;
+  let poofPos = null;
+  const mockPlayer = {
+    x: 128,
+    y: 256,
+    startCraftAnimation(ms) { craftedAnimMs = ms; },
+  };
+
+  const ok = crafting.craftItem('prop_wood_stump', mockPlayer, (pos) => { poofPos = pos; });
+  assert.equal(ok.success, true);
+  assert.equal(ok.item.id, 'prop_wood_stump');
+  assert.equal(inv.getItemCount('wood_log'), 3);
+  assert.equal(craftedAnimMs, 1800);
+  assert.deepEqual(poofPos, { x: 128, y: 256 });
+
+  // Refund restores exact materials
+  crafting.refundMaterials(ok.item);
+  assert.equal(inv.getItemCount('wood_log'), 5);
+
+  // Unlocking a locked recipe
+  assert.equal(crafting.isRecipeUnlocked('struct_lantern_post'), false);
+  crafting.unlockRecipe('struct_lantern_post');
+  assert.equal(crafting.isRecipeUnlocked('struct_lantern_post'), true);
+});
+
+test('CraftingSystem: all recipes have unique IDs and valid positive material requirements', () => {
+  const crafting = new CraftingSystem(new InventorySystem());
+  const recipes = crafting.getRecipes();
+  assert.ok(recipes.length > 0);
+
+  const ids = new Set();
+  for (const r of recipes) {
+    assert.ok(r.id && typeof r.id === 'string');
+    assert.equal(ids.has(r.id), false, `Duplicate recipe id: ${r.id}`);
+    ids.add(r.id);
+    assert.ok(Array.isArray(r.materials) && r.materials.length > 0, `Recipe ${r.id} has no materials`);
+    for (const m of r.materials) {
+      assert.ok(m.item && typeof m.item === 'string');
+      assert.ok(Number.isInteger(m.count) && m.count > 0, `Invalid material count in ${r.id}`);
+    }
+  }
+});
+
+// ============================================================================
+// 3. UndoRedoManager
+// ============================================================================
+test('UndoRedoManager: records states, undoes/redoes, truncates branch, and caps at 50', () => {
+  let state = { tiles: ['a'] };
+  const mockMap = {
+    toJSON: () => structuredClone(state),
+    fromJSON: (snap) => { state = structuredClone(snap); },
+  };
+
+  const restored = [];
+  const mgr = new UndoRedoManager(mockMap, (snap) => restored.push(snap));
+
+  assert.equal(mgr.canUndo(), false);
+  assert.equal(mgr.canRedo(), false);
+
+  // Duplicate state should not push a new history entry
+  mgr.recordState();
+  assert.equal(mgr.history.length, 1);
+
+  state = { tiles: ['a', 'b'] };
+  mgr.recordState();
+  state = { tiles: ['a', 'b', 'c'] };
+  mgr.recordState();
+
+  assert.equal(mgr.canUndo(), true);
+  assert.equal(mgr.undo(), true);
+  assert.deepEqual(state, { tiles: ['a', 'b'] });
+  assert.equal(mgr.canRedo(), true);
+
+  // Recording a new state after undo truncates the redo branch
+  state = { tiles: ['a', 'b', 'd'] };
+  mgr.recordState();
+  assert.equal(mgr.canRedo(), false);
+
+  // Cap at maxHistory (50)
+  for (let i = 0; i < 60; i++) {
+    state = { tiles: [`step_${i}`] };
+    mgr.recordState();
+  }
+  assert.equal(mgr.history.length, 50);
+
+  mgr.reset();
+  assert.equal(mgr.history.length, 1);
+  assert.equal(mgr.canUndo(), false);
+  assert.ok(restored.length >= 1);
+});
+
+// ============================================================================
+// 4. FeatureUnlockManager
+// ============================================================================
+test('FeatureUnlockManager: progressive lesson unlocks, legacy sync, and state import/export', () => {
+  const callbacks = [];
+  const fum = new FeatureUnlockManager({
+    onUnlock: (id, meta) => callbacks.push({ id, name: meta.name }),
+  });
+
+  assert.equal(fum.isUnlocked('backpack'), false);
+
+  const newly = fum.onLessonCompleted('bambu_01_chair');
+  assert.equal(newly.length, 1);
+  assert.equal(newly[0].id, 'backpack');
+  assert.equal(fum.isUnlocked('backpack'), true);
+  assert.equal(callbacks.length, 1);
+
+  // Completing same lesson again is idempotent
+  assert.equal(fum.onLessonCompleted('bambu_01_chair').length, 0);
+
+  // Legacy save sync unlocks crafting when player already has gold
+  const inv = new InventorySystem();
+  inv.addItem('wood_log', 1);
+  fum.syncFromProgress({ completedLessons: new Set(), playerGold: 50 }, inv, { getParty: () => [{ id: 'd1' }] }, true);
+  assert.equal(fum.isUnlocked('crafting'), true);
+  assert.equal(fum.isUnlocked('dragons'), true);
+
+  // Roundtrip export/import
+  const exported = fum.exportState();
+  const fum2 = new FeatureUnlockManager();
+  fum2.importState(exported);
+  assert.deepEqual(fum2.exportState().sort(), exported.sort());
+
+  fum2.unlockAll(true);
+  assert.equal(fum2.exportState().length, FEATURE_MILESTONES.length);
+});
+
+// ============================================================================
+// 5. StoryProgressionManager
+// ============================================================================
+test('StoryProgressionManager: crystal lifecycle, Takuna climax, Astra awakening, and side quests', () => {
+  const story = new StoryProgressionManager();
+
+  // Cannot insert crystal before collecting it
+  assert.equal(story.insertCrystal('crystal_code_harmony'), false);
+  assert.equal(story.grantCrystal('invalid_crystal'), false);
+
+  for (const c of CODE_CRYSTALS) {
+    assert.equal(story.grantCrystal(c.id), true);
+    assert.equal(story.grantCrystal(c.id), false); // no double grant
+    assert.equal(story.insertCrystal(c.id), true);
+  }
+
+  assert.equal(story.canTriggerTakunaClimax(), true);
+  assert.equal(story.takunaEclipseActive, true);
+
+  let adoptedDragonId = null;
+  const climax = story.completeTakunaClimax({
+    adoptHatchedDragon: (id) => {
+      adoptedDragonId = id;
+      return { id };
+    },
+  });
+
+  assert.equal(climax.success, true);
+  assert.equal(adoptedDragonId, 'dragon_mythic_lua');
+  assert.equal(story.astraAwakened, true);
+  assert.equal(story.takunaEclipseActive, false);
+  assert.equal(story.completeTakunaClimax().alreadyCompleted, true);
+
+  // Verify Side Quest predicates
+  const inv = new InventorySystem();
+  const ragnarQuest = HERO_SIDE_QUESTS.find((q) => q.id === 'sq_ragnar_volcanic_ore');
+  assert.equal(ragnarQuest.checkComplete({ inventorySystem: inv }), false);
+  inv.addItem('iron_ore', 3);
+  assert.equal(ragnarQuest.checkComplete({ inventorySystem: inv }), true);
+
+  const lunaQuest = HERO_SIDE_QUESTS.find((q) => q.id === 'sq_luna_eclipse_lore');
+  assert.equal(lunaQuest.checkComplete({ storyManager: story }), true);
+});
+
+// ============================================================================
+// 6. Dragon Catalog & Sprite Layouts
+// ============================================================================
+test('DragonManager: all 10 catalog dragons have valid skills, layouts, and existing assets', () => {
+  assert.equal(DRAGON_CATALOG.length, 10, 'Expected 10 official dragons in DRAGON_CATALOG');
+
+  const ids = new Set();
+  for (const d of DRAGON_CATALOG) {
+    assert.equal(ids.has(d.id), false, `Duplicate dragon id: ${d.id}`);
+    ids.add(d.id);
+    assert.ok(Array.isArray(d.skills) && d.skills.length === 4, `Dragon ${d.id} must have 4 skills`);
+
+    if (d.iconPath) {
+      assert.ok(fs.existsSync(path.join(ROOT, d.iconPath)), `Missing dragon iconPath: ${d.iconPath}`);
+    }
+    if (d.image) {
+      assert.ok(fs.existsSync(path.join(ROOT, d.image)), `Missing dragon image: ${d.image}`);
+    }
+
+    for (const dir of ['north', 'south', 'east', 'west']) {
+      const spriteLayout = getDragonSpriteLayout(d.id, dir, false);
+      assert.ok(Number.isFinite(spriteLayout.width) && spriteLayout.width > 0);
+      assert.ok(Number.isFinite(spriteLayout.height) && spriteLayout.height > 0);
+
+      const mountLayout = getDragonMountLayout(d.id, dir);
+      assert.ok(Number.isFinite(mountLayout.x) && Number.isFinite(mountLayout.y));
+    }
+  }
+});
+
+// ============================================================================
+// 7. LuaDragonPuzzleManager on Real World Map
+// ============================================================================
+test('LuaDragonPuzzleManager: scans defaultWorldMap.json and detects elemental island puzzles', () => {
+  const rawMap = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/defaultWorldMap.json'), 'utf8'));
+  const mockTileMap = {
+    tileSize: rawMap.tileSize || 64,
+    layers: {
+      ground: new Map(Object.entries(rawMap.layers.ground || {})),
+      decor: new Map(Object.entries(rawMap.layers.decor || {})),
+      solid: new Map(Object.entries(rawMap.layers.solid || {})),
+      characters: new Map(Object.entries(rawMap.layers.characters || {})),
+      overhead: new Map(Object.entries(rawMap.layers.overhead || {})),
+      colliders: new Map(Object.entries(rawMap.layers.colliders || {})),
+    },
+  };
+
+  const puzzleManager = new LuaDragonPuzzleManager(null);
+  puzzleManager.scanPuzzles(mockTileMap);
+
+  assert.ok(puzzleManager.puzzles.length > 0, 'Expected puzzles to be discovered on defaultWorldMap.json');
+
+  const byType = puzzleManager.puzzles.reduce((acc, p) => {
+    acc[p.type] = (acc[p.type] || 0) + 1;
+    return acc;
+  }, {});
+
+  assert.ok((byType.ice || 0) >= 7, `Expected >= 7 ice puzzles, found: ${JSON.stringify(byType)}`);
+  assert.ok((byType.volcano || 0) >= 7, `Expected >= 7 volcanic puzzles, found: ${JSON.stringify(byType)}`);
+  assert.ok((byType.storm || 0) >= 4, `Expected >= 4 storm puzzles, found: ${JSON.stringify(byType)}`);
+});
+
+// ============================================================================
+// 8. Act/Island Progression, Master Gating, Ferry Unlocks & Legacy Migration
+// ============================================================================
+test('StoryProgressionManager: Act 1 pacing, island gating, master availability, and legacy save compatibility', () => {
+  const story = new StoryProgressionManager();
+  const blockly = { completedLessons: new Set() };
+  const dragonMgr = { getParty: () => [] };
+
+  // Brand new player: only Bambu is unlocked; Glacial/Volcano/Storm are locked
+  assert.equal(story.canInteractWithMaster('npc_monkey_builder', blockly, dragonMgr).allowed, true);
+  assert.equal(story.canInteractWithMaster('npc_turtle_elder', blockly, dragonMgr).allowed, false);
+  assert.equal(story.canInteractWithMaster('npc_rabbit_farmer', blockly, dragonMgr).allowed, false);
+  assert.equal(story.canInteractWithMaster('npc_penguin_angler', blockly, dragonMgr).allowed, false);
+  assert.equal(story.isIslandUnlocked('ilha_lua', { blocklySystem: blockly, dragonManager: dragonMgr }).unlocked, true);
+  assert.equal(story.isIslandUnlocked('ilha_glacial', { blocklySystem: blockly, dragonManager: dragonMgr }).unlocked, false);
+
+  // After Bambu 1-2: Mestre Casco unlocks to grant Sylva (dragon_land_forest)
+  blockly.completedLessons.add('bambu_01_chair');
+  blockly.completedLessons.add('bambu_02_table');
+  assert.equal(story.canInteractWithMaster('npc_turtle_elder', blockly, dragonMgr).allowed, true);
+  assert.equal(story.canInteractWithMaster('npc_rabbit_farmer', blockly, dragonMgr).allowed, false);
+
+  // After Mestre Casco 1: Flora, Cromos, and Barnabé unlock in parallel on Ilha Lua
+  blockly.completedLessons.add('casco_01_incubator');
+  const dragonMgrWithSylva = { getParty: () => [{ id: 'dragon_land_forest' }] };
+  assert.equal(story.canInteractWithMaster('npc_rabbit_farmer', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.canInteractWithMaster('npc_chameleon_magician', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.canInteractWithMaster('npc_alligator_ferryman', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.isIslandUnlocked('ilha_glacial', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, false);
+
+  // After Flora 1 + Cromos 1: Act 1 ready -> Ilha Glacial & Pingo unlock!
+  blockly.completedLessons.add('flora_01_energy_berry');
+  blockly.completedLessons.add('cromos_01_dirt_track');
+  assert.equal(story.isAct1Ready(blockly, dragonMgrWithSylva).ready, true);
+  assert.equal(story.isIslandUnlocked('ilha_glacial', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, true);
+  assert.equal(story.canInteractWithMaster('npc_penguin_angler', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.isIslandUnlocked('ilha_vulcanica', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, false);
+
+  // After Ice Crystal: Ilha Vulcânica + Brutus & Arquimedes unlock
+  story.grantCrystal('crystal_code_ice');
+  assert.equal(story.isIslandUnlocked('ilha_vulcanica', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, true);
+  assert.equal(story.canInteractWithMaster('npc_bull_blacksmith', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.canInteractWithMaster('npc_owl_professor', blockly, dragonMgrWithSylva).allowed, true);
+  assert.equal(story.isIslandUnlocked('ilha_tempestade', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, false);
+
+  // After Magma Crystal: Ilha Tempestuosa + Kai unlock
+  story.grantCrystal('crystal_code_magma');
+  assert.equal(story.isIslandUnlocked('ilha_tempestade', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, true);
+  assert.equal(story.canInteractWithMaster('npc_shark_surfer', blockly, dragonMgrWithSylva).allowed, true);
+
+  // Legacy save compatibility: player with crystal_code_ice but empty lesson set stays unlocked
+  const legacyStory = new StoryProgressionManager();
+  legacyStory.grantCrystal('crystal_code_ice');
+  const emptyBlockly = { completedLessons: new Set() };
+  assert.equal(legacyStory.isAct1Ready(emptyBlockly, dragonMgr).ready, true);
+  assert.equal(legacyStory.isIslandUnlocked('ilha_glacial', { blocklySystem: emptyBlockly }).unlocked, true);
+  assert.equal(legacyStory.isIslandUnlocked('ilha_vulcanica', { blocklySystem: emptyBlockly }).unlocked, true);
+
+  // Whale sprite asset must exist on disk
+  assert.ok(
+    fs.existsSync(path.join(ROOT, 'assets/ilha-lua/cenario/ocean_guardian_whale.png')),
+    'Missing generated ocean_guardian_whale.png sprite'
+  );
+});
+
+// ============================================================================
+// 9. Linear Narrative Script, Reactive Greetings & Hero Side Quest Dialogues
+// ============================================================================
+test('StoryNarrativeScript: all campaign beats, reactive greetings, side quest scripts, and seenStoryBeats persistence', () => {
+  const requiredBeats = [
+    'prologue_eclipse',
+    'beat_sylva_awakened',
+    'beat_act1_ready',
+    'beat_crystal_ice',
+    'beat_crystal_magma',
+    'beat_crystal_thunder',
+    'beat_crystal_harmony',
+    'beat_takuna_climax',
+  ];
+  for (const id of requiredBeats) {
+    const beat = getStoryBeatDialogue(id, 'Lia');
+    assert.ok(beat, `Missing story beat: ${id}`);
+    assert.ok(Array.isArray(beat.pages) && beat.pages.length >= 3, `Beat ${id} should have >= 3 pages`);
+    assert.ok(beat.pages.some((p) => p.includes('Lia')), `Beat ${id} should personalize player name`);
+  }
+
+  // Every HERO_SIDE_QUEST must have full narrative dialogue (intro, complete, after)
+  for (const sq of HERO_SIDE_QUESTS) {
+    const script = HERO_SIDE_QUEST_DIALOGUES[sq.id];
+    assert.ok(script, `Missing side quest narrative dialogue for ${sq.id}`);
+    assert.ok(Array.isArray(script.intro) && script.intro.length >= 2);
+    assert.ok(Array.isArray(script.complete) && script.complete.length >= 2);
+    assert.ok(typeof script.after === 'string' && script.after.length > 10);
+  }
+
+  // Reactive greetings evolve with crystals and Astra awakening
+  const story = new StoryProgressionManager();
+  assert.equal(getReactiveMasterGreeting('npc_monkey_builder', story), null);
+  story.grantCrystal('crystal_code_ice');
+  const midGreeting = getReactiveMasterGreeting('npc_monkey_builder', story);
+  assert.ok(midGreeting && midGreeting.includes('1/4'));
+
+  story.grantCrystal('crystal_code_magma');
+  story.grantCrystal('crystal_code_thunder');
+  const terranGreeting = getReactiveMasterGreeting('npc_turtle_elder', story);
+  assert.ok(terranGreeting && terranGreeting.includes('Terran'));
+
+  story.astraAwakened = true;
+  const postGreeting = getReactiveMasterGreeting('npc_owl_professor', story);
+  assert.ok(postGreeting && postGreeting.includes('Takuna'));
+
+  // Persistence of seenStoryBeats
+  assert.equal(story.hasSeenStoryBeat('prologue_eclipse'), false);
+  assert.equal(story.markStoryBeatSeen('prologue_eclipse'), true);
+  assert.equal(story.markStoryBeatSeen('prologue_eclipse'), false);
+  const exported = story.exportState();
+  const story2 = new StoryProgressionManager();
+  story2.importState(exported);
+  assert.equal(story2.hasSeenStoryBeat('prologue_eclipse'), true);
+});
+
+// ============================================================================
+// 10. Authentic Lua Curriculum, Strict Loop/If Validation & Distractors
+// ============================================================================
+test('BlocklyLuaSystem & ScratchBlockEngine: all 42 lessons use authentic Lua and strict loop/conditional validation', () => {
+  const sys = new BlocklyLuaSystem();
+  const scratch = new ScratchBlockEngine();
+
+  // 1. Every lesson in LUA_LESSONS must use authentic Lua (no Portugol keywords) and pass runScript()
+  for (const lesson of LUA_LESSONS) {
+    assert.ok(lesson.starterLua && lesson.starterLua.trim().length > 0, `Empty starterLua in ${lesson.id}`);
+    const codeWithoutComments = lesson.starterLua.replace(/--.*$/gm, '');
+    assert.equal(/\b(se|entao|senao|para|faca|funcao|retornar|fim)\b/.test(codeWithoutComments), false, `Found Portugol keyword in ${lesson.id}: ${codeWithoutComments}`);
+
+    sys.setLesson(lesson.id);
+    const res = sys.runScript(lesson.starterLua);
+    assert.equal(res.success, true, `Lesson ${lesson.id} failed starterLua execution: ${res.message}`);
+
+    const derived = scratch.deriveLessonBlocks(lesson);
+    assert.ok(derived.length > 0, `No blocks derived for ${lesson.id}`);
+    const hasDistractor = derived.some((b) => b.isDistractor);
+    if (lesson.id === 'bambu_01_chair') {
+      assert.equal(hasDistractor, false, 'Tutorial lesson bambu_01_chair should stay distractor-free');
+    } else {
+      assert.equal(hasDistractor, true, `Post-tutorial lesson ${lesson.id} should include a didactic distractor`);
+    }
+  }
+
+  // 2. Strict loop validation: 1 iteration must FAIL a lesson expecting 8 iterations (pingo_03_water_flow)
+  sys.setLesson('pingo_03_water_flow');
+  const cheatLoop = sys.runScript('for i = 1, 1 do\n  animar_ondulacao("tile_animated_water_flow", i)\nend');
+  assert.equal(cheatLoop.success, false, '1-iteration loop must not pass 8-iteration lesson');
+
+  // 3. Strict conditional validation: calling action without `if` must FAIL (bambu_03_straw_bed)
+  sys.setLesson('bambu_03_straw_bed');
+  const bypassIf = sys.runScript('fabricar_cama("prop_bed_straw")');
+  assert.equal(bypassIf.success, false, 'Bypassing `if` condition must fail multi-case validation');
+  assert.ok(bypassIf.message.includes('if'), 'Failure message should guide student to use `if ... then ... end`');
+});

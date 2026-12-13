@@ -12,6 +12,39 @@ export const CODE_CRYSTALS = [
   { id: 'crystal_code_thunder', name: 'Cristal do Trovão', island: 'ilha_tempestade', boss: 'Volt' }
 ];
 
+export const ACT1_CORE_LESSONS = [
+  'bambu_01_chair',
+  'bambu_02_table',
+  'casco_01_incubator',
+  'flora_01_energy_berry',
+  'cromos_01_dirt_track'
+];
+
+export const ISLAND_MASTERS = {
+  ilha_lua: [
+    'npc_monkey_builder',
+    'npc_turtle_elder',
+    'npc_rabbit_farmer',
+    'npc_chameleon_magician',
+    'npc_alligator_ferryman'
+  ],
+  ilha_glacial: ['npc_penguin_angler'],
+  ilha_vulcanica: ['npc_bull_blacksmith', 'npc_owl_professor'],
+  ilha_tempestade: ['npc_shark_surfer']
+};
+
+export const MASTER_DISPLAY_NAMES = {
+  npc_monkey_builder: 'Bambu, o Engenheiro',
+  npc_turtle_elder: 'Mestre Casco',
+  npc_rabbit_farmer: 'Flora dos Brotos',
+  npc_chameleon_magician: 'Cromos, o Tecelão de Cores',
+  npc_alligator_ferryman: 'Barnabé, o Barqueiro',
+  npc_penguin_angler: 'Pingo dos Icebergs',
+  npc_bull_blacksmith: 'Brutus da Bigorna',
+  npc_owl_professor: 'Dr. Arquimedes',
+  npc_shark_surfer: 'Kai, o Tubarão das Ondas'
+};
+
 export const HERO_SIDE_QUESTS = [
   // 4 Side Quests Diurnas
   {
@@ -110,8 +143,19 @@ export class StoryProgressionManager {
     this.collectedCrystals = new Set();
     this.insertedCrystals = new Set();
     this.completedSideQuests = new Set();
+    this.seenStoryBeats = new Set();
     this.astraAwakened = false;
     this.takunaEclipseActive = false;
+  }
+
+  hasSeenStoryBeat(beatId) {
+    return this.seenStoryBeats.has(beatId);
+  }
+
+  markStoryBeatSeen(beatId) {
+    if (!beatId || this.seenStoryBeats.has(beatId)) return false;
+    this.seenStoryBeats.add(beatId);
+    return true;
   }
 
   grantCrystal(crystalId) {
@@ -138,6 +182,175 @@ export class StoryProgressionManager {
 
   hasInsertedCrystal(crystalId) {
     return this.insertedCrystals.has(crystalId);
+  }
+
+  /**
+   * Verifica se o jogador concluiu os marcos essenciais de preparação do Ato 1 (Ilha Lua)
+   * para liberar o Multiplayer e a viagem à Ilha Glacial.
+   * Mantém compatibilidade retroativa com saves antigos que já tenham cristais elementais.
+   */
+  isAct1Ready(blocklySystem = null, dragonManager = null) {
+    const hasLegacyProgress =
+      this.hasCrystal('crystal_code_ice') ||
+      this.hasCrystal('crystal_code_magma') ||
+      this.hasCrystal('crystal_code_thunder') ||
+      this.astraAwakened;
+
+    if (hasLegacyProgress) {
+      return { ready: true, missingLessons: [], missingDragon: false };
+    }
+
+    const completed = blocklySystem?.completedLessons || new Set();
+    const missingLessons = ACT1_CORE_LESSONS.filter(id => !completed.has(id));
+    const hasDragon = !dragonManager || (dragonManager.getParty?.()?.length || 0) > 0;
+    const missingDragon = !hasDragon && !completed.has('casco_01_incubator');
+
+    return {
+      ready: missingLessons.length === 0 && !missingDragon,
+      missingLessons,
+      missingDragon
+    };
+  }
+
+  /**
+   * Fonte única de verdade para o desbloqueio das 4 ilhas (usada pela Balsa Real e pela Baleia Guardiã).
+   */
+  isIslandUnlocked(islandId, ctx = {}) {
+    if (!islandId || islandId === 'ilha_lua') {
+      return { unlocked: true, reason: '' };
+    }
+
+    const { blocklySystem = null, dragonManager = null } = ctx;
+
+    if (islandId === 'ilha_glacial') {
+      const act1 = this.isAct1Ready(blocklySystem, dragonManager);
+      if (act1.ready) return { unlocked: true, reason: '' };
+      return {
+        unlocked: false,
+        reason: 'Complete o preparo na Ilha Lua (Bambu 1–2, Mestre Casco 1, Flora 1 e Cromos 1).'
+      };
+    }
+
+    if (islandId === 'ilha_vulcanica') {
+      if (
+        this.hasCrystal('crystal_code_ice') ||
+        this.hasCrystal('crystal_code_magma') ||
+        this.hasCrystal('crystal_code_thunder') ||
+        this.astraAwakened
+      ) {
+        return { unlocked: true, reason: '' };
+      }
+      return {
+        unlocked: false,
+        reason: 'Restaure primeiro o Cristal de Gelo na Ilha Glacial.'
+      };
+    }
+
+    if (islandId === 'ilha_tempestade') {
+      if (
+        this.hasCrystal('crystal_code_magma') ||
+        this.hasCrystal('crystal_code_thunder') ||
+        this.astraAwakened
+      ) {
+        return { unlocked: true, reason: '' };
+      }
+      return {
+        unlocked: false,
+        reason: 'Restaure primeiro o Cristal de Magma na Ilha Vulcânica.'
+      };
+    }
+
+    return { unlocked: true, reason: '' };
+  }
+
+  /**
+   * Regras de disponibilidade dos 9 Mestres agrupados por Ilha/Ato:
+   * - Bambu: sempre liberado
+   * - Mestre Casco: liberado após bambu_02_table (para entregar Sylva cedo!)
+   * - Flora, Cromos e Barnabé: livres em paralelo na Ilha Lua após casco_01_incubator
+   * - Pingo (Glacial), Brutus & Arquimedes (Vulcânica), Kai (Tempestuosa): liberados com suas respectivas ilhas
+   */
+  canInteractWithMaster(npcId, blocklySystem = null, dragonManager = null) {
+    if (!npcId) return { allowed: true };
+
+    const completed = blocklySystem?.completedLessons || new Set();
+    const hasLegacyProgress =
+      this.hasCrystal('crystal_code_ice') ||
+      this.hasCrystal('crystal_code_magma') ||
+      this.hasCrystal('crystal_code_thunder') ||
+      this.astraAwakened;
+
+    if (hasLegacyProgress || npcId === 'npc_monkey_builder') {
+      return { allowed: true };
+    }
+
+    const hasBambuIntro = completed.has('bambu_01_chair') && completed.has('bambu_02_table');
+    const hasFirstDragonMilestone = completed.has('casco_01_incubator') || (dragonManager?.getParty?.()?.length || 0) > 0;
+
+    if (npcId === 'npc_turtle_elder') {
+      if (hasBambuIntro) return { allowed: true };
+      return {
+        allowed: false,
+        requiredMasterId: 'npc_monkey_builder',
+        requiredMasterName: MASTER_DISPLAY_NAMES.npc_monkey_builder,
+        reason: 'Complete primeiro as 2 primeiras lições com Bambu, o Engenheiro, para preparar sua Mochila e Bancada antes de despertar seu 1º dragão!'
+      };
+    }
+
+    if (npcId === 'npc_rabbit_farmer' || npcId === 'npc_chameleon_magician' || npcId === 'npc_alligator_ferryman') {
+      if (!hasBambuIntro) {
+        return {
+          allowed: false,
+          requiredMasterId: 'npc_monkey_builder',
+          requiredMasterName: MASTER_DISPLAY_NAMES.npc_monkey_builder,
+          reason: 'Primeiro conclua as 2 lições iniciais com Bambu, o Engenheiro, na praça da Ilha Lua!'
+        };
+      }
+      if (!hasFirstDragonMilestone) {
+        return {
+          allowed: false,
+          requiredMasterId: 'npc_turtle_elder',
+          requiredMasterName: MASTER_DISPLAY_NAMES.npc_turtle_elder,
+          reason: 'Visite primeiro o Mestre Casco no Santuário da Ilha Lua para construir o Ninho Incubador e despertar seu 1º dragão (Sylva)!'
+        };
+      }
+      return { allowed: true };
+    }
+
+    if (npcId === 'npc_penguin_angler') {
+      const check = this.isIslandUnlocked('ilha_glacial', { blocklySystem, dragonManager });
+      if (check.unlocked) return { allowed: true };
+      return {
+        allowed: false,
+        requiredMasterId: 'npc_monkey_builder',
+        requiredMasterName: 'os Mestres da Ilha Lua',
+        reason: check.reason
+      };
+    }
+
+    if (npcId === 'npc_bull_blacksmith' || npcId === 'npc_owl_professor') {
+      const check = this.isIslandUnlocked('ilha_vulcanica', { blocklySystem, dragonManager });
+      if (check.unlocked) return { allowed: true };
+      return {
+        allowed: false,
+        requiredMasterId: 'npc_penguin_angler',
+        requiredMasterName: MASTER_DISPLAY_NAMES.npc_penguin_angler,
+        reason: check.reason
+      };
+    }
+
+    if (npcId === 'npc_shark_surfer') {
+      const check = this.isIslandUnlocked('ilha_tempestade', { blocklySystem, dragonManager });
+      if (check.unlocked) return { allowed: true };
+      return {
+        allowed: false,
+        requiredMasterId: 'npc_bull_blacksmith',
+        requiredMasterName: MASTER_DISPLAY_NAMES.npc_bull_blacksmith,
+        reason: check.reason
+      };
+    }
+
+    return { allowed: true };
   }
 
   canTriggerTakunaClimax() {
@@ -208,6 +421,7 @@ export class StoryProgressionManager {
       crystals: Array.from(this.collectedCrystals),
       insertedCrystals: Array.from(this.insertedCrystals),
       sideQuests: Array.from(this.completedSideQuests),
+      seenStoryBeats: Array.from(this.seenStoryBeats),
       astraAwakened: this.astraAwakened,
       takunaEclipseActive: this.takunaEclipseActive
     };
@@ -222,6 +436,7 @@ export class StoryProgressionManager {
         : (data.astraAwakened ? CODE_CRYSTALS.map(c => c.id) : [])
     );
     this.completedSideQuests = new Set(Array.isArray(data.sideQuests) ? data.sideQuests : []);
+    this.seenStoryBeats = new Set(Array.isArray(data.seenStoryBeats) ? data.seenStoryBeats : []);
     this.astraAwakened = Boolean(data.astraAwakened);
     this.takunaEclipseActive = Boolean(data.takunaEclipseActive);
   }

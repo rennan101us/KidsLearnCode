@@ -132,7 +132,8 @@ Os 8 heróis aparecem respeitando o ciclo **Dia / Noite** (`DayNightSystem`), da
 ---
 
 ### Ato 1 — Ilha Lua: Raízes do Código (Vila, Floresta & Costa)
-> **Objetivo do Ato:** Montar a base do jogador, conquistar ferramentas reais de coleta, construir a ponte sobre o rio, chocar os primeiros dragões e restaurar o **Cristal da Harmonia** para liberar a Balsa de Barnabé.
+> **Objetivo do Ato:** Montar a base do jogador (Bambu 1–2), despertar o **1º Dragão (Sylva, `dragon_land_forest`)** com Mestre Casco, preparar a expedição com Flora (Fruta Energética) e Cromos (Loja) e liberar a **Balsa Real do Barnabé** + **Multiplayer** rumo à Ilha Glacial.
+> **Barreira Oceânica Viva:** Caso o jogador tente nadar ou voar para uma ilha elemental antes de desbloquear o Ato correspondente, a **Baleia Guardiã dos Mares** emerge do oceano, engole suavemente o jogador e o devolve em segurança à costa da ilha atual.
 
 1. **Montando seu Acampamento (Bambu):**
    - `bambu_02_table` (Parâmetros) → Mesa de Trabalho (`prop_table_crafting`).
@@ -163,8 +164,8 @@ Os 8 heróis aparecem respeitando o ciclo **Dia / Noite** (`DayNightSystem`), da
      - **Coralis** (`dragon_water_coral`) — permite explorar os recifes costeiros.
      - **Sol** (`dragon_fly_solar`) — primeiro dragão voador de curto alcance/evaporação de poças, encontrado no topo do Pico do Sol.
 7. **Fechamento do Ato 1:**
-   - Um **Terran Selvagem agitado pelo Eclipse** bloqueia o Cais de Barnabé. O jogador realiza seu **primeiro Duelo de Sintonia** (aprendendo as teclas `1`–`4`, esquiva e troca de formação).
-   - Ao acalmá-lo, o **Cristal da Harmonia** se estabiliza e **Barnabé** reabre a **Balsa Real** rumo ao sul: a **Ilha Glacial**.
+   - Ao concluir os marcos de preparo da Ilha Lua (`bambu_01_chair`, `bambu_02_table`, `casco_01_incubator` com **Sylva**, `flora_01_energy_berry` e `cromos_01_dirt_track`), **Barnabé** libera a **Balsa Real** rumo à **Ilha Glacial (Ato 2)** e o modo **Multiplayer (Co-op)** é desbloqueado.
+   - *(Terran, o guardião do Cristal da Harmonia na Ilha Lua, desperta no **Ato 5**, após a restauração dos 3 Cristais Elementais: Gelo, Magma e Trovão!)*
 
 ---
 

@@ -46,6 +46,8 @@ import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandD
 import { CromosShopModal } from './ui/CromosShopModal.js';
 import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
+import { getStoryBeatDialogue } from './engine/StoryNarrativeScript.js';
+import { OceanWhaleGuardian } from './engine/OceanWhaleGuardian.js';
 import { LuaDragonPuzzleManager } from './engine/LuaDragonPuzzleManager.js';
 import { LuaDragonPuzzleUI } from './ui/LuaDragonPuzzleUI.js';
 import { MobileEnvironment } from './engine/MobileEnvironment.js';
@@ -93,6 +95,7 @@ class RPGApplication {
     this.liveLuaExecutor = new LiveLuaWorldExecutor();
     this.cromosShop = new CromosShopModal(this);
     this.storyManager = new StoryProgressionManager();
+    this.oceanWhaleGuardian = new OceanWhaleGuardian(this);
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -337,24 +340,21 @@ class RPGApplication {
       return;
     }
 
-    // Fase 5: Side Quests dos 8 Heróis Secundários
+    // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
+    let sideQuestResult = null;
     if (this.storyManager && String(npc.id || '').startsWith('char_')) {
-      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
+      sideQuestResult = this.storyManager.tryClaimSideQuest(npc.id, {
         inventorySystem: this.inventorySystem,
         dragonManager: this.dragonManager,
         craftingSystem: this.craftingSystem,
         blocklySystem: this.blocklySystem,
         cromosShop: this.cromosShop
       });
-      if (sqRes.found && !sqRes.alreadyClaimed) {
-        if (sqRes.completed) {
-          soundFX.playPop(1.3);
-          this.player.spawnCraftPoof?.();
-          this.updateGlobalWalletPills?.();
-          this.triggerAutoSave();
-        }
-        this.showToast(sqRes.message, 4800);
-        if (sqRes.completed) return;
+      if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
+        soundFX.playFanfare?.();
+        this.player.spawnCraftPoof?.();
+        this.updateGlobalWalletPills?.();
+        this.triggerAutoSave();
       }
     }
 
@@ -3332,7 +3332,7 @@ class RPGApplication {
           if (Array.isArray(data.unlockedFeatures)) {
             this.featureUnlockManager.importState(data.unlockedFeatures);
           }
-          this.featureUnlockManager.syncFromProgress(this.blocklySystem, this.inventorySystem, this.dragonManager, true);
+          this.featureUnlockManager.syncFromProgress(this.blocklySystem, this.inventorySystem, this.dragonManager, true, this.storyManager);
           this.featureUnlockManager.applyToHUD(this.mode);
         }
 
@@ -6198,7 +6198,7 @@ class RPGApplication {
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
-      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive()) {
+      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
@@ -6267,6 +6267,11 @@ class RPGApplication {
       // Update live Ferry Voyage animation (when sailing between islands!)
       if (this.ferryVoyage?.active) {
         this.updateFerryVoyage(deltaTime);
+      }
+
+      // Update Ocean Whale Guardian (living ocean barrier for locked elemental islands)
+      if (this.oceanWhaleGuardian && !this.isParentVisitorMode) {
+        this.oceanWhaleGuardian.update(dtSec);
       }
 
       // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
@@ -6622,8 +6627,8 @@ class RPGApplication {
               try {
                 if (item.type === 'player') {
                   const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
-                  if (isMounted) {
-                    // Unified mount rendering is executed above overhead layers in renderOverlay
+                  if (isMounted || this.oceanWhaleGuardian?.isPlayerHidden?.()) {
+                    // Unified mount rendering is executed above overhead layers in renderOverlay (or hidden inside Whale)
                     playerRendered = true;
                   } else {
                     this.player.render(this.ctx, this.assetLoader, showColliders);
@@ -6636,7 +6641,9 @@ class RPGApplication {
                 } else if (item.type === 'wild_dragon') {
                   this.dragonManager.renderWildDragonEntityBody(this.ctx, item.wildEntity, this.player);
                 } else if (item.type === 'companion_dragon') {
-                  this.dragonManager.renderDragonEntityBody(this.ctx, item.dragon, this.player);
+                  if (!this.oceanWhaleGuardian?.isPlayerHidden?.()) {
+                    this.dragonManager.renderDragonEntityBody(this.ctx, item.dragon, this.player);
+                  }
                 } else if (item.type === 'tile') {
                   this.tileMap.drawTileCell(this.ctx, item.cell, item.x, item.y, this.assetLoader, isEditor, showColliders);
                 }
@@ -6747,7 +6754,7 @@ class RPGApplication {
       }
 
       // Render Local Player Overhead Name Badge (Animal Island UI 3D)
-      if (this.mode === 'play' && this.player) {
+      if (this.mode === 'play' && this.player && !this.oceanWhaleGuardian?.isPlayerHidden?.()) {
         try {
           const s = this.player.scale || 1.0;
           const drawX = Math.round(this.player.x);
@@ -6895,6 +6902,11 @@ class RPGApplication {
         } catch (chestFxErr) {
           console.error('Error rendering chest opening FX:', chestFxErr);
         }
+      }
+
+      // Render Ocean Whale Guardian in world space (above water/entities, below clouds)
+      if (this.mode === 'play' && this.oceanWhaleGuardian) {
+        this.oceanWhaleGuardian.render(this.ctx);
       }
 
       // Render Atmospheric Cloud Shadows Overlay in world space (above world, below UI; land only)
@@ -7925,46 +7937,92 @@ class RPGApplication {
       };
     }
 
-    // Descobre próximo mestre pendente na Ilha Lua se ainda houver missões de código
-    const masterOrder = [
-      { id: 'npc_lion_carpenter', name: 'Mestre Kai', island: 'ilha_lua' },
-      { id: 'npc_bull_blacksmith', name: 'Mestre Brutus', island: 'ilha_lua' },
-      { id: 'npc_rabbit_farmer', name: 'Mestre Flora', island: 'ilha_lua' },
-      { id: 'npc_alligator_ferryman', name: 'Barnabé', island: 'ilha_lua' },
-      { id: 'npc_penguin_angler', name: 'Pinguim Pescador', island: 'ilha_lua' },
-      { id: 'npc_chameleon_magician', name: 'Cromos', island: 'ilha_lua' }
-    ];
-    let nextMaster = null;
-    if (this.blocklySystem && typeof this.blocklySystem.getNPCProgress === 'function') {
-      for (const m of masterOrder) {
-        const p = this.blocklySystem.getNPCProgress(m.id);
-        if (p && !p.isFinished) {
-          nextMaster = m;
-          break;
-        }
+    // Ato 1A (Introdução na Ilha Lua): Bambu 1-2 -> Mestre Casco 1 (libera 1º Dragão: Sylva)
+    const bs = this.blocklySystem;
+    const completed = bs?.completedLessons || new Set();
+    const act1Check = sm?.isAct1Ready?.(bs, this.dragonManager) || { ready: true };
+
+    if (!act1Check.ready) {
+      if (!completed.has('bambu_01_chair') || !completed.has('bambu_02_table')) {
+        return {
+          badge: 'Ato 1 — Ilha Lua',
+          title: 'Falar com Bambu, o Engenheiro',
+          description: 'Complete as 2 primeiras lições com Bambu na praça da Ilha Lua para desbloquear sua Mochila, Bancada DIY e Moedas da Ilha.',
+          hint: 'Siga a seta guia até Bambu, o Engenheiro, na Ilha Lua.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_monkey_builder',
+          targetName: 'Bambu, o Engenheiro',
+          targetIsland: 'ilha_lua',
+          stampImg: null
+        };
+      }
+      if (!completed.has('casco_01_incubator')) {
+        return {
+          badge: 'Ato 1 — Ilha Lua',
+          title: 'Despertar seu 1º Dragão com Mestre Casco',
+          description: 'Visite Mestre Casco no Santuário da Ilha Lua para construir o Ninho Incubador e despertar seu primeiro dragão companheiro: Sylva, a Guardiã da Floresta!',
+          hint: 'Siga a seta guia até Mestre Casco ao norte da vila.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_turtle_elder',
+          targetName: 'Mestre Casco',
+          targetIsland: 'ilha_lua',
+          stampImg: 'assets/Dragon/stamps/dragon_land_forest.svg'
+        };
+      }
+      if (!completed.has('flora_01_energy_berry')) {
+        return {
+          badge: 'Ato 1 — Preparo da Expedição',
+          title: 'Aprender com Flora dos Brotos',
+          description: 'Converse com Flora dos Brotos perto da horta para desbloquear a Fruta Energética e aprender a cuidar da energia dos seus dragões.',
+          hint: 'Siga a seta guia até Flora dos Brotos na Ilha Lua.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_rabbit_farmer',
+          targetName: 'Flora dos Brotos',
+          targetIsland: 'ilha_lua',
+          stampImg: null
+        };
+      }
+      if (!completed.has('cromos_01_dirt_track')) {
+        return {
+          badge: 'Ato 1 — Preparo da Expedição',
+          title: 'Inaugurar a Loja com Cromos',
+          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a Balsa Real rumo à Ilha Glacial!',
+          hint: 'Siga a seta guia até Cromos na Ilha Lua.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_chameleon_magician',
+          targetName: 'Cromos',
+          targetIsland: 'ilha_lua',
+          stampImg: null
+        };
       }
     }
 
+    // Ato 2 — Ilha Glacial: Mestre Pingo -> Boss Glacius (Cristal de Gelo)
     if (!sm?.hasCrystal?.('crystal_code_ice')) {
-      if (nextMaster) {
+      const pingoProg = bs?.getNpcProgress?.('npc_penguin_angler');
+      if (pingoProg && !pingoProg.isFinished) {
         return {
-          badge: 'Ato 1 — Ilha Lua',
-          title: `Procurar ${nextMaster.name}`,
-          description: `Converse com ${nextMaster.name} na Ilha Lua para aprender novos feitiços em Lua, desbloquear equipamentos e se preparar para as ilhas elementais.`,
-          hint: `Siga a seta guia até ${nextMaster.name} na Ilha Lua.`,
+          badge: 'Ato 2 — Ilha Glacial',
+          title: 'Treinar com Pingo dos Icebergs',
+          description: 'Embarque na Balsa Real do Barnabé rumo à Ilha Glacial (30 moedas) e procure Pingo dos Icebergs para dominar os códigos glaciais antes de enfrentar Glacius!',
+          hint: 'Use a Balsa Real no cais leste (30 moedas) e siga a seta até Pingo.',
           progress: inserted,
           targetType: 'npc',
-          targetId: nextMaster.id,
-          targetName: nextMaster.name,
-          targetIsland: 'ilha_lua',
+          targetId: 'npc_penguin_angler',
+          targetName: 'Pingo dos Icebergs',
+          targetIsland: 'ilha_glacial',
           stampImg: null
         };
       }
       return {
         badge: 'Ato 2 — Ilha Glacial',
         title: 'Restaurar o Cristal de Gelo',
-        description: 'Nesta nova etapa rumo à Ilha Glacial, procure o Barnabé no cais leste da Ilha Lua para embarcar de barco (a passagem custa 30 moedas). Ao chegar, atravesse as pistas de gelo deslizante, explore a Caverna Glacial e enfrente Glacius para recuperar o Cristal de Gelo.',
-        hint: 'Passagem para a Ilha Glacial custa 30 moedas com o Barnabé no cais.',
+        description: 'Atravesse as pistas de gelo deslizante da Ilha Glacial, explore a Caverna Glacial e enfrente Glacius para recuperar o Cristal de Gelo.',
+        hint: 'Enfrente Glacius no sul da Ilha Glacial para restaurar o Cristal de Gelo.',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_water_frost',
@@ -7973,12 +8031,44 @@ class RPGApplication {
         stampImg: 'assets/Dragon/stamps/dragon_water_frost.svg'
       };
     }
+
+    // Ato 3 — Ilha Vulcânica: Mestres Brutus & Dr. Arquimedes -> Boss Ignis (Cristal de Magma)
     if (!sm?.hasCrystal?.('crystal_code_magma')) {
+      const brutusProg = bs?.getNpcProgress?.('npc_bull_blacksmith');
+      if (brutusProg && !brutusProg.isFinished) {
+        return {
+          badge: 'Ato 3 — Ilha Vulcânica',
+          title: 'Forjar com Brutus da Bigorna',
+          description: 'Embarque com Barnabé para a Ilha Vulcânica (50 moedas) e procure Brutus da Bigorna para forjar equipamentos de ferro e fogo!',
+          hint: 'Use a Balsa Real (50 moedas) e siga a seta até Brutus da Bigorna.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_bull_blacksmith',
+          targetName: 'Brutus da Bigorna',
+          targetIsland: 'ilha_vulcanica',
+          stampImg: null
+        };
+      }
+      const arquiProg = bs?.getNpcProgress?.('npc_owl_professor');
+      if (arquiProg && !arquiProg.isFinished) {
+        return {
+          badge: 'Ato 3 — Ilha Vulcânica',
+          title: 'Estudar com Dr. Arquimedes',
+          description: 'Converse com Dr. Arquimedes na Ilha Vulcânica para dominar o Grimório Lua, fogueiras e comportas de magma antes de encarar Ignis.',
+          hint: 'Siga a seta guia até Dr. Arquimedes na Ilha Vulcânica.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_owl_professor',
+          targetName: 'Dr. Arquimedes',
+          targetIsland: 'ilha_vulcanica',
+          stampImg: null
+        };
+      }
       return {
         badge: 'Ato 3 — Ilha Vulcânica',
         title: 'Restaurar o Cristal de Magma',
-        description: 'Sua próxima jornada leva até a Ilha Vulcânica! Converse com o Barnabé no cais (passagem de 50 moedas), empurre as rochas sobre a lava para abrir caminho pelos 7 desafios, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte pelo Cristal de Magma.',
-        hint: 'Passagem para a Ilha Vulcânica custa 50 moedas com o Barnabé no cais.',
+        description: 'Empurre as rochas sobre a lava na Ilha Vulcânica, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte pelo Cristal de Magma.',
+        hint: 'Enfrente Ignis na Caldeira Norte da Ilha Vulcânica.',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_land_magma',
@@ -7987,12 +8077,29 @@ class RPGApplication {
         stampImg: 'assets/Dragon/stamps/dragon_land_magma.svg'
       };
     }
+
+    // Ato 4 — Ilha Tempestuosa: Mestre Kai -> Boss Volt (Cristal do Trovão)
     if (!sm?.hasCrystal?.('crystal_code_thunder')) {
+      const kaiProg = bs?.getNpcProgress?.('npc_shark_surfer');
+      if (kaiProg && !kaiProg.isFinished) {
+        return {
+          badge: 'Ato 4 — Ilha Tempestuosa',
+          title: 'Construir com Kai, o Tubarão',
+          description: 'Embarque com Barnabé para a Ilha Tempestuosa (75 moedas) e procure Kai para dominar postes, escadas e rampas antes de desafiar Volt!',
+          hint: 'Use a Balsa Real (75 moedas) e siga a seta até Kai.',
+          progress: inserted,
+          targetType: 'npc',
+          targetId: 'npc_shark_surfer',
+          targetName: 'Kai, o Tubarão',
+          targetIsland: 'ilha_tempestade',
+          stampImg: null
+        };
+      }
       return {
         badge: 'Ato 4 — Ilha Tempestuosa',
         title: 'Restaurar o Cristal do Trovão',
-        description: 'Os céus chamam na Ilha Tempestuosa! Embarque com o Barnabé no cais (passagem de 75 moedas), gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt pelo Cristal do Trovão.',
-        hint: 'Passagem para a Ilha Tempestuosa custa 75 moedas com o Barnabé no cais.',
+        description: 'Gire os Pilares Condutivos na Ilha Tempestuosa para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt pelo Cristal do Trovão.',
+        hint: 'Enfrente Volt no topo da Ilha Tempestuosa.',
         progress: inserted,
         targetType: 'dragon',
         targetId: 'dragon_fly_storm',
@@ -8685,19 +8792,34 @@ class RPGApplication {
         </div>
         <div style="display:flex;flex-direction:column;gap:11px;">
           ${ports.map(p => {
+            const access = this.storyManager?.isIslandUnlocked?.(p.id, {
+              blocklySystem: this.blocklySystem,
+              dragonManager: this.dragonManager
+            }) || { unlocked: true, reason: '' };
+            const isLocked = !access.unlocked;
             const canAfford = currentGold >= p.fare;
-            const fareBadge = p.fare === 0
-              ? `<span style="padding:3px 10px;border-radius:50px;background:#19c8b9;color:#fdfbf7;font-size:0.78rem;font-weight:800;">Grátis</span>`
-              : `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;background:${canAfford ? '#fef3c7' : '#fee2e2'};color:${canAfford ? '#92400e' : '#b91c1c'};border:1.5px solid ${canAfford ? '#f59e0b' : '#f87171'};font-size:0.8rem;font-weight:800;">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
-                  ${p.fare}
-                </span>`;
+            const lockSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8a7b66" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>`;
+            const fareBadge = isLocked
+              ? `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:50px;background:#ece4d4;color:#8a7b66;border:1.5px solid #c4b89e;font-size:0.76rem;font-weight:800;">${lockSvg} Bloqueada</span>`
+              : (p.fare === 0
+                ? `<span style="padding:3px 10px;border-radius:50px;background:#19c8b9;color:#fdfbf7;font-size:0.78rem;font-weight:800;">Grátis</span>`
+                : `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;background:${canAfford ? '#fef3c7' : '#fee2e2'};color:${canAfford ? '#92400e' : '#b91c1c'};border:1.5px solid ${canAfford ? '#f59e0b' : '#f87171'};font-size:0.8rem;font-weight:800;">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                    ${p.fare}
+                  </span>`);
+            const lockedStyle = isLocked
+              ? 'background:#f5efe2;border-color:#c4b89e;box-shadow:0 3px 0 0 #b8aa90;opacity:0.82;'
+              : (canAfford ? '' : 'opacity:0.65;');
+            const safeReason = String(access.reason || '').replace(/"/g, '&quot;');
             return `
-            <button type="button" class="ferry-port-btn" data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}" data-port-fare="${p.fare}" style="${canAfford ? '' : 'opacity:0.65;'}">
-              <span>${p.name}</span>
-              <span style="display:inline-flex;align-items:center;gap:8px;">
+            <button type="button" class="ferry-port-btn" data-port-id="${p.id}" data-port-locked="${isLocked ? '1' : '0'}" data-port-reason="${safeReason}" data-port-tx="${p.tx}" data-port-ty="${p.ty}" data-port-name="${p.name}" data-port-fare="${p.fare}" style="${lockedStyle}">
+              <span style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;">
+                <span>${p.name}</span>
+                ${isLocked ? `<span style="font-size:0.72rem;font-weight:700;color:#8a7b66;">${access.reason}</span>` : ''}
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
                 ${fareBadge}
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                ${isLocked ? '' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f8e83" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>'}
               </span>
             </button>`;
           }).join('')}
@@ -8712,6 +8834,13 @@ class RPGApplication {
     });
     modal.querySelectorAll('[data-port-tx]').forEach(btn => {
       btn.addEventListener('click', () => {
+        const isLocked = btn.dataset.portLocked === '1';
+        const lockReason = btn.dataset.portReason || 'Conclua o objetivo atual para liberar esta rota!';
+        if (isLocked) {
+          soundFX.playErrorBuzz?.();
+          this.showToast(`Rota bloqueada: ${lockReason}`, 4000);
+          return;
+        }
         const tx = Number(btn.dataset.portTx);
         const ty = Number(btn.dataset.portTy);
         const name = btn.dataset.portName;
@@ -8967,24 +9096,21 @@ class RPGApplication {
       return;
     }
 
-    // Fase 5: Side Quests dos 8 Heróis Secundários
+    // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
+    let sideQuestResult = null;
     if (this.storyManager && String(npc.id || '').startsWith('char_')) {
-      const sqRes = this.storyManager.tryClaimSideQuest(npc.id, {
+      sideQuestResult = this.storyManager.tryClaimSideQuest(npc.id, {
         inventorySystem: this.inventorySystem,
         dragonManager: this.dragonManager,
         craftingSystem: this.craftingSystem,
         blocklySystem: this.blocklySystem,
         cromosShop: this.cromosShop
       });
-      if (sqRes.found && !sqRes.alreadyClaimed) {
-        if (sqRes.completed) {
-          soundFX.playPop(1.3);
-          this.player.spawnCraftPoof?.();
-          this.updateGlobalWalletPills?.();
-          this.triggerAutoSave();
-        }
-        this.showToast(sqRes.message, 4800);
-        if (sqRes.completed) return;
+      if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
+        soundFX.playFanfare?.();
+        this.player.spawnCraftPoof?.();
+        this.updateGlobalWalletPills?.();
+        this.triggerAutoSave();
       }
     }
 
@@ -9016,6 +9142,9 @@ class RPGApplication {
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
     this.dialogueSystem.openNpcConversation(npc, this.blocklySystem, {
+      storyManager: this.storyManager,
+      dragonManager: this.dragonManager,
+      sideQuestResult,
       onOpenLesson: (lessonId) => {
         this.openCodingChallengeModal(lessonId);
       },
@@ -10471,6 +10600,18 @@ class RPGApplication {
           } else {
             this.showToast(`Duelo de Sintonia vencido! ${wild.name} se acalmou e você restaurou o ${guardian.name} (${total}/4)! +${goldReward} Moedas`, 5500);
           }
+          const crystalBeatMap = {
+            crystal_code_ice: 'beat_crystal_ice',
+            crystal_code_magma: 'beat_crystal_magma',
+            crystal_code_thunder: 'beat_crystal_thunder',
+            crystal_code_harmony: 'beat_crystal_harmony'
+          };
+          const beatId = crystalBeatMap[guardian.id];
+          if (beatId) {
+            setTimeout(() => {
+              this.triggerStoryBeatOnce?.(beatId);
+            }, 1300);
+          }
         } else {
           this.showToast(`Duelo de Sintonia vencido contra ${wild?.name || 'Dragão'}! +${xpReward} XP e +${goldReward} Moedas!`, 4000);
         }
@@ -10865,15 +11006,49 @@ class RPGApplication {
       if (wasOnboarding) {
         this.player.tutorialCompleted = true;
         this.saveGameToStorage(true);
-        this.showToast(`Bem-vindo(a) à Ilha Lua, ${cleanName}! Siga as instruções para começar sua aventura!`, 5000);
-        try {
-          this.tutorialManager?.startTutorial(true);
-        } catch (tutErr) {
-          console.warn('TutorialManager start error after onboarding:', tutErr);
+        const startTut = () => {
+          this.showToast(`Bem-vindo(a) à Ilha Lua, ${cleanName}! Siga as instruções para começar sua aventura!`, 5000);
+          try {
+            this.tutorialManager?.startTutorial(true);
+          } catch (tutErr) {
+            console.warn('TutorialManager start error after onboarding:', tutErr);
+          }
+        };
+        // Prólogo narrativo da campanha "Takuna e o Eclipse do Código Lunar" antes do tutorial!
+        if (!this.triggerStoryBeatOnce('prologue_eclipse', startTut)) {
+          startTut();
         }
       } else {
         this.showToast(`Seu personagem ${cleanName} foi atualizado!`);
       }
+    };
+
+    this.triggerStoryBeatOnce = (beatId, onComplete = null) => {
+      if (!beatId || !this.storyManager || !this.dialogueSystem) {
+        onComplete?.();
+        return false;
+      }
+      if (this.storyManager.hasSeenStoryBeat(beatId)) {
+        onComplete?.();
+        return false;
+      }
+      const playerName = this.getLocalPlayerName?.() || this.player?.customAvatarConfig?.name || 'Aventureiro';
+      const beat = getStoryBeatDialogue(beatId, playerName);
+      if (!beat) {
+        onComplete?.();
+        return false;
+      }
+      this.storyManager.markStoryBeatSeen(beatId);
+      if (this.player) {
+        this.player.isDialogueActive = true;
+        this.player.resetKeys?.();
+      }
+      this.dialogueSystem.playStoryBeat(beat, () => {
+        if (this.player) this.player.isDialogueActive = false;
+        this.triggerAutoSave?.();
+        onComplete?.();
+      });
+      return true;
     };
 
     this.openCharacterCreator = (config = null, options = {}) => {
@@ -12138,6 +12313,7 @@ class RPGApplication {
     }
 
     modal.style.display = 'flex';
+    this.updateDirectLuaEditAvailability?.(true);
     this.tutorialManager?.onCodingModalOpened();
     requestAnimationFrame(() => {
       this.scratchEngine?.updateGhostAnimationCoordinates();
@@ -12171,6 +12347,7 @@ class RPGApplication {
     const workspaceEl = document.getElementById('scratch-workspace');
 
     const syntaxDisplayEl = document.getElementById('codekit-syntax-display');
+    const btnToggleLuaEdit = document.getElementById('btn-toggle-lua-edit');
 
     if (!modal || !codeEditor) return;
 
@@ -12179,6 +12356,71 @@ class RPGApplication {
       if (workspaceEl) this.scratchEngine.setWorkspaceContainer(workspaceEl);
       if (codeEditor) this.scratchEngine.setCodeOutputContainer(codeEditor, syntaxDisplayEl);
     }
+
+    // Modo Híbrido: Travado durante a campanha (foco 100% nos blocos); liberado no Pós-Game (após despertar Astra)
+    const LOCK_SVG = '<svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+    const EDIT_SVG = '<svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+
+    let directLuaEditMode = false;
+    const isDirectLuaUnlocked = () => Boolean(this.storyManager?.astraAwakened);
+
+    const setDirectLuaEditMode = (enabled) => {
+      const unlocked = isDirectLuaUnlocked();
+      directLuaEditMode = Boolean(enabled) && unlocked;
+
+      if (directLuaEditMode) {
+        codeEditor.removeAttribute('readonly');
+        codeEditor.style.display = 'block';
+        if (syntaxDisplayEl) syntaxDisplayEl.style.display = 'none';
+        if (btnToggleLuaEdit) {
+          btnToggleLuaEdit.innerHTML = `${EDIT_SVG}<span>Voltar p/ Blocos</span>`;
+          btnToggleLuaEdit.style.background = '#19c8b9';
+          btnToggleLuaEdit.style.color = '#fdfbf7';
+          btnToggleLuaEdit.style.opacity = '1';
+          btnToggleLuaEdit.title = 'Voltar para a prévia sincronizada pelos blocos';
+        }
+        codeEditor.focus();
+      } else {
+        codeEditor.setAttribute('readonly', 'true');
+        codeEditor.style.display = 'none';
+        if (syntaxDisplayEl) {
+          syntaxDisplayEl.style.display = '';
+          if (this.scratchEngine && codeEditor.value) {
+            syntaxDisplayEl.innerHTML = this.scratchEngine.renderSyntaxHighlightedLua(codeEditor.value);
+          }
+        }
+        if (btnToggleLuaEdit) {
+          if (unlocked) {
+            btnToggleLuaEdit.innerHTML = `${EDIT_SVG}<span>Digitar Lua</span>`;
+            btnToggleLuaEdit.style.background = '';
+            btnToggleLuaEdit.style.color = '';
+            btnToggleLuaEdit.style.opacity = '1';
+            btnToggleLuaEdit.title = 'Digitar código Lua diretamente (Pós-Game desbloqueado)';
+          } else {
+            btnToggleLuaEdit.innerHTML = `${LOCK_SVG}<span>Digitar Lua (Pós-Game)</span>`;
+            btnToggleLuaEdit.style.background = '';
+            btnToggleLuaEdit.style.color = '';
+            btnToggleLuaEdit.style.opacity = '0.72';
+            btnToggleLuaEdit.title = 'Desbloqueado no Pós-Game após despertar Astra';
+          }
+        }
+      }
+    };
+
+    this.updateDirectLuaEditAvailability = (resetToBlocks = false) => {
+      setDirectLuaEditMode(resetToBlocks ? false : directLuaEditMode);
+    };
+    this.updateDirectLuaEditAvailability(true);
+
+    btnToggleLuaEdit?.addEventListener('click', () => {
+      if (!isDirectLuaUnlocked()) {
+        soundFX.playPop(0.75);
+        this.showToast('O modo Digitar Lua é desbloqueado no Pós-Game após despertar Astra! Monte sua solução com os blocos.', 4200);
+        return;
+      }
+      soundFX.playPop(1.08);
+      setDirectLuaEditMode(!directLuaEditMode);
+    });
 
     // Clear Workspace Button
     btnClearWorkspace?.addEventListener('click', () => {
@@ -12278,8 +12520,45 @@ class RPGApplication {
         this.tutorialManager?.onCodingChallengeCompleted();
         const completedLessonId = this.blocklySystem.getCurrentLesson()?.id;
         if (completedLessonId) {
-          this.featureUnlockManager?.onLessonCompleted(completedLessonId);
+          // Desbloqueio do 1º Dragão (Sylva - dragon_land_forest) ao concluir o Ninho Incubador do Mestre Casco!
+          if (completedLessonId === 'casco_01_incubator' && this.dragonManager) {
+            const alreadyHasForest = (this.dragonManager.getParty?.() || []).some(d => d.id === 'dragon_land_forest');
+            if (!alreadyHasForest && typeof this.dragonManager.adoptHatchedDragon === 'function') {
+              const adoptedSylva = this.dragonManager.adoptHatchedDragon('dragon_land_forest');
+              if (adoptedSylva) {
+                this.dragonManager.mode = 'follow';
+                this.dragonManager.x = this.player.x + 48;
+                this.dragonManager.y = this.player.y;
+                this.dragonManager.spawnSummonParticles?.(this.dragonManager.x, this.dragonManager.y, adoptedSylva);
+                soundFX.playFanfare?.();
+                this.updateDragonQuickHUD?.();
+                this.updateDragonSkillBar?.();
+                this.showToast('Seu 1º Dragão despertou: Sylva, a Guardiã da Floresta! Pressione [F] para montar ou [1]-[4] para usar habilidades!', 6000);
+                setTimeout(() => {
+                  this.triggerStoryBeatOnce?.('beat_sylva_awakened');
+                }, 950);
+              }
+            }
+          }
+
+          this.featureUnlockManager?.onLessonCompleted(completedLessonId, {
+            storyManager: this.storyManager,
+            blocklySystem: this.blocklySystem,
+            dragonManager: this.dragonManager
+          });
           this.featureUnlockManager?.applyToHUD(this.mode);
+
+          // Se concluiu o preparo do Ato 1 (e não acabou de disparar Sylva no mesmo instante), celebra a liberação da Balsa!
+          if (
+            completedLessonId !== 'casco_01_incubator' &&
+            this.storyManager?.isAct1Ready?.(this.blocklySystem, this.dragonManager)?.ready &&
+            !this.storyManager.hasSeenStoryBeat('beat_act1_ready')
+          ) {
+            setTimeout(() => {
+              this.triggerStoryBeatOnce?.('beat_act1_ready');
+            }, 950);
+          }
+
           const liveRes = this.liveLuaExecutor?.executeForLesson(completedLessonId, {
             tileMap: this.tileMap,
             player: this.player,
@@ -12292,6 +12571,9 @@ class RPGApplication {
                   this.showToast(climaxRes.message, 6000);
                   this.updateDragonQuickHUD?.();
                   this.updateDragonSkillBar?.();
+                  setTimeout(() => {
+                    this.triggerStoryBeatOnce?.('beat_takuna_climax');
+                  }, 1100);
                 }
               }
               this.triggerAutoSave();

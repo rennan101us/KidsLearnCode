@@ -313,7 +313,7 @@ export class ScratchBlockEngine {
         children: [],
         toLua: (b, engine) => {
           const inner = engine.transpileBlockList(b.children || [], '  ');
-          return `se ${b.values.COND || 'true'} entao\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}fim`;
+          return `if ${b.values.COND || 'true'} then\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}end`;
         }
       },
 
@@ -328,7 +328,7 @@ export class ScratchBlockEngine {
         children: [],
         toLua: (b, engine) => {
           const inner = engine.transpileBlockList(b.children || [], '  ');
-          return `para i = 1, ${b.values.COUNT || 4} faca\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}fim`;
+          return `for i = 1, ${b.values.COUNT || 4} do\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}end`;
         }
       },
 
@@ -343,7 +343,7 @@ export class ScratchBlockEngine {
         children: [],
         toLua: (b, engine) => {
           const inner = engine.transpileBlockList(b.children || [], '  ');
-          return `funcao ${b.values.NAME || 'minha_regra'}()\n${inner ? inner + '\n' : '  -- acoes da regra\n'}fim`;
+          return `function ${b.values.NAME || 'minha_regra'}()\n${inner ? inner + '\n' : '  -- acoes da regra\n'}end`;
         }
       }
     ];
@@ -399,7 +399,7 @@ export class ScratchBlockEngine {
 
     lines.forEach((line, idx) => {
       // Ignore block closers and else branches in line iteration
-      if (line === 'fim' || line === 'end' || line === 'senao') return;
+      if (line === 'fim' || line === 'end' || line === 'senao' || line === 'else') return;
 
       // 1. Variable definition: local name = "val", local name = 10, local name = { ... }
       const varMatch = line.match(/^local\s+([a-zA-Z_]\w*)\s*=\s*(.*)$/);
@@ -445,8 +445,8 @@ export class ScratchBlockEngine {
         return;
       }
 
-      // 2. Return statement: retornar res
-      const retMatch = line.match(/^retornar\s+(.*)$/);
+      // 2. Return statement: return res / retornar res
+      const retMatch = line.match(/^(?:return|retornar)\s+(.*)$/);
       if (retMatch) {
         const expr = retMatch[1].trim();
         const blockId = `ret_${idx}`;
@@ -457,18 +457,18 @@ export class ScratchBlockEngine {
             category: 'functions',
             type: 'statement',
             label: `Retornar Resultado: [VAL]`,
-            title: `Retorno de Função: Devolve o valor calculado "${expr}" como resultado final da regra.`,
+            title: `Retorno de Função (return): Devolve o valor calculado "${expr}" como resultado final.`,
             defaultValues: { VAL: expr },
-            toLua: (b) => `retornar ${b.values.VAL || expr}`
+            toLua: (b) => `return ${b.values.VAL || expr}`
           });
         }
         return;
       }
 
-      // 3. Conditional: se condition entao
-      const ifMatch = line.match(/^se\s+(.+)\s+entao$/);
+      // 3. Conditional: if condition then / se condition entao
+      const ifMatch = line.match(/^(?:if\s+(.+)\s+then|se\s+(.+)\s+entao)$/);
       if (ifMatch) {
-        const condStr = ifMatch[1].trim();
+        const condStr = (ifMatch[1] || ifMatch[2] || '').trim();
         const blockId = `cond_if_${idx}`;
         if (!seenBlockIds.has(blockId)) {
           seenBlockIds.add(blockId);
@@ -476,8 +476,8 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'conditions',
             type: 'container',
-            label: `Se [COND] Então:`,
-            title: `Condição Lógica: Verifica se "${condStr}" antes de prosseguir com a fabricação.`,
+            label: `Se [COND] Então (if):`,
+            title: `Condição Lógica Lua (if ... then ... end): Verifica se "${condStr}" antes de executar.`,
             defaultValues: { COND: condStr },
             options: {
               COND: [condStr, 'palha >= 5', 'ferro >= 5', 'madeira >= 8', 'ouro >= 10', 'energia >= 20', 'amizade >= 50', 'horario >= 18', 'temperatura >= 1000']
@@ -485,15 +485,15 @@ export class ScratchBlockEngine {
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
-              return `se ${b.values.COND || condStr} entao\n${inner ? inner + '\n' : '  -- encaixe sua acao aqui\n'}fim`;
+              return `if ${b.values.COND || condStr} then\n${inner ? inner + '\n' : '  -- encaixe sua acao aqui\n'}end`;
             }
           });
         }
         return;
       }
 
-      // 4. Loop: para i = 1, N faca
-      const forMatch = line.match(/^para\s+([a-zA-Z_]\w*)\s*=\s*(\d+)\s*,\s*(\d+)\s+faca$/);
+      // 4. Loop: for i = 1, N do / para i = 1, N faca (suporta número ou variável como `cristais`)
+      const forMatch = line.match(/^(?:for|para)\s+([a-zA-Z_]\w*)\s*=\s*([^,\s]+)\s*,\s*([^\s]+)\s+(?:do|faca)$/);
       if (forMatch) {
         const varI = forMatch[1];
         const countStart = forMatch[2];
@@ -505,21 +505,21 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'loops',
             type: 'container',
-            label: `Repetir ${countEnd} Vezes (${varI} = ${countStart} até [COUNT]):`,
-            title: `Laço de Repetição: Executa as ações internas ${countEnd} vezes automaticamente.`,
+            label: `Repetir (${varI} = ${countStart} até [COUNT]) (for):`,
+            title: `Laço de Repetição Lua (for ... do ... end): Repete as ações internas automaticamente.`,
             defaultValues: { COUNT: countEnd },
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
-              return `para ${varI} = ${countStart}, ${b.values.COUNT || countEnd} faca\n${inner ? inner + '\n' : '  -- acao do laco\n'}fim`;
+              return `for ${varI} = ${countStart}, ${b.values.COUNT || countEnd} do\n${inner ? inner + '\n' : '  -- acao do laco\n'}end`;
             }
           });
         }
         return;
       }
 
-      // 5. Function definition: funcao name(param)
-      const funcDefMatch = line.match(/^funcao\s+([a-zA-Z_]\w*)\s*\((.*?)\)$/);
+      // 5. Function definition: function name(param) / funcao name(param)
+      const funcDefMatch = line.match(/^(?:function|funcao)\s+([a-zA-Z_]\w*)\s*\((.*?)\)$/);
       if (funcDefMatch) {
         const fName = funcDefMatch[1];
         const fParam = funcDefMatch[2];
@@ -531,13 +531,13 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'functions',
             type: 'container',
-            label: fParam ? `Definir Regra ${fNamePT}([PARAM]):` : `Definir Regra ${fNamePT}():`,
-            title: `Definição de Função: Cria uma regra especial com todos os passos para ${fNamePT}.`,
+            label: fParam ? `Definir Função ${fNamePT}([PARAM]):` : `Definir Função ${fNamePT}():`,
+            title: `Definição de Função Lua (function ... end): Agrupa os passos de ${fNamePT}.`,
             defaultValues: { NAME: fName, PARAM: fParam },
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
-              return `funcao ${fName}(${b.values.PARAM !== undefined ? b.values.PARAM : fParam})\n${inner ? inner + '\n' : '  -- acoes da funcao\n'}fim`;
+              return `function ${fName}(${b.values.PARAM !== undefined ? b.values.PARAM : fParam})\n${inner ? inner + '\n' : '  -- acoes da funcao\n'}end`;
             }
           });
         }
@@ -677,6 +677,20 @@ export class ScratchBlockEngine {
         title: `Ação: Fabrica o item ${lesson.unlockedAssetName || 'Item Especial'}.`,
         defaultValues: {},
         toLua: () => `fabricar_movel("${lesson.unlockedAssetId || 'prop_chair_wood'}", material)`
+      });
+    }
+
+    // Em lições pós-tutorial, adiciona 1 bloco distrator didático para incentivar leitura consciente
+    if (lesson?.id && lesson.id !== 'bambu_01_chair' && derived.length > 0) {
+      derived.push({
+        id: `distractor_print_${lesson.id}`,
+        category: 'actions',
+        type: 'statement',
+        isDistractor: true,
+        label: 'Imprimir Mensagem: [MSG]',
+        title: 'Ação Auxiliar Lua (print): Exibe uma mensagem no terminal para depuração.',
+        defaultValues: { MSG: 'Testando codigo Lua!' },
+        toLua: (b) => `print("${b.values.MSG || 'Testando codigo Lua!'}")`
       });
     }
 
@@ -1163,10 +1177,12 @@ export class ScratchBlockEngine {
     });
 
     const seenInPool = {};
-    const nextTmpl = this.availableBlocks.find(tmpl => {
+    const requiredTemplates = this.availableBlocks.filter(tmpl => !tmpl.isDistractor);
+    const pool = requiredTemplates.length > 0 ? requiredTemplates : this.availableBlocks;
+    const nextTmpl = pool.find(tmpl => {
       seenInPool[tmpl.id] = (seenInPool[tmpl.id] || 0) + 1;
       return seenInPool[tmpl.id] > (usedCounts[tmpl.id] || 0);
-    }) || this.availableBlocks[0];
+    }) || pool[0];
 
     if (!nextTmpl) return;
 
@@ -1469,8 +1485,12 @@ export class ScratchBlockEngine {
         // Strings
         lineHtml = lineHtml.replace(/(["'])(.*?)\1/g, '<span class="tok-string">$1$2$1</span>');
 
-        // Keywords
-        const keywords = ['local', 'se', 'entao', 'senao', 'fim', 'para', 'faca', 'funcao', 'enquanto', 'retorne', 'retornar', 'true', 'false', 'nil', 'and', 'or', 'not'];
+        // Authentic Lua Keywords (plus legacy PT-BR fallback)
+        const keywords = [
+          'local', 'if', 'then', 'else', 'elseif', 'end', 'for', 'do', 'while', 'function', 'return',
+          'true', 'false', 'nil', 'and', 'or', 'not',
+          'se', 'entao', 'senao', 'fim', 'para', 'faca', 'funcao', 'enquanto', 'retorne', 'retornar'
+        ];
         keywords.forEach(kw => {
           const reg = new RegExp(`\\b${kw}\\b`, 'g');
           lineHtml = lineHtml.replace(reg, `<span class="tok-keyword">${kw}</span>`);

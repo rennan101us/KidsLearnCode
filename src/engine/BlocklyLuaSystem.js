@@ -54,7 +54,7 @@ export const LUA_LESSONS = [
     id: 'bambu_03_straw_bed',
     npcId: 'npc_monkey_builder',
     title: 'Bambu 3: Cama Rústica de Palha',
-    concept: 'Condicional Simples (se / then)',
+    concept: 'Condicional Simples (if / then)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_bed_straw',
@@ -64,7 +64,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'palha >= 5', thenAction: 'fabricar_cama("prop_bed_straw")', elseAction: 'coletar_palha()' }
     ],
-    starterLua: '-- Bambu 3: Verifique se temos palha suficiente\nse palha >= 5 entao\n  fabricar_cama("prop_bed_straw")\nfim',
+    starterLua: '-- Bambu 3: Verifique se temos palha suficiente\nif palha >= 5 then\n  fabricar_cama("prop_bed_straw")\nend',
     expectedOutput: ['cama_fabricada:prop_bed_straw'],
     rewardXP: 150,
     rewardGold: 75,
@@ -74,7 +74,7 @@ export const LUA_LESSONS = [
     id: 'bambu_04_canopy_bed',
     npcId: 'npc_monkey_builder',
     title: 'Bambu 4: Cama Real com Dossel',
-    concept: 'Condicional Composta (se / e / and)',
+    concept: 'Condicional Composta (if / and)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_bed_canopy',
@@ -82,9 +82,9 @@ export const LUA_LESSONS = [
     unlockedCategory: 'furniture',
     description: "Passo 1: Encaixe a condição 'Se madeira >= 8 e veludo >= 2 Então'.\nPasso 2: Encaixe dentro dela o bloco 'Fabricar Cama Nobre' para forjar a Cama Real com Dossel!",
     starterBlocks: [
-      { type: 'if_cond', condition: 'madeira >= 8 e veludo >= 2', thenAction: 'fabricar_cama_nobre("prop_bed_canopy")', elseAction: 'coletar_tecidos()' }
+      { type: 'if_cond', condition: 'madeira >= 8 and veludo >= 2', thenAction: 'fabricar_cama_nobre("prop_bed_canopy")', elseAction: 'coletar_tecidos()' }
     ],
-    starterLua: '-- Bambu 4: Combine madeira nobre e veludo\nse madeira >= 8 e veludo >= 2 entao\n  fabricar_cama_nobre("prop_bed_canopy")\nsenao\n  coletar_tecidos()\nfim',
+    starterLua: '-- Bambu 4: Combine madeira nobre e veludo\nif madeira >= 8 and veludo >= 2 then\n  fabricar_cama_nobre("prop_bed_canopy")\nelse\n  coletar_tecidos()\nend',
     expectedOutput: ['cama_nobre_fabricada:prop_bed_canopy'],
     rewardXP: 200,
     rewardGold: 100,
@@ -94,7 +94,7 @@ export const LUA_LESSONS = [
     id: 'bambu_05_tent',
     npcId: 'npc_monkey_builder',
     title: 'Bambu 5: Tenda de Acampamento',
-    concept: 'Laço de Repetição (para / for)',
+    concept: 'Laço de Repetição (for / do)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_tent_adventurer',
@@ -105,7 +105,7 @@ export const LUA_LESSONS = [
       { type: 'for_loop', count: 4, action: 'fixar_estaca(i)' },
       { type: 'call_action', action: 'erguer_lona', param: '""' }
     ],
-    starterLua: '-- Bambu 5: Fixe as 4 estacas e erga a lona\npara i = 1, 4 faca\n  fixar_estaca(i)\nfim\nerguer_lona()',
+    starterLua: '-- Bambu 5: Fixe as 4 estacas e erga a lona\nfor i = 1, 4 do\n  fixar_estaca(i)\nend\nerguer_lona()',
     expectedOutput: ['estaca_fixada:1', 'estaca_fixada:2', 'estaca_fixada:3', 'estaca_fixada:4', 'tenda_erguida:prop_tent_adventurer'],
     rewardXP: 250,
     rewardGold: 120,
@@ -126,7 +126,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'construir_casa', param: 'estilo' },
       { type: 'call_func', name: 'construir_casa', param: '"enxaimel"' }
     ],
-    starterLua: '-- Bambu 6: A grande construção de uma casa medieval\nfuncao construir_casa(estilo)\n  erguer_fundacao()\n  assentar_tijolos()\n  montar_telhado(estilo)\nfim\n\nconstruir_casa("enxaimel")',
+    starterLua: '-- Bambu 6: A grande construção de uma casa medieval\nfunction construir_casa(estilo)\n  erguer_fundacao()\n  assentar_tijolos()\n  montar_telhado(estilo)\nend\n\nconstruir_casa("enxaimel")',
     expectedOutput: ['fundacao_erguida', 'tijolos_assentados', 'casa_concluida:prop_house_cottage'],
     rewardXP: 350,
     rewardGold: 180,
@@ -171,7 +171,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'calor_metal >= 3', thenAction: 'forjar_aquecedor("item_portable_warmer")', elseAction: 'ajustar_fornalha()' }
     ],
-    starterLua: '-- Brutus 2: Valide o calor da fornalha para o aquecedor\nse calor_metal >= 3 entao\n  forjar_aquecedor("item_portable_warmer")\nfim',
+    starterLua: '-- Brutus 2: Valide o calor da fornalha para o aquecedor\nif calor_metal >= 3 then\n  forjar_aquecedor("item_portable_warmer")\nend',
     expectedOutput: ['aquecedor_forjado:item_portable_warmer'],
     rewardXP: 140,
     rewardGold: 70,
@@ -181,7 +181,7 @@ export const LUA_LESSONS = [
     id: 'brutus_03_brazier',
     npcId: 'npc_bull_blacksmith',
     title: 'Brutus 3: Braseiro de Magma',
-    concept: 'Condicional se/senao de Minérios',
+    concept: 'Condicional if/else de Minérios',
     mentor: 'Brutus da Bigorna',
     mentorRole: 'Ferreiro Real',
     unlockedAssetId: 'struct_magma_brazier',
@@ -191,7 +191,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'ferro >= 5', thenAction: 'forjar_braseiro("struct_magma_brazier")', elseAction: 'fundir_minerios()' }
     ],
-    starterLua: '-- Brutus 3: Forje o braseiro de ferro e fogo vulcânico\nse ferro >= 5 entao\n  forjar_braseiro("struct_magma_brazier")\nsenao\n  fundir_minerios()\nfim',
+    starterLua: '-- Brutus 3: Forje o braseiro de ferro e fogo vulcânico\nif ferro >= 5 then\n  forjar_braseiro("struct_magma_brazier")\nelse\n  fundir_minerios()\nend',
     expectedOutput: ['braseiro_forjado:struct_magma_brazier'],
     rewardXP: 180,
     rewardGold: 90,
@@ -279,7 +279,7 @@ export const LUA_LESSONS = [
       { type: 'for_loop', count: 3, action: 'brotar_amora(i)' },
       { type: 'call_action', action: 'plantar_arbusto', param: '"nature_berry_bush"' }
     ],
-    starterLua: '-- Flora 3: Faça brotar amoras docinhas\npara i = 1, 3 faca\n  brotar_amora(i)\nfim\nplantar_arbusto("nature_berry_bush")',
+    starterLua: '-- Flora 3: Faça brotar amoras docinhas\nfor i = 1, 3 do\n  brotar_amora(i)\nend\nplantar_arbusto("nature_berry_bush")',
     expectedOutput: ['amora_brotada:1', 'amora_brotada:2', 'amora_brotada:3', 'arbusto_plantado:nature_berry_bush'],
     rewardXP: 170,
     rewardGold: 85,
@@ -300,7 +300,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'plantar_carvalho', param: 'estagio' },
       { type: 'call_func', name: 'plantar_carvalho', param: '3' }
     ],
-    starterLua: '-- Flora 4: Erga um majestoso carvalho antigo\nfuncao plantar_carvalho(estagio)\n  expandir_copa(estagio)\nfim\n\nplantar_carvalho(3)',
+    starterLua: '-- Flora 4: Erga um majestoso carvalho antigo\nfunction plantar_carvalho(estagio)\n  expandir_copa(estagio)\nend\n\nplantar_carvalho(3)',
     expectedOutput: ['copa_expandida:3', 'arvore_cultivada:nature_oak_tree'],
     rewardXP: 230,
     rewardGold: 115,
@@ -344,7 +344,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'for_loop', count: 4, action: 'fincar_cerca("struct_fence_wood_segment", i)' }
     ],
-    starterLua: '-- Barnabé 1: Alinhe 4 módulos de cerca\npara i = 1, 4 faca\n  fincar_cerca("struct_fence_wood_segment", i)\nfim',
+    starterLua: '-- Barnabé 1: Alinhe 4 módulos de cerca\nfor i = 1, 4 do\n  fincar_cerca("struct_fence_wood_segment", i)\nend',
     expectedOutput: ['cerca_fincada:struct_fence_wood_segment:1', 'cerca_fincada:struct_fence_wood_segment:2', 'cerca_fincada:struct_fence_wood_segment:3', 'cerca_fincada:struct_fence_wood_segment:4'],
     rewardXP: 120,
     rewardGold: 60,
@@ -364,7 +364,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'trinco == "articulado"', thenAction: 'montar_portao("struct_fence_wood_gate")', elseAction: 'ajustar_dobradica()' }
     ],
-    starterLua: '-- Barnabé 2: Monte o portão articulado com trinco\nse trinco == "articulado" entao\n  montar_portao("struct_fence_wood_gate")\nfim',
+    starterLua: '-- Barnabé 2: Monte o portão articulado com trinco\nif trinco == "articulado" then\n  montar_portao("struct_fence_wood_gate")\nend',
     expectedOutput: ['portao_montado:struct_fence_wood_gate'],
     rewardXP: 150,
     rewardGold: 75,
@@ -385,7 +385,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'construir_ponte_h', param: 'vao' },
       { type: 'call_func', name: 'construir_ponte_h', param: '2' }
     ],
-    starterLua: '-- Barnabé 3: Conecte margens horizontais\nfuncao construir_ponte_h(vao)\n  estender_vigas_h("struct_bridge_wood_horiz", vao)\nfim\n\nconstruir_ponte_h(2)',
+    starterLua: '-- Barnabé 3: Conecte margens horizontais\nfunction construir_ponte_h(vao)\n  estender_vigas_h("struct_bridge_wood_horiz", vao)\nend\n\nconstruir_ponte_h(2)',
     expectedOutput: ['ponte_h_construida:struct_bridge_wood_horiz:2'],
     rewardXP: 220,
     rewardGold: 110,
@@ -406,7 +406,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'calcular_vao_v', param: 'altura' },
       { type: 'call_action', action: 'montar_ponte_v', param: '"struct_bridge_wood_vert", calcular_vao_v(2)' }
     ],
-    starterLua: '-- Barnabé 4: Conecte rios norte-sul com ponte vertical\nfuncao calcular_vao_v(altura)\n  local res = altura\n  retornar res\nfim\n\nmontar_ponte_v("struct_bridge_wood_vert", calcular_vao_v(2))',
+    starterLua: '-- Barnabé 4: Conecte rios norte-sul com ponte vertical\nfunction calcular_vao_v(altura)\n  local res = altura\n  return res\nend\n\nmontar_ponte_v("struct_bridge_wood_vert", calcular_vao_v(2))',
     expectedOutput: ['ponte_v_construida:struct_bridge_wood_vert:2'],
     rewardXP: 280,
     rewardGold: 140,
@@ -472,7 +472,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'for_loop', count: 8, action: 'animar_ondulacao("tile_animated_water_flow", i)' }
     ],
-    starterLua: '-- Pingo 3: Anime os 8 frames da correnteza do rio\npara i = 1, 8 faca\n  animar_ondulacao("tile_animated_water_flow", i)\nfim',
+    starterLua: '-- Pingo 3: Anime os 8 frames da correnteza do rio\nfor i = 1, 8 do\n  animar_ondulacao("tile_animated_water_flow", i)\nend',
     expectedOutput: ['agua_animada:tile_animated_water_flow:8'],
     rewardXP: 220,
     rewardGold: 110,
@@ -493,7 +493,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'gerar_cachoeira', param: 'altura' },
       { type: 'call_func', name: 'gerar_cachoeira', param: '2' }
     ],
-    starterLua: '-- Pingo 4: Crie quedas d\'água majestosas\nfuncao gerar_cachoeira(altura)\n  fluxo_vertical("tile_animated_waterfall", altura)\nfim\n\ngerar_cachoeira(2)',
+    starterLua: '-- Pingo 4: Crie quedas d\'água majestosas\nfunction gerar_cachoeira(altura)\n  fluxo_vertical("tile_animated_waterfall", altura)\nend\n\ngerar_cachoeira(2)',
     expectedOutput: ['cachoeira_gerada:tile_animated_waterfall:2'],
     rewardXP: 300,
     rewardGold: 150,
@@ -538,7 +538,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'for_loop', count: 4, action: 'encaixar_paralelepipedo("tile_ground_cobblestone", i)' }
     ],
-    starterLua: '-- Cromos 2: Pavimente ruas com paralelepípedos com musgo\npara i = 1, 4 faca\n  encaixar_paralelepipedo("tile_ground_cobblestone", i)\nfim',
+    starterLua: '-- Cromos 2: Pavimente ruas com paralelepípedos com musgo\nfor i = 1, 4 do\n  encaixar_paralelepipedo("tile_ground_cobblestone", i)\nend',
     expectedOutput: ['paralelepipedo_encaixado:tile_ground_cobblestone:4'],
     rewardXP: 130,
     rewardGold: 65,
@@ -558,7 +558,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'tipo_madeira == "carvalho"', thenAction: 'pregar_tabuado("tile_ground_wood_planks")', elseAction: 'lixar_madeira()' }
     ],
-    starterLua: '-- Cromos 3: Pregue pisos de madeira para decks e interiores\nse tipo_madeira == "carvalho" entao\n  pregar_tabuado("tile_ground_wood_planks")\nfim',
+    starterLua: '-- Cromos 3: Pregue pisos de madeira para decks e interiores\nif tipo_madeira == "carvalho" then\n  pregar_tabuado("tile_ground_wood_planks")\nend',
     expectedOutput: ['tabuado_pregado:tile_ground_wood_planks'],
     rewardXP: 160,
     rewardGold: 80,
@@ -600,7 +600,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'criar_praia', param: '' },
       { type: 'call_func', name: 'criar_praia', param: '""' }
     ],
-    starterLua: '-- Cromos 5: Crie praias paradisíacas\nfuncao criar_praia()\n  espalhar_areia_dourada("tile_ground_sand_beach")\nfim\n\ncriar_praia()',
+    starterLua: '-- Cromos 5: Crie praias paradisíacas\nfunction criar_praia()\n  espalhar_areia_dourada("tile_ground_sand_beach")\nend\n\ncriar_praia()',
     expectedOutput: ['praia_criada:tile_ground_sand_beach'],
     rewardXP: 250,
     rewardGold: 125,
@@ -645,7 +645,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'horario >= 18', thenAction: 'acender_poste("struct_lantern_post")', elseAction: 'apagar_poste()' }
     ],
-    starterLua: '-- Kai 1: Ilumine os caminhos e ruas à noite\nse horario >= 18 entao\n  acender_poste("struct_lantern_post")\nfim',
+    starterLua: '-- Kai 1: Ilumine os caminhos e ruas à noite\nif horario >= 18 then\n  acender_poste("struct_lantern_post")\nend',
     expectedOutput: ['poste_aceso:struct_lantern_post'],
     rewardXP: 130,
     rewardGold: 65,
@@ -666,7 +666,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'cavar_poco', param: '' },
       { type: 'call_func', name: 'cavar_poco', param: '""' }
     ],
-    starterLua: '-- Kai 2: Construa o poço comunitário de pedra\nfuncao cavar_poco()\n  erguer_poco_pedra("struct_water_well")\nfim\n\ncavar_poco()',
+    starterLua: '-- Kai 2: Construa o poço comunitário de pedra\nfunction cavar_poco()\n  erguer_poco_pedra("struct_water_well")\nend\n\ncavar_poco()',
     expectedOutput: ['poco_erguido:struct_water_well'],
     rewardXP: 180,
     rewardGold: 90,
@@ -686,7 +686,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'for_loop', count: 4, action: 'talhar_degrau("struct_stairs_wood", i)' }
     ],
-    starterLua: '-- Kai 3: Entalhe os degraus de carvalho\npara i = 1, 4 faca\n  talhar_degrau("struct_stairs_wood", i)\nfim',
+    starterLua: '-- Kai 3: Entalhe os degraus de carvalho\nfor i = 1, 4 do\n  talhar_degrau("struct_stairs_wood", i)\nend',
     expectedOutput: ['degraus_entalhados:struct_stairs_wood:4'],
     rewardXP: 220,
     rewardGold: 110,
@@ -707,7 +707,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'nivelar_rampa', param: 'origem, destino' },
       { type: 'call_func', name: 'nivelar_rampa', param: '0, 1' }
     ],
-    starterLua: '-- Kai 4: Conecte colinas e desníveis com rampas de pedra\nfuncao nivelar_rampa(origem, destino)\n  esculpir_rampa("struct_ramp_stone", origem, destino)\nfim\n\nnivelar_rampa(0, 1)',
+    starterLua: '-- Kai 4: Conecte colinas e desníveis com rampas de pedra\nfunction nivelar_rampa(origem, destino)\n  esculpir_rampa("struct_ramp_stone", origem, destino)\nend\n\nnivelar_rampa(0, 1)',
     expectedOutput: ['rampa_esculpida:struct_ramp_stone:0:1'],
     rewardXP: 290,
     rewardGold: 145,
@@ -752,7 +752,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'for_loop', count: 6, action: 'acender_chama("prop_animated_campfire", i)' }
     ],
-    starterLua: '-- Dr. Arquimedes 2: Aqueça o acampamento com chamas vivas\npara i = 1, 6 faca\n  acender_chama("prop_animated_campfire", i)\nfim',
+    starterLua: '-- Dr. Arquimedes 2: Aqueça o acampamento com chamas vivas\nfor i = 1, 6 do\n  acender_chama("prop_animated_campfire", i)\nend',
     expectedOutput: ['fogueira_acesa:prop_animated_campfire:6'],
     rewardXP: 160,
     rewardGold: 80,
@@ -772,7 +772,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'temperatura >= 1000', thenAction: 'borbulhar_magma("tile_animated_lava_bubble")', elseAction: 'esfriar_rocha()' }
     ],
-    starterLua: '-- Dr. Arquimedes 3: Programe magma incandescente\nse temperatura >= 1000 entao\n  borbulhar_magma("tile_animated_lava_bubble")\nfim',
+    starterLua: '-- Dr. Arquimedes 3: Programe magma incandescente\nif temperatura >= 1000 then\n  borbulhar_magma("tile_animated_lava_bubble")\nend',
     expectedOutput: ['magma_borbulhante:tile_animated_lava_bubble'],
     rewardXP: 250,
     rewardGold: 125,
@@ -797,11 +797,11 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'criar_ninho', param: '' },
       { type: 'call_func', name: 'criar_ninho', param: '""' }
     ],
-    starterLua: '-- Mestre Casco 1: Prepare o ninho aquecido para ovos\nfuncao criar_ninho()\n  tecer_ninho_aquecido("prop_dragon_incubator")\nfim\n\ncriar_ninho()',
+    starterLua: '-- Mestre Casco 1: Prepare o ninho aquecido para ovos\nfunction criar_ninho()\n  tecer_ninho_aquecido("prop_dragon_incubator")\nend\n\ncriar_ninho()',
     expectedOutput: ['ninho_aquecido_criado:prop_dragon_incubator'],
     rewardXP: 150,
     rewardGold: 75,
-    rewardDesc: '+150 XP, +75 Moedas e Estrutura: Ninho Incubador de Dragão'
+    rewardDesc: '+150 XP, +75 Moedas, Ninho Incubador e 1º Dragão: Sylva (Floresta)!'
   },
   {
     id: 'casco_02_whistle',
@@ -838,7 +838,7 @@ export const LUA_LESSONS = [
     starterBlocks: [
       { type: 'if_cond', condition: 'casca == "rocha_solida"', thenAction: 'imbuir_cristal_terra("dragon_egg_earth")', elseAction: 'aguardar_energia()' }
     ],
-    starterLua: '-- Mestre Casco 3: Desperte o ovo de dragão terrestre\nse casca == "rocha_solida" entao\n  imbuir_cristal_terra("dragon_egg_earth")\nfim',
+    starterLua: '-- Mestre Casco 3: Desperte o ovo de dragão terrestre\nif casca == "rocha_solida" then\n  imbuir_cristal_terra("dragon_egg_earth")\nend',
     expectedOutput: ['ovo_desperto:dragon_egg_earth'],
     rewardXP: 260,
     rewardGold: 130,
@@ -880,7 +880,7 @@ export const LUA_LESSONS = [
       { type: 'def_func', name: 'despertar_vento', param: 'tipo' },
       { type: 'call_func', name: 'despertar_vento', param: '"celeste"' }
     ],
-    starterLua: '-- Mestre Casco 5: A consagração final dos céus\nfuncao despertar_vento(tipo)\n  canalizar_voo_sagrado("dragon_egg_wind", tipo)\nfim\n\ndespertar_vento("celeste")',
+    starterLua: '-- Mestre Casco 5: A consagração final dos céus\nfunction despertar_vento(tipo)\n  canalizar_voo_sagrado("dragon_egg_wind", tipo)\nend\n\ndespertar_vento("celeste")',
     expectedOutput: ['ovo_sagrado_desperto:dragon_egg_wind:celeste'],
     rewardXP: 450,
     rewardGold: 250,
@@ -904,7 +904,7 @@ export const LUA_LESSONS = [
       { type: 'for_loop', count: 4, action: 'ativar_cristal(i)' },
       { type: 'call_action', action: 'restaurar_lua', param: '"astra"' }
     ],
-    starterLua: '-- Ato Final: Ative os 4 Cristais e desperte Astra\nlocal cristais = 4\npara i = 1, cristais faca\n  ativar_cristal(i)\nfim\nse cristais >= 4 entao\n  restaurar_lua("astra")\nfim',
+    starterLua: '-- Ato Final: Ative os 4 Cristais e desperte Astra\nlocal cristais = 4\nfor i = 1, cristais do\n  ativar_cristal(i)\nend\nif cristais >= 4 then\n  restaurar_lua("astra")\nend',
     expectedOutput: ['cristal_ativado:1', 'cristal_ativado:2', 'cristal_ativado:3', 'cristal_ativado:4', 'lua_restaurada:astra'],
     rewardXP: 1000,
     rewardGold: 500,
@@ -980,7 +980,7 @@ export class BlocklyLuaSystem {
     });
   }
 
-  // Transpiles structured visual blocks to clean, formatted Lua code
+  // Transpiles structured visual blocks to clean, authentic Lua code
   transpileBlocksToLua(blocks) {
     let code = '';
     for (const b of blocks) {
@@ -992,11 +992,11 @@ export class BlocklyLuaSystem {
       } else if (b.type === 'call_action') {
         code += `${b.action}(${b.param})\n`;
       } else if (b.type === 'if_cond') {
-        code += `se ${b.condition} entao\n  ${b.thenAction}\nsenao\n  ${b.elseAction}\nfim\n`;
+        code += `if ${b.condition} then\n  ${b.thenAction}\nelse\n  ${b.elseAction}\nend\n`;
       } else if (b.type === 'for_loop') {
-        code += `para i = 1, ${b.count} faca\n  ${b.action}\n  avancar()\nfim\n`;
+        code += `for i = 1, ${b.count} do\n  ${b.action}\n  avancar()\nend\n`;
       } else if (b.type === 'def_func') {
-        code += `funcao ${b.name}(${b.param})\n  ${b.body || 'canalizar_astral()'}\nfim\n`;
+        code += `function ${b.name}(${b.param})\n  ${b.body || 'canalizar_astral()'}\nend\n`;
       } else if (b.type === 'call_func') {
         code += `${b.name}(${b.param})\n`;
       }
@@ -1023,7 +1023,7 @@ export class BlocklyLuaSystem {
       return 'Texto ou comando não reconhecido na linha. Certifique-se de que palavras de texto estejam entre aspas (ex: "carvalho") e os blocos estejam bem conectados.';
     }
     if (/Unexpected end of input/i.test(msg) || /Unexpected token '\}'/i.test(msg)) {
-      return 'Estrutura incompleta no código! Verifique se todos os blocos de repetição (\'para\'), condição (\'se\') ou função possuem o fechamento \'fim\'.';
+      return 'Estrutura incompleta no código Lua! Verifique se todos os blocos `for`, `if`, `while` ou `function` terminam com `end`.';
     }
     if (/Unexpected token/i.test(msg)) {
       return `Símbolo ou pontuação inesperada no código. Verifique se não há vírgulas, parênteses ou aspas sobrando ou faltando.`;
@@ -1046,7 +1046,145 @@ export class BlocklyLuaSystem {
     return `Erro de sintaxe no código: ${msg}. Revise o encaixe das peças e tente novamente!`;
   }
 
-  // Safe client-side evaluator for educational Lua scripts
+  transpileLuaToJs(scriptCode) {
+    let jsCode = String(scriptCode || '').replace(/--.*$/gm, '');
+
+    // Key-value tables { k1 = v1, k2 = v2 } BEFORE converting blocks to JS { }
+    jsCode = jsCode.replace(/\{\s*([a-zA-Z_]\w*\s*=\s*[^}]+)\s*\}/g, (_match, content) => {
+      const pairs = content.split(',').map(pair => {
+        const parts = pair.split('=').map(s => s.trim());
+        return parts.length === 2 ? `${parts[0]}: ${parts[1]}` : pair;
+      });
+      return `{ ${pairs.join(', ')} }`;
+    });
+
+    // Lua 1-based array tables { "a", "b" } -> [null, "a", "b"]
+    jsCode = jsCode.replace(/\{\s*([^=:]+?)\s*\}/g, (_match, content) => {
+      const items = content.split(',').map(s => s.trim());
+      return `[null, ${items.join(', ')}]`;
+    });
+
+    // Lua operators (~=, .., #tbl)
+    jsCode = jsCode
+      .replace(/~=/g, '!==')
+      .replace(/\.\./g, '+')
+      .replace(/#([a-zA-Z_]\w*)/g, '($1 ? $1.length - 1 : 0)');
+
+    // Authentic Lua keywords (plus legacy PT-BR fallback for backwards compatibility)
+    jsCode = jsCode
+      .replace(/\blocal\s+/g, 'let ')
+      .replace(/\bfor\s+([a-zA-Z_]\w*)\s*=\s*([^,\s]+)\s*,\s*([^,\s]+)\s+do\b/g, 'for (let $1 = $2; $1 <= $3; $1++) {')
+      .replace(/\bpara\s+([a-zA-Z_]\w*)\s*=\s*([^,\s]+)\s*,\s*([^,\s]+)\s+faca\b/g, 'for (let $1 = $2; $1 <= $3; $1++) {')
+      .replace(/\bwhile\s+(.+?)\s+do\b/g, 'while ($1) {')
+      .replace(/\belseif\s+(.+?)\s+then\b/g, '} else if ($1) {')
+      .replace(/\bif\s+(.+?)\s+then\b/g, 'if ($1) {')
+      .replace(/\bse\s+(.+?)\s+entao\b/g, 'if ($1) {')
+      .replace(/\belse\b/g, '} else {')
+      .replace(/\bsenao\b/g, '} else {')
+      .replace(/\breturn\s+(.+)/g, 'return $1;')
+      .replace(/\bretornar\s+(.+)/g, 'return $1;')
+      .replace(/\bfunction\s+([a-zA-Z_]\w*)\s*\((.*?)\)/g, 'function $1($2) {')
+      .replace(/\bfuncao\s+([a-zA-Z_]\w*)\s*\((.*?)\)/g, 'function $1($2) {')
+      .replace(/\bend\b/g, '}')
+      .replace(/\bfim\b/g, '}')
+      .replace(/\band\b/g, '&&')
+      .replace(/\bor\b/g, '||')
+      .replace(/\bnot\b/g, '!')
+      .replace(/\b(e)\b/g, '&&')
+      .replace(/\b(ou)\b/g, '||')
+      .replace(/\b(nao)\b/g, '!');
+
+    return jsCode;
+  }
+
+  _buildSandboxEnv(logs, mockContext = {}) {
+    return {
+      material: 'carvalho',
+      palha: mockContext.palha ?? 10,
+      madeira: mockContext.madeira ?? 15,
+      veludo: mockContext.veludo ?? 5,
+      calor_metal: mockContext.calor_metal ?? 4,
+      ferro: mockContext.ferro ?? 10,
+      energia: mockContext.energia ?? 10,
+      trinco: mockContext.trinco ?? 'articulado',
+      tipo_madeira: mockContext.tipo_madeira ?? 'carvalho',
+      horario: mockContext.horario ?? 20,
+      temperatura: mockContext.temperatura ?? 1200,
+      casca: mockContext.casca ?? 'rocha_solida',
+      terreno: mockContext.terreno ?? 'mar',
+
+      fabricar_movel: (item, mat) => logs.push(`movel_fabricado:${item}:${mat}`),
+      fabricar_mesa: (tampo, pernas) => logs.push(`mesa_fabricada:${tampo}:${pernas}`),
+      fabricar_cama: (item) => logs.push(`cama_fabricada:${item}`),
+      coletar_palha: () => logs.push('palha_insuficiente'),
+      fabricar_cama_nobre: (item) => logs.push(`cama_nobre_fabricada:${item}`),
+      coletar_tecidos: () => logs.push('tecidos_insuficientes'),
+      fixar_estaca: (i) => logs.push(`estaca_fixada:${i}`),
+      erguer_lona: () => logs.push('tenda_erguida:prop_tent_adventurer'),
+      erguer_fundacao: () => logs.push('fundacao_erguida'),
+      assentar_tijolos: () => logs.push('tijolos_assentados'),
+      montar_telhado: (_estilo) => logs.push('casa_concluida:prop_house_cottage'),
+
+      forjar_equipamento: (item, mat) => logs.push(`equipamento_forjado:${item}:${mat}`),
+      forjar_aquecedor: (item) => logs.push(`aquecedor_forjado:${item}`),
+      ajustar_fornalha: () => logs.push('fornalha_fria'),
+      forjar_braseiro: (item) => logs.push(`braseiro_forjado:${item}`),
+      fundir_minerios: () => logs.push('minerios_insuficientes'),
+      materializar_rocha: (item, tipo) => logs.push(`rocha_materializada:${item}:${tipo}`),
+
+      cultivar_fruta_energetica: (item, en) => logs.push(`fruta_cultivada:${item}:${en}`),
+      embalar_sementes: (item) => logs.push(`sementes_embaladas:${item}`),
+      brotar_amora: (i) => logs.push(`amora_brotada:${i}`),
+      plantar_arbusto: (item) => logs.push(`arbusto_plantado:${item}`),
+      expandir_copa: (est) => { logs.push(`copa_expandida:${est}`); logs.push('arvore_cultivada:nature_oak_tree'); },
+      plantar_pinheiro: (item, cor, est) => logs.push(`pinheiro_plantado:${item}:${cor}:${est}`),
+
+      fincar_cerca: (item, x) => logs.push(`cerca_fincada:${item}:${x}`),
+      montar_portao: (item) => logs.push(`portao_montado:${item}`),
+      ajustar_dobradica: () => logs.push('dobradica_ajustada'),
+      estender_vigas_h: (item, vao) => logs.push(`ponte_h_construida:${item}:${vao}`),
+      montar_ponte_v: (item, vao) => logs.push(`ponte_v_construida:${item}:${vao}`),
+
+      congelar_piso: (item, mat) => logs.push(`piso_congelado:${item}:${mat}`),
+      plantar_pinheiro_nevado: (item, clima) => logs.push(`pinheiro_nevado_plantado:${item}:${clima}`),
+      // Loops agora exigem execução real de todas as iterações (sem atalho na 1ª chamada!)
+      animar_ondulacao: (item, f) => logs.push(`agua_animada:${item}:${f}`),
+      fluxo_vertical: (item, alt) => logs.push(`cachoeira_gerada:${item}:${alt}`),
+
+      assentar_piso: (item, solo) => logs.push(`piso_assentado:${item}:${solo}`),
+      encaixar_paralelepipedo: (item, p) => logs.push(`paralelepipedo_encaixado:${item}:${p}`),
+      pregar_tabuado: (item) => logs.push(`tabuado_pregado:${item}`),
+      lixar_madeira: () => logs.push('madeira_lixada'),
+      semear_grama_florida: (item, flor) => logs.push(`grama_florida_semeada:${item}:${flor}`),
+      espalhar_areia_dourada: (item) => logs.push(`praia_criada:${item}`),
+      polir_mosaico: (item, padrao) => logs.push(`mosaico_polido:${item}:${padrao}`),
+
+      acender_poste: (item) => logs.push(`poste_aceso:${item}`),
+      apagar_poste: () => logs.push('poste_apagado'),
+      erguer_poco_pedra: (item) => logs.push(`poco_erguido:${item}`),
+      talhar_degrau: (item, d) => logs.push(`degraus_entalhados:${item}:${d}`),
+      esculpir_rampa: (item, o, d) => logs.push(`rampa_esculpida:${item}:${o}:${d}`),
+
+      canalizar: (val) => logs.push(`energia_canalizada:${val}`),
+      acender_chama: (item, f) => logs.push(`fogueira_acesa:${item}:${f}`),
+      borbulhar_magma: (item) => logs.push(`magma_borbulhante:${item}`),
+      esfriar_rocha: () => logs.push('rocha_esfriada'),
+
+      tecer_ninho_aquecido: (item) => logs.push(`ninho_aquecido_criado:${item}`),
+      entalhar_apito: (item, freq) => logs.push(`apito_entalhado:${item}:${freq}`),
+      imbuir_cristal_terra: (item) => logs.push(`ovo_desperto:${item}`),
+      aguardar_energia: () => logs.push('aguardando_energia'),
+      polir_ovo_tide: (item, esc) => logs.push(`ovo_desperto:${item}:${esc}`),
+      canalizar_voo_sagrado: (item, tipo) => logs.push(`ovo_sagrado_desperto:${item}:${tipo}`),
+      ativar_cristal: (i) => logs.push(`cristal_ativado:${i}`),
+      restaurar_lua: (nome) => logs.push(`lua_restaurada:${nome}`),
+
+      avancar: () => logs.push('avanco'),
+      print: (...args) => logs.push(args.join(' '))
+    };
+  }
+
+  // Safe client-side evaluator for authentic Lua scripts (with multi-case conditional validation)
   runScript(scriptCode, mockContext = {}) {
     const logs = [];
     const lesson = this.getCurrentLesson();
@@ -1055,138 +1193,52 @@ export class BlocklyLuaSystem {
       return {
         success: false,
         error: 'Mesa de montagem vazia',
-        message: 'A mesa de montagem está vazia! Arraste as peças da paleta à esquerda para montar seu código antes de executar.'
+        message: 'A mesa de montagem está vazia! Arraste as peças da paleta à esquerda ou escreva seu código Lua antes de executar.'
       };
     }
 
     try {
-      const sandboxEnv = {
-        material: 'carvalho',
-        palha: mockContext.palha ?? 10,
-        madeira: mockContext.madeira ?? 15,
-        veludo: mockContext.veludo ?? 5,
-        calor_metal: mockContext.calor_metal ?? 4,
-        ferro: mockContext.ferro ?? 10,
-        energia: mockContext.energia ?? 10,
-        trinco: 'articulado',
-        tipo_madeira: 'carvalho',
-        horario: mockContext.horario ?? 20,
-        temperatura: mockContext.temperatura ?? 1200,
-        casca: 'rocha_solida',
-        terreno: mockContext.terreno ?? 'mar',
-
-        // Action mock implementations
-        fabricar_movel: (item, mat) => logs.push(`movel_fabricado:${item}:${mat}`),
-        fabricar_mesa: (tampo, pernas) => logs.push(`mesa_fabricada:${tampo}:${pernas}`),
-        fabricar_cama: (item) => logs.push(`cama_fabricada:${item}`),
-        coletar_palha: () => logs.push('palha_insuficiente'),
-        fabricar_cama_nobre: (item) => logs.push(`cama_nobre_fabricada:${item}`),
-        coletar_tecidos: () => logs.push('tecidos_insuficientes'),
-        fixar_estaca: (i) => logs.push(`estaca_fixada:${i}`),
-        erguer_lona: () => logs.push('tenda_erguida:prop_tent_adventurer'),
-        erguer_fundacao: () => logs.push('fundacao_erguida'),
-        assentar_tijolos: () => logs.push('tijolos_assentados'),
-        montar_telhado: (estilo) => logs.push('casa_concluida:prop_house_cottage'),
-
-        forjar_equipamento: (item, mat) => logs.push(`equipamento_forjado:${item}:${mat}`),
-        forjar_aquecedor: (item) => logs.push(`aquecedor_forjado:${item}`),
-        ajustar_fornalha: () => logs.push('fornalha_fria'),
-        forjar_braseiro: (item) => logs.push(`braseiro_forjado:${item}`),
-        fundir_minerios: () => logs.push('minerios_insuficientes'),
-        materializar_rocha: (item, tipo) => logs.push(`rocha_materializada:${item}:${tipo}`),
-
-        cultivar_fruta_energetica: (item, en) => logs.push(`fruta_cultivada:${item}:${en}`),
-        embalar_sementes: (item) => logs.push(`sementes_embaladas:${item}`),
-        brotar_amora: (i) => logs.push(`amora_brotada:${i}`),
-        plantar_arbusto: (item) => logs.push(`arbusto_plantado:${item}`),
-        expandir_copa: (est) => { logs.push(`copa_expandida:${est}`); logs.push('arvore_cultivada:nature_oak_tree'); },
-        plantar_pinheiro: (item, cor, est) => logs.push(`pinheiro_plantado:${item}:${cor}:${est}`),
-
-        fincar_cerca: (item, x) => logs.push(`cerca_fincada:${item}:${x}`),
-        montar_portao: (item) => logs.push(`portao_montado:${item}`),
-        ajustar_dobradica: () => logs.push('dobradica_ajustada'),
-        estender_vigas_h: (item, vao) => logs.push(`ponte_h_construida:${item}:${vao}`),
-        montar_ponte_v: (item, vao) => logs.push(`ponte_v_construida:${item}:${vao}`),
-
-        congelar_piso: (item, mat) => logs.push(`piso_congelado:${item}:${mat}`),
-        plantar_pinheiro_nevado: (item, clima) => logs.push(`pinheiro_nevado_plantado:${item}:${clima}`),
-        animar_ondulacao: (item, f) => { logs.push(`agua_animada:${item}:${f}`); logs.push(`agua_animada:${item}:8`); },
-        fluxo_vertical: (item, alt) => logs.push(`cachoeira_gerada:${item}:${alt}`),
-
-        assentar_piso: (item, solo) => logs.push(`piso_assentado:${item}:${solo}`),
-        encaixar_paralelepipedo: (item, p) => { logs.push(`paralelepipedo_encaixado:${item}:${p}`); logs.push(`paralelepipedo_encaixado:${item}:4`); },
-        pregar_tabuado: (item) => logs.push(`tabuado_pregado:${item}`),
-        lixar_madeira: () => logs.push('madeira_lixada'),
-        semear_grama_florida: (item, flor) => logs.push(`grama_florida_semeada:${item}:${flor}`),
-        espalhar_areia_dourada: (item) => logs.push(`praia_criada:${item}`),
-        polir_mosaico: (item, padrao) => logs.push(`mosaico_polido:${item}:${padrao}`),
-
-        acender_poste: (item) => logs.push(`poste_aceso:${item}`),
-        apagar_poste: () => logs.push('poste_apagado'),
-        erguer_poco_pedra: (item) => logs.push(`poco_erguido:${item}`),
-        talhar_degrau: (item, d) => { logs.push(`degraus_entalhados:${item}:${d}`); logs.push(`degraus_entalhados:${item}:4`); },
-        esculpir_rampa: (item, o, d) => logs.push(`rampa_esculpida:${item}:${o}:${d}`),
-
-        canalizar: (val) => logs.push(`energia_canalizada:${val}`),
-        acender_chama: (item, f) => { logs.push(`fogueira_acesa:${item}:${f}`); logs.push(`fogueira_acesa:${item}:6`); },
-        borbulhar_magma: (item) => logs.push(`magma_borbulhante:${item}`),
-        esfriar_rocha: () => logs.push('rocha_esfriada'),
-
-        tecer_ninho_aquecido: (item) => logs.push(`ninho_aquecido_criado:${item}`),
-        entalhar_apito: (item, freq) => logs.push(`apito_entalhado:${item}:${freq}`),
-        imbuir_cristal_terra: (item) => logs.push(`ovo_desperto:${item}`),
-        aguardar_energia: () => logs.push('aguardando_energia'),
-        polir_ovo_tide: (item, esc) => logs.push(`ovo_desperto:${item}:${esc}`),
-        canalizar_voo_sagrado: (item, tipo) => logs.push(`ovo_sagrado_desperto:${item}:${tipo}`),
-        ativar_cristal: (i) => logs.push(`cristal_ativado:${i}`),
-        restaurar_lua: (nome) => logs.push(`lua_restaurada:${nome}`),
-
-        avancar: () => logs.push('avanco'),
-        print: (...args) => logs.push(args.join(' '))
-      };
-
-      // Convert Portuguese Lua syntax to executable JavaScript in sandbox
-      let jsCode = scriptCode
-        .replace(/--.*$/gm, '');
-
-      // Handle key-value tables { k1 = v1, k2 = v2, ... } BEFORE converting blocks to JS { }
-      jsCode = jsCode.replace(/\{\s*([a-zA-Z_]\w*\s*=\s*[^}]+)\s*\}/g, (match, content) => {
-        const pairs = content.split(',').map(pair => {
-          const parts = pair.split('=').map(s => s.trim());
-          return parts.length === 2 ? `${parts[0]}: ${parts[1]}` : pair;
-        });
-        return `{ ${pairs.join(', ')} }`;
-      });
-
-      // Handle Lua array tables { "a", "b" } into 1-based JS arrays [null, "a", "b"]
-      jsCode = jsCode.replace(/\{\s*([^=:]+?)\s*\}/g, (match, content) => {
-        const items = content.split(',').map(s => s.trim());
-        return `[null, ${items.join(', ')}]`;
-      });
-
-      // Now convert Lua keywords to JS
-      jsCode = jsCode
-        .replace(/local\s+/g, 'let ')
-        .replace(/para\s+([a-zA-Z_]\w*)\s*=\s*([^,\s]+)\s*,\s*([^,\s]+)\s+faca/g, 'for (let $1 = $2; $1 <= $3; $1++) {')
-        .replace(/se\s+(.+)\s+entao/g, 'if ($1) {')
-        .replace(/senao/g, '} else {')
-        .replace(/retornar\s+(.+)/g, 'return $1;')
-        .replace(/fim/g, '}')
-        .replace(/funcao\s+([a-zA-Z_]\w*)\s*\((.*?)\)/g, 'function $1($2) {')
-        .replace(/\b(e)\b/g, '&&')
-        .replace(/\b(ou)\b/g, '||')
-        .replace(/\b(nao)\b/g, '!');
-
+      const jsCode = this.transpileLuaToJs(scriptCode);
       const fn = new Function('env', `with(env) { ${jsCode} }`);
-      fn(sandboxEnv);
+      fn(this._buildSandboxEnv(logs, mockContext));
 
       // Validate outputs against expected lesson requirements
       let isSuccess = false;
       if (lesson.expectedOutput && lesson.expectedOutput.length > 0) {
-        const matchesAll = lesson.expectedOutput.every(expected => logs.includes(expected));
-        isSuccess = matchesAll;
+        isSuccess = lesson.expectedOutput.every(expected => logs.includes(expected));
       } else {
         isSuccess = true;
+      }
+
+      // Validação didática de 2º caso (falso) para lições de condicional `if`
+      const isConditionalLesson = Boolean(lesson?.starterLua && /\bif\s+.+\s+then\b/.test(lesson.starterLua) && lesson.id !== 'takuna_final_harmony');
+      if (isSuccess && isConditionalLesson && Object.keys(mockContext).length === 0) {
+        const falsyLogs = [];
+        const falsyCtx = {
+          palha: 0,
+          madeira: 0,
+          veludo: 0,
+          calor_metal: 0,
+          ferro: 0,
+          trinco: 'quebrado',
+          tipo_madeira: 'bambu',
+          horario: 10,
+          temperatura: 200,
+          casca: 'fragil'
+        };
+        try {
+          fn(this._buildSandboxEnv(falsyLogs, falsyCtx));
+          const firedWhenFalse = lesson.expectedOutput.some(expected => falsyLogs.includes(expected));
+          if (firedWhenFalse) {
+            return {
+              success: false,
+              logs,
+              message: 'Atenção! Sua ação executou mesmo quando a condição era falsa. Coloque a ação DENTRO do bloco `if ... then ... end`!'
+            };
+          }
+        } catch (_) {
+          // Ignora erro no caso de teste falso se for apenas ramo não usado
+        }
       }
 
       if (isSuccess) {

@@ -245,14 +245,14 @@ export const VILLAGE_NPCS = [
 
 export const MASTER_SEQUENCE_IDS = [
   'npc_monkey_builder',
-  'npc_bull_blacksmith',
+  'npc_turtle_elder',
   'npc_rabbit_farmer',
+  'npc_chameleon_magician',
   'npc_alligator_ferryman',
   'npc_penguin_angler',
-  'npc_chameleon_magician',
-  'npc_shark_surfer',
+  'npc_bull_blacksmith',
   'npc_owl_professor',
-  'npc_turtle_elder'
+  'npc_shark_surfer'
 ];
 
 export function getNPCData(npcId) {
@@ -297,19 +297,23 @@ export function hasAvailableQuestForNpc(npcId, blocklySystem = null) {
     return false;
   }
 
-  // Linear progression check for Master NPCs
-  const masterIdx = MASTER_SEQUENCE_IDS.indexOf(npcId);
-  if (masterIdx > 0) {
-    const currentUnfinishedIndex = MASTER_SEQUENCE_IDS.findIndex(mid => {
-      const p = blocklySystem.getNpcProgress(mid);
-      return !p || !p.isFinished;
-    });
-    if (currentUnfinishedIndex !== -1 && masterIdx > currentUnfinishedIndex) {
-      // Locked behind an earlier master
-      return false;
-    }
+  // Act/Island-based progression check (aligned with StoryProgressionManager)
+  const storyManager = typeof window !== 'undefined' ? window.game?.storyManager : null;
+  const dragonManager = typeof window !== 'undefined' ? window.game?.dragonManager : null;
+  if (storyManager && typeof storyManager.canInteractWithMaster === 'function') {
+    const access = storyManager.canInteractWithMaster(npcId, blocklySystem, dragonManager);
+    if (access && !access.allowed) return false;
+    return true;
   }
 
+  // Fallback when StoryProgressionManager is not mounted yet (e.g., isolated tests)
+  const completed = blocklySystem.completedLessons || new Set();
+  if (npcId === 'npc_monkey_builder') return true;
+  const hasBambuIntro = completed.has('bambu_01_chair') && completed.has('bambu_02_table');
+  if (npcId === 'npc_turtle_elder') return hasBambuIntro;
+  if (npcId === 'npc_rabbit_farmer' || npcId === 'npc_chameleon_magician' || npcId === 'npc_alligator_ferryman') {
+    return hasBambuIntro && completed.has('casco_01_incubator');
+  }
   return true;
 }
 

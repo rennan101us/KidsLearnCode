@@ -26,7 +26,7 @@ const mountProfiles = {
   dragon_mythic_lua: { side: 158, front: 120, x: 8, y: 5 },
   dragon_fly_storm: { side: 148, front: 116, x: 6, y: 9 },
   dragon_fly_zephyr: { side: 148, front: 116, x: -3, y: 4 },
-  dragon_fly_solar: { side: 158, front: 120, x: -5, y: 5 },
+  dragon_fly_solar: { side: 158, front: 120, x: -8, y: 5 },
   dragon_land_boulder: { side: 158, front: 120, x: 0, y: 10 },
   dragon_land_magma: { side: 158, front: 120, x: -2, y: 11 },
   dragon_land_forest: { side: 168, front: 120, x: -6, y: 12 },

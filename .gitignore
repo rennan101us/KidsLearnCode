@@ -50,3 +50,10 @@ server/live-server.json
 .env*
 serviceAccountKey.json
 *firebase-adminsdk*.json
+
+# Test artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+

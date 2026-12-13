@@ -1,0 +1,259 @@
+/**
+ * StoryNarrativeScript.js - Takuna (Ilha Lua)
+ * Roteiro narrativo linear da campanha "Takuna e o Eclipse do Código Lunar":
+ * - Prólogo de chegada à Ilha Lua
+ * - Cenas narrativas nos marcos de cada Ato (Sylva, Ato 1, Cristais de Gelo/Magma/Trovão/Harmonia e Clímax de Astra)
+ * - Saudações reativas dos 9 Mestres de acordo com o progresso da história
+ * - Diálogos narrativos completos (introdução, conclusão e pós-missão) das 8 Side Quests dos Heróis
+ */
+
+export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
+  const hero = (playerName && String(playerName).trim()) || 'Aventureiro';
+
+  const BEATS = {
+    prologue_eclipse: {
+      id: 'prologue_eclipse',
+      speakerId: 'npc_owl_professor',
+      speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
+      pages: [
+        `Bem-vindo(a) à Ilha Lua, ${hero}! Que alívio ver um novo Aprendiz de Código desembarcar no Arquipélago Lunar.`,
+        'Há pouco tempo, o lendário dragão marinho Takuna emergiu das profundezas para engolir a Lua, lançando o Eclipse de Código sobre as nossas quatro ilhas.',
+        'Os 4 Cristais Elementais perderam o equilíbrio, os dragões selvagens ficaram agitados e Astra, o Guardião da Lua, caiu em sono profundo no Altar ao norte.',
+        'Sua jornada começa agora: fale com Bambu na praça para aprender seus primeiros feitiços em Lua, desperte seu primeiro dragão com Mestre Casco e devolva a luz ao arquipélago!'
+      ],
+      buttonLabel: 'Começar minha jornada!'
+    },
+
+    beat_sylva_awakened: {
+      id: 'beat_sylva_awakened',
+      speakerId: 'npc_turtle_elder',
+      speakerName: 'Mestre Casco — Guardião Ancestral',
+      pages: [
+        `Incrível, ${hero}! O calor do seu código Lua despertou Sylva, a Guardiã da Floresta — seu primeiro dragão companheiro!`,
+        'Com um dragão ao seu lado, você já pode explorar a Ilha Lua, usar habilidades com [1] a [4] e montar com [F].',
+        'Antes de zarpar para a Ilha Glacial, converse com Flora dos Brotos (para preparar Frutas Energéticas) e com Cromos (para inaugurar o Empório da vila)!'
+      ],
+      buttonLabel: 'Vamos nos preparar!'
+    },
+
+    beat_act1_ready: {
+      id: 'beat_act1_ready',
+      speakerId: 'npc_alligator_ferryman',
+      speakerName: 'Barnabé — Capitão da Balsa Real',
+      pages: [
+        `Ora, ora, ${hero}! Você já tem Mochila, Bancada, Frutas Energéticas, Loja aberta e Sylva ao seu lado!`,
+        'A nevasca do Eclipse já permite nossa travessia até a Ilha Glacial. A Balsa Real e o modo Jogar com Amigos (Co-op) estão oficialmente liberados!',
+        'Me procure no cais leste com 30 moedas quando quiser embarcar. Pingo dos Icebergs está esperando por você nas terras geladas!'
+      ],
+      buttonLabel: 'Rumo à Ilha Glacial!'
+    },
+
+    beat_crystal_ice: {
+      id: 'beat_crystal_ice',
+      speakerId: 'npc_penguin_angler',
+      speakerName: 'Pingo dos Icebergs — Guia Glacial',
+      pages: [
+        `SPLASH! Você conseguiu acalmar Glacius e restaurou o Cristal de Gelo (1/4), ${hero}!`,
+        'A tempestade de neve recuou e a Baleia Guardiã dos Mares abriu passagem para a próxima ilha do arquipélago.',
+        'Volte ao Barnabé no cais: a rota para a Ilha Vulcânica (50 moedas) está liberada! Brutus da Bigorna e Dr. Arquimedes precisam da sua ajuda perto da caldeira de magma.'
+      ],
+      buttonLabel: 'Seguir para a Ilha Vulcânica!'
+    },
+
+    beat_crystal_magma: {
+      id: 'beat_crystal_magma',
+      speakerId: 'npc_owl_professor',
+      speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
+      pages: [
+        `Extraordinário, ${hero}! Ignis recuperou a serenidade e o Cristal de Magma (2/4) voltou a pulsar em harmonia!`,
+        'Sinto o código antigo do arquipélago se realinhando. A Baleia Guardiã liberou a rota marítima para leste: a Ilha Tempestuosa.',
+        'Fale com Barnabé no cais (75 moedas) para encontrar Kai, o Tubarão das Ondas, energizar o Farol Principal e acalmar Volt!'
+      ],
+      buttonLabel: 'Rumo à Ilha Tempestuosa!'
+    },
+
+    beat_crystal_thunder: {
+      id: 'beat_crystal_thunder',
+      speakerId: 'npc_shark_surfer',
+      speakerName: 'Kai — Mestre da Tempestade',
+      pages: [
+        `WOOHOO! Você dominou os raios, acalmou Volt e restaurou o Cristal do Trovão (3/4), ${hero}!`,
+        'Olhe para o horizonte: a energia dos três cristais elementais ecoou até a Ilha Lua e despertou Terran, o Guardião da Rocha!',
+        'Retorne à Ilha Lua pela Balsa Real, enfrente Terran em um Duelo de Sintonia para conquistar o 4º Cristal e suba até o Altar da Lua!'
+      ],
+      buttonLabel: 'Voltar para a Ilha Lua!'
+    },
+
+    beat_crystal_harmony: {
+      id: 'beat_crystal_harmony',
+      speakerId: 'npc_turtle_elder',
+      speakerName: 'Mestre Casco — Guardião Ancestral',
+      pages: [
+        `O Cristal da Harmonia (4/4) finalmente brilha em suas mãos, ${hero}!`,
+        'Todos os quatro cristais do Arquipélago Lunar foram restaurados. A sombra de Takuna já começa a recuar diante do brilho da Lua.',
+        'Suba até o Altar da Lua no norte da Ilha Lua, encaixe os 4 Cristais nos pedestais e execute o Script Mestre da Lua Plena para despertar Astra!'
+      ],
+      buttonLabel: 'Ir ao Altar da Lua!'
+    },
+
+    beat_takuna_climax: {
+      id: 'beat_takuna_climax',
+      speakerId: 'npc_turtle_elder',
+      speakerName: 'Mestre Casco — Guardião Ancestral',
+      pages: [
+        `Um feixe de luz lunar atravessou os céus! O seu Script Mestre restaurou o Código Ancestral, ${hero}!`,
+        'Acalmada pelo brilho da Lua Plena, Takuna mergulhou pacificamente de volta às profundezas do oceano, encerrando o Eclipse de Código.',
+        'Astra, o Dragão Guardião da Lua, despertou e escolheu você como Guardião do Arquipélago Lunar! Agora todas as ilhas, céus e mares são seus para explorar, construir e programar!'
+      ],
+      buttonLabel: 'Celebrar com Astra!'
+    }
+  };
+
+  return BEATS[beatId] || null;
+}
+
+/**
+ * Retorna uma saudação reativa ao momento atual da campanha para cada um dos 9 Mestres.
+ */
+export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySystem = null) {
+  if (!storyManager) return null;
+
+  const crystals = storyManager.collectedCrystals?.size || 0;
+  const astraAwakened = Boolean(storyManager.astraAwakened);
+  const act1Ready = storyManager.isAct1Ready?.(blocklySystem)?.ready;
+
+  if (astraAwakened) {
+    const postGame = {
+      npc_monkey_builder: 'A Lua Plena voltou a brilhar! Com o Eclipse encerrado, vamos construir a vila mais incrível que a Ilha Lua já viu!',
+      npc_turtle_elder: 'Ver Astra voando ao seu lado aquece meu velho casco! O Arquipélago Lunar está em paz graças à sua maestria em Lua.',
+      npc_rabbit_farmer: 'As flores abriram todas ao mesmo tempo sob a Lua Plena! Que alegria celebrar essa vitória com você!',
+      npc_chameleon_magician: 'As cores da ilha nunca brilharam tanto! O Empório está sempre aberto para o Guardião da Lua Plena!',
+      npc_alligator_ferryman: 'Águas calmas em todo o arquipélago! Para qual ilha vamos navegar hoje, grande capitão?',
+      npc_penguin_angler: 'Os icebergs refletem a luz da Lua Plena! Você sempre será herói aqui na Ilha Glacial!',
+      npc_bull_blacksmith: 'A forja vulcânica nunca trabalhou em tanta harmonia! Excelente trabalho acalmando o arquipélago!',
+      npc_owl_professor: 'Os registros da Academia jamais esquecerão como você usou a lógica Lua para encerrar o Eclipse de Takuna!',
+      npc_shark_surfer: 'Céu limpo e ventos perfeitos na Ilha Tempestuosa! Manda ver, Guardião da Lua!'
+    };
+    return postGame[npcId] || null;
+  }
+
+  if (crystals >= 3 && !storyManager.hasCrystal('crystal_code_harmony')) {
+    const terranPhase = {
+      npc_monkey_builder: 'Você sentiu o chão tremer? Com 3 Cristais restaurados, Terran despertou aqui na Ilha Lua!',
+      npc_turtle_elder: 'Terran despertou na Ilha Lua com o chamado dos três cristais! Acalme-o para conquistar o Cristal da Harmonia e despertar Astra!',
+      npc_alligator_ferryman: 'Três cristais já brilham na sua mochila! Falta só o Terran aqui na Ilha Lua para encerrarmos o Eclipse de Takuna!'
+    };
+    if (terranPhase[npcId]) return terranPhase[npcId];
+  }
+
+  if (crystals >= 1 && crystals < 3) {
+    const midJourney = {
+      npc_monkey_builder: `Já ouvi falar da sua coragem nas ilhas elementais (${crystals}/4 Cristais)! Sempre que quiser novas mobílias, conte comigo!`,
+      npc_turtle_elder: `Os cristais já começam a ressoar no Altar da Lua (${crystals}/4). Continue fortalecendo sua equipe de dragões!`,
+      npc_rabbit_farmer: `Com ${crystals} Cristal(is) restaurado(s), até os brotos da horta estão crescendo mais felizes!`,
+      npc_chameleon_magician: `As cores estão voltando ao arquipélago (${crystals}/4 Cristais)! Precisa de novos trajes no Empório antes da próxima ilha?`,
+      npc_alligator_ferryman: `A Balsa Real está pronta no cais! Com ${crystals}/4 Cristais restaurados, o mar já se abriu para novas rotas!`
+    };
+    if (midJourney[npcId]) return midJourney[npcId];
+  }
+
+  if (act1Ready && npcId === 'npc_alligator_ferryman') {
+    return 'Tudo pronto na Ilha Lua! Já podemos zarpar para a Ilha Glacial onde Pingo aguarda — ou praticar mais projetos aqui no canal!';
+  }
+
+  return null;
+}
+
+/**
+ * Diálogos narrativos completos para as 8 Side Quests dos Heróis Secundários (Dia e Noite).
+ */
+export const HERO_SIDE_QUEST_DIALOGUES = {
+  sq_ragnar_volcanic_ore: {
+    intro: [
+      'Saudações! O Eclipse deixou os veios de ferro agitados pelas colinas e cavernas.',
+      'Missão — "Veios da Forja Antiga": Reúna 3 Minérios de Ferro usando seu dragão e volte para me mostrar. Eu te entrego minha Bússola de Obsidiana!'
+    ],
+    complete: [
+      'Excelente minério! Você e seu dragão formam uma dupla digna dos antigos caçadores de Takuna.',
+      'Como prometido, fique com +120 Moedas e a Bússola de Obsidiana!'
+    ],
+    after: 'Com essa Bússola de Obsidiana, nenhum caminho oculto escapará de você. Quer testar sua equipe num duelo?'
+  },
+  sq_lyra_wild_tracks: {
+    intro: [
+      'Shhh... escute a floresta! As árvores estão crescendo rápido demais por causa da energia do Eclipse.',
+      'Missão — "Trilhas da Floresta": Colete 4 Toras de Madeira usando seu dragão para limpar as trilhas. Tenho Frutas Energéticas como recompensa!'
+    ],
+    complete: [
+      'Trilhas limpas e madeira de primeira! A floresta agradece pela sua ajuda.',
+      'Receba +100 Moedas e 2 Frutas Energéticas para revigorar seus dragões!'
+    ],
+    after: 'As trilhas estão seguras agora. Que tal um duelo amigável para manter os reflexos afiados?'
+  },
+  sq_zephyr_sky_winds: {
+    intro: [
+      'Dos penhascos da tempestade eu observo as correntes de ar mudarem sob a sombra de Takuna.',
+      'Missão — "Asas da Tempestade": Traga pelo menos 1 dragão voador em sua equipe para provar que você já domina os céus!'
+    ],
+    complete: [
+      'Magnífico! Ver um dragão alado ao seu lado me dá esperança de que o céu voltará a brilhar.',
+      'Aceite +140 Moedas e 1 Essência Celestial dos ventos!'
+    ],
+    after: 'Os ventos sopram a seu favor! Quer ver quem é mais rápido na arena?'
+  },
+  sq_astra_archer_beacon: {
+    intro: [
+      'Com o Eclipse escurecendo o horizonte, nossos batedores precisam de pontos de luz confiáveis na vila.',
+      'Missão — "Sinalizador do Horizonte": Aprenda a receita do Poste de Iluminação Medieval com Kai, o Tubarão das Ondas!'
+    ],
+    complete: [
+      'Perfeito! Agora nossos caminhos noturnos ficarão iluminados mesmo sob a sombra do Eclipse.',
+      'Tome +110 Moedas e 1 Pérola Azul como agradecimento!'
+    ],
+    after: 'A luz dos postes alcança até o topo das falésias. Vamos praticar pontaria num duelo?'
+  },
+  sq_vlad_ice_cave: {
+    intro: [
+      'A noite revela segredos sob o gelo... O Cristal de Gelo na Ilha Glacial está congelando as correntes antigas.',
+      'Missão — "Segredos Sob o Gelo": Restaure o Cristal de Gelo na Ilha Glacial e retorne sob o luar!'
+    ],
+    complete: [
+      'Impressionante... Senti o frio sombrio da Ilha Glacial se acalmar daqui.',
+      'Você mereceu +130 Moedas e 1 Aquecedor Portátil de Metal!'
+    ],
+    after: 'O gelo agora repousa em silêncio. Deseja testar seu dragão contra as sombras?'
+  },
+  sq_carmilla_shadow_loot: {
+    intro: [
+      'As marés noturnas escondem pérolas raras que brilham com a memória da Lua Plena.',
+      'Missão — "Tesouro do Abismo": Conquiste 1 Pérola Azul nos mares do arquipélago e venha me mostrar à noite!'
+    ],
+    complete: [
+      'Que brilho puro! Essa Pérola Azul carrega o reflexo da Lua antes do Eclipse de Takuna.',
+      'Fique com +160 Moedas e 1 Essência Celestial!'
+    ],
+    after: 'A noite está serena. Aceita um duelo elegante sob o luar?'
+  },
+  sq_merlin_lunar_stars: {
+    intro: [
+      'As constelações formam algoritmos antigos no céu... Só quem estuda o Código Lua consegue lê-los.',
+      'Missão — "Estudioso das Constelações": Conclua pelo menos 5 lições no Estúdio de Código Lua e volte para conversar comigo!'
+    ],
+    complete: [
+      'Brilhante! Sua mente já compreende a lógica que sustenta o Arquipélago Lunar.',
+      'Receba +150 Moedas e 1 Essência Celestial dos astros!'
+    ],
+    after: 'Seu domínio do código cresce a cada noite! Que tal um duelo estratégico?'
+  },
+  sq_luna_eclipse_lore: {
+    intro: [
+      'Hihi! Você conhece a antiga Lenda de Takuna? Dizem que o dragão dos mares só se acalma quando os Cristais voltam a cantar juntos!',
+      'Missão — "Lenda de Takuna": Restaure pelo menos 2 Cristais de Código do arquipélago e eu lhe entregarei o Manto Lunar de Astra!'
+    ],
+    complete: [
+      'Uau!! Os cristais já estão cantando em harmonia! Astra com certeza está ouvindo no Altar da Lua!',
+      'Aqui está sua recompensa especial: +200 Moedas e o exclusivo Manto Lunar de Astra no seu guarda-roupa!'
+    ],
+    after: 'O Manto Lunar combina perfeitamente com você! Quer duelar sob as estrelas?'
+  }
+};

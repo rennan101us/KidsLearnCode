@@ -33,8 +33,8 @@ export const FEATURE_MILESTONES = [
   {
     id: 'multiplayer',
     name: 'Convidar Amigos (Co-op)',
-    lessonId: 'barnabe_03_bridge_h',
-    toast: 'Nova Funcionalidade: Balsa Real e Jogar com Amigos (Co-op) desbloqueados!'
+    lessonId: 'act1_complete',
+    toast: 'Nova Funcionalidade: Balsa para a Ilha Glacial e Jogar com Amigos (Co-op) desbloqueados!'
   }
 ];
 
@@ -67,12 +67,18 @@ export class FeatureUnlockManager {
   /**
    * Sincroniza desbloqueios com o progresso real das lições concluídas e do inventário/dragões.
    */
-  syncFromProgress(blocklySystem = null, inventorySystem = null, dragonManager = null, silent = true) {
+  syncFromProgress(blocklySystem = null, inventorySystem = null, dragonManager = null, silent = true, storyManager = null) {
     const completed = blocklySystem?.completedLessons || new Set();
     for (const milestone of FEATURE_MILESTONES) {
       if (completed.has(milestone.lessonId)) {
         this.unlock(milestone.id, silent);
       }
+    }
+
+    // Multiplayer libera ao concluir os marcos do Ato 1 (ou em saves antigos que já tenham barnabe_03_bridge_h / cristais)
+    const act1Ready = storyManager?.isAct1Ready?.(blocklySystem, dragonManager)?.ready;
+    if (act1Ready || completed.has('barnabe_03_bridge_h')) {
+      this.unlock('multiplayer', silent);
     }
 
     // Se o jogador já possui itens, moedas ou dragões (save antigo), garante que as HUDs correspondentes apareçam
@@ -90,12 +96,17 @@ export class FeatureUnlockManager {
   /**
    * Chamado logo após concluir uma lição Lua para celebrar desbloqueios em tempo real.
    */
-  onLessonCompleted(lessonId) {
+  onLessonCompleted(lessonId, ctx = {}) {
     const newlyUnlocked = [];
     for (const milestone of FEATURE_MILESTONES) {
       if (milestone.lessonId === lessonId && this.unlock(milestone.id, false)) {
         newlyUnlocked.push(milestone);
       }
+    }
+    const act1Ready = ctx?.storyManager?.isAct1Ready?.(ctx.blocklySystem, ctx.dragonManager)?.ready;
+    if ((act1Ready || lessonId === 'barnabe_03_bridge_h') && this.unlock('multiplayer', false)) {
+      const mpMeta = FEATURE_MILESTONES.find(m => m.id === 'multiplayer');
+      if (mpMeta) newlyUnlocked.push(mpMeta);
     }
     return newlyUnlocked;
   }

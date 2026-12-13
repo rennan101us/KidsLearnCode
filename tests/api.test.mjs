@@ -1,0 +1,525 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+
+import validateCouponHandler, {
+  parsePromoCoupons,
+  getBasePriceCents,
+  evaluateCoupon,
+} from '../api/validate-coupon.js';
+import {
+  normalizeFamilyEmails,
+  hashEmailForGrant,
+} from '../api/_payment-store.js';
+import {
+  FIREBASE_PROJECT_ID,
+  verifyFirebaseIdToken,
+  checkRateLimit,
+  getRequiredSecret,
+} from '../api/_firebase-admin.js';
+import checkoutHandler from '../api/abacatepay-checkout.js';
+import webhookHandler from '../api/abacatepay-webhook.js';
+import paymentStatusHandler from '../api/payment-status.js';
+import {
+  createVerificationToken,
+  verifyVerificationToken,
+} from '../api/send-email.js';
+import verifyEmailHandler from '../api/verify-email.js';
+
+function createMockRes() {
+  const headers = {};
+  const res = {
+    statusCode: 200,
+    headers,
+    body: undefined,
+    ended: false,
+    setHeader(name, value) {
+      headers[String(name).toLowerCase()] = value;
+      return res;
+    },
+    writeHead(code, hdrs = {}) {
+      res.statusCode = code;
+      for (const [k, v] of Object.entries(hdrs)) {
+        headers[String(k).toLowerCase()] = v;
+      }
+      return res;
+    },
+    status(code) {
+      res.statusCode = code;
+      return res;
+    },
+    json(payload) {
+      res.body = payload;
+      res.ended = true;
+      return res;
+    },
+    send(payload) {
+      res.body = payload;
+      res.ended = true;
+      return res;
+    },
+    end(payload) {
+      if (payload !== undefined) res.body = payload;
+      res.ended = true;
+      return res;
+    },
+  };
+  return res;
+}
+
+function withEnv(overrides, fn) {
+  const saved = {};
+  for (const [k, v] of Object.entries(overrides)) {
+    saved[k] = process.env[k];
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  const restore = () => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  };
+  try {
+    const out = fn();
+    if (out && typeof out.then === 'function') {
+      return out.finally(restore);
+    }
+    restore();
+    return out;
+  } catch (err) {
+    restore();
+    throw err;
+  }
+}
+
+// Generate an RSA keypair once for signed Firebase ID Token tests
+const { privateKey: TEST_RSA_PRIVATE, publicKey: TEST_RSA_PUBLIC } = crypto.generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
+
+function signTestFirebaseJwt(payloadOverrides = {}, headerOverrides = {}) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', kid: 'test-kid-1', typ: 'JWT', ...headerOverrides };
+  const payload = {
+    aud: FIREBASE_PROJECT_ID,
+    iss: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+    sub: 'uid_test_123',
+    email: 'player@example.com',
+    email_verified: true,
+    iat: nowSec - 10,
+    exp: nowSec + 3600,
+    ...payloadOverrides,
+  };
+  const h = Buffer.from(JSON.stringify(header)).toString('base64url');
+  const p = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(`${h}.${p}`);
+  signer.end();
+  const sig = signer.sign(TEST_RSA_PRIVATE).toString('base64url');
+  return `${h}.${p}.${sig}`;
+}
+
+// ============================================================================
+// 1. Validate Coupon (/api/validate-coupon)
+// ============================================================================
+test('validate-coupon: parses JSON and CSV PROMO_COUPONS formats safely', () => {
+  withEnv({ PROMO_COUPONS: '{"kids50": 50, "FREE100": 150, "ZERO": 0, "NEG": -10}' }, () => {
+    assert.deepEqual(parsePromoCoupons(), { KIDS50: 50, FREE100: 100 });
+  });
+
+  withEnv({ PROMO_COUPONS: 'bemvindo:25, vip100:100, invalid:0' }, () => {
+    assert.deepEqual(parsePromoCoupons(), { BEMVINDO: 25, VIP100: 100 });
+  });
+
+  withEnv({ PROMO_COUPONS: '' }, () => {
+    assert.deepEqual(parsePromoCoupons(), {});
+  });
+});
+
+test('validate-coupon: evaluates discounts for individual and family plans', () => {
+  withEnv(
+    {
+      PROMO_COUPONS: '{"KIDS50":50,"FREE100":100,"MEGA99":99}',
+      ABACATEPAY_PRICE_CENTS: '2990',
+      ABACATEPAY_FAMILY_PRICE_CENTS: '8990',
+    },
+    () => {
+      assert.equal(getBasePriceCents('individual'), 2990);
+      assert.equal(getBasePriceCents('family'), 8990);
+
+      const half = evaluateCoupon(' kids50 ', 'individual');
+      assert.equal(half.valid, true);
+      assert.equal(half.code, 'KIDS50');
+      assert.equal(half.finalPriceCents, 1495);
+      assert.equal(half.isFree, false);
+
+      const freeFamily = evaluateCoupon('free100', 'family');
+      assert.equal(freeFamily.valid, true);
+      assert.equal(freeFamily.finalPriceCents, 0);
+      assert.equal(freeFamily.isFree, true);
+
+      // Non-100% coupon respects minimum floor of 100 cents
+      const mega = evaluateCoupon('MEGA99', 'individual');
+      assert.equal(mega.valid, true);
+      assert.equal(mega.finalPriceCents, 100);
+      assert.equal(mega.isFree, false);
+
+      const bad = evaluateCoupon('INEXISTENTE', 'individual');
+      assert.equal(bad.valid, false);
+      assert.equal(bad.finalPriceCents, 2990);
+
+      const empty = evaluateCoupon('', 'individual');
+      assert.equal(empty.valid, false);
+    }
+  );
+});
+
+test('validate-coupon handler: enforces POST and returns proper HTTP status codes', () => {
+  withEnv({ PROMO_COUPONS: '{"KIDS50":50}', ABACATEPAY_PRICE_CENTS: '2990' }, () => {
+    const resGet = createMockRes();
+    validateCouponHandler({ method: 'GET' }, resGet);
+    assert.equal(resGet.statusCode, 405);
+
+    const resBad = createMockRes();
+    validateCouponHandler({ method: 'POST', body: { code: 'WRONG' } }, resBad);
+    assert.equal(resBad.statusCode, 400);
+    assert.equal(resBad.body.success, false);
+
+    const resOk = createMockRes();
+    validateCouponHandler({ method: 'POST', body: { code: 'kids50', planType: 'individual' } }, resOk);
+    assert.equal(resOk.statusCode, 200);
+    assert.equal(resOk.body.success, true);
+    assert.equal(resOk.body.finalPriceCents, 1495);
+  });
+});
+
+// ============================================================================
+// 2. Payment Store Helpers (_payment-store.js)
+// ============================================================================
+test('payment-store: normalizeFamilyEmails deduplicates, validates, and caps at 4', () => {
+  const result = normalizeFamilyEmails(
+    '  Alice@Test.com, bob@test.com; invalid-email\nALICE@test.com, c@test.com, d@test.com, e@test.com '
+  );
+  assert.deepEqual(result, ['alice@test.com', 'bob@test.com', 'c@test.com', 'd@test.com']);
+  assert.deepEqual(normalizeFamilyEmails(['', 'notanemail']), []);
+});
+
+test('payment-store: hashEmailForGrant is deterministic SHA-256 and case-insensitive', () => {
+  const h1 = hashEmailForGrant('  Kids@IlhaLua.com ');
+  const h2 = hashEmailForGrant('kids@ilhalua.com');
+  assert.equal(h1, h2);
+  assert.match(h1, /^[a-f0-9]{64}$/);
+});
+
+// ============================================================================
+// 3. Firebase Admin Auth & Rate Limiter (_firebase-admin.js)
+// ============================================================================
+test('firebase-admin: verifyFirebaseIdToken rejects missing, malformed, wrong-project, and expired tokens', async () => {
+  const noHeader = await verifyFirebaseIdToken({ headers: {} });
+  assert.equal(noHeader.ok, false);
+  assert.equal(noHeader.status, 401);
+
+  const malformed = await verifyFirebaseIdToken({ headers: { authorization: 'Bearer abc.def' } });
+  assert.equal(malformed.ok, false);
+  assert.equal(malformed.status, 401);
+
+  const wrongAlg = signTestFirebaseJwt({}, { alg: 'HS256' });
+  const rAlg = await verifyFirebaseIdToken({ headers: { authorization: `Bearer ${wrongAlg}` } });
+  assert.equal(rAlg.ok, false);
+
+  const wrongAud = signTestFirebaseJwt({ aud: 'other-project' });
+  const rAud = await verifyFirebaseIdToken({ headers: { authorization: `Bearer ${wrongAud}` } });
+  assert.equal(rAud.ok, false);
+
+  const expired = signTestFirebaseJwt({ exp: Math.floor(Date.now() / 1000) - 60 });
+  const rExp = await verifyFirebaseIdToken({ headers: { authorization: `Bearer ${expired}` } });
+  assert.equal(rExp.ok, false);
+});
+
+test('firebase-admin: verifyFirebaseIdToken verifies valid RS256 signature and rejects tampered payload', async () => {
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('securetoken@system.gserviceaccount.com')) {
+      return new Response(JSON.stringify({ 'test-kid-1': TEST_RSA_PUBLIC }), {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
+      });
+    }
+    throw new Error(`Unexpected fetch in test: ${url}`);
+  };
+
+  try {
+    const validToken = signTestFirebaseJwt({ sub: 'user_abc', email: 'User@Test.com' });
+    const okRes = await verifyFirebaseIdToken({ headers: { authorization: `Bearer ${validToken}` } });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.uid, 'user_abc');
+    assert.equal(okRes.email, 'user@test.com');
+
+    // Tamper with payload part while keeping original signature
+    const [h, , sig] = validToken.split('.');
+    const fakePayload = Buffer.from(
+      JSON.stringify({
+        aud: FIREBASE_PROJECT_ID,
+        iss: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+        sub: 'admin_hijack',
+        iat: Math.floor(Date.now() / 1000) - 10,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      })
+    ).toString('base64url');
+
+    const tamperedRes = await verifyFirebaseIdToken({
+      headers: { authorization: `Bearer ${h}.${fakePayload}.${sig}` },
+    });
+    assert.equal(tamperedRes.ok, false);
+    assert.equal(tamperedRes.status, 401);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('firebase-admin: checkRateLimit blocks after max requests', () => {
+  const key = `test-rl-${Date.now()}-${Math.random()}`;
+  assert.equal(checkRateLimit(key, { max: 2, windowMs: 60_000 }).allowed, true);
+  assert.equal(checkRateLimit(key, { max: 2, windowMs: 60_000 }).allowed, true);
+  const blocked = checkRateLimit(key, { max: 2, windowMs: 60_000 });
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.retryAfterSec >= 1);
+});
+
+test('firebase-admin: getRequiredSecret throws in production when missing', () => {
+  withEnv({ VERCEL_ENV: 'production', TEST_SECRET_MISSING: undefined }, () => {
+    assert.throws(() => getRequiredSecret(['TEST_SECRET_MISSING'], 'MY_SECRET'), /ausente em produção/);
+  });
+});
+
+// ============================================================================
+// 4. AbacatePay Checkout (/api/abacatepay-checkout)
+// ============================================================================
+test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes redirect URLs', async () => {
+  const resGet = createMockRes();
+  await checkoutHandler({ method: 'GET', headers: {} }, resGet);
+  assert.equal(resGet.statusCode, 405);
+
+  const resNoAuth = createMockRes();
+  await checkoutHandler({ method: 'POST', headers: {}, body: {} }, resNoAuth);
+  assert.equal(resNoAuth.statusCode, 401);
+
+  const origFetch = globalThis.fetch;
+  let capturedAbacateBody = null;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes('securetoken@system.gserviceaccount.com')) {
+      return new Response(JSON.stringify({ 'test-kid-1': TEST_RSA_PUBLIC }), {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
+      });
+    }
+    if (String(url).includes('api.abacatepay.com/v1/billing/create')) {
+      capturedAbacateBody = JSON.parse(init.body);
+      return new Response(
+        JSON.stringify({ data: { id: 'bill_123', url: 'https://abacatepay.com/pay/bill_123' } }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  try {
+    const token = signTestFirebaseJwt({ sub: 'uid_checkout_1', email: 'buyer@example.com' });
+
+    // Family plan without emails -> 400
+    const resFamilyErr = createMockRes();
+    await checkoutHandler(
+      {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+        body: { planType: 'family', familyEmails: [] },
+      },
+      resFamilyErr
+    );
+    assert.equal(resFamilyErr.statusCode, 400);
+
+    // Valid individual checkout with 50% coupon and malicious returnUrl
+    await withEnv(
+      {
+        PROMO_COUPONS: '{"KIDS50":50}',
+        ABACATEPAY_API_KEY: 'test_api_key',
+        ABACATEPAY_PRICE_CENTS: '2990',
+      },
+      async () => {
+        const resOk = createMockRes();
+        await checkoutHandler(
+          {
+            method: 'POST',
+            headers: { authorization: `Bearer ${token}` },
+            body: {
+              planType: 'individual',
+              couponCode: 'kids50',
+              returnUrl: 'javascript:alert(1)',
+              completionUrl: 'https://kids-learn-code.vercel.app/play?payment=success',
+            },
+          },
+          resOk
+        );
+        assert.equal(resOk.statusCode, 200);
+        assert.equal(resOk.body.success, true);
+        assert.equal(resOk.body.billingId, 'bill_123');
+        assert.equal(resOk.body.amountCents, 1495);
+        assert.equal(capturedAbacateBody.returnUrl, 'https://kids-learn-code.vercel.app/play');
+        assert.equal(capturedAbacateBody.products[0].price, 1495);
+      }
+    );
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+// ============================================================================
+// 5. AbacatePay Webhook (/api/abacatepay-webhook)
+// ============================================================================
+test('abacatepay-webhook: enforces method, secret validation, fail-closed in prod, and ignores unpaid events', async () => {
+  const resGet = createMockRes();
+  await webhookHandler({ method: 'GET', headers: {} }, resGet);
+  assert.equal(resGet.statusCode, 405);
+
+  await withEnv({ VERCEL_ENV: 'production', ABACATEPAY_WEBHOOK_SECRET: '' }, async () => {
+    const resNoSecretProd = createMockRes();
+    await webhookHandler({ method: 'POST', headers: {}, body: {} }, resNoSecretProd);
+    assert.equal(resNoSecretProd.statusCode, 500);
+  });
+
+  await withEnv({ VERCEL_ENV: 'development', ABACATEPAY_WEBHOOK_SECRET: 'super-secret-123' }, async () => {
+    const resBadSecret = createMockRes();
+    await webhookHandler(
+      { method: 'POST', headers: { 'x-webhook-secret': 'wrong-secret' }, body: {} },
+      resBadSecret
+    );
+    assert.equal(resBadSecret.statusCode, 401);
+
+    const resIgnored = createMockRes();
+    await webhookHandler(
+      {
+        method: 'POST',
+        headers: { 'x-webhook-secret': 'super-secret-123' },
+        body: { event: 'billing.created', data: { status: 'PENDING' } },
+      },
+      resIgnored
+    );
+    assert.equal(resIgnored.statusCode, 200);
+    assert.equal(resIgnored.body.ignored, true);
+  });
+});
+
+// ============================================================================
+// 6. Payment Status (/api/payment-status)
+// ============================================================================
+test('payment-status: enforces method, auth, and returns PENDING when unpaid', async () => {
+  const resGet = createMockRes();
+  await paymentStatusHandler({ method: 'GET', headers: {} }, resGet);
+  assert.equal(resGet.statusCode, 405);
+
+  const resNoAuth = createMockRes();
+  await paymentStatusHandler({ method: 'POST', headers: {}, body: {} }, resNoAuth);
+  assert.equal(resNoAuth.statusCode, 401);
+
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('securetoken@system.gserviceaccount.com')) {
+      return new Response(JSON.stringify({ 'test-kid-1': TEST_RSA_PUBLIC }), {
+        status: 200,
+        headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
+      });
+    }
+    if (String(url).includes('api.abacatepay.com/v1/billing/list')) {
+      return new Response(JSON.stringify({ data: [{ id: 'bill_pending', status: 'PENDING' }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  try {
+    const token = signTestFirebaseJwt({ sub: 'uid_status_1' });
+    await withEnv({ ABACATEPAY_API_KEY: 'test_api_key' }, async () => {
+      const resPending = createMockRes();
+      await paymentStatusHandler(
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}` },
+          body: { billingId: 'bill_pending' },
+        },
+        resPending
+      );
+      assert.equal(resPending.statusCode, 200);
+      assert.equal(resPending.body.paid, false);
+      assert.equal(resPending.body.status, 'PENDING');
+    });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+// ============================================================================
+// 7. Email Verification Tokens & /api/verify-email
+// ============================================================================
+test('send-email & verify-email: HMAC token roundtrip, tamper/expiry rejection, and safe GET page', async () => {
+  await withEnv({ EMAIL_VERIFY_SECRET: 'test-email-secret-xyz' }, async () => {
+    const { token, payload } = createVerificationToken({
+      uid: 'uid_kid_1',
+      childEmail: 'kid@example.com',
+      targetEmail: 'parent@example.com',
+      isMinor: true,
+      childName: 'Luna',
+    });
+
+    const verified = verifyVerificationToken(token);
+    assert.equal(verified.valid, true);
+    assert.equal(verified.payload.uid, payload.uid);
+    assert.equal(verified.payload.isMinor, true);
+
+    // Tampered signature
+    const tampered = `${token.slice(0, -1)}${token.endsWith('a') ? 'b' : 'a'}`;
+    assert.equal(verifyVerificationToken(tampered).reason, 'invalid_signature');
+
+    // Invalid format
+    assert.equal(verifyVerificationToken('not-a-valid-token').reason, 'invalid_format');
+
+    // Expired token signed with the same secret
+    const expiredPayload = Buffer.from(
+      JSON.stringify({ uid: 'uid_old', exp: Date.now() - 1000 })
+    ).toString('base64url');
+    const expiredSig = crypto
+      .createHmac('sha256', 'test-email-secret-xyz')
+      .update(expiredPayload)
+      .digest('hex');
+    assert.equal(verifyVerificationToken(`${expiredPayload}.${expiredSig}`).reason, 'expired');
+
+    // GET /api/verify-email with valid token renders confirmation form without Cinzel
+    const resGetOk = createMockRes();
+    await verifyEmailHandler({ method: 'GET', query: { token }, headers: {} }, resGetOk);
+    assert.equal(resGetOk.statusCode, 200);
+    assert.match(String(resGetOk.body), /<form method="POST" action="\/api\/verify-email">/);
+    assert.doesNotMatch(String(resGetOk.body), /\bCinzel\b/i);
+
+    // GET /api/verify-email with invalid token -> 400
+    const resGetBad = createMockRes();
+    await verifyEmailHandler({ method: 'GET', query: { token: 'bad' }, headers: {} }, resGetBad);
+    assert.equal(resGetBad.statusCode, 400);
+
+    // POST /api/verify-email JSON with invalid token -> 400 JSON
+    const resPostBad = createMockRes();
+    await verifyEmailHandler(
+      {
+        method: 'POST',
+        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        body: { token: 'bad' },
+      },
+      resPostBad
+    );
+    assert.equal(resPostBad.statusCode, 400);
+    assert.equal(resPostBad.body.success, false);
+  });
+});

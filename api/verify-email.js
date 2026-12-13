@@ -161,7 +161,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
     }
     h2 {
       margin: 0 0 12px;
-      font-family: 'Cinzel', serif;
+      font-family: 'Nunito', 'Outfit', sans-serif;
       font-size: 1.25rem;
       font-weight: 800;
       color: #794f27;

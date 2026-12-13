@@ -8,7 +8,15 @@
     "dev": "npx -y serve . -p 8000",
     "server:multiplayer": "node server/multiplayer-server.js",
     "open": "open http://localhost:8000 && npx -y serve . -p 8000",
-    "server": "python3 -m http.server 8000"
+    "server": "python3 -m http.server 8000",
+    "check:syntax": "find src api server -not -path '*/node_modules/*' -name '*.js' -exec node --check {} +",
+    "test:integrity": "node --test tests/integrity.test.mjs",
+    "test:api": "node --test tests/api.test.mjs",
+    "test:rules": "node --test tests/firestore-rules.test.mjs",
+    "test:engine": "node --test tests/engine.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e"
   },
   "dependencies": {
     "nodemailer": "^10.6.3",
@@ -22,5 +30,8 @@
     "game-engine"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
 }
