@@ -152,6 +152,58 @@ export class Minimap {
         const factor = e.deltaY < 0 ? 1.15 : 0.85;
         this.expandedZoom = Math.max(0.4, Math.min(3.5, this.expandedZoom * factor));
       }, { passive: false });
+
+      // Touch pan (1 dedo) e Pinch-to-Zoom (2 dedos) no Mapa Mundi Expandido (iOS Safari + Android)
+      let mapTouchPinchDist = 0;
+      let mapTouchPinchZoom = 1.0;
+      let mapTouchPanLast = null;
+
+      this.expandedCanvas.addEventListener('touchstart', (e) => {
+        if (!this.isExpanded) return;
+        e.preventDefault();
+        if (e.touches.length === 1) {
+          mapTouchPinchDist = 0;
+          mapTouchPanLast = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length >= 2) {
+          mapTouchPanLast = null;
+          mapTouchPinchDist = Math.hypot(
+            e.touches[1].clientX - e.touches[0].clientX,
+            e.touches[1].clientY - e.touches[0].clientY
+          );
+          mapTouchPinchZoom = this.expandedZoom;
+        }
+      }, { passive: false });
+
+      this.expandedCanvas.addEventListener('touchmove', (e) => {
+        if (!this.isExpanded) return;
+        e.preventDefault();
+        if (e.touches.length === 1 && mapTouchPanLast) {
+          const dx = e.touches[0].clientX - mapTouchPanLast.x;
+          const dy = e.touches[0].clientY - mapTouchPanLast.y;
+          this.expandedPan.x += dx;
+          this.expandedPan.y += dy;
+          mapTouchPanLast = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length >= 2 && mapTouchPinchDist > 8) {
+          const dist = Math.hypot(
+            e.touches[1].clientX - e.touches[0].clientX,
+            e.touches[1].clientY - e.touches[0].clientY
+          );
+          const ratio = dist / mapTouchPinchDist;
+          this.expandedZoom = Math.max(0.4, Math.min(3.5, mapTouchPinchZoom * ratio));
+        }
+      }, { passive: false });
+
+      const endMapTouch = (e) => {
+        if (e.touches.length === 1) {
+          mapTouchPinchDist = 0;
+          mapTouchPanLast = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else if (e.touches.length === 0) {
+          mapTouchPinchDist = 0;
+          mapTouchPanLast = null;
+        }
+      };
+      this.expandedCanvas.addEventListener('touchend', endMapTouch, { passive: true });
+      this.expandedCanvas.addEventListener('touchcancel', endMapTouch, { passive: true });
     }
 
     // Keyboard shortcut 'M'

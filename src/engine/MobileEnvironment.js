@@ -133,7 +133,16 @@ export class MobileEnvironment {
     // 4. Exibe o banner educativo de PWA para iOS Safari se não estiver em standalone
     this._maybeShowIosPwaBanner();
 
-    // 5. Checagem inicial de orientação e altura de viewport
+    // 5. Bloqueia zoom nativo de gesto do iOS Safari no canvas do jogo e mapa expandido
+    const preventNativeGesture = (e) => {
+      if (e.target && (e.target.id === 'game-canvas' || e.target.id === 'expanded-map-canvas')) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('gesturestart', preventNativeGesture, { passive: false });
+    document.addEventListener('gesturechange', preventNativeGesture, { passive: false });
+
+    // 6. Checagem inicial de orientação e altura de viewport
     this.updateLayoutState();
   }
 
@@ -217,6 +226,13 @@ export class MobileEnvironment {
     }
   }
 
+  _isAuthModalVisible() {
+    const authModal = document.getElementById('auth-modal');
+    if (!authModal) return false;
+    const style = window.getComputedStyle(authModal);
+    return style.display !== 'none' && style.visibility !== 'hidden';
+  }
+
   updateLayoutState() {
     if (!this.isMobile) return;
 
@@ -226,18 +242,21 @@ export class MobileEnvironment {
     document.documentElement.style.setProperty('--mobile-vh', `${Math.round(vh)}px`);
 
     const nowPortrait = vh > vw;
-    this.isPortrait = nowPortrait;
-    document.body?.classList.toggle('is-mobile-portrait', nowPortrait);
-    document.body?.classList.toggle('is-mobile-landscape', !nowPortrait);
+    const allowPortraitForAuth = this._isAuthModalVisible();
+    const shouldBlockPortrait = nowPortrait && !allowPortraitForAuth;
+
+    this.isPortrait = shouldBlockPortrait;
+    document.body?.classList.toggle('is-mobile-portrait', shouldBlockPortrait);
+    document.body?.classList.toggle('is-mobile-landscape', !shouldBlockPortrait);
 
     const rotateOverlay = document.getElementById('mobile-rotate-overlay');
     if (rotateOverlay) {
-      rotateOverlay.style.display = nowPortrait ? 'flex' : 'none';
-      rotateOverlay.setAttribute('aria-hidden', nowPortrait ? 'false' : 'true');
+      rotateOverlay.style.display = shouldBlockPortrait ? 'flex' : 'none';
+      rotateOverlay.setAttribute('aria-hidden', shouldBlockPortrait ? 'false' : 'true');
     }
 
     if (typeof this.onOrientationChange === 'function') {
-      this.onOrientationChange({ isPortrait: nowPortrait, width: vw, height: vh });
+      this.onOrientationChange({ isPortrait: shouldBlockPortrait, width: vw, height: vh });
     }
   }
 

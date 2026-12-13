@@ -389,6 +389,7 @@ export class MobileTouchControls {
       }
 
       if (this.canvasPointers.size === 2 && this.pinchStartDist > 10 && this.app.camera) {
+        e.preventDefault();
         const pts = Array.from(this.canvasPointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         const ratio = dist / this.pinchStartDist;
@@ -398,7 +399,15 @@ export class MobileTouchControls {
           this.app.tileMap.playCameraZoom = nextZoom;
         }
       }
-    }, { passive: true });
+    }, { passive: false });
+
+    // Previne zoom nativo da página no Safari iOS durante pinça de 2 dedos no canvas
+    canvas.addEventListener('touchmove', (e) => {
+      if (!this.enabled) return;
+      if (e.touches && e.touches.length >= 2) {
+        e.preventDefault();
+      }
+    }, { passive: false });
 
     const endCanvasPointer = (e) => {
       if (!this.canvasPointers.has(e.pointerId)) return;
@@ -444,7 +453,9 @@ export class MobileTouchControls {
         e.preventDefault();
         const modal = document.getElementById('backpack-modal');
         const isExpanded = modal?.classList.contains('is-expanded');
-        if (isExpanded) {
+        if (typeof this.app?.setInventoryDockState === 'function') {
+          this.app.setInventoryDockState(isExpanded ? 'collapsed' : 'expanded', true);
+        } else if (isExpanded) {
           document.getElementById('btn-close-backpack')?.click();
         } else {
           document.getElementById('btn-dock-toggle-expand')?.click();

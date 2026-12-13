@@ -580,6 +580,7 @@ class RPGApplication {
       authModal.style.display = 'flex';
       this.tutorialManager?.hideTutorial?.();
     }
+    this.mobileEnv?.updateLayoutState?.();
 
     // Sync player collider and position with loaded data
     this.player.syncCollider(this.assetLoader);
@@ -3014,7 +3015,15 @@ class RPGApplication {
       }
 
       // Sincroniza com o Banco de Dados Dedicado (Sem limite de cota)
-      if (this.supabaseClient && !this.supabaseClient.user?.isGuest && this.supabaseClient.isValidUUID?.(this.supabaseClient.user?.id)) {
+      // Safeguard: nunca sobrescrever save na nuvem antes de concluir o carregamento inicial da conta neste dispositivo
+      const currentAuthUid = this.supabaseClient?.user?.id || null;
+      const canSyncCloud = Boolean(
+        this.supabaseClient &&
+        !this.supabaseClient.user?.isGuest &&
+        this.supabaseClient.isValidUUID?.(currentAuthUid) &&
+        this._cloudSaveLoadedForUid === currentAuthUid
+      );
+      if (canSyncCloud) {
         clearTimeout(this.cloudSaveDebounceTimer);
         const timeSinceLastCloudSave = Date.now() - (this.lastCloudSaveTime || 0);
         if (instant || timeSinceLastCloudSave >= 1500) {
@@ -3070,31 +3079,51 @@ class RPGApplication {
 
       let globalOnlineMap = null;
       if (this.supabaseClient) {
-        const isUserLoggedIn = !this.supabaseClient.user?.isGuest;
+        const currentUid = (!this.supabaseClient.user?.isGuest && this.supabaseClient.user?.id)
+          ? this.supabaseClient.user.id
+          : null;
+        const isUserLoggedIn = Boolean(currentUid);
         const [cloudDataResult, globalMapResult, defaultMapResult] = await Promise.allSettled([
           isUserLoggedIn ? this.supabaseClient.loadCloudGame() : Promise.resolve(null),
           this.supabaseClient.loadGlobalWorldMap(),
           defaultMapPromise
         ]);
 
-        const cloudData = cloudDataResult.status === 'fulfilled' ? cloudDataResult.value : null;
+        const cloudLoadOk = cloudDataResult.status === 'fulfilled';
+        const cloudData = cloudLoadOk ? cloudDataResult.value : null;
         globalOnlineMap = globalMapResult.status === 'fulfilled' ? globalMapResult.value : null;
         defaultMap = defaultMapResult.status === 'fulfilled' ? defaultMapResult.value : null;
 
+        if (isUserLoggedIn && cloudLoadOk) {
+          this._cloudSaveLoadedForUid = currentUid;
+        }
+
         if (cloudData) {
-          const currentUid = this.supabaseClient?.user?.id || null;
-          const localSameUser = !data?.userId || !currentUid || data.userId === currentUid;
+          // Local só é considerado do mesmo usuário se possuir userId explícito igual ao UID logado
+          const localSameUser = Boolean(data?.userId && currentUid && data.userId === currentUid);
           const localTime = Number(data?.savedAt || 0);
-          const cloudTime = Number(
-            cloudData.savedAt ||
-            (cloudData.updatedAt ? Date.parse(cloudData.updatedAt) : 0) ||
-            0
-          );
+          const rawUpdatedAt = cloudData.updatedAt;
+          let parsedUpdatedAt = 0;
+          if (rawUpdatedAt) {
+            if (typeof rawUpdatedAt.toMillis === 'function') {
+              parsedUpdatedAt = rawUpdatedAt.toMillis();
+            } else if (typeof rawUpdatedAt.seconds === 'number') {
+              parsedUpdatedAt = rawUpdatedAt.seconds * 1000;
+            } else if (typeof rawUpdatedAt === 'number') {
+              parsedUpdatedAt = rawUpdatedAt;
+            } else {
+              const dt = Date.parse(String(rawUpdatedAt));
+              parsedUpdatedAt = Number.isNaN(dt) ? 0 : dt;
+            }
+          }
+          const cloudTime = Number(cloudData.savedAt || parsedUpdatedAt || 0);
 
           if (!data || !localSameUser || cloudTime >= localTime) {
             if (!data || !localSameUser) {
-              data = cloudData;
+              data = { ...cloudData, userId: currentUid, savedAt: cloudTime || Date.now() };
             } else {
+              data.userId = currentUid;
+              data.savedAt = Math.max(cloudTime, localTime);
               if (cloudData.player) data.player = cloudData.player;
               if (cloudData.inventory) data.inventory = cloudData.inventory;
               if (cloudData.dragons) data.dragons = cloudData.dragons;
@@ -3102,6 +3131,8 @@ class RPGApplication {
               if (cloudData.activeHero) data.activeHero = cloudData.activeHero;
               if (cloudData.customAvatar) data.customAvatar = cloudData.customAvatar;
               if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
+              if (Array.isArray(cloudData.placedObjects)) data.placedObjects = cloudData.placedObjects;
+              if (cloudData.indoorMaps && typeof cloudData.indoorMaps === 'object') data.indoorMaps = cloudData.indoorMaps;
             }
           }
         }
@@ -5361,6 +5392,7 @@ class RPGApplication {
         if (newPasswordContainer) newPasswordContainer.style.display = 'none';
         if (formContainer) formContainer.style.display = 'flex';
         if (modal) modal.style.display = 'none';
+        this.mobileEnv?.updateLayoutState?.();
         refreshAuthUI();
         await this.loadGameFromStorage();
         this.initPlaytimeController();
@@ -5371,10 +5403,12 @@ class RPGApplication {
           this.checkAndRunOnboardingOrTutorial(Boolean(this._justSignedUp));
         }
       } else {
+        this._cloudSaveLoadedForUid = null;
         this.stopPlaytimeController();
         this.tutorialManager?.hideTutorial?.();
         refreshAuthUI();
         if (!this.exitingToHome) this.openAuthModal('login');
+        this.mobileEnv?.updateLayoutState?.();
       }
     });
 

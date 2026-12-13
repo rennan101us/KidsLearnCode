@@ -63,7 +63,8 @@ body.is-mobile-device #btn-toggle-drawer,
 body.is-mobile-device #play-hint,
 body.is-mobile-device #dragon-skill-bar,
 body.is-mobile-device #flight-controls-hud,
-body.is-mobile-device #btn-quick-mount {
+body.is-mobile-device #btn-quick-mount,
+body.is-mobile-device footer.status-bar {
   display: none !important;
 }
 
@@ -81,7 +82,7 @@ body.is-mobile-device .app-header {
   border-bottom: none;
   box-shadow: none;
   pointer-events: none;
-  z-index: 420;
+  z-index: 460;
 }
 
 body.is-mobile-device .header-left-bar,
@@ -508,6 +509,17 @@ body.is-mobile-device .npc-dialogue-box {
   width: calc(100dvw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   max-width: 680px;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-mobile-device #expanded-map-modal .expanded-map-card {
+  width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-width: none;
+  max-height: none;
+}
+
+body.is-mobile-device #expanded-map-canvas {
+  touch-action: none;
 }
 
 /* ==========================================================================
