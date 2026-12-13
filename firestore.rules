@@ -47,46 +47,6 @@ service cloud.firestore {
     // =========================================================================
     // Validadores de Domínio (usados em create e update)
     // =========================================================================
-    function isValidFamilyGrant(emailHash, data) {
-      return data.keys().hasOnly([
-          'email',
-          'emailHash',
-          'status',
-          'plan',
-          'buyerUid',
-          'buyerEmail',
-          'billingId',
-          'couponCode',
-          'amountCents',
-          'activatedAt',
-          'grantSig'
-        ])
-        && data.keys().hasAll([
-          'email',
-          'emailHash',
-          'status',
-          'plan',
-          'buyerUid',
-          'buyerEmail',
-          'billingId',
-          'couponCode',
-          'amountCents',
-          'activatedAt',
-          'grantSig'
-        ])
-        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
-        && data.emailHash is string && data.emailHash == emailHash && emailHash.size() == 64
-        && data.status == 'active'
-        && data.plan is string && data.plan.size() <= 64
-        && data.buyerUid is string && data.buyerUid.size() <= 128
-        && data.buyerEmail is string && data.buyerEmail.size() <= 254
-        && data.billingId is string && data.billingId.size() <= 128
-        && data.couponCode is string && data.couponCode.size() <= 64
-        && data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 10000000
-        && data.activatedAt is string && data.activatedAt.size() <= 64
-        && data.grantSig is string && data.grantSig.size() == 64;
-    }
-
     function isValidParentProfile(data) {
       return data.keys().size() <= 20
         && (!('customAvatar' in data)
@@ -206,13 +166,14 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 4. Pagamentos & Histórico Financeiro (/payments/{paymentId})
-    //    - Dono lê apenas o próprio histórico
-    //    - Escrita exclusiva de Admin (ou backend/webhook via Admin SDK)
+    // 4. Pagamentos, Cupons & Histórico Financeiro (/payments/{paymentId})
+    //    - Dono lê apenas o próprio registro (docId == uid ou userId == uid)
+    //    - Escrita exclusiva de Admin (ou backend/webhook via Service Account)
     // =========================================================================
     match /payments/{paymentId} {
       allow read: if isAdmin()
-        || (isSignedIn() && resource.data.userId == request.auth.uid);
+        || isOwner(paymentId)
+        || (isSignedIn() && resource != null && resource.data.userId == request.auth.uid);
       allow create, update, delete: if isAdmin();
     }
 
@@ -283,71 +244,17 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 6. Confirmação de E-mail & Verificação Parental (/email_verifications/{uid})
+    // 7. Confirmação de E-mail & Verificação Parental (/email_verifications/{uid})
+    //    - Escrita exclusiva de Admin (ou backend via Service Account)
     // =========================================================================
     match /email_verifications/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if request.resource.data.keys().hasOnly([
-          'uid',
-          'verified',
-          'verifiedEmail',
-          'isMinor',
-          'parentVerified',
-          'documentVerified',
-          'facialVerified',
-          'parentName',
-          'verifiedAt',
-          'tokenSig',
-          'docType',
-          'estimatedAge',
-          'faceMatchScore',
-          'livenessPassed'
-        ])
-        && request.resource.data.uid == uid
-        && request.resource.data.verified == true
-        && request.resource.data.tokenSig is string
-        && request.resource.data.tokenSig.size() == 64
-        && (!('docType' in request.resource.data)
-            || (request.resource.data.docType is string
-                && request.resource.data.docType.size() <= 32))
-        && (!('estimatedAge' in request.resource.data)
-            || (request.resource.data.estimatedAge is number
-                && request.resource.data.estimatedAge >= 0
-                && request.resource.data.estimatedAge <= 120))
-        && (!('faceMatchScore' in request.resource.data)
-            || (request.resource.data.faceMatchScore is number
-                && request.resource.data.faceMatchScore >= 0
-                && request.resource.data.faceMatchScore <= 100))
-        && (!('livenessPassed' in request.resource.data)
-            || request.resource.data.livenessPassed is bool);
-      allow delete: if isAdmin();
-    }
-
-    // =========================================================================
-    // 7. Pagamentos & Cupons Confirmados Server-Side (/payments/{uid})
-    // =========================================================================
-    match /payments/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if request.resource.data.keys().hasOnly([
-          'uid',
-          'status',
-          'plan',
-          'billingId',
-          'couponCode',
-          'amountCents',
-          'activatedAt',
-          'paymentSig'
-        ])
-        && request.resource.data.uid == uid
-        && request.resource.data.status == 'active'
-        && request.resource.data.paymentSig is string
-        && request.resource.data.paymentSig.size() == 64;
-      allow delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     // =========================================================================
     // 8. Pacote Família — Concessões por Hash de E-mail (/family_grants/{emailHash})
-    //    - Escrita via REST API server-side com assinatura HMAC (grantSig)
+    //    - Escrita exclusiva de Admin (ou backend via Service Account)
     //    - Leitura restrita a Admin, destinatário (email), comprador (buyerUid)
     //      ou documento inexistente (resource == null em getDoc)
     // =========================================================================
@@ -365,8 +272,7 @@ service cloud.firestore {
               && resource.data.email == request.auth.token.email.lower())
           || resource.data.buyerUid == request.auth.uid
         ));
-      allow create, update: if isValidFamilyGrant(emailHash, request.resource.data);
-      allow delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     // =========================================================================

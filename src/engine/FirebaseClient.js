@@ -357,6 +357,20 @@ export class FirebaseClient {
     }
   }
 
+  async _getAuthHeaders(extra = {}) {
+    const headers = { 'Content-Type': 'application/json', ...extra };
+    try {
+      const current = this.auth?.currentUser;
+      if (current && typeof current.getIdToken === 'function') {
+        const idToken = await current.getIdToken();
+        if (idToken) {
+          headers.Authorization = `Bearer ${idToken}`;
+        }
+      }
+    } catch {}
+    return headers;
+  }
+
   async _sendVerificationEmail({ uid, childEmail, targetEmail, parentEmail = null, isMinor = false, childName = 'Aventureiro' }) {
     const cleanParentEmail = parentEmail ? String(parentEmail).trim().toLowerCase() : null;
     const resolvedTarget = cleanParentEmail || (targetEmail ? String(targetEmail).trim().toLowerCase() : null);
@@ -367,9 +381,10 @@ export class FirebaseClient {
         ? window.location.origin
         : 'https://kids-learn-code.vercel.app';
       const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail || '')}&childName=${encodeURIComponent(childName || '')}${cleanParentEmail ? `&parentEmail=${encodeURIComponent(cleanParentEmail)}` : ''}`;
+      const headers = await this._getAuthHeaders();
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           to: resolvedTarget,
           type: 'verify_email',
@@ -398,9 +413,10 @@ export class FirebaseClient {
         ? window.location.origin
         : 'https://kids-learn-code.vercel.app';
       const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail)}&childName=${encodeURIComponent(childName)}`;
+      const headers = await this._getAuthHeaders();
       const res = await fetch('/api/send-email', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           to: parentEmail,
           type: 'parent_invite',
@@ -677,9 +693,10 @@ export class FirebaseClient {
       const defaultCompletion = planType === 'family'
         ? `${origin}/parent-portal.html?payment=family_success`
         : `${origin}/play?payment=success`;
+      const headers = await this._getAuthHeaders();
       const res = await fetch('/api/abacatepay-checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           uid: current.uid,
           email: current.email,
@@ -736,9 +753,10 @@ export class FirebaseClient {
     const current = this.auth?.currentUser;
     if (!current) return { success: false };
     try {
+      const headers = await this._getAuthHeaders();
       const res = await fetch('/api/payment-status', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ uid: current.uid, billingId })
       });
       const data = await res.json().catch(() => ({}));

@@ -4,16 +4,12 @@
  */
 
 import crypto from 'node:crypto';
-
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'kidslearncode-f3a53';
+import { firestoreAdminPatch, getRequiredSecret } from './_firebase-admin.js';
 
 function getPaymentSecret() {
-  return (
-    process.env.ABACATEPAY_WEBHOOK_SECRET ||
-    process.env.ABACATEPAY_API_KEY ||
-    process.env.EMAIL_VERIFY_SECRET ||
-    process.env.RESEND_API_KEY ||
-    'kidslearncode-ilha-lua-payment-fallback-secret'
+  return getRequiredSecret(
+    ['ABACATEPAY_WEBHOOK_SECRET', 'ABACATEPAY_API_KEY', 'EMAIL_VERIFY_SECRET', 'RESEND_API_KEY'],
+    'PAYMENT_HMAC_SECRET'
   );
 }
 
@@ -32,30 +28,18 @@ export async function recordActivePaymentInFirestore({
     .update(`${uid}:${plan}:${billingId}:${couponCode}:${activatedAt}`)
     .digest('hex');
 
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/payments/${encodeURIComponent(uid)}`;
-  const body = {
-    fields: {
-      uid: { stringValue: String(uid) },
-      status: { stringValue: 'active' },
-      plan: { stringValue: String(plan) },
-      billingId: { stringValue: String(billingId || '') },
-      couponCode: { stringValue: String(couponCode || '') },
-      amountCents: { integerValue: String(Math.max(0, Math.round(Number(amountCents || 0)))) },
-      activatedAt: { stringValue: activatedAt },
-      paymentSig: { stringValue: paymentSig }
-    }
+  const fields = {
+    uid: { stringValue: String(uid) },
+    status: { stringValue: 'active' },
+    plan: { stringValue: String(plan) },
+    billingId: { stringValue: String(billingId || '') },
+    couponCode: { stringValue: String(couponCode || '') },
+    amountCents: { integerValue: String(Math.max(0, Math.round(Number(amountCents || 0)))) },
+    activatedAt: { stringValue: activatedAt },
+    paymentSig: { stringValue: paymentSig }
   };
 
-  const res = await fetch(url, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Firestore payment REST error (${res.status}): ${errText.slice(0, 200)}`);
-  }
+  await firestoreAdminPatch(`payments/${encodeURIComponent(uid)}`, fields);
 
   return { status: 'active', plan, billingId, couponCode, activatedAt };
 }
@@ -111,33 +95,21 @@ export async function recordFamilyPackInFirestore({
       .update(`${emailHash}:${email}:family_pack:${billingId}:${activatedAt}`)
       .digest('hex');
 
-    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/family_grants/${encodeURIComponent(emailHash)}`;
-    const body = {
-      fields: {
-        email: { stringValue: email },
-        emailHash: { stringValue: emailHash },
-        status: { stringValue: 'active' },
-        plan: { stringValue: 'family_pack' },
-        buyerUid: { stringValue: String(buyerUid || '') },
-        buyerEmail: { stringValue: String(buyerEmail || '').trim().toLowerCase() },
-        billingId: { stringValue: String(billingId || '') },
-        couponCode: { stringValue: String(couponCode || '') },
-        amountCents: { integerValue: String(Math.max(0, Math.round(Number(amountCents || 0)))) },
-        activatedAt: { stringValue: activatedAt },
-        grantSig: { stringValue: grantSig }
-      }
+    const fields = {
+      email: { stringValue: email },
+      emailHash: { stringValue: emailHash },
+      status: { stringValue: 'active' },
+      plan: { stringValue: 'family_pack' },
+      buyerUid: { stringValue: String(buyerUid || '') },
+      buyerEmail: { stringValue: String(buyerEmail || '').trim().toLowerCase() },
+      billingId: { stringValue: String(billingId || '') },
+      couponCode: { stringValue: String(couponCode || '') },
+      amountCents: { integerValue: String(Math.max(0, Math.round(Number(amountCents || 0)))) },
+      activatedAt: { stringValue: activatedAt },
+      grantSig: { stringValue: grantSig }
     };
 
-    const res = await fetch(url, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
-
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`Firestore family_grants REST error (${res.status}): ${errText.slice(0, 200)}`);
-    }
+    await firestoreAdminPatch(`family_grants/${encodeURIComponent(emailHash)}`, fields);
 
     grants.push({ email, emailHash, status: 'active' });
   }

@@ -13,7 +13,7 @@
   display: none;
 }
 
-/* Ghost flutuante do TouchDragDropManager (funciona em touch devices) */
+/* Ghost flutuante do TouchDragDropManager */
 .touch-drag-ghost {
   position: fixed;
   top: 0;
@@ -48,12 +48,13 @@ body.is-mobile-device {
 }
 
 body.is-mobile-device #game-canvas,
-body.is-mobile-device #canvas-wrapper {
+body.is-mobile-device #canvas-wrapper,
+body.is-mobile-device #expanded-map-canvas {
   touch-action: none;
 }
 
 /* ==========================================================================
-   2. Bloqueio Total do Modo Editor em Smartphones
+   2. Bloqueio Total do Modo Editor & HUDs Desktop Sobrepostas
    ========================================================================== */
 body.is-mobile-device #mode-toggle,
 body.is-mobile-device #btn-mode-edit,
@@ -62,6 +63,7 @@ body.is-mobile-device #asset-drawer,
 body.is-mobile-device #btn-toggle-drawer,
 body.is-mobile-device #play-hint,
 body.is-mobile-device #dragon-skill-bar,
+body.is-mobile-device #dragon-quick-hud,
 body.is-mobile-device #flight-controls-hud,
 body.is-mobile-device #btn-quick-mount,
 body.is-mobile-device footer.status-bar {
@@ -76,59 +78,64 @@ body.is-mobile-device .app-header {
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
-  padding: 4px calc(10px + env(safe-area-inset-right, 0px)) 4px calc(10px + env(safe-area-inset-left, 0px));
+  height: 44px;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) 4px calc(8px + env(safe-area-inset-left, 0px));
   background: transparent;
   border-bottom: none;
   box-shadow: none;
   pointer-events: none;
   z-index: 460;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 body.is-mobile-device .header-left-bar,
 body.is-mobile-device .header-right-bar {
   pointer-events: auto;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 body.is-mobile-device .header-hero-bar {
-  gap: 6px;
+  gap: 5px;
   background: rgba(253, 251, 247, 0.94);
   border: 2px solid #c4b89e;
   border-radius: 50px;
-  padding: 3px 8px 3px 4px;
+  padding: 2px 7px 2px 3px;
   box-shadow: 0 3px 0 0 #a8997d;
 }
 
 body.is-mobile-device .hero-profile-btn {
-  padding: 2px 6px 2px 2px;
-  gap: 6px;
+  padding: 1px 4px 1px 2px;
+  gap: 5px;
   border: none;
   box-shadow: none;
   background: transparent;
 }
 
 body.is-mobile-device .hero-avatar-mini {
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
 }
 
 body.is-mobile-device .hero-header-name {
-  font-size: 0.76rem;
-  max-width: 92px;
+  font-size: 0.72rem;
+  max-width: 78px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 body.is-mobile-device .hero-header-level {
-  font-size: 0.68rem;
-  padding: 1px 6px;
+  font-size: 0.64rem;
+  padding: 1px 5px;
 }
 
 body.is-mobile-device .hero-xp-track {
-  height: 8px;
-  min-width: 84px;
+  height: 6px;
+  min-width: 72px;
 }
 
 body.is-mobile-device .hero-xp-text {
@@ -136,29 +143,37 @@ body.is-mobile-device .hero-xp-text {
 }
 
 body.is-mobile-device .header-gold-pill {
-  padding: 4px 9px;
-  font-size: 0.76rem;
+  padding: 3px 7px;
+  font-size: 0.72rem;
 }
 
 body.is-mobile-device .cloud-account-btn {
-  padding: 5px 10px;
-  font-size: 0.74rem;
+  padding: 4px 8px;
+  font-size: 0.7rem;
 }
 
-body.is-mobile-device .mobile-only-btn {
+body.is-mobile-device .mobile-only-btn,
+body.is-mobile-device #btn-p2p-friends {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
   padding: 0;
   border-radius: 50px;
   background: #fdfbf7;
   border: 2px solid #7a583e;
   color: #794f27;
   box-shadow: 0 3px 0 0 #5c3c26;
+  cursor: pointer;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+body.is-mobile-device .mobile-only-btn svg,
+body.is-mobile-device #btn-p2p-friends svg {
+  width: 16px;
+  height: 16px;
 }
 
 body.is-mobile-device .mobile-only-btn:active,
@@ -185,43 +200,187 @@ body.is-mobile-device #canvas-wrapper {
 }
 
 /* ==========================================================================
-   4. Minimapa Compacto, Dock Recolhido & Chat Sob Demanda
+   4. Relógio Miniatura no Topo (ao lado dos botões de Mochila/Chat/Fullscreen)
    ========================================================================== */
-body.is-mobile-device #minimap-hud {
-  top: 52px !important;
-  right: calc(10px + env(safe-area-inset-right, 0px)) !important;
-  transform: scale(0.68);
-  transform-origin: top right;
+body.is-mobile-device #ac-time-widget {
+  position: fixed !important;
+  top: calc(5px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(168px + env(safe-area-inset-right, 0px)) !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 465 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 3px 8px !important;
+  background: rgba(253, 251, 247, 0.94) !important;
+  border: 2px solid #c4b89e !important;
+  border-radius: 50px !important;
+  box-shadow: 0 3px 0 0 #a8997d !important;
+  transform: none !important;
+  pointer-events: auto;
+  width: auto !important;
+  min-width: 0 !important;
 }
 
-/* Dock da mochila fica oculto em modo jogo até abrir pelo botão mobile */
-body.is-mobile-device #backpack-modal:not(.is-expanded) {
+body.is-mobile-device #ac-time-widget .ac-time-top-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-date-badge {
+  font-size: 0.64rem !important;
+  padding: 1px 5px !important;
+  gap: 3px !important;
+  border-width: 1.5px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-calendar-icon {
+  width: 10px !important;
+  height: 10px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-weekday-badge {
   display: none !important;
 }
 
-/* Chat recolhido até clicar no botão mobile de Chat */
-body.is-mobile-device #chat-container {
-  display: none;
+body.is-mobile-device #ac-time-widget .ac-time-cycle-icon {
+  width: 20px !important;
+  height: 20px !important;
+  padding: 2px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-cycle-icon svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-bottom-row {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-digits-wrapper {
+  gap: 2px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-digits {
+  font-size: 0.74rem !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: #794f27 !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-period {
+  font-size: 0.56rem !important;
+  font-weight: 800 !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-playtime-clock-notice {
   position: fixed;
-  left: calc(12px + env(safe-area-inset-left, 0px));
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  width: min(320px, 52vw);
-  z-index: 650;
-}
-
-body.is-mobile-device #chat-container.mobile-chat-open {
-  display: flex;
-}
-
-/* HUD de Batalha compacta no topo para não colidir com controles */
-body.is-mobile-device .battle-arena-hud {
-  top: 50px;
-  transform: translateX(-50%) scale(0.84);
-  transform-origin: top center;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 600;
+  max-width: 82vw;
 }
 
 /* ==========================================================================
-   5. Camada Multi-Touch (Analógico Flutuante + Arco RPG Direito)
+   5. Minimapa Compacto no Canto Superior Direito (Acima do Analógico e Arco)
+   ========================================================================== */
+body.is-mobile-device #minimap-hud {
+  position: fixed !important;
+  top: calc(48px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: 88px !important;
+  height: 88px !important;
+  z-index: 440 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+}
+
+body.is-mobile-device #minimap-hud:hover {
+  transform: none !important;
+}
+
+body.is-mobile-device #minimap-hud .minimap-btn-expand {
+  width: 28px !important;
+  height: 28px !important;
+  bottom: -2px !important;
+  right: -2px !important;
+  padding: 4px !important;
+  z-index: 12 !important;
+}
+
+body.is-mobile-device #minimap-hud .minimap-btn-expand svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* ==========================================================================
+   6. Mochila (Dock) & Chat Flutuante Sob Demanda
+   ========================================================================== */
+/* Oculta o dock recolhido/compacto no mobile; exibe apenas quando state-expanded */
+body.is-mobile-device #backpack-modal:not(.state-expanded) {
+  display: none !important;
+}
+
+body.is-mobile-device #backpack-modal.state-expanded {
+  display: flex !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 950 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)) !important;
+}
+
+/* Barra de chat do jogo sob demanda pelo botão mobile */
+body.is-mobile-device #game-chat-bar {
+  position: fixed !important;
+  left: 50% !important;
+  top: calc(50px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+  width: min(380px, calc(100dvw - 32px)) !important;
+  z-index: 750 !important;
+  padding: 6px 8px !important;
+  border-radius: 50px !important;
+  background: #fdfbf7 !important;
+  border: 2.5px solid #7a583e !important;
+  box-shadow: 0 4px 0 0 #5c3c26 !important;
+}
+
+body.is-mobile-device #game-chat-bar.mobile-chat-open {
+  display: flex !important;
+}
+
+body.is-mobile-device #game-chat-input {
+  font-size: 0.85rem !important;
+  min-width: 0;
+  flex: 1;
+}
+
+/* HUD de Batalha compacta no topo */
+body.is-mobile-device .battle-arena-hud {
+  top: calc(46px + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%) scale(0.76);
+  transform-origin: top center;
+  z-index: 410;
+}
+
+/* ==========================================================================
+   7. Camada Multi-Touch (Analógico Flutuante + Arco RPG Direito)
    ========================================================================== */
 body.is-mobile-device .mobile-touch-layer {
   position: fixed;
@@ -230,24 +389,24 @@ body.is-mobile-device .mobile-touch-layer {
   pointer-events: none;
 }
 
-/* Zona do Analógico Flutuante (metade esquerda) */
+/* Zona do Analógico Flutuante (metade esquerda, abaixo do header) */
 body.is-mobile-device .mobile-joystick-zone {
   position: absolute;
   left: env(safe-area-inset-left, 0px);
-  top: 56px;
+  top: calc(50px + env(safe-area-inset-top, 0px));
   bottom: env(safe-area-inset-bottom, 0px);
-  width: 44vw;
-  max-width: 340px;
+  width: 40vw;
+  max-width: 300px;
   pointer-events: auto;
   touch-action: none;
 }
 
 body.is-mobile-device .mobile-joystick-base {
   position: absolute;
-  left: 78px;
-  bottom: 72px;
-  width: 118px;
-  height: 118px;
+  left: 72px;
+  bottom: 66px;
+  width: 110px;
+  height: 110px;
   transform: translate(-50%, 50%);
   border-radius: 50%;
   background: rgba(253, 251, 247, 0.42);
@@ -271,28 +430,26 @@ body.is-mobile-device .mobile-joystick-base.sprinting {
   box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28), 0 4px 0 0 #b45309;
 }
 
-/* Indicadores cardeais N/S/L/O dentro da base do analógico */
 body.is-mobile-device .mobile-joystick-dir {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: rgba(121, 79, 39, 0.28);
 }
-body.is-mobile-device .mobile-dir-n { top: 8px; left: 50%; transform: translateX(-50%); }
-body.is-mobile-device .mobile-dir-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
-body.is-mobile-device .mobile-dir-e { right: 8px; top: 50%; transform: translateY(-50%); }
-body.is-mobile-device .mobile-dir-w { left: 8px; top: 50%; transform: translateY(-50%); }
+body.is-mobile-device .mobile-dir-n { top: 7px; left: 50%; transform: translateX(-50%); }
+body.is-mobile-device .mobile-dir-s { bottom: 7px; left: 50%; transform: translateX(-50%); }
+body.is-mobile-device .mobile-dir-e { right: 7px; top: 50%; transform: translateY(-50%); }
+body.is-mobile-device .mobile-dir-w { left: 7px; top: 50%; transform: translateY(-50%); }
 
 body.is-mobile-device .mobile-joystick-base[data-dir="north"] .mobile-dir-n,
-body.is-mobile-device .mobile-joystick-base[data-dir="south"] .mobile-dir-s,
-body.is-mobile-device .mobile-joystick-base[data-dir="east"] .mobile-dir-e,
-body.is-mobile-device .mobile-joystick-base[data-dir="west"] .mobile-dir-w {
+body.is-mobile-device .mobile-joystick-base[data-dir="south"] .mobile-dir-s {
   background: #19c8b9;
   transform: translate(-50%, 0) scale(1.35);
 }
 body.is-mobile-device .mobile-joystick-base[data-dir="east"] .mobile-dir-e,
 body.is-mobile-device .mobile-joystick-base[data-dir="west"] .mobile-dir-w {
+  background: #19c8b9;
   transform: translate(0, -50%) scale(1.35);
 }
 
@@ -300,10 +457,10 @@ body.is-mobile-device .mobile-joystick-knob {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 50px;
-  height: 50px;
-  margin-top: -25px;
-  margin-left: -25px;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  margin-left: -23px;
   border-radius: 50%;
   background: #19c8b9;
   border: 3px solid #fdfbf7;
@@ -319,10 +476,10 @@ body.is-mobile-device .mobile-joystick-base.sprinting .mobile-joystick-knob {
 /* Cluster de Ações RPG no canto inferior direito */
 body.is-mobile-device .mobile-action-cluster {
   position: absolute;
-  right: calc(16px + env(safe-area-inset-right, 0px));
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  width: 224px;
-  height: 204px;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: 210px;
+  height: 186px;
   pointer-events: none;
 }
 
@@ -340,7 +497,7 @@ body.is-mobile-device .mobile-skill-btn {
   font-weight: 800;
   color: #794f27;
   background: rgba(253, 251, 247, 0.94);
-  border: 3px solid #7a583e;
+  border: 2.5px solid #7a583e;
   box-shadow: 0 4px 0 0 #5c3c26;
   cursor: pointer;
   padding: 0;
@@ -353,41 +510,41 @@ body.is-mobile-device .mobile-skill-btn.pressed {
   box-shadow: 0 1px 0 0 #5c3c26;
 }
 
-/* Botão Principal (Montar/Descer) no canto inferior direito */
+/* Botão Principal (Montar/Descer) */
 body.is-mobile-device .mobile-primary-btn {
   right: 4px;
   bottom: 4px;
-  width: 68px;
-  height: 68px;
+  width: 62px;
+  height: 62px;
   background: #19c8b9;
   color: #fdfbf7;
   border-color: #0f8e83;
-  box-shadow: 0 5px 0 0 #0b6e66;
+  box-shadow: 0 4px 0 0 #0b6e66;
   gap: 2px;
 }
 
 body.is-mobile-device .mobile-primary-btn svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 body.is-mobile-device .mobile-primary-btn span {
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   line-height: 1;
 }
 
 body.is-mobile-device .mobile-primary-btn.is-mounted {
   background: #ea580c;
   border-color: #9a3412;
-  box-shadow: 0 5px 0 0 #7c2d12;
+  box-shadow: 0 4px 0 0 #7c2d12;
 }
 
 /* Botão Contextual Interagir / Coletar */
 body.is-mobile-device .mobile-interact-btn {
-  right: 84px;
-  bottom: 8px;
-  width: 58px;
-  height: 58px;
+  right: 76px;
+  bottom: 6px;
+  width: 54px;
+  height: 54px;
   background: #f59e0b;
   color: #fdfbf7;
   border-color: #b45309;
@@ -396,36 +553,36 @@ body.is-mobile-device .mobile-interact-btn {
 }
 
 body.is-mobile-device .mobile-interact-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 body.is-mobile-device .mobile-interact-btn span {
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   line-height: 1;
 }
 
 /* 4 Botões de Skill / Troca de Dragão dispostos em arco ergonômico */
 body.is-mobile-device .mobile-skill-btn {
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
 }
 
-body.is-mobile-device .mobile-arc-0 { right: 148px; bottom: 26px; }
-body.is-mobile-device .mobile-arc-1 { right: 132px; bottom: 84px; }
-body.is-mobile-device .mobile-arc-2 { right: 82px; bottom: 126px; }
-body.is-mobile-device .mobile-arc-3 { right: 20px; bottom: 136px; }
+body.is-mobile-device .mobile-arc-0 { right: 138px; bottom: 20px; }
+body.is-mobile-device .mobile-arc-1 { right: 120px; bottom: 74px; }
+body.is-mobile-device .mobile-arc-2 { right: 74px; bottom: 112px; }
+body.is-mobile-device .mobile-arc-3 { right: 16px; bottom: 120px; }
 
 body.is-mobile-device .mobile-skill-btn.mode-skill {
   background: #e6f9f6;
   border-color: #19c8b9;
-  box-shadow: 0 4px 0 0 #0f8e83;
+  box-shadow: 0 3px 0 0 #0f8e83;
 }
 
 body.is-mobile-device .mobile-skill-btn.is-active-dragon {
   background: #fef3c7;
   border-color: #f59e0b;
-  box-shadow: 0 4px 0 0 #b45309;
+  box-shadow: 0 3px 0 0 #b45309;
 }
 
 body.is-mobile-device .mobile-skill-btn.on-cooldown {
@@ -437,16 +594,16 @@ body.is-mobile-device .mobile-skill-badge {
   position: absolute;
   top: -4px;
   right: -4px;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   background: #794f27;
   color: #fdfbf7;
-  font-size: 0.62rem;
+  font-size: 0.58rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #fdfbf7;
+  border: 1.5px solid #fdfbf7;
 }
 
 body.is-mobile-device .mobile-skill-cd {
@@ -456,7 +613,7 @@ body.is-mobile-device .mobile-skill-cd {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 900;
   color: #fdfbf7;
   background: rgba(121, 79, 39, 0.56);
@@ -469,18 +626,18 @@ body.is-mobile-device .mobile-skill-cd:empty {
 /* Botões Subir / Descer Voo */
 body.is-mobile-device .mobile-flight-controls {
   position: absolute;
-  right: 196px;
-  bottom: 92px;
+  right: 178px;
+  bottom: 82px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   pointer-events: none;
 }
 
 body.is-mobile-device .mobile-flight-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   background: #fdfbf7;
   border-color: #19c8b9;
   color: #0f8e83;
@@ -488,42 +645,88 @@ body.is-mobile-device .mobile-flight-btn {
 }
 
 body.is-mobile-device .mobile-flight-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* ==========================================================================
-   6. Modais 100% Responsivos em Paisagem Mobile
+   8. Modais 100% Proporcionais e Roláveis no Mobile (Paisagem & Retrato)
    ========================================================================== */
-body.is-mobile-device .coding-modal-card,
+body.is-mobile-device .crafting-modal,
+body.is-mobile-device .hero-selection-modal,
+body.is-mobile-device .expanded-map-modal,
+body.is-mobile-device .ac-dialogue-modal,
+body.is-mobile-device .cromos-shop-modal,
+body.is-mobile-device .character-creator-overlay {
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)) !important;
+  box-sizing: border-box !important;
+}
+
+/* Cartões de modal genéricos (Auth, Perfil, P2P, Configs, Logout, Novo Item, Crafting, Coding) */
 body.is-mobile-device .crafting-card,
-body.is-mobile-device #backpack-modal.is-expanded .ac-pocket-card {
-  width: calc(100dvw - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
-  max-width: none !important;
-  height: calc(100dvh - 14px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
-  max-height: none !important;
+body.is-mobile-device .coding-modal-card,
+body.is-mobile-device .hero-selection-card,
+body.is-mobile-device .expanded-map-card,
+body.is-mobile-device #backpack-modal.state-expanded .ac-pocket-card,
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-shell,
+body.is-mobile-device .cromos-shop-card,
+body.is-mobile-device .character-creator-card {
+  max-width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  border-radius: 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+/* Modais full-screen ocupam largura e altura completas disponíveis */
+body.is-mobile-device #coding-modal .crafting-card,
+body.is-mobile-device #coding-modal .coding-modal-card,
+body.is-mobile-device #crafting-modal .crafting-card,
+body.is-mobile-device #expanded-map-modal .expanded-map-card,
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-shell {
+  width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Cabeçalhos de modais compactos para sobrar altura útil em paisagem */
+body.is-mobile-device .crafting-header,
+body.is-mobile-device .expanded-map-header,
+body.is-mobile-device .hero-selection-header {
+  padding: 8px 14px !important;
+  min-height: 40px !important;
+  flex: none !important;
+}
+
+body.is-mobile-device .crafting-title,
+body.is-mobile-device .expanded-map-title {
+  font-size: 0.92rem !important;
+}
+
+/* Corpos de modais sempre roláveis verticalmente */
+body.is-mobile-device .crafting-body,
+body.is-mobile-device .hero-selection-body,
+body.is-mobile-device .ac-dock-expanded-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px !important;
+}
+
+/* Caixa de diálogo NPC compacta na parte inferior */
+body.is-mobile-device .ac-dialogue-box,
+body.is-mobile-device .npc-dialogue-box {
+  width: min(620px, calc(100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  max-height: 54dvh !important;
+  overflow-y: auto !important;
+  padding: 12px 16px !important;
   border-radius: 18px !important;
 }
 
-body.is-mobile-device .npc-dialogue-box {
-  width: calc(100dvw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  max-width: 680px;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-}
-
-body.is-mobile-device #expanded-map-modal .expanded-map-card {
-  width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-  height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  max-width: none;
-  max-height: none;
-}
-
-body.is-mobile-device #expanded-map-canvas {
-  touch-action: none;
-}
-
 /* ==========================================================================
-   7. Banner PWA iOS Safari ("Adicionar à Tela Inicial")
+   9. Banner PWA iOS Safari ("Adicionar à Tela Inicial")
    ========================================================================== */
 body.is-mobile-device .mobile-ios-pwa-banner {
   position: fixed;
@@ -531,11 +734,11 @@ body.is-mobile-device .mobile-ios-pwa-banner {
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 100050;
-  width: min(480px, calc(100dvw - 24px));
+  width: min(460px, calc(100dvw - 24px));
   background: #fdfbf7;
   border: 3px solid #7a583e;
   border-radius: 20px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   box-shadow: 0 5px 0 0 #5c3c26;
   align-items: center;
   gap: 10px;
@@ -545,8 +748,8 @@ body.is-mobile-device .mobile-ios-pwa-banner {
 
 body.is-mobile-device .mobile-ios-pwa-icon {
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: #e6f9f6;
   border: 2px solid #19c8b9;
@@ -561,20 +764,20 @@ body.is-mobile-device .mobile-ios-pwa-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 
 body.is-mobile-device .mobile-ios-pwa-text strong {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 900;
   color: #0f8e83;
 }
 
 body.is-mobile-device .mobile-ios-pwa-close {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 2px solid #c4b89e;
   background: #f7f3df;
@@ -586,7 +789,7 @@ body.is-mobile-device .mobile-ios-pwa-close {
 }
 
 /* ==========================================================================
-   8. Overlay de Orientação Vertical (Forçar Paisagem no Jogo)
+   10. Overlay de Orientação Vertical (Forçar Paisagem no Jogo)
    ========================================================================== */
 body.is-mobile-device .mobile-rotate-overlay {
   position: fixed;
@@ -604,7 +807,7 @@ body.is-mobile-device .mobile-rotate-card {
   background: #fdfbf7;
   border: 3px solid #7a583e;
   border-radius: 24px;
-  padding: 28px 22px;
+  padding: 26px 20px;
   text-align: center;
   color: #794f27;
   box-shadow: 0 6px 0 0 #5c3c26;
@@ -615,8 +818,8 @@ body.is-mobile-device .mobile-rotate-card {
 }
 
 body.is-mobile-device .mobile-rotate-svg-wrap {
-  width: 84px;
-  height: 84px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   background: #e6f9f6;
   border: 3px solid #19c8b9;
@@ -634,14 +837,14 @@ body.is-mobile-device .mobile-rotate-svg-wrap {
 
 body.is-mobile-device .mobile-rotate-card h2 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 900;
   color: #794f27;
 }
 
 body.is-mobile-device .mobile-rotate-card p {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
   color: #725d42;
@@ -659,7 +862,7 @@ body.is-mobile-device .mobile-rotate-btn {
   background: #19c8b9;
   color: #fdfbf7;
   font-family: 'Nunito', 'Outfit', sans-serif;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 800;
   box-shadow: 0 4px 0 0 #0b6e66;
   cursor: pointer;

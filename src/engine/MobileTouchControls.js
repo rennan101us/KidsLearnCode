@@ -393,7 +393,7 @@ export class MobileTouchControls {
         const pts = Array.from(this.canvasPointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         const ratio = dist / this.pinchStartDist;
-        const nextZoom = Math.max(0.55, Math.min(2.2, this.pinchStartZoom * ratio));
+        const nextZoom = Math.max(0.45, Math.min(1.6, this.pinchStartZoom * ratio));
         this.app.camera.zoom = nextZoom;
         if (this.app.tileMap) {
           this.app.tileMap.playCameraZoom = nextZoom;
@@ -451,8 +451,12 @@ export class MobileTouchControls {
       btnBackpack.dataset.mobileBound = '1';
       btnBackpack.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         const modal = document.getElementById('backpack-modal');
-        const isExpanded = modal?.classList.contains('is-expanded');
+        const isExpanded = Boolean(
+          modal?.classList.contains('state-expanded') ||
+          modal?.dataset?.dockState === 'expanded'
+        );
         if (typeof this.app?.setInventoryDockState === 'function') {
           this.app.setInventoryDockState(isExpanded ? 'collapsed' : 'expanded', true);
         } else if (isExpanded) {
@@ -460,6 +464,7 @@ export class MobileTouchControls {
         } else {
           document.getElementById('btn-dock-toggle-expand')?.click();
         }
+        btnBackpack.classList.toggle('active', !isExpanded);
       });
     }
 
@@ -468,13 +473,45 @@ export class MobileTouchControls {
       btnChat.dataset.mobileBound = '1';
       btnChat.addEventListener('click', (e) => {
         e.preventDefault();
-        const chatEl = document.getElementById('chat-container');
+        e.stopPropagation();
+        const chatEl = document.getElementById('game-chat-bar');
         if (!chatEl) return;
-        const open = chatEl.classList.toggle('mobile-chat-open');
+        const open = !chatEl.classList.contains('mobile-chat-open');
+        chatEl.classList.toggle('mobile-chat-open', open);
+        chatEl.style.display = open ? 'flex' : 'none';
         btnChat.classList.toggle('active', open);
         if (open) {
-          chatEl.querySelector('input')?.focus();
+          const input = document.getElementById('game-chat-input');
+          setTimeout(() => input?.focus(), 40);
         }
+      });
+
+      // Fecha a barra de chat mobile automaticamente ao enviar mensagem
+      const btnSendChat = document.getElementById('btn-send-chat');
+      btnSendChat?.addEventListener('click', () => {
+        if (!this.enabled) return;
+        const chatEl = document.getElementById('game-chat-bar');
+        chatEl?.classList.remove('mobile-chat-open');
+        if (chatEl) chatEl.style.display = 'none';
+        btnChat.classList.remove('active');
+      });
+    }
+
+    // Permite tocar em qualquer área do minimapa compacto para abrir o Mapa Mundi sem ativar o analógico
+    const minimapHud = document.getElementById('minimap-hud');
+    if (minimapHud && !minimapHud.dataset.mobileBound) {
+      minimapHud.dataset.mobileBound = '1';
+      minimapHud.addEventListener('pointerdown', (e) => {
+        if (!this.enabled) return;
+        e.stopPropagation();
+      });
+      minimapHud.addEventListener('click', (e) => {
+        if (!this.enabled) return;
+        // Se clicou no botão interno de expandir, deixa o handler nativo abrir sem alternar 2x
+        if (e.target?.closest?.('#btn-minimap-expand')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.app?.minimap?.setExpanded?.(true);
       });
     }
   }

@@ -4,12 +4,21 @@
  * e-mails via Resend (no-reply): recibo para o pagador/responsável + autorização para a criança.
  */
 
+import crypto from 'node:crypto';
 import { sendResendEmail } from './send-email.js';
+import { isProductionRuntime } from './_firebase-admin.js';
 import {
   recordActivePaymentInFirestore,
   recordFamilyPackInFirestore,
   normalizeFamilyEmails
 } from './_payment-store.js';
+
+function timingSafeSecretEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length === 0 || bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function formatBrl(cents) {
   const val = (Number(cents || 0) / 100).toFixed(2).replace('.', ',');
@@ -23,13 +32,19 @@ export default async function handler(req, res) {
   }
 
   const expectedSecret = (process.env.ABACATEPAY_WEBHOOK_SECRET || '').trim();
-  if (expectedSecret) {
+  if (!expectedSecret) {
+    if (isProductionRuntime()) {
+      console.error('[abacatepay-webhook] ABACATEPAY_WEBHOOK_SECRET não configurada em produção.');
+      res.status(500).json({ error: 'Webhook secret não configurado no servidor.' });
+      return;
+    }
+  } else {
     const provided =
       req.query?.webhookSecret ||
       req.headers['x-webhook-secret'] ||
       req.headers['x-abacatepay-secret'] ||
       '';
-    if (String(provided) !== expectedSecret) {
+    if (!timingSafeSecretEqual(provided, expectedSecret)) {
       res.status(401).json({ error: 'Webhook secret inválido.' });
       return;
     }
@@ -82,6 +97,11 @@ export default async function handler(req, res) {
       paymentRecorded = true;
     } catch (err) {
       console.error('[abacatepay-webhook] Erro ao registrar pagamento no Firestore:', err);
+      res.status(500).json({
+        received: false,
+        error: 'Falha ao persistir pagamento no Firestore. Solicitando retry do webhook.'
+      });
+      return;
     }
   }
 

@@ -16,8 +16,7 @@
  */
 
 import { verifyVerificationToken, sendResendEmail } from './send-email.js';
-
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'kidslearncode-f3a53';
+import { firestoreAdminPatch } from './_firebase-admin.js';
 
 function escapeHtml(str = '') {
   return String(str)
@@ -55,7 +54,6 @@ async function markEmailVerifiedInFirestore({
   faceMatchScore = null,
   livenessPassed = null
 }) {
-  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/email_verifications/${encodeURIComponent(uid)}`;
   const baseFields = {
     uid: { stringValue: String(uid) },
     verified: { booleanValue: true },
@@ -70,44 +68,21 @@ async function markEmailVerifiedInFirestore({
   };
 
   const auditFields = { ...baseFields };
-  let hasExtraAudit = false;
 
   if (docType && typeof docType === 'string') {
     auditFields.docType = { stringValue: docType.trim().slice(0, 32) };
-    hasExtraAudit = true;
   }
   if (typeof estimatedAge === 'number' && Number.isFinite(estimatedAge) && estimatedAge >= 0 && estimatedAge <= 120) {
     auditFields.estimatedAge = { integerValue: String(Math.round(estimatedAge)) };
-    hasExtraAudit = true;
   }
   if (typeof faceMatchScore === 'number' && Number.isFinite(faceMatchScore) && faceMatchScore >= 0 && faceMatchScore <= 100) {
     auditFields.faceMatchScore = { integerValue: String(Math.round(faceMatchScore)) };
-    hasExtraAudit = true;
   }
   if (typeof livenessPassed === 'boolean') {
     auditFields.livenessPassed = { booleanValue: livenessPassed };
-    hasExtraAudit = true;
   }
 
-  let res = await fetch(url, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: auditFields })
-  });
-
-  // Fallback seguro caso as novas firestore.rules ainda não tenham sido publicadas
-  if (!res.ok && res.status === 403 && hasExtraAudit) {
-    res = await fetch(url, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: baseFields })
-    });
-  }
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Firestore REST error (${res.status}): ${errText.slice(0, 200)}`);
-  }
+  await firestoreAdminPatch(`email_verifications/${encodeURIComponent(uid)}`, auditFields);
   return true;
 }
 
@@ -120,7 +95,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
   <title>${escapeHtml(title)} — Kids Learn Code</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -151,11 +126,11 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
     }
     .header h1 {
       margin: 0;
-      font-family: 'Cinzel', serif;
+      font-family: 'Outfit', 'Nunito', sans-serif;
       font-size: 1.55rem;
       font-weight: 800;
       color: #ffffff;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.4px;
     }
     .header p {
       margin: 4px 0 0;

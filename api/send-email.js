@@ -15,6 +15,12 @@
 
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
+import {
+  verifyFirebaseIdToken,
+  checkRateLimit,
+  getClientIp,
+  getRequiredSecret
+} from './_firebase-admin.js';
 
 export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
 
@@ -27,12 +33,9 @@ function escapeHtml(str = '') {
 }
 
 export function getVerificationSecret() {
-  return (
-    process.env.EMAIL_VERIFY_SECRET ||
-    process.env.RESEND_API_KEY ||
-    process.env.BREVO_API_KEY ||
-    process.env.SMTP_PASS ||
-    'kidslearncode-ilha-lua-verify-fallback-secret'
+  return getRequiredSecret(
+    ['EMAIL_VERIFY_SECRET', 'RESEND_API_KEY', 'BREVO_API_KEY', 'SMTP_PASS'],
+    'EMAIL_VERIFY_SECRET'
   );
 }
 
@@ -563,6 +566,25 @@ export default async function handler(req, res) {
     return;
   }
 
+  const auth = await verifyFirebaseIdToken(req);
+  if (!auth.ok) {
+    res.status(auth.status).json({ success: false, error: auth.error });
+    return;
+  }
+
+  const clientIp = getClientIp(req);
+  const userRl = checkRateLimit(`send-email:uid:${auth.uid}`, { max: 5, windowMs: 10 * 60_000 });
+  const ipRl = checkRateLimit(`send-email:ip:${clientIp}`, { max: 15, windowMs: 10 * 60_000 });
+  if (!userRl.allowed || !ipRl.allowed) {
+    const retry = Math.max(userRl.retryAfterSec, ipRl.retryAfterSec);
+    res.setHeader('Retry-After', String(retry));
+    res.status(429).json({
+      success: false,
+      error: 'Muitos envios de e-mail em pouco tempo. Aguarde alguns minutos.'
+    });
+    return;
+  }
+
   const { to, type, payload } = req.body || {};
   if (!to || !String(to).includes('@') || !type) {
     res.status(400).json({ error: 'Parâmetros "to" e "type" são obrigatórios.' });
@@ -575,13 +597,20 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (type === 'verify_email' && !payload?.uid) {
-    res.status(400).json({ error: 'Parâmetro "payload.uid" é obrigatório para verificação de e-mail.' });
-    return;
+  const safePayload = { ...(payload && typeof payload === 'object' ? payload : {}) };
+  if (type === 'verify_email') {
+    safePayload.uid = auth.uid;
+    if (!safePayload.childEmail && auth.email) {
+      safePayload.childEmail = auth.email;
+    }
   }
 
   try {
-    const result = await sendResendEmail({ to: String(to).trim().toLowerCase(), type, payload });
+    const result = await sendResendEmail({
+      to: String(to).trim().toLowerCase(),
+      type,
+      payload: safePayload
+    });
     if (!result.ok) {
       res.status(result.skipped ? 503 : 502).json({ success: false, error: result.error });
       return;

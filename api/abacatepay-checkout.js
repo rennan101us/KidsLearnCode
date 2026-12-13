@@ -5,11 +5,22 @@
  */
 
 import { evaluateCoupon, getBasePriceCents } from './validate-coupon.js';
+import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
 import {
   recordActivePaymentInFirestore,
   recordFamilyPackInFirestore,
   normalizeFamilyEmails
 } from './_payment-store.js';
+
+function sanitizeRedirectUrl(rawUrl, fallbackUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))) {
+      return parsed.toString();
+    }
+  } catch {}
+  return fallbackUrl;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -17,17 +28,34 @@ export default async function handler(req, res) {
     return;
   }
 
+  const auth = await verifyFirebaseIdToken(req);
+  if (!auth.ok) {
+    res.status(auth.status).json({ success: false, error: auth.error });
+    return;
+  }
+
+  const rl = checkRateLimit(`checkout:${auth.uid}`, { max: 10, windowMs: 10 * 60_000 });
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ success: false, error: 'Muitas tentativas de checkout. Aguarde alguns minutos.' });
+    return;
+  }
+
   const {
-    uid,
-    email,
+    email: bodyEmail,
     name = 'Aventureiro',
     parentEmail = null,
     couponCode = '',
     planType = 'individual',
     familyEmails = [],
-    returnUrl = 'https://kids-learn-code.vercel.app/play',
-    completionUrl = 'https://kids-learn-code.vercel.app/play?payment=success'
+    returnUrl: rawReturnUrl = 'https://kids-learn-code.vercel.app/play',
+    completionUrl: rawCompletionUrl = 'https://kids-learn-code.vercel.app/play?payment=success'
   } = req.body || {};
+
+  const uid = auth.uid;
+  const email = auth.email || String(bodyEmail || '').trim().toLowerCase();
+  const returnUrl = sanitizeRedirectUrl(rawReturnUrl, 'https://kids-learn-code.vercel.app/play');
+  const completionUrl = sanitizeRedirectUrl(rawCompletionUrl, 'https://kids-learn-code.vercel.app/play?payment=success');
 
   if (!uid || !email) {
     res.status(400).json({ success: false, error: 'Dados da conta (uid e email) são obrigatórios.' });

@@ -4,6 +4,7 @@
  * (?payment=success), garantindo ativação imediata no Firestore mesmo antes do webhook chegar.
  */
 
+import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
 import {
   recordActivePaymentInFirestore,
   recordFamilyPackInFirestore,
@@ -16,11 +17,21 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { uid, billingId = '' } = req.body || {};
-  if (!uid) {
-    res.status(400).json({ paid: false, error: 'Parâmetro uid é obrigatório.' });
+  const auth = await verifyFirebaseIdToken(req);
+  if (!auth.ok) {
+    res.status(auth.status).json({ paid: false, error: auth.error });
     return;
   }
+
+  const rl = checkRateLimit(`payment-status:${auth.uid}`, { max: 20, windowMs: 5 * 60_000 });
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ paid: false, error: 'Muitas consultas seguidas. Aguarde um instante.' });
+    return;
+  }
+
+  const { billingId = '' } = req.body || {};
+  const uid = auth.uid;
 
   const apiKey = (process.env.ABACATEPAY_API_KEY || '').trim();
   if (!apiKey) {

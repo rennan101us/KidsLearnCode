@@ -587,6 +587,10 @@ class RPGApplication {
     if ((this.player.x === undefined || this.player.y === undefined || isNaN(this.player.x) || isNaN(this.player.y)) && this.tileMap.spawnPoint) {
       this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
     }
+    if (this.mobileEnv?.isMobile && this.camera) {
+      this.camera.zoom = 0.72;
+      if (this.tileMap) this.tileMap.playCameraZoom = 0.72;
+    }
     this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
 
     // Populate the asset drawer
@@ -2289,8 +2293,8 @@ class RPGApplication {
         document.activeElement.blur();
       }
 
-      // Apply the configured Play Mode camera zoom
-      this.camera.zoom = this.tileMap.playCameraZoom || 1.0;
+      // Apply the configured Play Mode camera zoom (mais afastado no mobile para visão ampla)
+      this.camera.zoom = this.mobileEnv?.isMobile ? 0.72 : (this.tileMap.playCameraZoom || 1.0);
 
       btnPlay.classList.add('active');
       btnEdit.classList.remove('active');
