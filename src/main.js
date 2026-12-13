@@ -7628,29 +7628,32 @@ class RPGApplication {
     }
   }
 
-  resolveTentSceneForTile(tx, ty) {
-    // Match tent to the closest NPC in Volcanic Camp so each NPC has a personalized interior!
-    const npcToTent = {
+  resolveTentSceneForTile(tx, ty, isIgloo = false) {
+    // Match tent/igloo to the closest NPC so each NPC has a personalized interior!
+    const npcToScene = {
       npc_owl_professor: 'tent_arquimedes',
       npc_bull_blacksmith: 'tent_brutus',
       char_wolf_hunter_m: 'tent_ragnar',
-      char_wolf_hunter_f: 'tent_lyra'
+      char_wolf_hunter_f: 'tent_lyra',
+      npc_penguin_angler: 'igloo_pingo',
+      char_bat_vampire_m: 'igloo_vlad',
+      char_bat_vampire_f: 'igloo_carmilla'
     };
-    let bestTent = 'tent_adventurer';
+    let bestScene = isIgloo ? 'igloo_polar' : 'tent_adventurer';
     let bestDist = 8;
     const chars = this.tileMap?.layers?.characters;
     if (chars) {
       for (const [k, c] of chars.entries()) {
-        if (!c || !npcToTent[c.tileId]) continue;
+        if (!c || !npcToScene[c.tileId]) continue;
         const [cx, cy] = k.split(',').map(Number);
         const d = Math.hypot(cx - tx, cy - ty);
         if (d < bestDist) {
           bestDist = d;
-          bestTent = npcToTent[c.tileId];
+          bestScene = npcToScene[c.tileId];
         }
       }
     }
-    return bestTent;
+    return bestScene;
   }
 
   updateHouseExpansionHUD() {
@@ -7800,8 +7803,9 @@ class RPGApplication {
     // 1. Prioridade máxima: Colisores de Entrada ajustáveis pelo Admin (collider_door_house / collider_door_tent)
     const doorCol = this.tileMap.getTile('colliders', ptx, pty);
     if (doorCol && (doorCol.tileId === 'collider_door_house' || doorCol.tileId === 'collider_door_tent')) {
+      const nearIgloo = this.tileMap.getTile('solid', ptx, pty - 1)?.tileId === 'struct_polar_igloo';
       const targetScene = doorCol.tileId === 'collider_door_tent'
-        ? this.resolveTentSceneForTile(ptx, pty)
+        ? this.resolveTentSceneForTile(ptx, pty, nearIgloo)
         : 'house';
       this._indoorAutoEnterCooldownUntil = now + 2000;
       soundFX.playPop(1.05);
@@ -7815,7 +7819,7 @@ class RPGApplication {
     }
 
     // 2. Fallback automático SOMENTE se não houver collider_door_* personalizado perto da construção
-    //    e SOMENTE na porta frontal (centro inferior da casa/tenda), nunca nas laterais ou costas!
+    //    e SOMENTE na porta frontal (centro inferior da casa/tenda/iglu), nunca nas laterais ou costas!
     let hasCustomDoorNearby = false;
     for (let cy = pty - 3; cy <= pty + 3 && !hasCustomDoorNearby; cy++) {
       for (let cx = ptx - 3; cx <= ptx + 3 && !hasCustomDoorNearby; cx++) {
@@ -7832,14 +7836,15 @@ class RPGApplication {
       const tid = String(cellNorth.tileId);
       const isPlayerHouse = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'struct_cromos_shop' || cellNorth.indoorTarget === 'house';
       const isTent = tid === 'prop_tent_adventurer';
-      if (isPlayerHouse || isTent) {
+      const isIgloo = tid === 'struct_polar_igloo';
+      if (isPlayerHouse || isTent || isIgloo) {
         const rx = cellNorth.rootX ?? ptx;
         const ry = cellNorth.rootY ?? (pty - 1);
         const isFrontDoor = isPlayerHouse
           ? (ptx === rx + 1 && (pty - 1) === ry + 2)
           : ((ptx === rx || ptx === rx + 1) && (pty - 1) >= ry + 1);
         if (isFrontDoor) {
-          const targetScene = isTent ? this.resolveTentSceneForTile(ptx, pty - 1) : 'house';
+          const targetScene = (isTent || isIgloo) ? this.resolveTentSceneForTile(ptx, pty - 1, isIgloo) : 'house';
           this._indoorAutoEnterCooldownUntil = now + 2000;
           soundFX.playPop(1.05);
           this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {

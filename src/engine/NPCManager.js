@@ -136,7 +136,9 @@ export class NPCManager {
           }
 
           // Se for NPC Mestre/Herói com identidade única e já foi descoberto, remove duplicata residual
-          const isMasterNpc = lower.startsWith('npc_') || !!MASTER_NPC_CONFIGS[tileId];
+          // EXCEÇÃO: Barnabé (npc_alligator_ferryman) precisa estar presente em TODOS os 4 cais do arquipélago!
+          const allowMultipleInstances = tileId === 'npc_alligator_ferryman';
+          const isMasterNpc = !allowMultipleInstances && (lower.startsWith('npc_') || !!MASTER_NPC_CONFIGS[tileId]);
           if (isMasterNpc && discoveredTileIds.has(tileId)) {
             layer.delete(key);
             continue;

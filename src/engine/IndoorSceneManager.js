@@ -120,6 +120,78 @@ export const INDOOR_TEMPLATES = {
     exitWidth: 1,
     allowBuilding: true
   },
+  igloo_pingo: {
+    id: 'igloo_pingo',
+    name: 'Iglu do Pescador Pingo',
+    floorTile: 'tile_ground_snow',
+    wallTile: null,
+    isDiorama: true,
+    dioramaTheme: 'igloo_frost',
+    width: 9,
+    height: 7,
+    originX: 0,
+    originY: 0,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    exitWidth: 1,
+    allowBuilding: false
+  },
+  igloo_vlad: {
+    id: 'igloo_vlad',
+    name: 'Iglu de Vlad',
+    floorTile: 'tile_ground_snow',
+    wallTile: null,
+    isDiorama: true,
+    dioramaTheme: 'igloo_twilight',
+    width: 9,
+    height: 7,
+    originX: 0,
+    originY: 0,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    exitWidth: 1,
+    allowBuilding: false
+  },
+  igloo_carmilla: {
+    id: 'igloo_carmilla',
+    name: 'Iglu de Carmilla',
+    floorTile: 'tile_ground_snow',
+    wallTile: null,
+    isDiorama: true,
+    dioramaTheme: 'igloo_twilight',
+    width: 9,
+    height: 7,
+    originX: 0,
+    originY: 0,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    exitWidth: 1,
+    allowBuilding: false
+  },
+  igloo_polar: {
+    id: 'igloo_polar',
+    name: 'Iglu Polar',
+    floorTile: 'tile_ground_snow',
+    wallTile: null,
+    isDiorama: true,
+    dioramaTheme: 'igloo_frost',
+    width: 9,
+    height: 7,
+    originX: 0,
+    originY: 0,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    exitWidth: 1,
+    allowBuilding: false
+  },
   cave_glacial: {
     id: 'cave_glacial',
     name: 'Caverna dos Icebergs',
@@ -428,6 +500,30 @@ export class IndoorSceneManager {
         place(decor, 3, 3, 'prop_round_rug', 2, 2);
         place(solid, 1, 0, 'prop_bed_straw', 1, 2);
         place(solid, 6, 0, 'prop_table_lamp', 1, 1);
+      } else if (tpl.id === 'igloo_pingo') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 3, 0, 'prop_fireplace_lit', 2, 2);
+        place(solid, 1, 0, 'prop_bed_straw', 1, 2);
+        place(solid, 6, 0, 'prop_glacial_crate', 1, 1);
+        place(solid, 7, 0, 'prop_glacial_crate', 1, 1);
+        place(solid, 7, 4, 'prop_table_lamp', 1, 1);
+      } else if (tpl.id === 'igloo_vlad') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 1, 0, 'prop_bookshelf_wood', 1, 2);
+        place(solid, 3, 0, 'prop_bed_canopy', 2, 2);
+        place(solid, 6, 0, 'prop_table_lamp', 1, 1);
+        place(solid, 7, 4, 'prop_chair_wood', 1, 1);
+      } else if (tpl.id === 'igloo_carmilla') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 1, 0, 'prop_wardrobe_wood', 1, 2);
+        place(solid, 3, 0, 'prop_cozy_sofa', 2, 1);
+        place(solid, 6, 0, 'prop_table_lamp', 1, 1);
+        place(solid, 7, 0, 'prop_indoor_plant', 1, 1);
+      } else if (tpl.id === 'igloo_polar') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 3, 0, 'prop_fireplace_lit', 2, 2);
+        place(solid, 1, 0, 'prop_bed_straw', 1, 2);
+        place(solid, 7, 0, 'prop_table_lamp', 1, 1);
       }
     } else {
       // Caves & Underwater scenes
@@ -635,7 +731,9 @@ export class IndoorSceneManager {
       tent_scholar: { wall: '#f7ecd4', stripe: '#ebd9b5', wainscot: '#a86034', trim: '#5c3c26', curtain: '#d97706', curtainDark: '#92400e' },
       tent_forge: { wall: '#d6cbc0', stripe: '#c4b5a6', wainscot: '#52667d', trim: '#3c5063', curtain: '#ea580c', curtainDark: '#9a3412' },
       tent_hunter: { wall: '#efe2c6', stripe: '#e0ceab', wainscot: '#8f5232', trim: '#5c3c26', curtain: '#db5b58', curtainDark: '#991b1b' },
-      tent_nature: { wall: '#eef7ec', stripe: '#dcecd8', wainscot: '#99603a', trim: '#2a7243', curtain: '#45a853', curtainDark: '#214b34' }
+      tent_nature: { wall: '#eef7ec', stripe: '#dcecd8', wainscot: '#99603a', trim: '#2a7243', curtain: '#45a853', curtainDark: '#214b34' },
+      igloo_frost: { wall: '#e0f2fe', stripe: '#bae6fd', wainscot: '#7dd3fc', trim: '#0284c7', curtain: '#38bdf8', curtainDark: '#0369a1' },
+      igloo_twilight: { wall: '#e0e7ff', stripe: '#c7d2fe', wainscot: '#6366f1', trim: '#312e81', curtain: '#a855f7', curtainDark: '#581c87' }
     };
     const th = themes[tpl.dioramaTheme] || themes.house;
 
