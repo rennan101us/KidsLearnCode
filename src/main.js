@@ -5830,17 +5830,38 @@ class RPGApplication {
   async exitToHome({ save = true, dismiss } = {}) {
     if (this.exitingToHome) return;
     this.exitingToHome = true;
+
+    const withTimeout = (promise, ms = 2000) => Promise.race([
+      Promise.resolve(promise).catch((err) => {
+        console.warn('[RPGApplication] Passo de saída ignorado após erro:', err);
+      }),
+      new Promise((resolve) => setTimeout(resolve, ms))
+    ]);
+
+    const doCleanup = async () => {
+      try { dismiss?.(); } catch (_) {}
+      try { this.stopPlaytimeController(); } catch (_) {}
+      try { musicManager?.stop?.(150); } catch (_) {}
+      if (save) {
+        await withTimeout(this.saveGameToStorage(true), 2000);
+      }
+      if (this.supabaseClient?.signOut) {
+        await withTimeout(this.supabaseClient.signOut(), 2000);
+      }
+    };
+
+    const homeUrl = 'index.html';
     try {
-      await window.pageTransition(async () => {
-        dismiss?.();
-        this.stopPlaytimeController();
-        if (save) await this.saveGameToStorage(true);
-        await this.supabaseClient?.signOut();
-      }, '/', 'back');
+      if (typeof window.pageTransition === 'function') {
+        await withTimeout(window.pageTransition(doCleanup, homeUrl, 'back'), 5500);
+      } else {
+        await doCleanup();
+      }
     } catch (error) {
-      this.exitingToHome = false;
-      console.error('[RPGApplication] Erro ao sair:', error);
-      this.showToast('Não foi possível sair da ilha. Tente novamente.');
+      console.error('[RPGApplication] Erro ao sair (forçando redirecionamento):', error);
+    } finally {
+      // Garantia absoluta de ir para a Home Page sem nunca travar na transição
+      window.location.replace(homeUrl);
     }
   }
 
@@ -6098,7 +6119,7 @@ class RPGApplication {
       }
 
       // Update Chest Opening FX (shake, burst glow, confetti, puff)
-      this.chestOpeningFX?.update(deltaTime, activeBounds);
+      this.chestOpeningFX?.update(dtSec, activeBounds);
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
@@ -8752,6 +8773,20 @@ class RPGApplication {
       this.camera?.follow(this.player.x + 32, this.player.y + 32, 1.0);
       this.ferryVoyage = null;
       soundFX.playPop(1.3);
+      // Sincroniza bioma e inicia imediatamente a música da ilha de destino
+      if (this.biomeWeatherController) {
+        this.biomeWeatherController.biomeCheckCooldown = 0;
+        const arrivedBiome = this.biomeWeatherController.getBiomeAt(this.player.x + 32, this.player.y + 32, this.tileMap);
+        const destNameLower = String(v.dest?.name || '').toLowerCase();
+        const fallbackIslandId = destNameLower.includes('glacial') ? 'ilha_glacial'
+          : destNameLower.includes('vulc') ? 'ilha_vulcanica'
+          : destNameLower.includes('tempest') ? 'ilha_tempestade'
+          : 'ilha_lua';
+        const targetIslandId = (arrivedBiome && arrivedBiome.id && arrivedBiome.id !== 'mar_aberto')
+          ? arrivedBiome.id
+          : fallbackIslandId;
+        musicManager.playIslandTheme(targetIslandId, 850);
+      }
       this.showToast(`Chegou em ${v.dest.name}!`, 3200);
       this.triggerAutoSave();
     }
@@ -10446,7 +10481,60 @@ class RPGApplication {
     const closePerfSettingsBtn = document.getElementById('btn-close-perf-settings');
     const savePerfSettingsBtn = document.getElementById('btn-save-perf-settings');
 
+    // Controles de Volume BG Music & VFX dentro do modal Configurações
+    const sliderSettingsBgm = document.getElementById('slider-settings-bgm-vol');
+    const labelSettingsBgm = document.getElementById('label-settings-bgm-vol');
+    const btnSettingsBgmMute = document.getElementById('btn-settings-bgm-mute');
+    const sliderSettingsSfx = document.getElementById('slider-settings-sfx-vol');
+    const labelSettingsSfx = document.getElementById('label-settings-sfx-vol');
+    const btnSettingsSfxMute = document.getElementById('btn-settings-sfx-mute');
+
+    const syncSettingsMuteBtn = (btn, muted) => {
+      if (!btn) return;
+      btn.textContent = muted ? 'Mudo' : 'Ativo';
+      btn.style.background = muted ? '#fdfbf7' : '#e6f9f6';
+      btn.style.borderColor = muted ? '#c4b89e' : '#19c8b9';
+      btn.style.color = muted ? '#8a7b66' : '#0f8e83';
+    };
+
+    const syncAudioSettingsUI = () => {
+      if (sliderSettingsBgm) {
+        const bgmPct = Math.round((musicManager.volume || 0) * 100);
+        sliderSettingsBgm.value = String(bgmPct);
+        if (labelSettingsBgm) labelSettingsBgm.textContent = `${bgmPct}%`;
+      }
+      syncSettingsMuteBtn(btnSettingsBgmMute, musicManager.isMuted);
+      if (sliderSettingsSfx) {
+        const sfxPct = Math.round((soundFX.volume || 0) * 100);
+        sliderSettingsSfx.value = String(sfxPct);
+        if (labelSettingsSfx) labelSettingsSfx.textContent = `${sfxPct}%`;
+      }
+      syncSettingsMuteBtn(btnSettingsSfxMute, soundFX.isMuted);
+    };
+
+    sliderSettingsBgm?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      musicManager.setVolume(val / 100);
+      if (labelSettingsBgm) labelSettingsBgm.textContent = `${val}%`;
+    });
+    btnSettingsBgmMute?.addEventListener('click', () => {
+      const muted = musicManager.toggleMute();
+      syncSettingsMuteBtn(btnSettingsBgmMute, muted);
+    });
+    sliderSettingsSfx?.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      soundFX.setVolume(val / 100);
+      if (labelSettingsSfx) labelSettingsSfx.textContent = `${val}%`;
+      soundFX.playPop(1.1);
+    });
+    btnSettingsSfxMute?.addEventListener('click', () => {
+      const muted = soundFX.toggleMute();
+      syncSettingsMuteBtn(btnSettingsSfxMute, muted);
+      if (!muted) soundFX.playPop(1.15);
+    });
+
     const syncPerfModalUI = () => {
+      syncAudioSettingsUI();
       if (!this.performanceController) return;
       const s = this.performanceController.settings;
 

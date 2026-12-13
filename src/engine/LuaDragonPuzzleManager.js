@@ -381,6 +381,24 @@ export class LuaDragonPuzzleManager {
     const player = game.player;
     const dm = game.dragonManager;
 
+    // Regra: puzzles só funcionam se o dragão do jogador estiver solto (modo 'follow' — nem guardado nem montado)
+    const activeDragon = dm?.getActiveDragon?.();
+    const isDragonFree = Boolean(activeDragon && dm && dm.mode === 'follow');
+    if (!isDragonFree) {
+      const now = Date.now();
+      this.reentryCooldowns.set(puzzle.id, now + 3500);
+      if (!this._lastFreeDragonWarnAt || now - this._lastFreeDragonWarnAt > 3200) {
+        this._lastFreeDragonWarnAt = now;
+        const msg = !activeDragon
+          ? 'Você precisa de um dragão solto para ativar este puzzle!'
+          : (dm.mode === 'mounted'
+            ? 'Desmonte e deixe seu dragão solto (seguindo você) para iniciar este puzzle!'
+            : 'Solte seu dragão para iniciar este puzzle!');
+        game.showToast?.(msg, 3400);
+      }
+      return;
+    }
+
     this.activePuzzle = puzzle;
     this.isRunning = false;
     this.activeBlockId = null;

@@ -75,9 +75,11 @@ export class ChestOpeningFX {
     if (this.poofSource) {
       spawnWith(this.poofSource, this.sakugaShared);
     } else {
-      Promise.all([this.poofSourcePromise, this.sakugaSharedPromise]).then(([src, shared]) => {
-        spawnWith(src, shared);
-      });
+      Promise.all([this.poofSourcePromise, this.sakugaSharedPromise])
+        .then(([src, shared]) => {
+          spawnWith(src, shared);
+        })
+        .catch(() => {});
     }
   }
 
@@ -148,7 +150,7 @@ export class ChestOpeningFX {
    * pausando brevemente o movimento do jogador para dar foco à abertura.
    */
   hasMovementLock() {
-    return this.activeChests.some((c) => c.elapsed < 0.88);
+    return this.activeChests.some((c) => c.phase === 'shake' && c.elapsed < 0.88);
   }
 
   clear() {
@@ -229,17 +231,21 @@ export class ChestOpeningFX {
     }
   }
 
-  update(dt, activeBounds = null) {
+  update(dt, _activeBounds = null) {
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
 
-    // Atualiza efeitos Sakuga VFX ativos
+    // Atualiza efeitos Sakuga VFX ativos (blindado contra qualquer exceção ou travamento)
     for (let i = this.activeSakugaEffects.length - 1; i >= 0; i--) {
       const item = this.activeSakugaEffects[i];
-      if (activeBounds && (item.x < activeBounds.minX || item.x > activeBounds.maxX || item.y < activeBounds.minY || item.y > activeBounds.maxY)) {
+      item.elapsed = (item.elapsed || 0) + safeDt;
+      try {
+        item.fx.step(safeDt);
+      } catch (err) {
+        console.warn('ChestOpeningFX: erro no Sakuga poof (removido com segurança):', err);
+        this.activeSakugaEffects.splice(i, 1);
         continue;
       }
-      item.fx.step(safeDt);
-      if (item.fx.done) {
+      if (item.fx.done || item.elapsed > 3.0) {
         this.activeSakugaEffects.splice(i, 1);
       }
     }
@@ -248,10 +254,12 @@ export class ChestOpeningFX {
 
     for (let i = this.activeChests.length - 1; i >= 0; i--) {
       const c = this.activeChests[i];
-      if (activeBounds && (c.cx < activeBounds.minX || c.cx > activeBounds.maxX || c.cy < activeBounds.minY || c.cy > activeBounds.maxY)) {
-        continue;
-      }
       c.elapsed += safeDt;
+
+      // Failsafe absoluto: nenhum baú pode ficar preso em aberto/travado para sempre
+      if (c.elapsed > 12.0 && c.phase !== 'puff' && c.phase !== 'done') {
+        this._enterPuffPhase(c);
+      }
 
       // Fase 1: Shake (0 -> 0.50s)
       if (c.elapsed < 0.50) {
@@ -416,9 +424,9 @@ export class ChestOpeningFX {
       return;
     }
 
-    // Desenha o baú ABERTO usando o próprio sprite original:
-    // 1. Parte inferior (base do baú)
-    const splitRatio = 0.52;
+    // Desenha o baú ABERTO seguindo exatamente o mesmo design do baú atual, apenas SEM a tampa:
+    // 1. Parte inferior (base do baú original)
+    const splitRatio = 0.50;
     const srcSplitY = img.naturalHeight * splitRatio;
     const dstSplitY = drawH * splitRatio;
 
@@ -428,27 +436,22 @@ export class ChestOpeningFX {
       x0, y0 + dstSplitY, drawW, drawH - dstSplitY
     );
 
-    // 2. Interior luminoso aberto entre a base e a tampa
-    const cavityH = 12 * lidOpenAmount;
-    const innerGrad = ctx.createRadialGradient(0, y0 + dstSplitY, 2, 0, y0 + dstSplitY, 22);
-    innerGrad.addColorStop(0, 'rgba(255, 253, 224, 0.96)');
-    innerGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.78)');
-    innerGrad.addColorStop(1, 'rgba(122, 88, 62, 0.35)');
-    ctx.fillStyle = innerGrad;
+    // 2. Borda interna de madeira escura + brilho suave do interior aberto (sem tampa)
+    const cavityH = Math.max(5, 10 * lidOpenAmount);
+    ctx.save();
+    ctx.fillStyle = '#5c3c26';
     ctx.beginPath();
-    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.34, Math.max(4, cavityH * 0.75), 0, 0, Math.PI * 2);
+    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.37, cavityH * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Parte superior (tampa) erguida e inclinada para trás
-    ctx.save();
-    ctx.translate(0, y0 + dstSplitY - lidOpenAmount * 8);
-    ctx.scale(1, Math.max(0.55, 1 - lidOpenAmount * 0.32));
-    ctx.rotate(-0.14 * lidOpenAmount);
-    ctx.drawImage(
-      img,
-      0, 0, img.naturalWidth, srcSplitY,
-      x0, -dstSplitY, drawW, dstSplitY
-    );
+    const innerGrad = ctx.createRadialGradient(0, y0 + dstSplitY + 1, 2, 0, y0 + dstSplitY + 1, 20);
+    innerGrad.addColorStop(0, 'rgba(255, 253, 224, 0.94)');
+    innerGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.72)');
+    innerGrad.addColorStop(1, 'rgba(92, 60, 38, 0.25)');
+    ctx.fillStyle = innerGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.32, cavityH * 0.54, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 

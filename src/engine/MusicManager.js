@@ -1,12 +1,12 @@
 /**
- * MusicManager - Gerenciador de Trilhas Musicais (.wav) com Loop Contínuo, Pause/Resume e Crossfade
+ * MusicManager - Gerenciador Definitivo de Trilhas Musicais (.wav) via Web Audio API
  *
- * Comportamento:
- * - Música da ilha fica sempre em loop contínuo.
- * - Ao entrar em batalha, PAUSA a música da ilha (mantendo posição) e toca a música da batalha em loop.
- * - Enquanto estiver na arena (inclusive ao trocar de dragão), a música de batalha continua em loop sem parar.
- * - Ao terminar a batalha (vitória/derrota), toca a fanfarra e RETOMA a música da ilha exatamente de onde pausou.
- * - Ao recarregar a página, desbloqueia e inicia a música da ilha atual no primeiro gesto do usuário (click/tecla/toque).
+ * Por que Web Audio API (AudioContext + AudioBufferSourceNode + GainNode):
+ * - Uma vez desbloqueado no 1º gesto do usuário, NUNCA mais sofre bloqueio de autoplay
+ *   ao viajar entre ilhas, entrar em batalha ou retornar após fanfarras.
+ * - Loop 100% contínuo sem falhas (gapless) e cache em memória de cada .wav decodificado.
+ * - Pausa real com retomada exata: guarda o offset da música da ilha ao entrar em batalha
+ *   e retoma exatamente de onde parou ao sair da batalha.
  */
 
 export const MUSIC_MANIFEST = {
@@ -52,27 +52,52 @@ const STORAGE_KEY = 'klc_audio_settings_v1';
 
 export class MusicManager {
   constructor() {
+    this.ctx = null;
+    this.masterGain = null;
     this.volume = 0.45;
     this.isMuted = false;
 
     this.currentIslandId = 'ilha_lua';
     this.inBattle = false;
 
-    // Deck dedicado da ilha (fica em loop e é apenas pausado durante batalhas)
-    this.islandAudio = null;
-    this.islandTrackId = null;
-
-    // Deck dedicado de batalha / fanfarra
-    this.battleAudio = null;
-    this.battleTrackKey = null;
-
-    this.fadingOutAudios = new Set();
+    // Cache de AudioBuffers decodificados e promises em andamento
+    this.bufferCache = new Map();
+    this.loadingPromises = new Map();
     this.missingUrls = new Set();
-    this.unlocked = false;
+
+    // Estado do deck da ilha (com pause/resume por offset)
+    this.islandNode = null;
+    this.islandGain = null;
+    this.islandTrackId = null;
+    this.islandStartedAt = 0;
+    this.islandPausedOffset = 0;
+    this._islandRequestSeq = 0;
+
+    // Estado do deck de batalha / fanfarra
+    this.battleNode = null;
+    this.battleGain = null;
+    this.battleTrackKey = null;
+    this._battleRequestSeq = 0;
     this._fanfareTimer = null;
 
     this._loadSettings();
     this._bindAutoplayUnlock();
+  }
+
+  _ensureContext() {
+    if (!this.ctx && typeof window !== 'undefined') {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
   }
 
   _loadSettings() {
@@ -93,65 +118,104 @@ export class MusicManager {
   _saveSettings(extra = {}) {
     try {
       const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      const next = {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
         ...existing,
         bgmVolume: this.volume,
         bgmMuted: this.isMuted,
         ...extra
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      }));
     } catch (_) {}
   }
 
   _bindAutoplayUnlock() {
     if (typeof window === 'undefined') return;
     const unlock = () => {
-      if (this.unlocked) {
-        // Garante que se a trilha ativa ainda não começou a tocar, ela inicie agora
-        this._ensureActiveTrackPlaying();
-        return;
+      const ctx = this._ensureContext();
+      if (!ctx) return;
+      const resumeAndPlay = () => {
+        if (this.inBattle) {
+          if (!this.battleNode && this.battleTrackKey) {
+            if (this.battleTrackKey.startsWith('battle_wild:')) {
+              this.playWildBattleTheme(this.battleTrackKey.split(':')[1], 300);
+            } else if (this.battleTrackKey.startsWith('battle_npc:')) {
+              this.playNpcBattleTheme(this.battleTrackKey.split(':')[1], this.currentIslandId, 300);
+            }
+          }
+        } else if (!this.islandNode) {
+          this.playIslandTheme(this.currentIslandId, 650);
+        }
+      };
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(resumeAndPlay).catch(() => {});
+      } else {
+        resumeAndPlay();
       }
-      this.unlocked = true;
-      this._ensureActiveTrackPlaying();
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
     window.addEventListener('touchstart', unlock, { passive: true });
   }
 
-  _ensureActiveTrackPlaying() {
-    if (this.inBattle) {
-      if (this.battleAudio && this.battleAudio.paused) {
-        this.battleAudio.volume = this.isMuted ? 0 : this.volume;
-        this.battleAudio.play().catch(() => {});
+  async _loadBuffer(url) {
+    if (!url || this.missingUrls.has(url)) return null;
+    if (this.bufferCache.has(url)) return this.bufferCache.get(url);
+    if (this.loadingPromises.has(url)) return this.loadingPromises.get(url);
+
+    const ctx = this._ensureContext();
+    if (!ctx) return null;
+
+    const promise = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        this.bufferCache.set(url, decoded);
+        this.loadingPromises.delete(url);
+        return decoded;
+      })
+      .catch(() => {
+        this.missingUrls.add(url);
+        this.loadingPromises.delete(url);
+        return null;
+      });
+
+    this.loadingPromises.set(url, promise);
+    return promise;
+  }
+
+  _stopNodeWithFade(node, gainNode, fadeMs = 450) {
+    if (!node) return;
+    const ctx = this.ctx;
+    try {
+      if (ctx && gainNode && fadeMs > 0) {
+        const now = ctx.currentTime;
+        const dur = fadeMs / 1000;
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        gainNode.gain.linearRampToValueAtTime(0.0001, now + dur);
+        node.stop(now + dur + 0.02);
+      } else {
+        node.stop();
       }
-    } else {
-      if (!this.islandAudio || this.islandTrackId !== this.currentIslandId) {
-        this.playIslandTheme(this.currentIslandId, 700);
-      } else if (this.islandAudio.paused) {
-        this.islandAudio.volume = this.isMuted ? 0 : this.volume;
-        this.islandAudio.play().catch(() => {});
-      }
-    }
+    } catch (_) {}
   }
 
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, Number(val) || 0));
     this._saveSettings();
-    const effective = this.isMuted ? 0 : this.volume;
-    if (this.inBattle && this.battleAudio) {
-      this.battleAudio.volume = effective;
-    } else if (!this.inBattle && this.islandAudio && !this.islandAudio.paused) {
-      this.islandAudio.volume = effective;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.04);
     }
   }
 
   setMuted(muted) {
     this.isMuted = !!muted;
     this._saveSettings();
-    const effective = this.isMuted ? 0 : this.volume;
-    if (this.battleAudio) this.battleAudio.volume = effective;
-    if (this.islandAudio) this.islandAudio.volume = this.inBattle ? 0 : effective;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.04);
+    }
   }
 
   toggleMute() {
@@ -162,121 +226,79 @@ export class MusicManager {
   /**
    * Toca a música temática da ilha atual em loop contínuo (com crossfade suave).
    */
-  playIslandTheme(islandId = 'ilha_lua', crossfadeMs = 900) {
+  async playIslandTheme(islandId = 'ilha_lua', crossfadeMs = 850) {
     const normalizedId = MUSIC_MANIFEST.islands[islandId] ? islandId : 'ilha_lua';
+    const isSameIsland = this.islandTrackId === normalizedId;
     this.currentIslandId = normalizedId;
-    if (this.inBattle) return; // Não interrompe música de batalha
+    if (this.inBattle) return;
+
+    // Se já está tocando a mesma ilha, mantém sem reiniciar
+    if (isSameIsland && this.islandNode) return;
 
     const url = MUSIC_MANIFEST.islands[normalizedId];
-    if (!url || this.missingUrls.has(url)) return;
+    const reqSeq = ++this._islandRequestSeq;
+    const buffer = await this._loadBuffer(url);
 
-    // Se já é a música desta ilha, apenas garante que está tocando em loop
-    if (this.islandAudio && this.islandTrackId === normalizedId) {
-      this.islandAudio.loop = true;
-      if (this.islandAudio.paused && this.unlocked) {
-        this.islandAudio.play().then(() => {
-          this._fadeIn(this.islandAudio, Math.min(600, crossfadeMs), () => !this.inBattle && this.islandAudio === this.islandAudio);
-        }).catch(() => {});
-      }
-      return;
+    // Abortou ou entrou em batalha ou mudou de ilha enquanto carregava
+    if (!buffer || reqSeq !== this._islandRequestSeq || this.inBattle) return;
+
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+
+    // Crossfade out da ilha anterior
+    if (this.islandNode) {
+      this._stopNodeWithFade(this.islandNode, this.islandGain, crossfadeMs);
+      this.islandNode = null;
+      this.islandGain = null;
     }
 
-    const prevIsland = this.islandAudio;
-    const nextAudio = new Audio(url);
-    nextAudio.loop = true;
-    nextAudio.preload = 'auto';
-    nextAudio.volume = 0;
+    const offset = isSameIsland ? (this.islandPausedOffset % buffer.duration) : 0;
+    if (!isSameIsland) this.islandPausedOffset = 0;
 
-    nextAudio.addEventListener('error', () => {
-      this.missingUrls.add(url);
-      if (this.islandAudio === nextAudio) {
-        this.islandAudio = null;
-        this.islandTrackId = null;
-      }
-    });
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
 
-    this.islandAudio = nextAudio;
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(1.0, now + Math.max(0.05, crossfadeMs / 1000));
+
+    src.connect(gain);
+    gain.connect(this.masterGain);
+    src.start(now, offset);
+
+    this.islandNode = src;
+    this.islandGain = gain;
     this.islandTrackId = normalizedId;
-
-    if (prevIsland && prevIsland !== nextAudio) {
-      this._fadeOutAndDispose(prevIsland, crossfadeMs);
-    }
-
-    if (!this.unlocked) return;
-
-    const p = nextAudio.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        if (this.islandAudio === nextAudio && !this.inBattle) {
-          this._fadeIn(nextAudio, crossfadeMs, () => this.islandAudio === nextAudio && !this.inBattle);
-        }
-      }).catch(() => {
-        this.unlocked = false;
-      });
-    } else {
-      this._fadeIn(nextAudio, crossfadeMs, () => this.islandAudio === nextAudio && !this.inBattle);
-    }
+    this.islandStartedAt = now - offset;
   }
 
-  /**
-   * Pausa a música da ilha (mantendo a posição) para iniciar a batalha.
-   */
-  _pauseIslandForBattle(fadeMs = 350) {
-    const audio = this.islandAudio;
-    if (!audio || audio.paused) return;
-    const startVol = audio.volume;
-    if (fadeMs <= 0 || startVol <= 0.001) {
-      audio.volume = 0;
-      audio.pause();
-      return;
+  _pauseIslandForBattle(fadeMs = 320) {
+    if (!this.islandNode || !this.ctx) return;
+    const buf = this.islandNode.buffer;
+    if (buf && buf.duration > 0) {
+      this.islandPausedOffset = (this.ctx.currentTime - this.islandStartedAt) % buf.duration;
     }
-    const start = performance.now();
-    const step = (now) => {
-      if (!this.inBattle || this.islandAudio !== audio) return;
-      const t = Math.min(1, (now - start) / fadeMs);
-      audio.volume = Math.max(0, startVol * (1 - t));
-      if (t < 1) {
-        requestAnimationFrame(step);
-      } else {
-        audio.pause();
-      }
-    };
-    requestAnimationFrame(step);
+    this._stopNodeWithFade(this.islandNode, this.islandGain, fadeMs);
+    this.islandNode = null;
+    this.islandGain = null;
   }
 
-  /**
-   * Retoma a música da ilha exatamente de onde pausou (em loop contínuo).
-   */
   _resumeIslandAfterBattle(fadeMs = 800) {
     if (this.inBattle) return;
-    if (this.islandAudio && this.islandTrackId === this.currentIslandId) {
-      this.islandAudio.loop = true;
-      this.islandAudio.volume = 0;
-      const p = this.islandAudio.play();
-      if (p && typeof p.then === 'function') {
-        p.then(() => {
-          if (!this.inBattle && this.islandAudio) {
-            this._fadeIn(this.islandAudio, fadeMs, () => !this.inBattle);
-          }
-        }).catch(() => {});
-      } else {
-        this._fadeIn(this.islandAudio, fadeMs, () => !this.inBattle);
-      }
-    } else {
-      this.playIslandTheme(this.currentIslandId, fadeMs);
-    }
+    this.playIslandTheme(this.currentIslandId, fadeMs);
   }
 
   /**
    * Toca a música de batalha contra dragão selvagem da ilha especificada (em loop contínuo).
    */
-  playWildBattleTheme(islandId = null, crossfadeMs = 380) {
+  playWildBattleTheme(islandId = null, crossfadeMs = 360) {
     const targetIsland = islandId || this.currentIslandId || 'ilha_lua';
     const normalizedId = MUSIC_MANIFEST.wildBattles[targetIsland] ? targetIsland : 'ilha_lua';
     const key = `battle_wild:${normalizedId}`;
-    if (this.inBattle && this.battleTrackKey === key && this.battleAudio && !this.battleAudio.paused) {
-      return;
-    }
+    if (this.inBattle && this.battleTrackKey === key && this.battleNode) return;
+
     this.inBattle = true;
     this._clearFanfareTimer();
     this._pauseIslandForBattle(crossfadeMs);
@@ -288,11 +310,10 @@ export class MusicManager {
   /**
    * Toca o tema de batalha de um NPC (em loop contínuo).
    */
-  playNpcBattleTheme(npcId, islandId = null, crossfadeMs = 380) {
+  playNpcBattleTheme(npcId, islandId = null, crossfadeMs = 360) {
     const key = `battle_npc:${npcId || 'generic'}`;
-    if (this.inBattle && this.battleTrackKey === key && this.battleAudio && !this.battleAudio.paused) {
-      return;
-    }
+    if (this.inBattle && this.battleTrackKey === key && this.battleNode) return;
+
     this.inBattle = true;
     this._clearFanfareTimer();
     this._pauseIslandForBattle(crossfadeMs);
@@ -323,25 +344,23 @@ export class MusicManager {
     const key = victory ? 'fanfare:victory' : 'fanfare:defeat';
     const url = victory ? MUSIC_MANIFEST.fanfares.victory : MUSIC_MANIFEST.fanfares.defeat;
 
-    const audio = this._playBattleUrl(key, url, {
+    this._playBattleUrl(key, url, {
       loop: false,
-      crossfadeMs: 220,
+      crossfadeMs: 200,
       onEnded: () => {
         if (!this.inBattle) {
-          this.battleAudio = null;
+          this.battleNode = null;
+          this.battleGain = null;
           this.battleTrackKey = null;
-          this._resumeIslandAfterBattle(850);
+          this._resumeIslandAfterBattle(800);
         }
+      },
+      onMissing: () => {
+        this._fanfareTimer = setTimeout(() => {
+          if (!this.inBattle) this._resumeIslandAfterBattle(800);
+        }, returnDelayMs);
       }
     });
-
-    if (!audio) {
-      this._fanfareTimer = setTimeout(() => {
-        if (!this.inBattle) {
-          this._resumeIslandAfterBattle(850);
-        }
-      }, returnDelayMs);
-    }
   }
 
   /**
@@ -350,24 +369,30 @@ export class MusicManager {
   returnToIslandTheme(crossfadeMs = 700) {
     this.inBattle = false;
     this._clearFanfareTimer();
-    if (this.battleAudio) {
-      this._fadeOutAndDispose(this.battleAudio, Math.min(450, crossfadeMs));
-      this.battleAudio = null;
+    this._battleRequestSeq++;
+    if (this.battleNode) {
+      this._stopNodeWithFade(this.battleNode, this.battleGain, Math.min(400, crossfadeMs));
+      this.battleNode = null;
+      this.battleGain = null;
       this.battleTrackKey = null;
     }
     this._resumeIslandAfterBattle(crossfadeMs);
   }
 
-  stop(fadeOutMs = 500) {
+  stop(fadeOutMs = 450) {
     this._clearFanfareTimer();
-    if (this.battleAudio) {
-      this._fadeOutAndDispose(this.battleAudio, fadeOutMs);
-      this.battleAudio = null;
+    this._islandRequestSeq++;
+    this._battleRequestSeq++;
+    if (this.battleNode) {
+      this._stopNodeWithFade(this.battleNode, this.battleGain, fadeOutMs);
+      this.battleNode = null;
+      this.battleGain = null;
       this.battleTrackKey = null;
     }
-    if (this.islandAudio) {
-      this._fadeOutAndDispose(this.islandAudio, fadeOutMs);
-      this.islandAudio = null;
+    if (this.islandNode) {
+      this._stopNodeWithFade(this.islandNode, this.islandGain, fadeOutMs);
+      this.islandNode = null;
+      this.islandGain = null;
       this.islandTrackId = null;
     }
     this.inBattle = false;
@@ -380,98 +405,51 @@ export class MusicManager {
     }
   }
 
-  _playBattleUrl(key, url, { loop = true, crossfadeMs = 350, onEnded = null } = {}) {
-    if (!url || this.missingUrls.has(url)) {
-      if (this.battleAudio) {
-        this._fadeOutAndDispose(this.battleAudio, 300);
-        this.battleAudio = null;
-      }
-      this.battleTrackKey = key;
-      return null;
-    }
-
-    const prev = this.battleAudio;
-    const nextAudio = new Audio(url);
-    nextAudio.loop = loop;
-    nextAudio.preload = 'auto';
-    nextAudio.volume = 0;
-
-    let failed = false;
-    nextAudio.addEventListener('error', () => {
-      if (failed) return;
-      failed = true;
-      this.missingUrls.add(url);
-      if (this.battleAudio === nextAudio) {
-        this.battleAudio = null;
-      }
-    });
-
-    if (onEnded) {
-      nextAudio.addEventListener('ended', onEnded, { once: true });
-    }
-
-    this.battleAudio = nextAudio;
+  async _playBattleUrl(key, url, { loop = true, crossfadeMs = 320, onEnded = null, onMissing = null } = {}) {
+    const reqSeq = ++this._battleRequestSeq;
     this.battleTrackKey = key;
 
-    if (prev && prev !== nextAudio) {
-      this._fadeOutAndDispose(prev, crossfadeMs);
-    }
-
-    const p = nextAudio.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => {
-        if (!failed && this.battleAudio === nextAudio) {
-          this._fadeIn(nextAudio, crossfadeMs, () => this.battleAudio === nextAudio);
-        }
-      }).catch(() => {
-        this.unlocked = false;
-      });
-    } else {
-      this._fadeIn(nextAudio, crossfadeMs, () => this.battleAudio === nextAudio);
-    }
-
-    return nextAudio;
-  }
-
-  _fadeIn(audio, durationMs, shouldContinue) {
-    const targetVol = this.isMuted ? 0 : this.volume;
-    if (durationMs <= 0 || targetVol === 0) {
-      audio.volume = targetVol;
-      return;
-    }
-    const start = performance.now();
-    const step = (now) => {
-      if (!shouldContinue()) return;
-      const t = Math.min(1, (now - start) / durationMs);
-      audio.volume = (this.isMuted ? 0 : this.volume) * t;
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  _fadeOutAndDispose(audio, durationMs) {
-    if (!audio) return;
-    this.fadingOutAudios.add(audio);
-    const startVol = audio.volume;
-    if (durationMs <= 0 || startVol <= 0.001) {
-      audio.pause();
-      audio.src = '';
-      this.fadingOutAudios.delete(audio);
-      return;
-    }
-    const start = performance.now();
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / durationMs);
-      audio.volume = Math.max(0, startVol * (1 - t));
-      if (t < 1) {
-        requestAnimationFrame(step);
-      } else {
-        audio.pause();
-        audio.src = '';
-        this.fadingOutAudios.delete(audio);
+    const buffer = await this._loadBuffer(url);
+    if (reqSeq !== this._battleRequestSeq) return;
+    if (!buffer) {
+      if (this.battleNode) {
+        this._stopNodeWithFade(this.battleNode, this.battleGain, 250);
+        this.battleNode = null;
+        this.battleGain = null;
       }
-    };
-    requestAnimationFrame(step);
+      onMissing?.();
+      return;
+    }
+
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+
+    if (this.battleNode) {
+      this._stopNodeWithFade(this.battleNode, this.battleGain, crossfadeMs);
+      this.battleNode = null;
+      this.battleGain = null;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = loop;
+
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(1.0, now + Math.max(0.04, crossfadeMs / 1000));
+
+    src.connect(gain);
+    gain.connect(this.masterGain);
+    if (onEnded) {
+      src.onended = () => {
+        if (this.battleNode === src) onEnded();
+      };
+    }
+    src.start(now, 0);
+
+    this.battleNode = src;
+    this.battleGain = gain;
   }
 }
 
