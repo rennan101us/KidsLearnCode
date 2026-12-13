@@ -5392,7 +5392,7 @@ class RPGApplication {
   }
 
   render() {
-    this.ctx.fillStyle = '#1b3b5f';
+    this.ctx.fillStyle = this.indoorSceneManager?.isIndoor ? '#1a1412' : '#1b3b5f';
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
     this.ctx.save();
@@ -5408,6 +5408,11 @@ class RPGApplication {
       // Apply camera transformation
       this.ctx.scale(this.camera.zoom, this.camera.zoom);
       this.ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+
+      // Render Animal Crossing-style 3D Diorama Walls when inside a House or NPC Tent
+      if (this.indoorSceneManager?.isIndoor) {
+        this.indoorSceneManager.renderDioramaWalls(this.ctx, this.tileMap?.tileSize || 64);
+      }
 
       const isEditor = this.mode === 'edit';
       const showColliders = isEditor && !!this.editorController?.showColliders;
@@ -6167,10 +6172,14 @@ class RPGApplication {
         if (!cell) continue;
         const tid = String(cell.tileId || '');
 
-        // 1. Empório & Ateliê do Cromos
+        // 1. Casa do Jogador (próxima à Caixa de Correio) — entra direto na Casa do Jogador
         if (tid === 'struct_cromos_shop') {
-          soundFX.playPop(1.1);
-          this.cromosShop?.open('outfits');
+          soundFX.playPop(1.05);
+          this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
+            this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+            this.updateHouseExpansionHUD?.();
+          });
           return true;
         }
 
@@ -7472,6 +7481,9 @@ class RPGApplication {
         if (this.openFerryPortMenu) {
           this.openFerryPortMenu();
         }
+      },
+      onOpenShop: () => {
+        this.cromosShop?.open('outfits');
       }
     });
   }
@@ -7559,14 +7571,92 @@ class RPGApplication {
     }
   }
 
+  resolveTentSceneForTile(tx, ty) {
+    // Match tent to the closest NPC in Volcanic Camp so each NPC has a personalized interior!
+    const npcToTent = {
+      npc_owl_professor: 'tent_arquimedes',
+      npc_bull_blacksmith: 'tent_brutus',
+      char_wolf_hunter_m: 'tent_ragnar',
+      char_wolf_hunter_f: 'tent_lyra'
+    };
+    let bestTent = 'tent_adventurer';
+    let bestDist = 8;
+    const chars = this.tileMap?.layers?.characters;
+    if (chars) {
+      for (const [k, c] of chars.entries()) {
+        if (!c || !npcToTent[c.tileId]) continue;
+        const [cx, cy] = k.split(',').map(Number);
+        const d = Math.hypot(cx - tx, cy - ty);
+        if (d < bestDist) {
+          bestDist = d;
+          bestTent = npcToTent[c.tileId];
+        }
+      }
+    }
+    return bestTent;
+  }
+
+  updateHouseExpansionHUD() {
+    let pill = document.getElementById('house-expand-hud-pill');
+    const inHouse = Boolean(this.indoorSceneManager?.isIndoor && this.indoorSceneManager?.activeSceneId === 'house');
+    if (!inHouse) {
+      if (pill) pill.remove();
+      return;
+    }
+    const next = this.indoorSceneManager.getNextHouseExpansion?.();
+    if (!next) {
+      if (pill) pill.remove();
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = 'house-expand-hud-pill';
+      pill.style.cssText = 'position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:9200;display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:50px;border:3px solid #7a583e;background:#fdfbf7;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;transition:transform 0.08s,box-shadow 0.08s;';
+      pill.addEventListener('click', () => {
+        soundFX.playPop(1.2);
+        const res = this.indoorSceneManager.expandHouse(this.tileMap, this.player, this.blocklySystem);
+        if (res?.success) {
+          this.showToast(res.message, 4000);
+          this.updateGlobalWalletPills?.();
+          this.saveProgress?.();
+          this.updateHouseExpansionHUD();
+        } else if (res?.reason) {
+          soundFX.playPop(0.75);
+          this.showToast(res.reason, 3200);
+        }
+      });
+      document.body.appendChild(pill);
+    }
+    pill.innerHTML = `
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f8e83" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+      <span>Expandir para ${next.name}</span>
+      <span style="padding:2px 9px;border-radius:50px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:12px;">${next.cost} moedas</span>
+    `;
+  }
+
   checkAutoEnterHouseOrTent() {
     if (!this.tileMap || !this.player || this.mode !== 'play') return;
     if (this.player.isDialogueActive || this.dragonManager?.isMounted?.()) return;
-    if (this.indoorSceneManager?.isIndoor) return;
     const now = performance.now();
     if (this._indoorAutoEnterCooldownUntil && now < this._indoorAutoEnterCooldownUntil) return;
 
     const ts = this.tileMap.tileSize || 64;
+
+    // Auto-exit when walking onto the Exit Doormat inside any house, tent, or cave!
+    if (this.indoorSceneManager?.isIndoor) {
+      if (this.indoorSceneManager.isPlayerAtExit(this.player, ts)) {
+        this._indoorAutoEnterCooldownUntil = now + 2000;
+        soundFX.playPop(0.95);
+        this.indoorSceneManager.exitIndoor(this.tileMap, this.player, () => {
+          this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+          this.updateHouseExpansionHUD?.();
+          this.saveProgress?.();
+        });
+      }
+      return;
+    }
+
     const px = this.player.x + 32;
     const py = this.player.y + 44;
     const ptx = Math.floor(px / ts);
@@ -7574,17 +7664,22 @@ class RPGApplication {
 
     // Check only the tile the player is stepping on or directly facing north into (doorway)
     for (const [dx, dy] of [[0, 0], [0, -1]]) {
-      const cell = this.tileMap.getTile('solid', ptx + dx, pty + dy);
+      const tx = ptx + dx;
+      const ty = pty + dy;
+      const cell = this.tileMap.getTile('solid', tx, ty);
       if (!cell || !cell.tileId) continue;
       const tid = String(cell.tileId);
-      const isHouseOrTent = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'prop_tent_adventurer' || cell.indoorTarget === 'house';
-      if (!isHouseOrTent) continue;
+      const isPlayerHouse = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'struct_cromos_shop' || cell.indoorTarget === 'house';
+      const isTent = tid === 'prop_tent_adventurer';
+      if (!isPlayerHouse && !isTent) continue;
 
+      const targetScene = isTent ? this.resolveTentSceneForTile(tx, ty) : 'house';
       this._indoorAutoEnterCooldownUntil = now + 2000;
       soundFX.playPop(1.05);
-      this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
+      this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
         this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
         this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+        this.updateHouseExpansionHUD?.();
       });
       return;
     }
@@ -7623,22 +7718,48 @@ class RPGApplication {
     cluster.style.cssText = `position:fixed;left:${anchorX}px;top:${anchorY}px;transform:translate(-50%,0);pointer-events:auto;`;
 
     const renderMainIcons = () => {
+      if (!document.getElementById('dragon-bubble-anim-styles')) {
+        const st = document.createElement('style');
+        st.id = 'dragon-bubble-anim-styles';
+        st.textContent = `
+          @keyframes dqBubblePopIn {
+            0% { opacity: 0; transform: scale(0.45) translateY(10px); }
+            70% { opacity: 1; transform: scale(1.12) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+          }
+          .dq-bubble-btn {
+            animation: dqBubblePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease !important;
+          }
+          .dq-bubble-btn:hover {
+            transform: scale(1.18) translateY(-4px) !important;
+            filter: brightness(1.06);
+          }
+          .dq-bubble-btn:active {
+            transform: scale(0.95) translateY(2px) !important;
+          }
+        `;
+        document.head.appendChild(st);
+      }
       cluster.innerHTML = `
         <div style="position:relative;width:0;height:0;">
           <!-- Left bubble: Heart -->
-          <button id="dq-heart-btn" title="Carinho" aria-label="Carinho" style="position:absolute;left:-76px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#fee2e2;color:#ef4444;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #dc2626;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+          <button id="dq-heart-btn" class="dq-bubble-btn" title="Carinho" aria-label="Carinho" style="animation-delay:0ms;position:absolute;left:-76px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#fee2e2;color:#ef4444;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #dc2626;display:flex;align-items:center;justify-content:center;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
           </button>
           <!-- Center-up bubble: Food (elevated higher!) -->
-          <button id="dq-food-btn" title="Alimentar" aria-label="Alimentar" style="position:absolute;left:-25px;top:-78px;width:50px;height:50px;border-radius:50%;border:3px solid #7a583e;background:#fef3c7;color:#ea580c;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #d97706;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+          <button id="dq-food-btn" class="dq-bubble-btn" title="Alimentar" aria-label="Alimentar" style="animation-delay:45ms;position:absolute;left:-25px;top:-78px;width:50px;height:50px;border-radius:50%;border:3px solid #7a583e;background:#fef3c7;color:#ea580c;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #d97706;display:flex;align-items:center;justify-content:center;">
             <svg width="25" height="25" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-3.2 1.5-5 1.5S9.22 5 7 5a4.91 4.91 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/><path d="M12 5c0-1.8.8-3 2-3.5" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>
           </button>
           <!-- Right bubble: Info (!) -->
-          <button id="dq-info-btn" title="Informações do Dragão" aria-label="Informações" style="position:absolute;left:28px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#e6f9f6;color:#0f8e83;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;display:flex;align-items:center;justify-content:center;transition:transform 0.1s;">
+          <button id="dq-info-btn" class="dq-bubble-btn" title="Informações do Dragão" aria-label="Informações" style="animation-delay:90ms;position:absolute;left:28px;top:-48px;width:48px;height:48px;border-radius:50%;border:3px solid #7a583e;background:#e6f9f6;color:#0f8e83;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;display:flex;align-items:center;justify-content:center;">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="10.8" y="6.5" width="2.4" height="7" rx="1.2" fill="#fdfbf7"/><circle cx="12" cy="16.8" r="1.4" fill="#fdfbf7"/></svg>
           </button>
         </div>
       `;
+      cluster.querySelectorAll('.dq-bubble-btn').forEach(b => {
+        b.addEventListener('mouseenter', () => soundFX.playPop(1.35));
+      });
 
       cluster.querySelector('#dq-heart-btn')?.addEventListener('click', () => {
         overlay.remove();

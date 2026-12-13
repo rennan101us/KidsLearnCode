@@ -769,6 +769,15 @@ export class DialogueAndChatSystem {
       ];
 
       const choices = [];
+      if (npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop) {
+        choices.push({
+          label: 'Abrir Loja do Cromos',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenShop();
+          }
+        });
+      }
       if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
         choices.push({
           label: 'Viajar de Barco',

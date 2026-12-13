@@ -5,18 +5,101 @@
  * (como o desmaio do jogador retornando ao spawn da Ilha Lua).
  */
 
+export const HOUSE_EXPANSION_TIERS = [
+  { level: 1, name: 'Casa do Jogador', width: 10, height: 8, cost: 0 },
+  { level: 2, name: 'Casa Ampliada', width: 14, height: 10, cost: 250 },
+  { level: 3, name: 'Mansão da Ilha Lua', width: 18, height: 12, cost: 600 }
+];
+
 export const INDOOR_TEMPLATES = {
   house: {
     id: 'house',
-    name: 'Interior da Casa',
+    name: 'Casa do Jogador',
     floorTile: 'tile_ground_wood_planks',
     wallTile: 'struct_fence_wood_segment',
+    isDiorama: true,
+    dioramaTheme: 'house',
     width: 10,
     height: 8,
     spawnTx: 5,
     spawnTy: 6,
     exitTx: 5,
     exitTy: 7,
+    allowBuilding: true
+  },
+  tent_arquimedes: {
+    id: 'tent_arquimedes',
+    name: 'Tenda do Prof. Arquimedes',
+    floorTile: 'tile_ground_wood_planks',
+    wallTile: 'struct_fence_wood_segment',
+    isDiorama: true,
+    dioramaTheme: 'tent_scholar',
+    width: 9,
+    height: 7,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    allowBuilding: false
+  },
+  tent_brutus: {
+    id: 'tent_brutus',
+    name: 'Tenda do Ferreiro Brutus',
+    floorTile: 'tile_ground_basalt',
+    wallTile: 'nature_rock_volcanic',
+    isDiorama: true,
+    dioramaTheme: 'tent_forge',
+    width: 9,
+    height: 7,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    allowBuilding: false
+  },
+  tent_ragnar: {
+    id: 'tent_ragnar',
+    name: 'Tenda do Caçador Ragnar',
+    floorTile: 'tile_ground_wood_planks',
+    wallTile: 'struct_fence_wood_segment',
+    isDiorama: true,
+    dioramaTheme: 'tent_hunter',
+    width: 9,
+    height: 7,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    allowBuilding: false
+  },
+  tent_lyra: {
+    id: 'tent_lyra',
+    name: 'Tenda da Rastreadora Lyra',
+    floorTile: 'tile_ground_wood_planks',
+    wallTile: 'struct_fence_wood_segment',
+    isDiorama: true,
+    dioramaTheme: 'tent_nature',
+    width: 9,
+    height: 7,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
+    allowBuilding: false
+  },
+  tent_adventurer: {
+    id: 'tent_adventurer',
+    name: 'Tenda de Acampamento',
+    floorTile: 'tile_ground_wood_planks',
+    wallTile: 'struct_fence_wood_segment',
+    isDiorama: true,
+    dioramaTheme: 'tent_scholar',
+    width: 9,
+    height: 7,
+    spawnTx: 4,
+    spawnTy: 5,
+    exitTx: 4,
+    exitTy: 6,
     allowBuilding: true
   },
   cave_glacial: {
@@ -85,6 +168,7 @@ export class IndoorSceneManager {
 
     // Layouts personalizados salvos por cena indoor (ex.: casa do jogador)
     this.savedIndoorMaps = new Map();
+    this.houseRoomLevel = 1;
 
     // Estado de transição suave (fade-out -> troca de cena -> fade-in)
     this.transition = {
@@ -124,16 +208,106 @@ export class IndoorSceneManager {
     return true;
   }
 
-  buildIndoorMapJSON(sceneId) {
-    if (this.savedIndoorMaps.has(sceneId)) {
-      return this.savedIndoorMaps.get(sceneId);
+  getHouseTierMeta(level = this.houseRoomLevel) {
+    return HOUSE_EXPANSION_TIERS.find(t => t.level === level) || HOUSE_EXPANSION_TIERS[0];
+  }
+
+  getNextHouseExpansion() {
+    return HOUSE_EXPANSION_TIERS.find(t => t.level === this.houseRoomLevel + 1) || null;
+  }
+
+  getEffectiveTemplate(sceneId) {
+    const base = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
+    if (base.id !== 'house') return base;
+    const tier = this.getHouseTierMeta(this.houseRoomLevel);
+    return {
+      ...base,
+      name: tier.name,
+      width: tier.width,
+      height: tier.height,
+      spawnTx: Math.floor(tier.width / 2),
+      spawnTy: tier.height - 2,
+      exitTx: Math.floor(tier.width / 2),
+      exitTy: tier.height - 1
+    };
+  }
+
+  expandHouse(tileMap, player, blocklySystem = null) {
+    const next = this.getNextHouseExpansion();
+    if (!next) return { success: false, reason: 'Sua casa já está no tamanho máximo (Mansão)!' };
+    const gold = blocklySystem?.playerGold || 0;
+    if (gold < next.cost) {
+      return { success: false, reason: `Moedas insuficientes! Expandir para ${next.name} custa ${next.cost} moedas.` };
+    }
+    if (blocklySystem) {
+      blocklySystem.playerGold = Math.max(0, gold - next.cost);
     }
 
-    const tpl = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
+    const prevJSON = (this.isIndoor && this.activeSceneId === 'house' && tileMap)
+      ? tileMap.toJSON()
+      : this.savedIndoorMaps.get('house');
+
+    const prevTier = this.getHouseTierMeta(this.houseRoomLevel);
+    this.houseRoomLevel = next.level;
+    const newTpl = this.getEffectiveTemplate('house');
+    this.savedIndoorMaps.delete('house');
+    const expandedJSON = this.buildIndoorMapJSON('house');
+
+    if (prevJSON?.layers) {
+      const copyLayer = (layerName) => {
+        const src = prevJSON.layers[layerName] || {};
+        const dst = expandedJSON.layers[layerName] || {};
+        for (const [k, cell] of Object.entries(src)) {
+          const [x, y] = k.split(',').map(Number);
+          if (x <= 0 || y <= 0 || x >= prevTier.width - 1 || y >= prevTier.height - 1) continue;
+          if (!cell || cell.tileId === prevTier.wallTile) continue;
+          dst[k] = cell;
+        }
+      };
+      expandedJSON.layers.solid = Object.fromEntries(
+        Object.entries(expandedJSON.layers.solid).filter(([k]) => {
+          const [x, y] = k.split(',').map(Number);
+          return x === 0 || y === 0 || x === newTpl.width - 1 || y === newTpl.height - 1;
+        })
+      );
+      expandedJSON.layers.decor = {};
+      copyLayer('solid');
+      copyLayer('decor');
+    }
+
+    this.savedIndoorMaps.set('house', expandedJSON);
+    if (this.isIndoor && this.activeSceneId === 'house' && tileMap) {
+      tileMap.fromJSON(expandedJSON);
+      tileMap.invalidateSpatialCaches();
+      this.activeSceneMeta = newTpl;
+      if (player) {
+        player.x = Math.min(player.x, (newTpl.width - 2) * 64);
+        player.y = Math.min(player.y, (newTpl.height - 2) * 64);
+      }
+    }
+    return { success: true, tier: next, message: `Parabéns! Sua casa foi expandida para ${next.name} (${next.width}×${next.height})!` };
+  }
+
+  buildIndoorMapJSON(sceneId) {
+    const tpl = this.getEffectiveTemplate(sceneId);
+    if (this.savedIndoorMaps.has(tpl.id)) {
+      return this.savedIndoorMaps.get(tpl.id);
+    }
+
     const ground = {};
     const decor = {};
     const solid = {};
     const characters = {};
+
+    const place = (layer, x, y, tileId, w = 1, h = 1) => {
+      for (let oy = 0; oy < h; oy++) {
+        for (let ox = 0; ox < w; ox++) {
+          layer[`${x + ox},${y + oy}`] = {
+            tileId, isRoot: ox === 0 && oy === 0, rootX: x, rootY: y, rotation: 0, flipX: false
+          };
+        }
+      }
+    };
 
     for (let y = 0; y < tpl.height; y++) {
       for (let x = 0; x < tpl.width; x++) {
@@ -151,6 +325,48 @@ export class IndoorSceneManager {
           solid[key] = { tileId: tpl.wallTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         }
       }
+    }
+
+    // Starter cozy furniture inside Player's House (all movable/customizable!)
+    if (tpl.id === 'house') {
+      place(decor, 4, 3, 'prop_round_rug', 2, 2);
+      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
+      place(solid, 2, 1, 'prop_table_lamp', 1, 1);
+      place(solid, 7, 1, 'prop_bookshelf_wood', 1, 2);
+      place(solid, 8, 5, 'prop_indoor_plant', 1, 1);
+    }
+
+    // Personalized NPC Tent Interiors!
+    if (tpl.id === 'tent_arquimedes') {
+      place(decor, 3, 3, 'prop_round_rug', 2, 2);
+      place(solid, 1, 1, 'prop_bookshelf_wood', 1, 2);
+      place(solid, 3, 1, 'prop_table_crafting', 2, 1);
+      place(solid, 5, 2, 'prop_chair_wood', 1, 1);
+      place(solid, 7, 1, 'prop_table_lamp', 1, 1);
+      place(solid, 7, 4, 'prop_indoor_plant', 1, 1);
+    } else if (tpl.id === 'tent_brutus') {
+      place(solid, 3, 1, 'prop_fireplace_lit', 2, 2);
+      place(solid, 1, 1, 'struct_magma_brazier', 1, 1);
+      place(solid, 6, 1, 'prop_table_crafting', 2, 1);
+      place(solid, 1, 4, 'prop_volcanic_barrel', 1, 1);
+      place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
+    } else if (tpl.id === 'tent_ragnar') {
+      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
+      place(solid, 6, 1, 'training_dummy_straw', 1, 1);
+      place(solid, 4, 2, 'prop_dining_table', 2, 1);
+      place(solid, 4, 3, 'prop_chair_wood', 1, 1);
+      place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
+    } else if (tpl.id === 'tent_lyra') {
+      place(decor, 3, 3, 'prop_round_rug', 2, 2);
+      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
+      place(solid, 3, 1, 'prop_dining_table', 2, 1);
+      place(solid, 6, 1, 'prop_garden_planter', 1, 1);
+      place(solid, 7, 1, 'prop_indoor_plant', 1, 1);
+      place(solid, 7, 4, 'prop_table_lamp', 1, 1);
+    } else if (tpl.id === 'tent_adventurer') {
+      place(decor, 3, 3, 'prop_round_rug', 2, 2);
+      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
+      place(solid, 6, 1, 'prop_table_lamp', 1, 1);
     }
 
     // Caverna dos Icebergs: Puzzle Ice Path 100% solucionável + Câmara Secreta atrás do Gelo Eterno
@@ -236,7 +452,7 @@ export class IndoorSceneManager {
 
   enterIndoor(sceneId, tileMap, player, onEntered = null) {
     if (this.isIndoor || !tileMap || !player) return false;
-    const tpl = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
+    const tpl = this.getEffectiveTemplate(sceneId);
 
     return this.playFadeTransition(() => {
       this.savedOverworldJSON = tileMap.toJSON();
@@ -301,7 +517,7 @@ export class IndoorSceneManager {
   }
 
   exportSavedIndoors() {
-    const out = {};
+    const out = { __houseRoomLevel: this.houseRoomLevel };
     for (const [id, json] of this.savedIndoorMaps.entries()) {
       out[id] = json;
     }
@@ -310,10 +526,110 @@ export class IndoorSceneManager {
 
   importSavedIndoors(data) {
     if (!data || typeof data !== 'object') return;
+    if (typeof data.__houseRoomLevel === 'number') {
+      this.houseRoomLevel = Math.max(1, Math.min(3, data.__houseRoomLevel));
+    }
     this.savedIndoorMaps.clear();
     for (const [id, json] of Object.entries(data)) {
+      if (id === '__houseRoomLevel') continue;
       this.savedIndoorMaps.set(id, json);
     }
+  }
+
+  /**
+   * Renders Animal Crossing-style 3D Diorama walls (back plaster/canvas wall, wainscoting,
+   * windows with curtains, cutaway wooden rim, and exit doormat) in world space!
+   */
+  renderDioramaWalls(ctx, tileSize = 64) {
+    if (!this.isIndoor || !this.activeSceneMeta?.isDiorama) return;
+    const tpl = this.activeSceneMeta;
+    const wPx = tpl.width * tileSize;
+    const hPx = tpl.height * tileSize;
+    const wallH = 112;
+
+    const themes = {
+      house: { wall: '#fdf6e3', stripe: '#f5ead0', wainscot: '#c77341', trim: '#713c38', curtain: '#19c8b9', curtainDark: '#0f8e83' },
+      tent_scholar: { wall: '#f7ecd4', stripe: '#ebd9b5', wainscot: '#a86034', trim: '#5c3c26', curtain: '#d97706', curtainDark: '#92400e' },
+      tent_forge: { wall: '#d6cbc0', stripe: '#c4b5a6', wainscot: '#52667d', trim: '#3c5063', curtain: '#ea580c', curtainDark: '#9a3412' },
+      tent_hunter: { wall: '#efe2c6', stripe: '#e0ceab', wainscot: '#8f5232', trim: '#5c3c26', curtain: '#db5b58', curtainDark: '#991b1b' },
+      tent_nature: { wall: '#eef7ec', stripe: '#dcecd8', wainscot: '#99603a', trim: '#2a7243', curtain: '#45a853', curtainDark: '#214b34' }
+    };
+    const th = themes[tpl.dioramaTheme] || themes.house;
+
+    ctx.save();
+    // 1. Cozy floating diorama drop shadow beneath the entire room box
+    ctx.fillStyle = 'rgba(15, 10, 8, 0.42)';
+    ctx.beginPath();
+    ctx.roundRect(-14, -wallH + 14, wPx + 28, hPx + wallH + 14, 18);
+    ctx.fill();
+
+    // 2. North Back Wall (full diorama elevation)
+    ctx.fillStyle = th.wall;
+    ctx.fillRect(0, -wallH, wPx, wallH);
+
+    // Subtle vertical wallpaper stripes or tent canvas ribs
+    ctx.fillStyle = th.stripe;
+    for (let sx = 0; sx < wPx; sx += 32) {
+      ctx.fillRect(sx, -wallH, 14, wallH - 28);
+    }
+
+    // Wooden wainscoting along bottom of back wall
+    ctx.fillStyle = th.wainscot;
+    ctx.fillRect(0, -30, wPx, 30);
+    ctx.fillStyle = th.trim;
+    ctx.fillRect(0, -33, wPx, 4);
+    ctx.fillRect(0, -wallH, wPx, 8);
+
+    // Cozy framed windows on the back wall (house gets 2-3 sunlit windows)
+    if (tpl.dioramaTheme === 'house') {
+      const winPositions = tpl.width >= 14 ? [wPx * 0.22, wPx * 0.5, wPx * 0.78] : [wPx * 0.28, wPx * 0.72];
+      for (const wx of winPositions) {
+        const ww = 66, wh = 48;
+        const x0 = wx - ww / 2, y0 = -wallH + 22;
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(x0, y0, ww, wh);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(x0 + 4, y0 + 4, ww - 8, wh * 0.45);
+        ctx.strokeStyle = th.trim;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x0, y0, ww, wh);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(wx, y0); ctx.lineTo(wx, y0 + wh);
+        ctx.moveTo(x0, y0 + wh / 2); ctx.lineTo(x0 + ww, y0 + wh / 2);
+        ctx.stroke();
+        ctx.fillStyle = th.curtain;
+        ctx.strokeStyle = th.curtainDark;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(x0 - 8, y0 - 4, 15, wh + 8, 5);
+        ctx.roundRect(x0 + ww - 7, y0 - 4, 15, wh + 8, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // 3. Outer 3D Diorama Wooden Cutaway Border Frame around the whole room
+    ctx.strokeStyle = th.trim;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(-4, -wallH - 4, wPx + 8, hPx + wallH + 8);
+
+    // 4. Cozy Welcome Exit Doormat at (exitTx, exitTy)
+    const ex = tpl.exitTx * tileSize;
+    const ey = tpl.exitTy * tileSize;
+    ctx.fillStyle = '#db5b58';
+    ctx.strokeStyle = '#713c38';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(ex + 6, ey + 14, tileSize - 12, tileSize - 24, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fdfbf7';
+    ctx.font = '800 10px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SAÍDA', ex + tileSize / 2, ey + tileSize / 2 + 2);
+    ctx.restore();
   }
 
   update(deltaTimeMs) {
