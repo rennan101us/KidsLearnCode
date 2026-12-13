@@ -1575,6 +1575,36 @@ class RPGApplication {
             return;
           }
 
+          // 1b. Drag & Drop de móveis dentro da própria casa (segurar e arrastar > 8px)
+          const inOwnHouse = Boolean(this.indoorSceneManager?.isInIndoorScene?.() && this.indoorSceneManager.activeSceneId === 'house');
+          if (inOwnHouse && this.tileMap) {
+            const tsHouse = this.tileMap.tileSize || 64;
+            const hTx = Math.floor(worldPos.x / tsHouse);
+            const hTy = Math.floor(worldPos.y / tsHouse);
+            for (const ln of ['solid', 'decor']) {
+              const hCell = this.tileMap.getTile(ln, hTx, hTy);
+              if (!hCell || !hCell.tileId) continue;
+              const hTid = String(hCell.tileId).toLowerCase();
+              if (hTid.includes('door') || hTid.includes('exit') || hTid.includes('wall') || hTid.includes('collider')) continue;
+              const rX = hCell.rootX ?? hTx;
+              const rY = hCell.rootY ?? hTy;
+              const rootCell = this.tileMap.getTile(ln, rX, rY) || hCell;
+              this._pendingHouseDrag = {
+                layerName: ln,
+                rootX: rX,
+                rootY: rY,
+                cell: { ...rootCell },
+                meta: this.assetLoader?.getTileMetadata?.(rootCell.tileId) || null,
+                startX: e.clientX,
+                startY: e.clientY,
+                hoverTx: rX,
+                hoverTy: rY,
+                active: false
+              };
+              break;
+            }
+          }
+
           // 2. Interagir com NPCs próximos
           const clickedNpc = this.findNearbyNPC(worldPos.x - 32, worldPos.y - 32, 60);
           if (clickedNpc) {
@@ -2081,6 +2111,20 @@ class RPGApplication {
 
     // Listener global no window para garantir que o drag & drop continue suave e responsivo mesmo se o cursor passar sobre HUDs ou bordas
     window.addEventListener('mousemove', (e) => {
+      if (this.mode === 'play' && this._pendingHouseDrag) {
+        const drag = this._pendingHouseDrag;
+        if (!drag.active && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) {
+          drag.active = true;
+          this.canvas.style.cursor = 'var(--animal-cursor-grabbing, grabbing)';
+        }
+        if (drag.active && this.camera && this.tileMap) {
+          const rect = this.canvas.getBoundingClientRect();
+          const wp = this.camera.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+          const ts = this.tileMap.tileSize || 64;
+          drag.hoverTx = Math.floor(wp.x / ts);
+          drag.hoverTy = Math.floor(wp.y / ts);
+        }
+      }
       if (this.mode === 'play' && this.playModeInteraction.activeMode) {
         handleMouseMovePlayMode(e);
         this.updateInventoryDockDropZoneState?.(e.clientX, e.clientY);
@@ -2091,6 +2135,33 @@ class RPGApplication {
       if (this.mode === 'edit') {
         this.editorController.handleMouseUp(e);
       } else if (this.mode === 'play') {
+        if (this._pendingHouseDrag) {
+          const drag = this._pendingHouseDrag;
+          this._pendingHouseDrag = null;
+          this.canvas.style.cursor = '';
+          if (drag.active && (drag.hoverTx !== drag.rootX || drag.hoverTy !== drag.rootY)) {
+            const isValidFloor = !this.indoorSceneManager?.isTileInsideWalkableDiorama ||
+              this.indoorSceneManager.isTileInsideWalkableDiorama(drag.hoverTx, drag.hoverTy);
+            if (isValidFloor) {
+              this.tileMap.deleteTile(drag.rootX, drag.rootY, drag.layerName, this.assetLoader);
+              const meta = drag.meta;
+              const rot = drag.cell.rotation || 0;
+              const flipX = !!drag.cell.flipX;
+              if (meta && ((meta.gridW && meta.gridW > 1) || (meta.gridH && meta.gridH > 1))) {
+                this.tileMap.placeMultiTile(drag.layerName, drag.hoverTx, drag.hoverTy, meta, rot, flipX, drag.cell.collider || null, drag.cell.depthOffset ?? null, drag.cell.extraProps || null);
+              } else {
+                this.tileMap.setTile(drag.layerName, drag.hoverTx, drag.hoverTy, drag.cell.tileId, true, drag.hoverTx, drag.hoverTy, rot, flipX, drag.cell.collider || null, drag.cell.depthOffset ?? null, drag.cell.extraProps || null);
+              }
+              this.tileMap.invalidateSpatialCaches?.();
+              soundFX.playPop(1.2);
+              this.triggerAutoSave?.();
+              this.showToast('Móvel reposicionado!', 2000);
+            } else {
+              soundFX.playErrorBuzz?.();
+              this.showToast('Posicione o móvel dentro do piso da casa!', 2200);
+            }
+          }
+        }
         if (this.playModeInteraction.activeMode) {
           const isOverDock = this.isPointOverInventoryDock?.(e.clientX, e.clientY);
           if (this.playModeInteraction.activeMode === 'move_object') {
@@ -6650,6 +6721,23 @@ class RPGApplication {
       }
 
       // Render Editor Overlays (Infinite Grid, Hover Ghost, Colliders wireframes, Resize handles)
+      // Render Play Mode In-House Furniture Drag & Drop Preview
+      if (this.mode === 'play' && this._pendingHouseDrag?.active && this.tileMap) {
+        const drag = this._pendingHouseDrag;
+        const ts = this.tileMap.tileSize || 64;
+        const gw = drag.meta?.gridW || 1;
+        const gh = drag.meta?.gridH || 1;
+        const isValidFloor = !this.indoorSceneManager?.isTileInsideWalkableDiorama ||
+          this.indoorSceneManager.isTileInsideWalkableDiorama(drag.hoverTx, drag.hoverTy);
+        this.ctx.save();
+        this.ctx.fillStyle = isValidFloor ? 'rgba(25, 200, 185, 0.28)' : 'rgba(234, 88, 12, 0.28)';
+        this.ctx.strokeStyle = isValidFloor ? '#19c8b9' : '#ea580c';
+        this.ctx.lineWidth = 3;
+        this.ctx.fillRect(drag.hoverTx * ts, drag.hoverTy * ts, gw * ts, gh * ts);
+        this.ctx.strokeRect(drag.hoverTx * ts, drag.hoverTy * ts, gw * ts, gh * ts);
+        this.ctx.restore();
+      }
+
       if (isEditor) {
         try {
           this.editorController.renderEditorOverlay(this.ctx);
