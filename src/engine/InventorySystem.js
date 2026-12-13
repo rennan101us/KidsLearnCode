@@ -5,7 +5,7 @@
 
 export class InventorySystem {
   constructor() {
-    this.maxSlots = 20;
+    this.maxSlots = Infinity; // Mochila infinita: cresce automaticamente conforme o jogador coleta itens
 
     // Início 100% zerado: tudo é conquistado durante o Ato 1 e coletado via poderes dos dragões.
     this.items = [];
