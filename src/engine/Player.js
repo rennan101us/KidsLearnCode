@@ -286,6 +286,8 @@ export class Player {
           this.y = this._restReturnPos.y;
         }
         this.restPose = null;
+        this.restOrientation = null;
+        this.restSortBaseY = null;
         this._restReturnPos = null;
       } else {
         this.isMoving = false;
@@ -778,7 +780,7 @@ export class Player {
         };
       }
 
-      const shouldRotateLying = this.restPose === 'lying';
+      const shouldRotateLying = this.restPose === 'lying' && this.restOrientation === 'horizontal';
       if (shouldRotateLying) {
         ctx.save();
         ctx.translate(drawX + 32 * s, drawY + 38 * s);
@@ -788,7 +790,7 @@ export class Player {
       this.modularAvatarRenderer.render(
         ctx,
         targetX,
-        targetY + (this.restPose === 'sitting' ? 6 * s : 0),
+        targetY + (this.restPose === 'sitting' ? 4 * s : (this.restPose === 'lying' && !shouldRotateLying ? 6 * s : 0)),
         renderDir,
         animState,
         animTime,

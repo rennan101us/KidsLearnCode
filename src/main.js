@@ -12,6 +12,7 @@ import { CraftingSystem, CRAFTING_MATERIAL_NAMES } from './engine/CraftingSystem
 import { DragonManager, DRAGON_CATALOG, DRAGON_FOOD_ITEMS, getDragonAvatarSvg } from './engine/DragonManager.js';
 import { BattleArenaManager, isHeroNpcId } from './engine/BattleArenaManager.js';
 import { FarmingSystem, FARM_SEEDS } from './engine/FarmingSystem.js';
+import { FootprintSystem } from './engine/FootprintSystem.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from './engine/BlocklyLuaSystem.js';
 import { MultiplayerClient } from './engine/MultiplayerClient.js';
 import { CharacterRegistry, PLAYABLE_HEROES, hasAvailableQuestForNpc } from './engine/CharacterRegistry.js';
@@ -121,6 +122,7 @@ class RPGApplication {
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
     this.battleArena = new BattleArenaManager();
     this.farmingSystem = new FarmingSystem();
+    this.footprintSystem = new FootprintSystem();
     this.player = new Player(320, 320);
     this.player.dragonManager = this.dragonManager;
     if (this.dragonManager) {
@@ -5592,6 +5594,11 @@ class RPGApplication {
         this.farmingSystem.update(dtSec);
       }
 
+      // Update Fading Footprints on Snow and Sand (Player & NPCs on foot)
+      if (this.footprintSystem) {
+        this.footprintSystem.update(dtSec, this.player, this.npcManager, this.tileMap, Boolean(this.indoorSceneManager?.isIndoor));
+      }
+
       // Update Multiplayer Client & Broadcast Local Movement
       if (this.multiplayerClient) {
         this.multiplayerClient.update(deltaTime, this.dialogueSystem);
@@ -5783,6 +5790,14 @@ class RPGApplication {
         // Advanced 2.5D Y-Sort Depth Sorting for all solid objects and characters
         for (const layerName of rawLayerOrder) {
           if (layerName === 'solid') {
+            // Render Fading Snow & Sand Footprints (Player & NPCs) on floor underlay
+            if (this.footprintSystem && !this.indoorSceneManager?.isIndoor && this.mode === 'play') {
+              try {
+                this.footprintSystem.render(this.ctx);
+              } catch (fpErr) {
+                console.error('Error rendering footprints:', fpErr);
+              }
+            }
             // Render Ilha Lua Farming Beds (soil & watered crops) BEFORE entities
             if (this.farmingSystem && !this.indoorSceneManager?.isIndoor && this.mode === 'play') {
               try {
@@ -5940,9 +5955,12 @@ class RPGApplication {
               }
             }
 
-            // 3. Player entity Y-Sort Base Position (Feet center)
+            // 3. Player entity Y-Sort Base Position (Feet center, or strictly in front of bench/bed when resting)
             const playerFeet = this.player.getFeetBox();
-            const playerBaseY = playerFeet.y + playerFeet.h;
+            const rawPlayerBaseY = playerFeet.y + playerFeet.h;
+            const playerBaseY = (this.player.restPose && Number.isFinite(this.player.restSortBaseY))
+              ? Math.max(rawPlayerBaseY, this.player.restSortBaseY)
+              : rawPlayerBaseY;
             pushYSort('player', null, 0, 0, null, null, null, playerBaseY);
 
             // Sort active pool slice strictly by baseY
@@ -7354,8 +7372,8 @@ class RPGApplication {
     if (tx >= 85) {
       return (tx >= 136 && ty <= -6) ? 'Farol da Tempestade' : 'Ilha Tempestuosa';
     }
-    if (tx >= 32 && tx <= 48 && ty <= -38) return 'Altar da Lua';
-    if (tx >= 32 && tx <= 48 && ty <= -25) return 'Monte Lunar';
+    if (tx >= 32 && tx <= 48 && ty <= -40) return 'Altar da Lua';
+    if (tx >= 32 && tx <= 48 && ty <= -19) return 'Montanha da Lua';
     if (tx >= 44 && tx <= 62 && ty >= -10 && ty <= 10) return 'Cais do Barnabé';
     if (tx >= 18 && tx <= 38 && ty >= -10 && ty <= 14) return 'Praça da Ilha Lua';
     return 'Ilha Lua';
@@ -7424,7 +7442,7 @@ class RPGApplication {
     const ts = this.tileMap.tileSize || 64;
     const now = Date.now();
 
-    // 1. Sentar em bancos / sofás / cadeiras
+    // 1. Sentar em bancos / sofás / cadeiras (centralizado e sempre renderizado NA FRENTE do móvel)
     if (tid.includes('bench') || tid.includes('sofa') || tid.includes('chair') || tid.includes('banco')) {
       if (this.player.isMounted) {
         this.showToast('Desmonte do dragão para sentar no banco!');
@@ -7433,16 +7451,27 @@ class RPGApplication {
       if (!this.player.restPose) {
         this.player._restReturnPos = { x: this.player.x, y: this.player.y };
       }
-      this.player.x = rootX * ts;
-      this.player.y = rootY * ts - 8;
+      const meta = this.assetLoader?.getTileMetadata(cell.tileId);
+      const rot = cell.rotation || 0;
+      const isRot90 = (rot === 90 || rot === 270);
+      const occW = (isRot90 ? meta?.gridH : meta?.gridW) || (tid.includes('bench') || tid.includes('sofa') ? 2 : 1);
+      const occH = (isRot90 ? meta?.gridW : meta?.gridH) || 1;
+      const centerX = rootX * ts + (occW * ts) * 0.5;
+      const bottomY = (rootY + occH) * ts;
+
+      this.player.x = centerX - 32;
+      this.player.y = bottomY - 64 - 10;
+      this.player.direction = 'south';
       this.player.restPose = 'sitting';
+      this.player.restOrientation = 'vertical';
+      this.player.restSortBaseY = bottomY + 18;
       this.player.resetKeys?.();
       soundFX.playPop(1.05);
       this.showToast('Você sentou para descansar! Mova-se (WASD) para levantar.', 3000);
       return true;
     }
 
-    // 2. Deitar em camas (recupera energia e HP dos dragões!)
+    // 2. Deitar em camas (vertical em camas verticais, horizontal só se rotacionada, e sempre NA FRENTE da cama!)
     if (tid.includes('bed') || tid.includes('cama')) {
       if (this.player.isMounted) {
         this.showToast('Desmonte do dragão para deitar na cama!');
@@ -7451,9 +7480,24 @@ class RPGApplication {
       if (!this.player.restPose) {
         this.player._restReturnPos = { x: this.player.x, y: this.player.y };
       }
-      this.player.x = rootX * ts;
-      this.player.y = rootY * ts;
+      const meta = this.assetLoader?.getTileMetadata(cell.tileId);
+      const rot = cell.rotation || 0;
+      const isRot90 = (rot === 90 || rot === 270);
+      const baseW = meta?.gridW || (tid.includes('canopy') ? 2 : 1);
+      const baseH = meta?.gridH || 2;
+      const occW = isRot90 ? baseH : baseW;
+      const occH = isRot90 ? baseW : baseH;
+      const isHorizontalBed = isRot90 || (occW > occH);
+      const centerX = rootX * ts + (occW * ts) * 0.5;
+      const centerY = rootY * ts + (occH * ts) * 0.5;
+      const bottomY = (rootY + occH) * ts;
+
+      this.player.x = centerX - 32;
+      this.player.y = isHorizontalBed ? (centerY - 34) : (centerY - 26);
+      this.player.direction = 'south';
       this.player.restPose = 'lying';
+      this.player.restOrientation = isHorizontalBed ? 'horizontal' : 'vertical';
+      this.player.restSortBaseY = bottomY + 24;
       this.player.resetKeys?.();
       const party = this.dragonManager?.getParty?.() || [];
       for (const d of party) {
@@ -7506,7 +7550,7 @@ class RPGApplication {
       if (!this._treeFruitCooldowns) this._treeFruitCooldowns = new Map();
       const treeKey = `${rootX},${rootY}`;
       const TREE_COOLDOWN_MS = 3 * 60 * 1000;
-      this.tileMap.triggerTreeShake(rootX, rootY, 550);
+      this.tileMap.triggerTreeShake(rootX, rootY, 550, cell.tileId);
       soundFX.playPop(1.1);
       const readyAt = this._treeFruitCooldowns.get(treeKey) || 0;
       if (now < readyAt) {
@@ -7596,23 +7640,34 @@ class RPGApplication {
     const existing = document.getElementById('signpost-modal');
     if (existing) existing.remove();
 
-    let message = cell?.signText;
+    const CANONICAL_SIGN_TEXTS = {
+      '25,-2': 'Aqui: Praça Central da Ilha Lua • Leste: Cais do Barnabé (Viagens de Barco) • Nordeste: Montanha da Lua e Altar da Lua • Noroeste: Empório do Cromos • Sudoeste: Horta da Flora',
+      '32,-18': 'Aqui: Base da Montanha da Lua • Nordeste: Escadas para o Topo e Altar da Lua • Sul: Praça Central e Cais do Barnabé • Sudoeste: Empório do Cromos',
+      '48,59': 'Aqui: Vila dos Exploradores (Ilha Glacial) • Noroeste: Cais do Barnabé • Sudoeste: Pistas de Gelo Deslizante e Caverna Glacial • Sul: Muro de Gelo Eterno e Santuário de Glacius',
+      '13,89': 'Norte: Pistas de Gelo Deslizante • Nordeste: Vila dos Exploradores e Cais do Barnabé • Sudeste: Muro de Gelo Eterno e Santuário de Glacius',
+      '-45,0': 'Aqui: Acampamento Vulcânico • Leste: Cais do Barnabé • Oeste: Planície de Magma (Empurre as rochas na lava!) • Noroeste: Caldeira de Ignis',
+      '-63,-2': 'Aqui: Planície de Magma • Norte: Caldeira de Ignis e Dragões de Magma • Leste: Acampamento e Cais do Barnabé • Oeste: Rio de Lava e Escadas Vulcânicas',
+      '105,0': 'Aqui: Acampamento da Tempestade • Oeste: Cais do Barnabé • Nordeste: Farol Principal da Tempestade • Leste: Ilhotas Elétricas e Geradores'
+    };
+
+    let message = CANONICAL_SIGN_TEXTS[`${tx},${ty}`] || cell?.signText;
     if (!message) {
       if (tx <= -24) {
         message = ty < -10
-          ? 'Norte: Caldeira de Ignis e Caverna Vulcânica • Sul: Planície Central e Acampamento'
-          : 'Norte: Terraço Vulcânico • Leste: Acampamento e Cais do Barnabé • Oeste: Rio de Lava e Baús';
+          ? 'Norte: Caldeira de Ignis • Leste: Acampamento e Cais do Barnabé • Sul: Planície de Magma'
+          : 'Leste: Acampamento e Cais do Barnabé • Oeste: Planície de Magma e Rio de Lava • Noroeste: Caldeira de Ignis';
       } else if (ty >= 42) {
-        message = 'Norte: Cais do Barnabé • Sul: Santuário de Glacius • Centro: Pistas de Gelo Deslizante e Caverna Glacial';
+        message = 'Norte: Vila dos Exploradores e Cais do Barnabé • Sul: Muro de Gelo Eterno e Santuário de Glacius';
       } else if (tx >= 85) {
-        message = 'Nordeste: Farol Principal e Caverna • Leste: Pilares Condutivos e Geradores • Oeste: Cais do Barnabé';
+        message = 'Oeste: Cais do Barnabé • Nordeste: Farol Principal • Leste: Ilhotas Elétricas e Geradores';
       } else {
-        message = 'Norte: Altar da Lua • Leste: Cais do Barnabé • Centro: Praça e Empório do Cromos';
+        message = 'Nordeste: Montanha da Lua e Altar da Lua • Leste: Cais do Barnabé • Noroeste: Empório do Cromos • Sudoeste: Horta da Flora';
       }
     }
 
     const dirMeta = (rawLabel) => {
       const l = rawLabel.trim().toLowerCase();
+      if (l.startsWith('aqui')) return { code: 'AQUI', rot: null, isHere: true };
       if (l.startsWith('nordeste')) return { code: 'NE', rot: 45 };
       if (l.startsWith('noroeste')) return { code: 'NO', rot: -45 };
       if (l.startsWith('sudeste')) return { code: 'SE', rot: 135 };
@@ -7626,15 +7681,21 @@ class RPGApplication {
 
     const rowsHtml = message.split(/\s*[•|\n]\s*/).filter(Boolean).map((entry) => {
       const colonIdx = entry.indexOf(':');
-      const rawDir = colonIdx >= 0 ? entry.slice(0, colonIdx).trim() : 'Centro';
+      const rawDir = colonIdx >= 0 ? entry.slice(0, colonIdx).trim() : 'Aqui';
       const dest = colonIdx >= 0 ? entry.slice(colonIdx + 1).trim() : entry.trim();
       const dm = dirMeta(rawDir);
-      const arrowSvg = dm.rot !== null
-        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${dm.rot}deg);"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`
-        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="5"/></svg>`;
+      const arrowSvg = dm.isHere
+        ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`
+        : (dm.rot !== null
+          ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${dm.rot}deg);"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`
+          : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="5"/></svg>`);
+      const badgeBg = dm.isHere ? '#19c8b9' : '#7a583e';
+      const badgeShadow = dm.isHere ? '#0f8e83' : '#5c3c26';
+      const rowBg = dm.isHere ? '#e6f9f6' : '#f7f3df';
+      const rowBorder = dm.isHere ? '#3dd4c6' : '#d8ccb6';
       return `
-        <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#f7f3df;border:2px solid #d8ccb6;">
-          <div style="display:inline-flex;align-items:center;gap:5px;min-width:56px;justify-content:center;padding:5px 10px;border-radius:50px;background:#7a583e;color:#fdfbf7;font-weight:900;font-size:13px;box-shadow:0 2px 0 #5c3c26;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:${rowBg};border:2px solid ${rowBorder};">
+          <div style="display:inline-flex;align-items:center;gap:5px;min-width:64px;justify-content:center;padding:5px 10px;border-radius:50px;background:${badgeBg};color:#fdfbf7;font-weight:900;font-size:12.5px;box-shadow:0 2px 0 ${badgeShadow};flex-shrink:0;">
             ${arrowSvg}
             <span>${dm.code}</span>
           </div>

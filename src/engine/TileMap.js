@@ -1696,10 +1696,10 @@ export class TileMap {
     }
   }
 
-  triggerTreeShake(rootX, rootY, durationMs = 550) {
+  triggerTreeShake(rootX, rootY, durationMs = 550, tileId = null) {
     if (!this._treeShakes) this._treeShakes = new Map();
     const now = performance.now();
-    this._treeShakes.set(this.getKey(rootX, rootY), { start: now, end: now + durationMs });
+    this._treeShakes.set(this.getKey(rootX, rootY), { start: now, end: now + durationMs, tileId });
   }
 
   drawTileCell(ctx, cell, x, y, assetLoader, isEditor = false, showColliders = true, isReflection = false) {
@@ -2087,9 +2087,10 @@ export class TileMap {
           // Add micro overlap to guarantee zero sub-pixel seam lines between adjacent tiles
           const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.9 : 0;
           let shakeDx = 0;
-          if (!isReflection && this._treeShakes && this._treeShakes.size > 0) {
+          const isShakenTreeTile = Boolean(tileMeta.isTree || /(tree|pine|palm|oak|cherry|arvore)/i.test(cell.tileId || ''));
+          if (!isReflection && isShakenTreeTile && this._treeShakes && this._treeShakes.size > 0) {
             const shakeEntry = this._treeShakes.get(this.getKey(x, y));
-            if (shakeEntry) {
+            if (shakeEntry && (!shakeEntry.tileId || shakeEntry.tileId === cell.tileId)) {
               const nowMs = performance.now();
               if (nowMs >= shakeEntry.end) {
                 this._treeShakes.delete(this.getKey(x, y));
