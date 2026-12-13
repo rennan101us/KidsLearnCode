@@ -7129,7 +7129,7 @@ class RPGApplication {
 
     const overlay = document.createElement('div');
     overlay.id = 'lunar-altar-modal-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;';
+    overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:84px 16px 16px;';
 
     // Abre a Bolsa real na aba de Missões na sua posição original
     this.openBackpackModal?.('quests');
@@ -7168,14 +7168,14 @@ class RPGApplication {
             : '');
 
       overlay.innerHTML = `
-        <div style="pointer-events:auto;width:100%;max-width:480px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:20px 22px;box-shadow:0 12px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="pointer-events:auto;width:100%;max-width:740px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:18px 22px;box-shadow:0 12px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <h2 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:21px;font-weight:900;color:#794f27;">Santuário do Altar da Lua</h2>
             <button id="altar-close-btn" type="button" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">${slotsHtml}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">${slotsHtml}</div>
           ${footerAction}
         </div>`;
 
