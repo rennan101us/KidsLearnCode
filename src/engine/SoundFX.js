@@ -475,6 +475,177 @@ export class SoundFX {
       osc.stop(now + 0.10);
     } catch (e) {}
   }
+
+  // 14. Som de impacto real de combate (golpe normal, pesado ou super efetivo)
+  playHitImpact(heavy = false, superEffective = false) {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      // Punch grave (sub-bass thump)
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = heavy ? 'sawtooth' : 'triangle';
+      const startFreq = superEffective ? 210 : (heavy ? 150 : 185);
+      const endFreq = heavy ? 34 : 52;
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + (heavy ? 0.19 : 0.12));
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(heavy ? 0.36 : 0.24, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.22 : 0.14));
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + (heavy ? 0.23 : 0.15));
+
+      // Estalo nítido (impact crack noise)
+      const dur = heavy ? 0.13 : 0.075;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(superEffective ? 2200 : (heavy ? 950 : 1400), now);
+      bp.Q.value = 1.1;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(heavy ? 0.34 : 0.22, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + dur + 0.01);
+
+      // Brilho agudo para Super Efetivo / Crítico
+      if (superEffective) {
+        const chime = ctx.createOscillator();
+        const cg = ctx.createGain();
+        chime.type = 'sine';
+        chime.frequency.setValueAtTime(880, now + 0.02);
+        chime.frequency.exponentialRampToValueAtTime(1320, now + 0.16);
+        cg.gain.setValueAtTime(0.16, now + 0.02);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        chime.connect(cg);
+        cg.connect(ctx.destination);
+        chime.start(now + 0.02);
+        chime.stop(now + 0.20);
+      }
+    } catch (e) {}
+  }
+
+  // 15. Som de início de batalha (fechamento da arena vermelha)
+  playBattleStart() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const notes = [261.63, 329.63, 392.0, 523.25];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i === 3 ? 'triangle' : 'sawtooth';
+        const t = now + i * 0.065;
+        osc.frequency.setValueAtTime(freq, t);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1600, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.30);
+      });
+    } catch (e) {}
+  }
+
+  // 16. Som de aviso/carregamento de skill inimiga (telégrafo)
+  playSkillTelegraph() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(720, now + 0.22);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } catch (e) {}
+  }
+
+  // 17. Som de impacto contra a barreira vermelha da arena
+  playBarrierBounce() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch (e) {}
+  }
+
+  // 18. Som de derrota em batalha
+  playBattleDefeat() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const notes = [392.0, 349.23, 311.13, 261.63];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + i * 0.14;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.28);
+      });
+    } catch (e) {}
+  }
 }
 
 export const soundFX = new SoundFX();

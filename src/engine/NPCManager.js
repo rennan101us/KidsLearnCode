@@ -239,6 +239,7 @@ export class NPCManager {
     }
 
     for (const [, npc] of this.entities) {
+      if (npc.inBattle) continue;
       // Culling de animação e IA: pausa NPCs fora da tela (+4 tiles), exceto se estiver em diálogo
       if (activeBounds && npc.state !== 'talking') {
         if (npc.x < activeBounds.minX || npc.x > activeBounds.maxX || npc.y < activeBounds.minY || npc.y > activeBounds.maxY) {
@@ -620,6 +621,7 @@ export class NPCManager {
    * Renderiza um NPC dinâmico completo no mundo com sombra, avatar modular e overhead badges.
    */
   renderNPCEntity(ctx, npc, isReflection = false, player = null, blocklySystem = null) {
+    if (npc?.inBattle) return;
     const avatarScale = 0.33;
     const targetX = npc.x + 32;
     const targetY = npc.y + 60 - (265 * avatarScale);

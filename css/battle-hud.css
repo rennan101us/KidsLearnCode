@@ -1,0 +1,317 @@
+/* ==========================================================================
+   KidsLearnCode — Battle Arena HUD & Clean Combat Mode (Animal Island UI)
+   No emojis, no Cinzel, no backdrop-filter blur.
+   ========================================================================== */
+
+/* 1. Clean Combat Mode: hide header, minimap, clock, and mount toggle */
+body.battle-mode-active .app-header,
+body.battle-mode-active #minimap-hud,
+body.battle-mode-active #ac-time-widget,
+body.battle-mode-active #quick-actions-hud,
+body.battle-mode-active #btn-toggle-drawer,
+body.battle-mode-active #chat-bar-container {
+  display: none !important;
+}
+
+/* Disable non-healing tabs and non-healing items in Backpack during Battle */
+body.battle-mode-active #backpack-tabs .ac-pocket-tab:not([data-tab="items"]) {
+  opacity: 0.35;
+  pointer-events: none;
+  filter: grayscale(0.8);
+}
+
+body.battle-mode-active .ac-pocket-slot.battle-disabled {
+  opacity: 0.34;
+  filter: grayscale(0.85);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+body.battle-mode-active .ac-pocket-slot.battle-heal-ready {
+  border-color: #19c8b9;
+  box-shadow: 0 0 0 2px rgba(25, 200, 185, 0.35), 0 3px 0 0 #0f8e83;
+  background: #e6f9f6;
+}
+
+body.battle-mode-active #backpack-modal.battle-bag-open {
+  display: flex !important;
+  z-index: 1200;
+}
+
+/* 2. Low-HP Red Tension Vignette */
+.battle-low-hp-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 840;
+  opacity: 0;
+  box-shadow: inset 0 0 90px 26px rgba(220, 38, 38, 0.58);
+  transition: opacity 0.25s ease;
+}
+
+.battle-low-hp-vignette.active {
+  opacity: 1;
+  animation: battleLowHpPulse 1.05s ease-in-out infinite;
+}
+
+@keyframes battleLowHpPulse {
+  0%, 100% {
+    box-shadow: inset 0 0 70px 18px rgba(220, 38, 38, 0.35);
+  }
+  50% {
+    box-shadow: inset 0 0 115px 34px rgba(220, 38, 38, 0.68);
+  }
+}
+
+/* 3. Top Battle VS HUD (Animal Island UI Parchment + Crimson/Mint Accents) */
+.battle-arena-hud {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: #fdfbf7;
+  border: 3px solid #7a583e;
+  border-radius: 50px;
+  box-shadow: 0 5px 0 0 #5c3c26, 0 14px 28px rgba(60, 32, 16, 0.28);
+  font-family: 'Nunito', 'Outfit', sans-serif;
+  color: #794f27;
+  pointer-events: none;
+  min-width: min(92vw, 680px);
+  max-width: 94vw;
+}
+
+.battle-arena-hud.visible {
+  display: flex;
+  animation: battleHudSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes battleHudSlideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.battle-hud-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.battle-hud-side.opponent {
+  text-align: right;
+}
+
+.battle-hud-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.battle-hud-side.opponent .battle-hud-header {
+  flex-direction: row-reverse;
+}
+
+.battle-hud-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: #794f27;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.battle-hud-sub {
+  font-size: 11px;
+  font-weight: 800;
+  color: #8a7b66;
+  white-space: nowrap;
+}
+
+.battle-hp-track {
+  position: relative;
+  height: 16px;
+  background: #efe6d5;
+  border: 2px solid #7a583e;
+  border-radius: 50px;
+  overflow: hidden;
+}
+
+/* Delayed yellow/amber damage trail bar (fighting game / action RPG feel) */
+.battle-hp-trail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #f59e0b;
+  border-radius: 50px;
+  transition: width 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+}
+
+.battle-hp-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, #19c8b9, #34d399);
+  border-radius: 50px;
+  transition: width 0.14s ease-out;
+}
+
+.battle-hud-side.opponent .battle-hp-trail,
+.battle-hud-side.opponent .battle-hp-fill {
+  left: auto;
+  right: 0;
+}
+
+.battle-hud-side.opponent .battle-hp-fill {
+  background: linear-gradient(270deg, #dc2626, #f97316);
+}
+
+.battle-hp-fill.low {
+  background: linear-gradient(90deg, #dc2626, #ef4444) !important;
+}
+
+.battle-hp-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fdfbf7;
+  text-shadow: 0 1px 2px rgba(92, 60, 38, 0.85);
+  letter-spacing: 0.3px;
+}
+
+.battle-energy-track {
+  position: relative;
+  height: 7px;
+  background: #efe6d5;
+  border: 1.5px solid #c4b89e;
+  border-radius: 50px;
+  overflow: hidden;
+}
+
+.battle-energy-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(90deg, #38bdf8, #19c8b9);
+  border-radius: 50px;
+  transition: width 0.12s linear;
+}
+
+.battle-hud-side.opponent .battle-energy-fill {
+  left: auto;
+  right: 0;
+  background: linear-gradient(270deg, #f59e0b, #fbbf24);
+}
+
+/* Center VS Emblem Badge */
+.battle-vs-badge {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  border: 3px solid #fdfbf7;
+  box-shadow: 0 4px 0 0 #7f1d1d, 0 0 0 2px #7a583e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fdfbf7;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+}
+
+.battle-vs-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* 4. Dramatic Battle State Banner ("BATALHA!", "VITÓRIA!", "DERROTA!") */
+.battle-arena-banner {
+  position: fixed;
+  top: 112px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.88);
+  z-index: 950;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 34px;
+  border-radius: 50px;
+  background: #fdfbf7;
+  border: 3px solid #dc2626;
+  box-shadow: 0 5px 0 0 #991b1b, 0 16px 30px rgba(60, 18, 18, 0.32);
+  font-family: 'Nunito', 'Outfit', sans-serif;
+  pointer-events: none;
+  text-align: center;
+}
+
+.battle-arena-banner.visible {
+  display: flex;
+  animation: battleBannerPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-arena-banner.tone-victory {
+  border-color: #0f8e83;
+  box-shadow: 0 5px 0 0 #0f8e83, 0 16px 30px rgba(15, 142, 131, 0.28);
+}
+
+.battle-arena-banner.tone-defeat {
+  border-color: #7a583e;
+  box-shadow: 0 5px 0 0 #5c3c26, 0 16px 30px rgba(60, 32, 16, 0.28);
+}
+
+@keyframes battleBannerPop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+.battle-banner-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #dc2626;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.battle-arena-banner.tone-victory .battle-banner-title {
+  color: #0f8e83;
+}
+
+.battle-arena-banner.tone-defeat .battle-banner-title {
+  color: #794f27;
+}
+
+.battle-banner-subtitle {
+  font-size: 13px;
+  font-weight: 800;
+  color: #725d42;
+  margin-top: 3px;
+}

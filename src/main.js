@@ -9,7 +9,8 @@ import { Minimap } from './engine/Minimap.js';
 import { DayNightSystem } from './engine/DayNightSystem.js';
 import { DialogueAndChatSystem } from './engine/DialogueAndChatSystem.js';
 import { CraftingSystem, CRAFTING_MATERIAL_NAMES } from './engine/CraftingSystem.js';
-import { DragonManager, DRAGON_CATALOG, getDragonAvatarSvg } from './engine/DragonManager.js';
+import { DragonManager, DRAGON_CATALOG, DRAGON_FOOD_ITEMS, getDragonAvatarSvg } from './engine/DragonManager.js';
+import { BattleArenaManager, isHeroNpcId } from './engine/BattleArenaManager.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from './engine/BlocklyLuaSystem.js';
 import { MultiplayerClient } from './engine/MultiplayerClient.js';
 import { CharacterRegistry, PLAYABLE_HEROES, hasAvailableQuestForNpc } from './engine/CharacterRegistry.js';
@@ -117,8 +118,57 @@ class RPGApplication {
     this.ySortPool = []; // Reusable object pool to achieve zero GC allocation in render loop
     this.lastRenderTimestamp = performance.now();
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
+    this.battleArena = new BattleArenaManager();
     this.player = new Player(320, 320);
     this.player.dragonManager = this.dragonManager;
+    if (this.dragonManager) {
+      this.dragonManager.battleArena = this.battleArena;
+      this.dragonManager.camera = this.camera;
+      this.dragonManager.npcManager = this.npcManager;
+    }
+    this.battleArena.onToast = (msg, dur) => this.showToast?.(msg, dur);
+    this.battleArena.onBannerChange = (banner) => {
+      const el = document.getElementById('battle-arena-banner');
+      const titleEl = document.getElementById('battle-banner-title');
+      const subEl = document.getElementById('battle-banner-subtitle');
+      if (!el) return;
+      if (!banner) {
+        el.classList.remove('visible', 'tone-battle', 'tone-victory', 'tone-defeat');
+        return;
+      }
+      if (titleEl) titleEl.textContent = banner.title || '';
+      if (subEl) subEl.textContent = banner.subtitle || '';
+      el.classList.remove('tone-battle', 'tone-victory', 'tone-defeat');
+      el.classList.add('visible', `tone-${banner.tone || 'battle'}`);
+    };
+    this.battleArena.onBattleStart = () => {
+      document.body.classList.add('battle-mode-active');
+      document.getElementById('battle-arena-hud')?.classList.add('visible');
+      const dockEl = document.getElementById('backpack-modal');
+      if (dockEl) {
+        dockEl.classList.remove('battle-bag-open');
+        this.setInventoryDockState?.('collapsed', false);
+      }
+      this.updateBattleArenaHUD?.();
+      this.updateDragonSkillBar?.();
+    };
+    this.battleArena.onBattleEnd = ({ result, opponentType, npc, defeatLine }) => {
+      document.body.classList.remove('battle-mode-active');
+      document.getElementById('battle-arena-hud')?.classList.remove('visible');
+      document.getElementById('battle-low-hp-vignette')?.classList.remove('active');
+      const dockEl = document.getElementById('backpack-modal');
+      if (dockEl) {
+        dockEl.classList.remove('battle-bag-open');
+        this.setInventoryDockState?.('collapsed', false);
+      }
+      this.updateDragonQuickHUD?.();
+      this.updateDragonSkillBar?.();
+      this.triggerAutoSave?.();
+      if (result === 'victory' && opponentType === 'npc_hero' && npc && defeatLine) {
+        this.dialogueSystem?.addSpeechBubble?.(npc.id, defeatLine, { x: npc.x, y: npc.y });
+        this.showToast(`${npc.name}: "${defeatLine}"`, 4500);
+      }
+    };
     if (this.dragonManager) {
       this.dragonManager.onPlayerHit = (_player, hitRes) => {
         soundFX.playErrorBuzz();
@@ -1757,6 +1807,10 @@ class RPGApplication {
             return;
           }
           if (isInNpcDialogue) {
+            return;
+          }
+          if (this.battleArena?.isActive()) {
+            this.showToast('Você está em batalha na arena! Vença o duelo antes de desmontar.', 2400);
             return;
           }
           e.preventDefault();
@@ -5313,6 +5367,18 @@ class RPGApplication {
       return;
     }
 
+    const dtSec = deltaTime / 1000;
+    // Always update camera screen shake (even during hitstop freeze-frame!)
+    this.camera?.update?.(dtSec);
+
+    // Hitstop freeze-frame impact pause (action RPG juiciness)
+    if (this.mode === 'play' && this.battleArena?.updateHitstop(dtSec)) {
+      this.battleArena.updateVisualsDuringHitstop(dtSec);
+      this.render();
+      requestAnimationFrame((t) => this.gameLoop(t));
+      return;
+    }
+
     // Update animations & floating chat bubbles (with real-time flight altitude tracking and live NPC positions)
     this.tileMap.update(deltaTime);
     if (this.dialogueSystem && this.player) {
@@ -5345,8 +5411,14 @@ class RPGApplication {
     if (this.mode === 'play') {
       this.tutorialManager?.update(this.camera, this.player);
 
-      // NPC Dialogue Camera Zoom and Live Dynamic Anchor Positioning
-      if (this.player.isDialogueActive && this.activeDialogueNPC) {
+      // NPC Dialogue Camera Zoom, Battle Arena Lock, or Normal Follow
+      if (this.battleArena?.isActive()) {
+        const arenaCam = this.battleArena.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
+        if (arenaCam) {
+          this.camera.zoom += (arenaCam.zoom - this.camera.zoom) * 0.1;
+          this.camera.follow(arenaCam.x, arenaCam.y, 0.12);
+        }
+      } else if (this.player.isDialogueActive && this.activeDialogueNPC) {
         const targetZoom = 1.48;
         this.camera.zoom += (targetZoom - this.camera.zoom) * 0.08;
         
@@ -5409,6 +5481,14 @@ class RPGApplication {
         this.updateDragonQuickHUD?.();
         this.updateDragonSkillBar?.();
         this.updateQuickMountHUD?.(this.player.isMounted);
+      }
+
+      // Update Battle Arena (Bounds containment, Knockback physics, Telegraphs, Hero NPC Dragon AI)
+      if (this.battleArena) {
+        this.battleArena.update(dtSec, this.player, this.dragonManager, this.tileMap, this.camera);
+        if (this.battleArena.isActive()) {
+          this.updateBattleArenaHUD?.();
+        }
       }
 
       // Update Multiplayer Client & Broadcast Local Movement
@@ -5577,9 +5657,10 @@ class RPGApplication {
       if (isNaN(this.camera.y) || !isFinite(this.camera.y)) this.camera.y = 0;
       if (isNaN(this.camera.zoom) || this.camera.zoom <= 0.03) this.camera.zoom = 1.0;
 
-      // Apply camera transformation
+      // Apply camera transformation + directional screen shake offset
+      const shakeOff = this.camera.getShakeOffset ? this.camera.getShakeOffset() : { x: 0, y: 0 };
       this.ctx.scale(this.camera.zoom, this.camera.zoom);
-      this.ctx.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
+      this.ctx.translate(-Math.round(this.camera.x + shakeOff.x), -Math.round(this.camera.y + shakeOff.y));
 
       // Render Animal Crossing-style 3D Diorama Walls when inside a House or NPC Tent
       if (this.indoorSceneManager?.isIndoor) {
@@ -5601,7 +5682,14 @@ class RPGApplication {
         // Advanced 2.5D Y-Sort Depth Sorting for all solid objects and characters
         for (const layerName of rawLayerOrder) {
           if (layerName === 'solid') {
-            // Render Dragon Underlay (Bodies, Wings, Shadows, Nests) BEFORE player and solid objects
+            // Render Battle Arena Floor (red pulsing border + ground telegraphs) & Dragon Underlay BEFORE entities
+            if (this.battleArena?.isActive() && this.mode === 'play') {
+              try {
+                this.battleArena.renderArenaFloor(this.ctx);
+              } catch (arenaFloorErr) {
+                console.error('Error rendering battle arena floor:', arenaFloorErr);
+              }
+            }
             if (this.dragonManager && this.mode === 'play') {
               try {
                 this.dragonManager.renderUnderlay(this.ctx, this.assetLoader, this.player);
@@ -5934,11 +6022,21 @@ class RPGApplication {
         this.indoorSceneManager.renderIndoorLightingOverlay(this.ctx, this.tileMap?.tileSize || 64);
       }
 
+      // Render Hero NPC mounted on their dragon inside the Battle Arena
+      if (this.battleArena?.isActive() && this.mode === 'play') {
+        try {
+          this.battleArena.renderHeroNpcOpponent(this.ctx, this.dragonManager, this.npcManager);
+        } catch (arenaOppErr) {
+          console.error('Error rendering battle arena opponent:', arenaOppErr);
+        }
+      }
+
       // Render Dragon Overhead Overlays (Badges, HP Bars, Emotes, Particles, Damage Numbers)
       if (this.dragonManager && this.mode === 'play') {
         this.ctx.save();
         try {
           this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player);
+          this.battleArena?.renderArenaOverlay(this.ctx);
         } catch (dragonErr) {
           console.error('Error rendering dragon overlay:', dragonErr);
         } finally {
@@ -8005,8 +8103,112 @@ class RPGApplication {
       },
       onOpenShop: () => {
         this.cromosShop?.open('outfits');
+      },
+      onChallengeBattle: (npcData) => {
+        this.startHeroNpcBattleFromDialogue(npcData);
       }
     });
+  }
+
+  isHealingBattleItem(item) {
+    if (!item || !item.id) return false;
+    if (DRAGON_FOOD_ITEMS && DRAGON_FOOD_ITEMS[item.id]) return true;
+    const id = String(item.id).toLowerCase();
+    const name = String(item.name || '').toLowerCase();
+    return id.includes('heal') || id.includes('potion') || id.includes('berry') || id.includes('food')
+      || name.includes('cura') || name.includes('poção') || name.includes('pocao') || name.includes('fruta energética') || name.includes('robalo');
+  }
+
+  toggleBattleHealingBag() {
+    if (!this.battleArena?.isActive()) return;
+    const modal = document.getElementById('backpack-modal');
+    if (!modal) return;
+    const isOpen = modal.classList.contains('battle-bag-open');
+    if (isOpen) {
+      modal.classList.remove('battle-bag-open');
+      this.setInventoryDockState?.('collapsed', false);
+    } else {
+      modal.classList.add('battle-bag-open');
+      this.openBackpackModal?.('items');
+    }
+    soundFX.playPop(isOpen ? 0.9 : 1.15);
+  }
+
+  startHeroNpcBattleFromDialogue(npcData) {
+    if (!npcData || !this.battleArena) return;
+    const npcId = npcData.id || npcData.tileId;
+    if (!isHeroNpcId(npcId)) return;
+
+    if (this.battleArena.isNpcOnCooldown(npcId)) {
+      const rem = this.battleArena.getNpcCooldownRemainingSec(npcId);
+      this.showToast(`${npcData.name || 'Este herói'} está descansando após o último duelo (${rem}s).`, 3200);
+      return;
+    }
+
+    const liveNpc = npcData.entityRef || (this.npcManager?.entities
+      ? Array.from(this.npcManager.entities.values()).find(e => e.id === npcId || e.name === npcData.name)
+      : null);
+
+    if (!liveNpc) {
+      this.showToast('Não foi possível iniciar o duelo agora.', 2400);
+      return;
+    }
+
+    this.battleArena.startNpcHeroBattle(liveNpc, this.player, this.dragonManager, this.camera);
+  }
+
+  updateBattleArenaHUD() {
+    if (!this.battleArena?.isActive()) return;
+    const active = this.dragonManager?.getActiveDragon();
+    const oppInfo = this.battleArena.getOpponentDisplayInfo();
+    if (!oppInfo) return;
+
+    // Player side
+    const pName = document.getElementById('battle-player-name');
+    const pSub = document.getElementById('battle-player-sub');
+    const pHpFill = document.getElementById('battle-player-hp-fill');
+    const pHpTrail = document.getElementById('battle-player-hp-trail');
+    const pHpText = document.getElementById('battle-player-hp-text');
+    const pEnFill = document.getElementById('battle-player-energy-fill');
+    const vignette = document.getElementById('battle-low-hp-vignette');
+
+    if (active) {
+      const pHp = Math.max(0, Math.round(active.hp ?? 0));
+      const pMaxHp = Math.max(1, Math.round(active.maxHp || 100));
+      const pPct = Math.max(0, Math.min(100, (pHp / pMaxHp) * 100));
+      const pEnPct = Math.max(0, Math.min(100, ((active.energy ?? 100) / (active.maxEnergy || 100)) * 100));
+
+      if (pName) pName.textContent = (active.name || 'Seu Dragão').split(',')[0];
+      if (pSub) pSub.textContent = `Nv. ${active.level || 1} • ${active.element || 'Dragão'}`;
+      if (pHpFill) {
+        pHpFill.style.width = `${pPct}%`;
+        pHpFill.classList.toggle('low', pPct <= 30);
+      }
+      if (pHpTrail) pHpTrail.style.width = `${pPct}%`;
+      if (pHpText) pHpText.textContent = `${pHp} / ${pMaxHp}`;
+      if (pEnFill) pEnFill.style.width = `${pEnPct}%`;
+      if (vignette) vignette.classList.toggle('active', pPct > 0 && pPct <= 30);
+    } else if (vignette) {
+      vignette.classList.toggle('active', this.player?.clothingState === 'undressed');
+    }
+
+    // Opponent side
+    const oName = document.getElementById('battle-opp-name');
+    const oSub = document.getElementById('battle-opp-sub');
+    const oHpFill = document.getElementById('battle-opp-hp-fill');
+    const oHpTrail = document.getElementById('battle-opp-hp-trail');
+    const oHpText = document.getElementById('battle-opp-hp-text');
+    const oEnFill = document.getElementById('battle-opp-energy-fill');
+
+    const oPct = Math.max(0, Math.min(100, (oppInfo.hp / oppInfo.maxHp) * 100));
+    const oEnPct = Math.max(0, Math.min(100, (oppInfo.energy / oppInfo.maxEnergy) * 100));
+
+    if (oName) oName.textContent = oppInfo.name;
+    if (oSub) oSub.textContent = oppInfo.subtitle;
+    if (oHpFill) oHpFill.style.width = `${oPct}%`;
+    if (oHpTrail) oHpTrail.style.width = `${oPct}%`;
+    if (oHpText) oHpText.textContent = `${oppInfo.hp} / ${oppInfo.maxHp}`;
+    if (oEnFill) oEnFill.style.width = `${oEnPct}%`;
   }
 
   findNearbyDragon(worldX, worldY, radius = 100) {
@@ -8921,8 +9123,9 @@ class RPGApplication {
       }
 
       skillBar.style.display = 'flex';
-      // Oculta e fecha a mochila enquanto montado/em combate com skills visíveis
-      if (backpackDock && !backpackDock.classList.contains('hidden-while-mounted')) {
+      // Oculta e fecha a mochila enquanto montado/em combate, EXCETO se aberta no modo cura de batalha
+      const isBattleBagOpen = Boolean(this.battleArena?.isActive() && backpackDock?.classList.contains('battle-bag-open'));
+      if (backpackDock && !isBattleBagOpen && !backpackDock.classList.contains('hidden-while-mounted')) {
         if (backpackDock.dataset.dockState && backpackDock.dataset.dockState !== 'collapsed') {
           this.setInventoryDockState?.('collapsed', false);
         }
@@ -9029,6 +9232,34 @@ class RPGApplication {
           }
         });
         skillBar.appendChild(feedBtn);
+
+        // Battle Healing Bag button (only visible during active arena battle)
+        const battleBagBtn = document.createElement('button');
+        battleBagBtn.id = 'dragon-battle-bag-btn';
+        battleBagBtn.className = 'dragon-skill-btn';
+        battleBagBtn.title = 'Abrir Bolsa de Cura [B] (apenas itens de cura habilitados em batalha)';
+        battleBagBtn.style.cssText = 'border-color:#7a583e;background:#fdfbf7;display:none;';
+        battleBagBtn.innerHTML = `
+          <span class="dragon-skill-key-badge">B</span>
+          <div class="dragon-skill-icon-wrap" style="color:#794f27;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </div>
+          <span class="dragon-skill-name-label" style="color:#794f27;">Bolsa</span>
+        `;
+        battleBagBtn.addEventListener('click', () => {
+          this.toggleBattleHealingBag();
+        });
+        skillBar.appendChild(battleBagBtn);
+      }
+
+      // Show Battle Healing Bag button exclusively during active arena battle
+      const battleBagBtnEl = document.getElementById('dragon-battle-bag-btn');
+      if (battleBagBtnEl) {
+        battleBagBtnEl.style.display = this.battleArena?.isActive() ? 'flex' : 'none';
       }
 
       // Dynamically sync lock overlays (in case dragon leveled up!) & food count
@@ -9625,9 +9856,12 @@ class RPGApplication {
         ? rawSlots.map(it => (it && this.isItemAllowedIndoors(it) ? it : null))
         : rawSlots;
 
+      const isBattleMode = Boolean(this.battleArena?.isActive());
       slots.forEach((item, slotIndex) => {
+        const isHealingItem = item ? this.isHealingBattleItem(item) : false;
+        const isDisabledInBattle = isBattleMode && (!item || !isHealingItem);
         const slotEl = document.createElement('div');
-        slotEl.className = `ac-pocket-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;
+        slotEl.className = `ac-pocket-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''} ${isDisabledInBattle ? 'battle-disabled' : ''} ${isBattleMode && isHealingItem ? 'battle-heal-ready' : ''}`;
         slotEl.dataset.slot = slotIndex;
 
         if (item) {
@@ -9636,21 +9870,44 @@ class RPGApplication {
             <div class="ac-pocket-slot-icon">${iconHtml}</div>
             ${item.count > 1 ? `<span class="ac-pocket-slot-badge">x${item.count}</span>` : ''}
           `;
-          slotEl.title = `${item.name} (x${item.count})`;
+          slotEl.title = isDisabledInBattle
+            ? `${item.name} (Desabilitado durante a batalha)`
+            : (isBattleMode ? `Usar ${item.name} para curar seu dragão (x${item.count})` : `${item.name} (x${item.count})`);
 
-          slotEl.addEventListener('click', () => {
-            selectedItem = item;
-            renderItemsTab();
-            updateItemDetailPanel(item);
-          });
-          this._bindInventorySlotDrag?.(slotEl, item);
+          if (!isDisabledInBattle) {
+            slotEl.addEventListener('click', () => {
+              if (isBattleMode && isHealingItem) {
+                const res = this.dragonManager?.feedActiveDragon?.(item.id, this.inventorySystem);
+                if (res?.success) {
+                  this.showToast(res.message, 2600);
+                  this.updateBattleArenaHUD?.();
+                  renderItemsTab();
+                  const modalEl = document.getElementById('backpack-modal');
+                  if (modalEl) modalEl.classList.remove('battle-bag-open');
+                  this.setInventoryDockState?.('collapsed', false);
+                } else if (res?.reason) {
+                  soundFX.playPop(0.8);
+                  this.showToast(res.reason, 2400);
+                }
+                return;
+              }
+              selectedItem = item;
+              renderItemsTab();
+              updateItemDetailPanel(item);
+            });
+            if (!isBattleMode) {
+              this._bindInventorySlotDrag?.(slotEl, item);
+            }
+          }
         } else {
           slotEl.title = `Bolso Vazio ${slotIndex + 1}`;
-          slotEl.addEventListener('click', () => {
-            selectedItem = null;
-            renderItemsTab();
-            updateItemDetailPanel(null);
-          });
+          if (!isBattleMode) {
+            slotEl.addEventListener('click', () => {
+              selectedItem = null;
+              renderItemsTab();
+              updateItemDetailPanel(null);
+            });
+          }
         }
 
         slotEl.addEventListener('mouseenter', () => {
@@ -10544,13 +10801,25 @@ class RPGApplication {
 
     this.openBackpackModal = (initialTab = 'items') => {
       if (!modal) return;
-      if (this.player?.isMounted || this.dragonManager?.isMounted()) return;
-      currentTab = initialTab;
+      const inBattle = Boolean(this.battleArena?.isActive());
+      if (!inBattle && (this.player?.isMounted || this.dragonManager?.isMounted())) return;
+      currentTab = inBattle ? 'items' : initialTab;
+      if (inBattle) {
+        modal.classList.remove('hidden-while-mounted');
+        modal.classList.add('battle-bag-open');
+        modal.style.display = '';
+      }
       this.setInventoryDockState('expanded', true);
+      if (inBattle) renderItemsTab();
     };
 
-    // Seta para baixo no modo expandido desce 1 nível (Expandida -> Barra de 1 linha)
+    // Seta para baixo no modo expandido desce 1 nível (Expandida -> Barra de 1 linha, ou fecha em batalha)
     closeBtn?.addEventListener('click', () => {
+      if (this.battleArena?.isActive()) {
+        modal?.classList.remove('battle-bag-open');
+        this.setInventoryDockState('collapsed', true);
+        return;
+      }
       this.setInventoryDockState('compact', true);
     });
 
@@ -10574,10 +10843,14 @@ class RPGApplication {
     renderCompactBar();
     this.setInventoryDockState('collapsed', false);
 
-    // Shortcut 'B' and 'I' in Play Mode to toggle Expanded Drawer <-> Minimized Pill
+    // Shortcut 'B' and 'I' in Play Mode to toggle Expanded Drawer <-> Minimized Pill (healing-only bag in Battle)
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (this.mode === 'play' && (e.key === 'b' || e.key === 'B' || e.key === 'i' || e.key === 'I')) {
+        if (this.battleArena?.isActive()) {
+          this.toggleBattleHealingBag();
+          return;
+        }
         if (this.player?.isMounted || this.dragonManager?.isMounted()) return;
         const curr = modal?.dataset.dockState || 'collapsed';
         if (curr === 'expanded') {

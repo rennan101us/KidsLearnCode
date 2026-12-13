@@ -829,6 +829,13 @@ export class DialogueAndChatSystem {
               callbacks.onOpenShop();
             }
           }] : []),
+          ...(String(npcData.id || '').startsWith('char_') && callbacks.onChallengeBattle ? [{
+            label: 'Desafiar para Batalha',
+            action: () => {
+              this.closeNPCDialogue();
+              callbacks.onChallengeBattle(npcData);
+            }
+          }] : []),
           {
             label: 'Até mais!',
             action: () => this.closeNPCDialogue()

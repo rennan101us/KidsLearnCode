@@ -804,6 +804,11 @@ export class DragonManager {
     // Out of Combat Timer for Gradual HP Regeneration
     this.outOfCombatTimer = 0; // When > 0, dragon is in battle
 
+    // Battle Arena, Camera & NPC Manager references (injected by main.js)
+    this.battleArena = null;
+    this.camera = null;
+    this.npcManager = null;
+
     // Animated Sprite Assets Loader & Cache
     this.dragonSpriteFrames = {};
     this.loadDragonSpriteFrames();
@@ -1411,52 +1416,100 @@ export class DragonManager {
       }
     }
 
-    // Check wild dragons in AoE (Damage, Push & AI Combat Reactions)
+    // Check wild dragons in AoE (Damage, Smooth Physical Knockback, Hitstop, Hit-Flash & Arena Battle Trigger)
+    const isHeavySkill = slotIndex === 1 || slotIndex === 2 || skill.type === 'ultimate' || skill.type === 'terrain';
+    let hitAnyWild = false;
     for (const wild of this.wildDragons.values()) {
       if (wild.fsmState === 'respawning' || wild.hp <= 0) continue;
+      // During an active arena duel, ignore wild dragons outside the duel
+      if (this.battleArena?.isActive() && (this.battleArena.opponentType !== 'wild' || this.battleArena.opponentWild !== wild)) {
+        continue;
+      }
       for (const tile of affectedTiles) {
-        if (Math.hypot(wild.x + 32 - tile.x, wild.y + 32 - tile.y) < 54) {
-          wild.x += kx * knockbackDist;
-          wild.y += ky * knockbackDist;
+        if (Math.hypot(wild.x + 32 - tile.x, wild.y + 32 - tile.y) < 58) {
+          hitAnyWild = true;
           const elMult = this.getElementalMultiplier(dragon.element, wild.element);
-          const effectiveDmg = Math.round(finalDamage * elMult);
+          const effectiveDmg = Math.max(4, Math.round(finalDamage * elMult));
+          const isSuper = elMult > 1.0;
           wild.hp = Math.max(0, (wild.hp !== undefined ? wild.hp : (wild.maxHp || 100)) - effectiveDmg);
+          wild.hitFlashTimer = 0.34;
+
+          // Smooth physical knockback (velocity-based) + recoil
+          const kbForce = skill.knockback || (slotIndex === 2 ? 240 : (slotIndex === 1 ? 165 : 75));
+          if (this.battleArena) {
+            this.battleArena.applyKnockbackToEntity(wild, kx, ky, kbForce);
+            this.battleArena.spawnHitBurst(wild.x + 32, wild.y + 24, dragon.color || '#f59e0b', isHeavySkill, isSuper);
+          } else {
+            wild.x += kx * Math.min(64, knockbackDist);
+            wild.y += ky * Math.min(64, knockbackDist);
+          }
+
+          soundFX.playHitImpact(isHeavySkill, isSuper);
+          if (camera?.shake) {
+            camera.shake(isHeavySkill ? 0.34 : 0.18, isSuper ? 12 : (isHeavySkill ? 9 : 5), kx, ky);
+          }
 
           this.damageNumbers.push({
             x: wild.x + 32,
-            y: wild.y - 14,
-            text: elMult > 1 ? `SUPER! -${effectiveDmg}` : `HIT! -${effectiveDmg}`,
-            color: elMult > 1 ? '#f59e0b' : (dragon.color || '#38bdf8'),
+            y: wild.y - 16,
+            text: isSuper ? `SUPER! -${effectiveDmg}` : `HIT! -${effectiveDmg}`,
+            color: isSuper ? '#f59e0b' : (dragon.color || '#38bdf8'),
             alpha: 1.0,
             life: 0,
-            maxLife: 1.0
+            maxLife: 1.05
           });
 
           if (wild.hp <= 0) {
-            // Dragão selvagem derrotado: fumaça cartoon + som "poof", desaparece e entra em respawn de 5 minutos (300s)!
+            // Dragão selvagem derrotado: hitstop dramático de KO + fumaça cartoon + respawn de 5 min!
+            this.battleArena?.triggerHitstop(0.14);
+            if (camera?.shake) camera.shake(0.42, 14, kx, ky);
             if (typeof this.addExperienceToActive === 'function') {
               this.addExperienceToActive(60);
             }
             if (typeof this.onWildDragonDefeated === 'function') {
               this.onWildDragonDefeated(wild, dragon);
             }
+            if (this.battleArena?.isActive() && this.battleArena.opponentWild === wild) {
+              this.battleArena.handleOpponentDefeated(player, this);
+            }
             this.spawnCartoonPoof(wild.x + 32, wild.y + 32);
             wild.fsmState = 'respawning';
             wild.respawnTimer = 300.0; // 5 minutos para respawn
             wild.hp = 0;
             wild.emote = null;
-          } else if (wild.personality === 'timid') {
-            // Timid dragon flees in terror
-            wild.fsmState = 'flee';
-            wild.stateTimer = 5.0;
-            wild.emote = { type: 'flee', timer: 2.5 };
           } else {
-            // Aggressive or provoked neutral dragon counter-attacks!
-            wild.fsmState = 'chase';
-            wild.stateTimer = 8.0;
-            wild.emote = { type: 'battle', timer: 2.5 };
+            this.battleArena?.triggerHitstop(isSuper || isHeavySkill ? 0.095 : 0.05);
+            // Provocar ou acertar dragão selvagem inicia a Arena de Batalha!
+            if (this.battleArena && !this.battleArena.isActive()) {
+              this.battleArena.startWildBattle(wild, player, this, camera || this.camera);
+            } else if (wild.personality === 'timid' && !this.battleArena?.isActive()) {
+              wild.fsmState = 'flee';
+              wild.stateTimer = 5.0;
+              wild.emote = { type: 'flee', timer: 2.5 };
+            } else {
+              wild.fsmState = 'chase';
+              wild.stateTimer = 12.0;
+              wild.emote = { type: 'battle', timer: 2.5 };
+            }
           }
           break;
+        }
+      }
+    }
+
+    // 2b. Hero NPC Battle Hit OR Provocation (Hero NPCs char_* only)
+    if (this.battleArena) {
+      if (this.battleArena.isActive() && this.battleArena.opponentType === 'npc_hero') {
+        this.battleArena.onPlayerSkillCast(skill, slotIndex, affectedTiles, player, this, camera || this.camera);
+      } else if (!this.battleArena.isActive() && !hitAnyWild && this.npcManager?.entities) {
+        for (const npc of this.npcManager.entities.values()) {
+          if (!npc || !npc.id || !npc.id.startsWith('char_') || npc.inBattle) continue;
+          if (this.battleArena.isNpcOnCooldown(npc.id)) continue;
+          const hitNpc = affectedTiles.some(t => Math.hypot((npc.x + 32) - t.x, (npc.y + 32) - t.y) < 56);
+          if (hitNpc) {
+            this.battleArena.startNpcHeroBattle(npc, player, this, camera || this.camera);
+            break;
+          }
         }
       }
     }
@@ -1472,11 +1525,11 @@ export class DragonManager {
       dragon
     });
 
-    // 4. Camera Screen Shake
-    if (camera) {
-      const shakeIntensity = (level >= 80 ? 12 : (level >= 40 ? 7 : (level >= 15 ? 4 : 2)));
-      const shakeDuration = (level >= 80 ? 0.45 : 0.25);
-      camera.shake(shakeDuration, shakeIntensity);
+    // 4. Camera Screen Shake (cast feedback)
+    if (camera?.shake) {
+      const shakeIntensity = (level >= 80 ? 10 : (level >= 40 ? 6 : (slotIndex === 2 ? 6 : (slotIndex === 1 ? 4 : 2))));
+      const shakeDuration = (level >= 80 ? 0.38 : 0.20);
+      camera.shake(shakeDuration, shakeIntensity, kx, ky);
     }
 
     return {
@@ -2560,16 +2613,37 @@ export class DragonManager {
 
       entity.animTimer += dt;
 
+      // Hit-flash, recoil & skill cooldowns tick
+      if (entity.hitFlashTimer > 0) entity.hitFlashTimer = Math.max(0, entity.hitFlashTimer - dt);
+      if (entity.recoilX) entity.recoilX *= Math.pow(0.001, dt);
+      if (entity.recoilY) entity.recoilY *= Math.pow(0.001, dt);
+      if (entity.skillCooldowns) {
+        for (let ci = 0; ci < 4; ci++) {
+          if (entity.skillCooldowns[ci] > 0) entity.skillCooldowns[ci] = Math.max(0, entity.skillCooldowns[ci] - dt);
+        }
+      }
+
+      // Isolate non-duel wild dragons while an arena battle is active
+      const isArenaActive = Boolean(this.battleArena?.isActive());
+      const isArenaOpponent = isArenaActive && this.battleArena.opponentType === 'wild' && this.battleArena.opponentWild === entity;
+      if (isArenaActive && !isArenaOpponent) {
+        if (entity.fsmState === 'chase' || entity.fsmState === 'attack') {
+          entity.fsmState = 'idle';
+          entity.stateTimer = 2.0;
+        }
+        continue;
+      }
+
       // Energy regeneration & Attack Cooldown
       if (entity.energy < (entity.maxEnergy || 100)) {
-        entity.energy = Math.min(entity.maxEnergy || 100, entity.energy + 12 * dt);
+        entity.energy = Math.min(entity.maxEnergy || 100, entity.energy + 16 * dt);
       }
       if (entity.attackCooldown > 0) {
         entity.attackCooldown = Math.max(0, entity.attackCooldown - dt);
       }
 
       // Wild Dragon HP Regeneration out of battle (when not chasing or attacking)
-      const isWildInCombat = entity.fsmState === 'chase' || entity.fsmState === 'attack';
+      const isWildInCombat = isArenaOpponent || entity.fsmState === 'chase' || entity.fsmState === 'attack';
       if (!isWildInCombat && entity.hp < (entity.maxHp || 100)) {
         const wildHpRegenRate = (entity.fsmState === 'sleep' ? 12 : 3.5);
         entity.hp = Math.min(entity.maxHp || 100, entity.hp + wildHpRegenRate * dt);
@@ -2589,12 +2663,55 @@ export class DragonManager {
       // Distance to player
       const distToPlayer = player ? Math.hypot((player.x + 24) - (entity.x + 32), (player.y + 24) - (entity.y + 32)) : 999;
 
-      // Proximity reactions based on personality (Aggressive Chase vs Timid Flee vs Curious)
+      // Aggressive Wild Dragon inside active Battle Arena: relentless pursuit & real skill casting!
+      if (isArenaOpponent) {
+        if (!this.battleArena.isFighting() || !player) continue;
+        const dx = (player.x + 32) - (entity.x + 32);
+        const dy = (player.y + 32) - (entity.y + 32);
+        const dist = Math.hypot(dx, dy);
+
+        if (!entity.isTelegraphing) {
+          entity.direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
+          // Relentless chase & cardinal alignment to line up skills
+          if (dist > 115) {
+            const speed = entity.category === 'fly' ? 112 : 92;
+            const stepX = (dx / (dist || 1)) * speed * dt;
+            const stepY = (dy / (dist || 1)) * speed * dt;
+            const wOpts = { category: entity.category, flightAltitude: entity.flightAltitude || 0 };
+            if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) entity.x += stepX;
+            if (!this.isDragonPositionBlocked(entity.x, entity.y + stepY, tileMap, wOpts)) entity.y += stepY;
+          } else if (Math.min(Math.abs(dx), Math.abs(dy)) > 36) {
+            // Sidestep to align cleanly on row/column
+            const speed = 82;
+            const alignX = Math.abs(dx) < Math.abs(dy) ? Math.sign(dx) * speed * dt : 0;
+            const alignY = Math.abs(dy) <= Math.abs(dx) ? Math.sign(dy) * speed * dt : 0;
+            const wOpts = { category: entity.category, flightAltitude: entity.flightAltitude || 0 };
+            if (alignX && !this.isDragonPositionBlocked(entity.x + alignX, entity.y, tileMap, wOpts)) entity.x += alignX;
+            if (alignY && !this.isDragonPositionBlocked(entity.x, entity.y + alignY, tileMap, wOpts)) entity.y += alignY;
+          }
+
+          // Cast real dragon skills whenever off cooldown!
+          if (!entity.skillCooldowns) entity.skillCooldowns = [0.5, 2.0, 5.0, 3.0];
+          if (entity.attackCooldown <= 0 && dist <= 320) {
+            const slot = this.battleArena._pickEnemySkillSlot(entity, dist, false);
+            if (slot !== -1) {
+              this.battleArena.castEnemyDragonSkill(entity, slot, player, this, this.camera, false);
+              entity.attackCooldown = 0.85 + Math.random() * 0.45;
+            }
+          }
+        }
+        continue;
+      }
+
+      // Proximity reactions based on personality (Aggressive Chase -> auto-starts Battle Arena!)
       if (entity.fsmState !== 'sleep' && entity.fsmState !== 'chase' && entity.fsmState !== 'attack' && entity.fsmState !== 'flee') {
         if (entity.personality === 'aggressive' && distToPlayer < 240) {
           entity.fsmState = 'chase';
           entity.stateTimer = 8.0;
           entity.emote = { type: 'battle', timer: 2.5 };
+          if (this.battleArena && !this.battleArena.isActive() && player && !player.isDialogueActive && !player.isFainting) {
+            this.battleArena.startWildBattle(entity, player, this, this.camera);
+          }
         } else if (entity.personality === 'timid' && distToPlayer < 180) {
           entity.fsmState = 'flee';
           entity.stateTimer = 5.0;
@@ -2950,8 +3067,9 @@ export class DragonManager {
     const isWest = dir === 'west';
     const alt = entity.flightAltitude || 0;
     const bounce = (entity.fsmState === 'sleep') ? 0 : Math.sin(entity.animTimer * (alt > 10 ? 8 : 4)) * (alt > 10 ? 6 : 4);
-    const drawX = Math.round(entity.x);
-    const drawY = Math.round(entity.y + bounce - alt);
+    const hitJitter = entity.hitFlashTimer > 0 ? Math.sin(entity.hitFlashTimer * 95) * 4.5 : 0;
+    const drawX = Math.round(entity.x + (entity.recoilX || 0) + hitJitter);
+    const drawY = Math.round(entity.y + bounce - alt + (entity.recoilY || 0));
 
     // 1. Ground Shadow (Always on floor terrain)
     ctx.save();
@@ -2962,7 +3080,19 @@ export class DragonManager {
     ctx.beginPath();
     ctx.ellipse(drawX + 32, entity.y + 52, shadowScaleX, shadowScaleY, 0, 0, Math.PI * 2);
     ctx.fill();
+    if (entity.isTelegraphing) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(drawX + 32, entity.y + 52, 34 + Math.sin(entity.animTimer * 24) * 4, 15, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
+
+    // Hit-flash solid white blink on impact
+    if (entity.hitFlashTimer > 0 && (Math.floor(entity.hitFlashTimer * 28) % 2 === 0)) {
+      ctx.filter = 'brightness(3.2) contrast(1.2) saturate(0.2)';
+    }
 
     // 1b. Cel-Shade Water Bow Wave & Ripples for Aquatic Dragons
     const isOnWater = this.currentTileMap ? this.currentTileMap.isWaterAt(drawX + 32, entity.y + 52) : false;
@@ -3314,8 +3444,10 @@ export class DragonManager {
     const isWest = dir === 'west';
     const alt = this.flightAltitude || 0;
     const bounce = Math.sin(this.floatTimer * (alt > 10 ? 8 : 4)) * (alt > 10 ? 6 : 4);
-    const drawX = Math.round(this.x);
-    const drawY = Math.round(this.y + bounce - alt);
+    const pFlash = this.battleArena?.playerDragonHitFlash || 0;
+    const pJitter = pFlash > 0 ? Math.sin(pFlash * 95) * 4.5 : 0;
+    const drawX = Math.round(this.x + (this.battleArena?.playerRecoilX || 0) + pJitter);
+    const drawY = Math.round(this.y + bounce - alt + (this.battleArena?.playerRecoilY || 0));
 
     // 1. Sombra Unificada de Solo no Chão do Terreno
     ctx.save();
@@ -3338,6 +3470,11 @@ export class DragonManager {
     // Piscar de Invulnerabilidade em Esquiva Tática
     if (this.isDodging && Math.floor(this.floatTimer * 20) % 2 === 0) {
       ctx.globalAlpha = 0.4;
+    }
+
+    // Flash branco de impacto quando o dragão do jogador é atingido por uma skill!
+    if (pFlash > 0 && (Math.floor(pFlash * 28) % 2 === 0)) {
+      ctx.filter = 'brightness(3.2) contrast(1.2) saturate(0.2)';
     }
 
     // Centro Real do Dragão no Mundo

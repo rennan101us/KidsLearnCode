@@ -413,6 +413,58 @@
         <!-- Filled dynamically with active dragon's 4 skills -->
       </div>
 
+      <!-- Battle Arena Low-HP Tension Vignette -->
+      <div id="battle-low-hp-vignette" class="battle-low-hp-vignette" aria-hidden="true"></div>
+
+      <!-- Battle Arena Top VS HUD (Animal Island UI — Clean Combat Mode) -->
+      <div id="battle-arena-hud" class="battle-arena-hud" aria-live="polite">
+        <div class="battle-hud-side player">
+          <div class="battle-hud-header">
+            <span id="battle-player-name" class="battle-hud-name">Seu Dragão</span>
+            <span id="battle-player-sub" class="battle-hud-sub">Nv. 1</span>
+          </div>
+          <div class="battle-hp-track">
+            <div id="battle-player-hp-trail" class="battle-hp-trail" style="width: 100%;"></div>
+            <div id="battle-player-hp-fill" class="battle-hp-fill" style="width: 100%;"></div>
+            <span id="battle-player-hp-text" class="battle-hp-text">100 / 100</span>
+          </div>
+          <div class="battle-energy-track">
+            <div id="battle-player-energy-fill" class="battle-energy-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="battle-vs-badge" aria-label="Batalha na Arena">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline>
+            <line x1="13" y1="19" x2="19" y2="13"></line>
+            <line x1="16" y1="16" x2="20" y2="20"></line>
+            <polyline points="9.5 17.5 21 6 21 3 18 3 6.5 14.5"></polyline>
+            <line x1="11" y1="19" x2="5" y2="13"></line>
+          </svg>
+        </div>
+
+        <div class="battle-hud-side opponent">
+          <div class="battle-hud-header">
+            <span id="battle-opp-name" class="battle-hud-name">Adversário</span>
+            <span id="battle-opp-sub" class="battle-hud-sub">Nv. 1</span>
+          </div>
+          <div class="battle-hp-track">
+            <div id="battle-opp-hp-trail" class="battle-hp-trail" style="width: 100%;"></div>
+            <div id="battle-opp-hp-fill" class="battle-hp-fill" style="width: 100%;"></div>
+            <span id="battle-opp-hp-text" class="battle-hp-text">100 / 100</span>
+          </div>
+          <div class="battle-energy-track">
+            <div id="battle-opp-energy-fill" class="battle-energy-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Battle Arena Dynamic Banner (BATALHA! / VITÓRIA! / DERROTA!) -->
+      <div id="battle-arena-banner" class="battle-arena-banner" role="status" aria-live="assertive">
+        <div id="battle-banner-title" class="battle-banner-title">BATALHA!</div>
+        <div id="battle-banner-subtitle" class="battle-banner-subtitle"></div>
+      </div>
+
       <!-- Floating Drawer Toggle Button -->
       <button id="btn-toggle-drawer" class="toggle-drawer-btn" style="display: none;">
         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
