@@ -7658,23 +7658,39 @@ class RPGApplication {
 
   updateHouseExpansionHUD() {
     let pill = document.getElementById('house-expand-hud-pill');
-    const inHouse = Boolean(this.indoorSceneManager?.isIndoor && this.indoorSceneManager?.activeSceneId === 'house');
-    if (!inHouse || !this.indoorSceneManager?.canExpandAnyWing?.()) {
+    const mountBtn = document.getElementById('btn-quick-mount');
+    const isIndoor = Boolean(this.indoorSceneManager?.isIndoor);
+    const inOwnHouse = Boolean(isIndoor && this.indoorSceneManager?.activeSceneId === 'house');
+
+    // Oculta o botão de Voar/Montar sempre que estiver dentro de casa, tenda ou caverna
+    if (mountBtn) {
+      mountBtn.style.display = isIndoor ? 'none' : '';
+    }
+
+    if (!inOwnHouse || !this.indoorSceneManager?.canExpandAnyWing?.()) {
       if (pill) pill.remove();
       return;
     }
+
     if (!pill) {
       pill = document.createElement('button');
       pill.id = 'house-expand-hud-pill';
-      pill.style.cssText = 'position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:9200;display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:50px;border:3px solid #7a583e;background:#fdfbf7;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;transition:transform 0.08s,box-shadow 0.08s;';
+      pill.type = 'button';
+      if (mountBtn) {
+        pill.className = mountBtn.className.replace(/\bmounted\b|\bdisabled\b/g, '').trim();
+        pill.style.cssText = 'display:inline-flex;align-items:center;gap:8px;cursor:var(--animal-cursor-pointer,pointer);';
+        mountBtn.parentElement?.insertBefore(pill, mountBtn.nextSibling);
+      } else {
+        pill.style.cssText = 'position:fixed;bottom:22px;right:22px;z-index:9200;display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:50px;border:3px solid #7a583e;background:#fdfbf7;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;';
+        document.body.appendChild(pill);
+      }
       pill.addEventListener('click', () => {
         soundFX.playPop(1.15);
         this.openHouseExpansionModal();
       });
-      document.body.appendChild(pill);
     }
     pill.innerHTML = `
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f8e83" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
       <span>Expandir Cômodos</span>
     `;
   }
