@@ -107,12 +107,21 @@ export class TallGrassSystem {
     }
   }
 
-  update(dtRaw, player) {
+  update(dtRaw, player, activeBounds = null) {
     // Convert main.js deltaTime from milliseconds (~16.6ms) to seconds (~0.0166s)
     const dt = dtRaw > 1.0 ? Math.min(0.1, dtRaw / 1000) : Math.min(0.1, Math.max(0.001, dtRaw));
     this.windTime += dt * this.windSpeed;
+    const ts = this.tileMap?.tileSize || 64;
 
     for (const [key, sway] of this.swayingTiles.entries()) {
+      if (activeBounds) {
+        const [txStr, tyStr] = key.split(',');
+        const wx = Number(txStr) * ts;
+        const wy = Number(tyStr) * ts;
+        if (wx < activeBounds.minX || wx > activeBounds.maxX || wy < activeBounds.minY || wy > activeBounds.maxY) {
+          continue;
+        }
+      }
       sway.timer -= dt;
       if (sway.timer <= 0) this.swayingTiles.delete(key);
     }

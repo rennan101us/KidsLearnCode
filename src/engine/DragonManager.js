@@ -1892,7 +1892,8 @@ export class DragonManager {
   }
 
   // Update Game Loop AI & Combat Logic
-  update(deltaTime, player, tileMap, inventorySystem = null) {
+  update(deltaTime, player, tileMap, inventorySystem = null, activeBounds = null) {
+    this._activeBounds = activeBounds;
     const dt = Math.min(deltaTime / 1000, 0.1);
     this.floatTimer += dt;
     this.currentTileMap = tileMap;
@@ -2539,6 +2540,13 @@ export class DragonManager {
         }
         continue;
       }
+
+      // Culling de animação e IA: pausa dragões selvagens fora da tela (+4 tiles)
+      const ab = this._activeBounds;
+      if (ab && (entity.x < ab.minX || entity.x > ab.maxX || entity.y < ab.minY || entity.y > ab.maxY)) {
+        continue;
+      }
+
       entity.animTimer += dt;
 
       // Energy regeneration & Attack Cooldown

@@ -571,11 +571,20 @@ export class TileMap {
     const gridW = isRotated90or270 ? baseH : baseW;
     const gridH = isRotated90or270 ? baseW : baseH;
 
+    const preserveCliffEdges = tileMeta.id === 'struct_lunar_altar';
+
     for (let dy = 0; dy < gridH; dy++) {
       for (let dx = 0; dx < gridW; dx++) {
         const tx = startX + dx;
         const ty = startY + dy;
         const isRoot = (dx === 0 && dy === 0);
+        if (preserveCliffEdges && !isRoot) {
+          const existing = this.getTile(layerName, tx, ty);
+          const existingId = String(existing?.tileId || '').toLowerCase();
+          if (existingId && (existingId.includes('cliff') || existingId.includes('edge') || existingId.includes('corner') || existingId.includes('coast') || existingId.includes('border'))) {
+            continue;
+          }
+        }
         this.setTile(layerName, tx, ty, tileMeta.id, isRoot, startX, startY, rotation, flipX, isRoot ? collider : null, isRoot ? depthOffset : null, isRoot || (layerName === 'ground' && extraProps?.inventoryItem) ? extraProps : null);
       }
     }
@@ -1597,6 +1606,14 @@ export class TileMap {
             }
           }
 
+          // Escadas e rampas sempre permitem passagem livre (remove colisores fixos de falésia/escada de madeira)
+          const hasStairAtCell = ['ground', 'decor', 'solid'].some((lName) => {
+            const c = this.layers[lName]?.get(key);
+            const cid = String(c?.tileId || '').toLowerCase();
+            return cid.includes('stair') || cid.includes('ramp') || cid.includes('escada');
+          });
+          if (hasStairAtCell) continue;
+
           const isInvisibleCollider = (cell.tileId && cell.tileId.startsWith('invisible-collider')) || (cell.tileId && cell.tileId.includes('invisible'));
           if (cell.isRoot === false && !isInvisibleCollider) continue;
 
@@ -2472,8 +2489,9 @@ export class TileMap {
       const allWaterShaderCells = waterBackdropCells.length > 0
         ? proceduralWaveCells.concat(waterBackdropCells)
         : proceduralWaveCells;
+      const isOverworldSea = !renderContext?.isIndoor;
 
-      if (allWaterShaderCells.length > 0) {
+      if (isOverworldSea || allWaterShaderCells.length > 0) {
         let renderedWithWebGL = false;
         const config = this.waterWaveRenderer ? this.waterWaveRenderer.getConfig() : {};
 
@@ -2482,21 +2500,32 @@ export class TileMap {
           const shaderCanvas = this.webGLWaterShader.render(camW, camH, camX, camY, camZ, timeSec, config);
 
           if (shaderCanvas) {
-            ctx.save();
-            ctx.beginPath();
-            for (let i = 0; i < allWaterShaderCells.length; i++) {
-              const w = allWaterShaderCells[i];
-              ctx.rect(w.x, w.y, w.tileSize + 0.5, w.tileSize + 0.5);
+            if (isOverworldSea) {
+              // Fill entire visible overworld viewport with seamless animated ocean water (no void)
+              ctx.drawImage(shaderCanvas, camX, camY, camW / camZ, camH / camZ);
+            } else {
+              ctx.save();
+              ctx.beginPath();
+              for (let i = 0; i < allWaterShaderCells.length; i++) {
+                const w = allWaterShaderCells[i];
+                ctx.rect(w.x, w.y, w.tileSize + 0.5, w.tileSize + 0.5);
+              }
+              ctx.clip();
+              ctx.drawImage(shaderCanvas, camX, camY, camW / camZ, camH / camZ);
+              ctx.restore();
             }
-            ctx.clip();
-            ctx.drawImage(shaderCanvas, camX, camY, camW / camZ, camH / camZ);
-            ctx.restore();
             renderedWithWebGL = true;
           }
         }
 
         if (!renderedWithWebGL && this.waterWaveRenderer) {
-          this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now());
+          if (isOverworldSea) {
+            ctx.fillStyle = config.baseColor || '#1fa4c4';
+            ctx.fillRect(camX, camY, camW / camZ, camH / camZ);
+          }
+          if (allWaterShaderCells.length > 0) {
+            this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now());
+          }
         }
 
         // Automatic 8-neighbor crystalline ice/snow banks for inland water pools on the Glacial Island

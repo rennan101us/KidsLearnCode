@@ -1672,7 +1672,7 @@ export class AssetLoader {
             "id": "stairs-east",
             "name": "Stairs East",
             "category": "Structures",
-            "layer": "ground",
+            "layer": "decor",
             "gridW": 1,
             "gridH": 1,
             "src": "RPG-overworld-tileset/stairs_east.png"
@@ -1681,7 +1681,7 @@ export class AssetLoader {
             "id": "stairs-north",
             "name": "Stairs North",
             "category": "Structures",
-            "layer": "ground",
+            "layer": "decor",
             "gridW": 1,
             "gridH": 1,
             "src": "RPG-overworld-tileset/stairs_north.png"
@@ -1690,7 +1690,7 @@ export class AssetLoader {
             "id": "stairs-south",
             "name": "Stairs South",
             "category": "Structures",
-            "layer": "ground",
+            "layer": "decor",
             "gridW": 1,
             "gridH": 1,
             "src": "RPG-overworld-tileset/stairs_south.png"

@@ -101,14 +101,53 @@ export class BiomeWeatherController {
     this.initializedViewport = false;
 
     this.biomeCheckCooldown = 0;
+
+    // Atmosfera do Monte Lunar (Altar da Lua): noite estrelada + estrelas de 4 pontas + nuvens na subida
+    this.lunarIntensity = 0;
+    this.lunarTime = 0;
+    this._lunarAltarCache = null;
+    this._lunarAltarCacheTimer = 0;
+    this.lunarStars = Array.from({ length: 48 }, () => ({
+      nx: Math.random(),
+      ny: Math.random(),
+      size: 4 + Math.random() * 6,
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.6 + Math.random() * 2.4
+    }));
+    this.lunarClouds = Array.from({ length: 8 }, (_, idx) => ({
+      nx: (idx / 8) + Math.random() * 0.1,
+      ny: 0.12 + (idx % 4) * 0.22 + Math.random() * 0.08,
+      scale: 0.75 + Math.random() * 0.7,
+      speed: 0.012 + Math.random() * 0.016
+    }));
   }
 
-  detectBiomeFromTileId(tileId = '') {
+  detectBiomeFromTileId(tileId = '', tx = null, ty = null) {
     if (!tileId || typeof tileId !== 'string') return null;
     const id = tileId.toLowerCase();
+    // Escadas e rampas nunca disparam clima vulcânico (ex: escada cinza no Monte Lunar)
+    if (id.includes('stair') || id.includes('ramp') || id.includes('escada')) return null;
     if (id.includes('snow') || id.includes('ice') || id.includes('frost')) return 'ilha_glacial';
-    if (id.includes('basalt') || id.includes('magma') || id.includes('volcanic') || id.includes('lava')) return 'ilha_vulcanica';
+    if (id.includes('basalt') || id.includes('magma') || id.includes('volcanic') || id.includes('lava')) {
+      // Na região da Ilha Lua, pedras cinzas/basalto decorativas do Monte Lunar não ativam embers vulcânicos
+      if (tx !== null && ty !== null && tx >= -35 && tx <= 95 && ty >= -45 && ty <= 55) {
+        return null;
+      }
+      return 'ilha_vulcanica';
+    }
     if (id.includes('storm') || id.includes('thunder')) return 'ilha_tempestade';
+    return null;
+  }
+
+  findLunarAltarPosition(tileMap) {
+    if (!tileMap?.layers?.solid) return null;
+    for (const [key, cell] of tileMap.layers.solid.entries()) {
+      if (cell && cell.tileId === 'struct_lunar_altar' && cell.isRoot !== false) {
+        const [tx, ty] = key.split(',').map(Number);
+        const ts = tileMap.tileSize || 64;
+        return { x: (tx + 1) * ts, y: (ty + 1) * ts };
+      }
+    }
     return null;
   }
 
@@ -128,7 +167,7 @@ export class BiomeWeatherController {
         for (const layerName of ['ground', 'decor', 'solid']) {
           const cell = tileMap.layers[layerName]?.get(key);
           if (!cell) continue;
-          const detected = this.detectBiomeFromTileId(cell.tileId);
+          const detected = this.detectBiomeFromTileId(cell.tileId, tx + dx, ty + dy);
           if (detected) return BIOME_DEFINITIONS[detected];
         }
       }
@@ -230,8 +269,32 @@ export class BiomeWeatherController {
 
     if (isIndoor) {
       this.weatherIntensity = Math.max(0, this.weatherIntensity - dt * 3.0);
+      this.lunarIntensity = Math.max(0, this.lunarIntensity - dt * 3.0);
       this.currentTint.a = Math.max(0, this.currentTint.a - dt * 1.5);
       return;
+    }
+
+    // Atualiza atmosfera gradual do Monte Lunar (escurece + estrelas de 4 pontas + nuvens na subida)
+    this.lunarTime += dt;
+    this._lunarAltarCacheTimer -= dt;
+    if (this._lunarAltarCacheTimer <= 0 && tileMap) {
+      this._lunarAltarCacheTimer = 2.0;
+      this._lunarAltarCache = this.findLunarAltarPosition(tileMap);
+    }
+    let targetLunar = 0;
+    if (player && this._lunarAltarCache) {
+      const ts = tileMap?.tileSize || 64;
+      const distTiles = Math.hypot((player.x + 32) - this._lunarAltarCache.x, (player.y + 32) - this._lunarAltarCache.y) / ts;
+      if (distTiles < 24) {
+        targetLunar = Math.max(0, Math.min(1, 1 - (distTiles - 3) / 21));
+      }
+    }
+    this.lunarIntensity += (targetLunar - this.lunarIntensity) * Math.min(1, dt * 2.2);
+    if (this.lunarIntensity > 0.01) {
+      for (const cl of this.lunarClouds) {
+        cl.nx += cl.speed * dt;
+        if (cl.nx > 1.2) cl.nx = -0.2;
+      }
     }
 
     this.biomeCheckCooldown -= dt;
@@ -332,11 +395,11 @@ export class BiomeWeatherController {
       ctx.restore();
     }
 
-    if (this.weatherIntensity <= 0.02) return;
-    const weather = this.getCurrentBiome().weather;
-    const count = this.activeParticleCount;
+    if (this.weatherIntensity > 0.02) {
+      const weather = this.getCurrentBiome().weather;
+      const count = this.activeParticleCount;
 
-    ctx.save();
+      ctx.save();
     if (weather === 'snow') {
       ctx.fillStyle = `rgba(240, 250, 255, ${(0.78 * this.weatherIntensity).toFixed(3)})`;
       ctx.beginPath();
@@ -389,7 +452,55 @@ export class BiomeWeatherController {
         ctx.fillRect(0, 0, viewportW, viewportH);
       }
     }
-    ctx.restore();
+      ctx.restore();
+    }
+
+    // Atmosfera do Monte Lunar: céu noturno/crepúsculo + nuvens na subida + estrelas de 4 pontas piscando
+    if (this.lunarIntensity > 0.01) {
+      const li = this.lunarIntensity;
+      ctx.save();
+
+      // 1. Escurecimento atmosférico estrelado (azul-índigo profundo)
+      ctx.fillStyle = `rgba(10, 14, 42, ${(0.52 * li).toFixed(3)})`;
+      ctx.fillRect(0, 0, viewportW, viewportH);
+
+      // 2. Nuvens fofas passando enquanto o jogador sobe o monte
+      ctx.fillStyle = `rgba(235, 242, 255, ${(0.24 * li).toFixed(3)})`;
+      for (const cl of this.lunarClouds) {
+        const cx = cl.nx * viewportW;
+        const cy = cl.ny * viewportH;
+        const r = 46 * cl.scale;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.arc(cx - r * 0.75, cy + r * 0.18, r * 0.72, 0, Math.PI * 2);
+        ctx.arc(cx + r * 0.8, cy + r * 0.15, r * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Estrelas de 4 pontas piscando suavemente
+      for (const st of this.lunarStars) {
+        const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(this.lunarTime * st.speed + st.phase));
+        const alpha = twinkle * li * 0.95;
+        if (alpha <= 0.03) continue;
+        const sx = st.nx * viewportW;
+        const sy = st.ny * viewportH;
+        const r = st.size * (0.75 + 0.35 * twinkle);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.fillStyle = `rgba(254, 249, 195, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, r);
+        ctx.quadraticCurveTo(0, 0, -r, 0);
+        ctx.quadraticCurveTo(0, 0, 0, -r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
   }
 }
 

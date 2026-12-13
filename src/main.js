@@ -5313,8 +5313,18 @@ class RPGApplication {
         this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * (activeDragon.mountSpeedMultiplier || 1.6);
       }
 
+      // Viewport + 4-tile culling margin for world animations (performance optimization)
+      const cullMarginPx = (this.tileMap?.tileSize || 64) * 4;
+      const camZ = this.camera?.zoom || 1.0;
+      const activeBounds = this.camera ? {
+        minX: (this.camera.x || 0) - cullMarginPx,
+        maxX: (this.camera.x || 0) + ((this.camera.viewportWidth || this.canvas.width) / camZ) + cullMarginPx,
+        minY: (this.camera.y || 0) - cullMarginPx,
+        maxY: (this.camera.y || 0) + ((this.camera.viewportHeight || this.canvas.height) / camZ) + cullMarginPx
+      } : null;
+
       // Update Chest Opening FX (shake, burst glow, confetti, puff)
-      this.chestOpeningFX?.update(deltaTime);
+      this.chestOpeningFX?.update(deltaTime, activeBounds);
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
@@ -5327,7 +5337,7 @@ class RPGApplication {
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
       if (this.dragonManager) {
-        this.dragonManager.update(deltaTime, this.player, this.tileMap, this.inventorySystem);
+        this.dragonManager.update(deltaTime, this.player, this.tileMap, this.inventorySystem, activeBounds);
         this.updateDragonQuickHUD?.();
         this.updateDragonSkillBar?.();
         this.updateQuickMountHUD?.(this.player.isMounted);
@@ -5357,7 +5367,7 @@ class RPGApplication {
 
       // Update Wandering Animal Island NPCs & Heroes AI
       if (this.npcManager && !this.indoorSceneManager?.isInIndoorScene()) {
-        this.npcManager.update(deltaTime, this.player, this.multiplayerClient, this.dayNightSystem, this.tileMap);
+        this.npcManager.update(deltaTime, this.player, this.multiplayerClient, this.dayNightSystem, this.tileMap, activeBounds);
       }
 
       // Update live Ferry Voyage animation (when sailing between islands!)
@@ -5461,7 +5471,15 @@ class RPGApplication {
 
     // Update Tall Grass wind/step dynamics & Cloud Shadows UV scrolling in both Play and Edit modes
     if (this.tallGrassSystem) {
-      this.tallGrassSystem.update(deltaTime, this.mode === 'play' ? this.player : null);
+      const grassMarginPx = (this.tileMap?.tileSize || 64) * 4;
+      const grassZoom = this.camera?.zoom || 1.0;
+      const grassBounds = this.camera ? {
+        minX: (this.camera.x || 0) - grassMarginPx,
+        maxX: (this.camera.x || 0) + ((this.camera.viewportWidth || this.canvas.width) / grassZoom) + grassMarginPx,
+        minY: (this.camera.y || 0) - grassMarginPx,
+        maxY: (this.camera.y || 0) + ((this.camera.viewportHeight || this.canvas.height) / grassZoom) + grassMarginPx
+      } : null;
+      this.tallGrassSystem.update(deltaTime, this.mode === 'play' ? this.player : null, grassBounds);
     }
     if (this.cloudShadowsOverlay) {
       this.cloudShadowsOverlay.update(deltaTime);
@@ -5717,6 +5735,7 @@ class RPGApplication {
                 dayNightSystem: this.dayNightSystem,
                 performanceController: this.performanceController,
                 mode: this.mode,
+                isIndoor: Boolean(this.indoorSceneManager?.isInIndoorScene?.()),
                 ySortGrass: Boolean(this.tallGrassSystem)
               };
               this.tileMap.renderLayer(this.ctx, layerName, this.assetLoader, this.camera, isEditor, showColliders, renderCtx);

@@ -229,12 +229,15 @@ export class ChestOpeningFX {
     }
   }
 
-  update(dt) {
+  update(dt, activeBounds = null) {
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
 
     // Atualiza efeitos Sakuga VFX ativos
     for (let i = this.activeSakugaEffects.length - 1; i >= 0; i--) {
       const item = this.activeSakugaEffects[i];
+      if (activeBounds && (item.x < activeBounds.minX || item.x > activeBounds.maxX || item.y < activeBounds.minY || item.y > activeBounds.maxY)) {
+        continue;
+      }
       item.fx.step(safeDt);
       if (item.fx.done) {
         this.activeSakugaEffects.splice(i, 1);
@@ -245,6 +248,9 @@ export class ChestOpeningFX {
 
     for (let i = this.activeChests.length - 1; i >= 0; i--) {
       const c = this.activeChests[i];
+      if (activeBounds && (c.cx < activeBounds.minX || c.cx > activeBounds.maxX || c.cy < activeBounds.minY || c.cy > activeBounds.maxY)) {
+        continue;
+      }
       c.elapsed += safeDt;
 
       // Fase 1: Shake (0 -> 0.50s)

@@ -117,12 +117,14 @@ export class NPCManager {
           continue;
         }
 
-        const isChar = (layerName === 'characters') || 
-          lower.startsWith('npc_') || lower.startsWith('char_') || 
-          lower.startsWith('npc-') || lower.startsWith('char-') || 
+        const meta = this.assetLoader?.getTileMetadata?.(tileId);
+        const isChar =
+          lower.startsWith('npc_') || lower.startsWith('char_') ||
+          lower.startsWith('npc-') || lower.startsWith('char-') ||
           lower.startsWith('hero_') || lower.startsWith('hero-') ||
           !!MASTER_NPC_CONFIGS[tileId] ||
-          (cell && cell.isCharacter);
+          Boolean(meta?.isNPC || meta?.isCharacter) ||
+          (cell && cell.isCharacter === true);
 
         if (isChar) {
           const [tx, ty] = key.split(',').map(Number);
@@ -213,7 +215,7 @@ export class NPCManager {
   /**
    * Atualiza a IA, movimentação contínua, desvio e prevenção de colisões de todos os NPCs.
    */
-  update(deltaTime, player, multiplayerClient = null, dayNightSystem = null, tileMap = this.tileMap) {
+  update(deltaTime, player, multiplayerClient = null, dayNightSystem = null, tileMap = this.tileMap, activeBounds = null) {
     if (this.entities.size === 0) return;
     const dt = Math.min(deltaTime / 1000, 0.1);
 
@@ -237,6 +239,13 @@ export class NPCManager {
     }
 
     for (const [, npc] of this.entities) {
+      // Culling de animação e IA: pausa NPCs fora da tela (+4 tiles), exceto se estiver em diálogo
+      if (activeBounds && npc.state !== 'talking') {
+        if (npc.x < activeBounds.minX || npc.x > activeBounds.maxX || npc.y < activeBounds.minY || npc.y > activeBounds.maxY) {
+          continue;
+        }
+      }
+
       if (npc.state === 'wander' || npc.state === 'evade') {
         npc.animTimer += dt * (npc.speed / 45);
       } else {
