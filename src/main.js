@@ -5400,6 +5400,7 @@ class RPGApplication {
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
+        this.updateAreaDiscoveryBanner();
       }
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
@@ -6912,7 +6913,6 @@ class RPGApplication {
         else if (tid === 'prop_mailbox_wood' || tid === 'sign' || tid === 'prop_lua_trail_sign' || tid === 'prop_volcanic_sign' || tid === 'prop_glacial_sign') { isInteractive = true; }
         else if (tid === 'struct_magma_brazier' && root.puzzleGroup && !root.lit) { isInteractive = true; }
         else if (tid === 'struct_eternal_ice_wall') { isInteractive = true; }
-        else if (tid === 'struct_cromos_shop') { isInteractive = true; w = 3; h = 3; }
         else if ((tid === 'struct_treasure_chest_rare' || tid === 'chest') && !root.opened) { isInteractive = true; }
         else if (tid === 'struct_cave_glacial' || tid === 'struct_cave_volcanic' || tid === 'struct_cave_storm') { isInteractive = true; w = 2; h = 2; }
 
@@ -7119,6 +7119,93 @@ class RPGApplication {
       targetIsland: 'ilha_lua',
       stampImg: 'assets/ilha-lua/cenario/struct_lunar_altar.svg'
     };
+  }
+
+  resolveCurrentAreaName() {
+    if (!this.player || !this.tileMap) return null;
+    if (this.indoorSceneManager?.isInIndoorScene?.()) {
+      return this.indoorSceneManager.activeSceneMeta?.name || 'Interior';
+    }
+    const ts = this.tileMap.tileSize || 64;
+    const wx = this.player.x + 32;
+    const wy = this.player.y + 32;
+    if (typeof this.tileMap.isWaterAt === 'function' && this.tileMap.isWaterAt(wx, wy, this.assetLoader)) {
+      return null; // Em mar aberto não dispara banner de área
+    }
+    const tx = Math.floor(wx / ts);
+    const ty = Math.floor(wy / ts);
+
+    if (tx <= -24) {
+      return ty <= -12 ? 'Caldeira de Ignis' : 'Ilha Vulcânica';
+    }
+    if (ty >= 42) {
+      return ty >= 92 ? 'Santuário de Glacius' : 'Ilha Glacial';
+    }
+    if (tx >= 85) {
+      return (tx >= 136 && ty <= -6) ? 'Farol da Tempestade' : 'Ilha Tempestuosa';
+    }
+    if (tx >= 32 && tx <= 48 && ty <= -38) return 'Altar da Lua';
+    if (tx >= 32 && tx <= 48 && ty <= -25) return 'Monte Lunar';
+    if (tx >= 44 && tx <= 62 && ty >= -10 && ty <= 10) return 'Cais do Barnabé';
+    if (tx >= 18 && tx <= 38 && ty >= -10 && ty <= 14) return 'Praça da Ilha Lua';
+    return 'Ilha Lua';
+  }
+
+  showZeldaAreaTitle(areaName) {
+    if (!areaName || typeof document === 'undefined') return;
+    let el = document.getElementById('zelda-area-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'zelda-area-banner';
+      el.style.cssText = [
+        'position:fixed',
+        'top:22%',
+        'left:50%',
+        'transform:translate(-50%, 10px)',
+        'z-index:8500',
+        'pointer-events:none',
+        'user-select:none',
+        'font-family:Nunito,Outfit,sans-serif',
+        'font-weight:900',
+        'font-size:clamp(2rem, 4.4vw, 3.15rem)',
+        'letter-spacing:0.03em',
+        'color:#ffffff',
+        'text-align:center',
+        'text-shadow:0 4px 18px rgba(0,0,0,0.78), 0 2px 4px rgba(0,0,0,0.9)',
+        'opacity:0',
+        'transition:opacity 0.55s ease, transform 0.55s ease'
+      ].join(';');
+      document.body.appendChild(el);
+    }
+
+    if (this._areaBannerHideTimer) clearTimeout(this._areaBannerHideTimer);
+    el.textContent = areaName;
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, 10px)';
+    void el.offsetWidth;
+    el.style.opacity = '1';
+    el.style.transform = 'translate(-50%, 0px)';
+
+    this._areaBannerHideTimer = setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translate(-50%, -8px)';
+    }, 2600);
+  }
+
+  updateAreaDiscoveryBanner() {
+    if (this.mode !== 'play') return;
+    const areaName = this.resolveCurrentAreaName();
+    if (!areaName) return;
+    if (areaName === this._lastDiscoveredArea) return;
+
+    const now = performance.now();
+    if (!this._areaCooldowns) this._areaCooldowns = new Map();
+    const lastShown = this._areaCooldowns.get(areaName) || 0;
+    this._lastDiscoveredArea = areaName;
+    if (now - lastShown < 6000) return;
+
+    this._areaCooldowns.set(areaName, now);
+    this.showZeldaAreaTitle(areaName);
   }
 
   tryInteractWithFurnitureOrNature(rootX, rootY, cell) {
