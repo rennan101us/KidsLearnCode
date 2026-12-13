@@ -358,10 +358,31 @@ export class CromosShopModal {
     };
   }
 
+  isUnsellableItem(itemOrId) {
+    const inv = this.game.inventorySystem;
+    const item = typeof itemOrId === 'string'
+      ? (inv?.getItems?.() || []).find(i => i.id === itemOrId) || { id: itemOrId }
+      : itemOrId;
+    if (!item) return true;
+    if (inv?.isQuestItem?.(item)) return true;
+    const id = String(item.id || item.tileId || '').toLowerCase();
+    const name = String(item.name || '').toLowerCase();
+    return (
+      id === 'gold_coin' ||
+      id === 'gold' ||
+      id.includes('coin') ||
+      id.includes('moeda') ||
+      name.includes('moeda')
+    );
+  }
+
   sellInventoryItem(itemId, count = 1) {
     const inv = this.game.inventorySystem;
     if (!inv || !inv.hasItem(itemId, count)) {
       return { success: false, reason: 'Você não tem esse item na mochila.' };
+    }
+    if (this.isUnsellableItem(itemId)) {
+      return { success: false, reason: 'Este item não pode ser vendido na loja!' };
     }
     const unitPrice = SELL_PRICE_MAP[itemId] || 8;
     const total = unitPrice * count;
@@ -526,7 +547,7 @@ export class CromosShopModal {
 
     if (this.activeTab === 'sell') {
       const inv = this.game.inventorySystem;
-      const items = (inv?.getItems() || []).filter(it => !inv?.isQuestItem?.(it));
+      const items = (inv?.getItems() || []).filter(it => !this.isUnsellableItem(it));
       if (items.length === 0) {
         gridEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#8a7b66;font-weight:700;">Sua mochila está vazia. Colete recursos usando os poderes dos dragões para vender aqui!</p>`;
         return;

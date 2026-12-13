@@ -278,6 +278,21 @@ export class Player {
     if (this.hitFlashTimer > 0) this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
+    // Se estiver sentado no banco ou deitado na cama, qualquer tecla WASD levanta suavemente
+    if (this.restPose) {
+      if (this.moveStack.length > 0) {
+        if (this._restReturnPos) {
+          this.x = this._restReturnPos.x;
+          this.y = this._restReturnPos.y;
+        }
+        this.restPose = null;
+        this._restReturnPos = null;
+      } else {
+        this.isMoving = false;
+        return;
+      }
+    }
+
     // Se estiver em diálogo com NPC ou desmaiando, trava o movimento imediatamente
     if (this.isDialogueActive || this.isFainting) {
       this.isMoving = false;
@@ -729,6 +744,12 @@ export class Player {
       let animTime = this.animTimer;
       if (this.isCrafting) {
         animState = 'craft';
+      } else if (this.restPose === 'sitting') {
+        animState = 'riding';
+        renderDir = 'south';
+      } else if (this.restPose === 'lying') {
+        animState = 'idle';
+        renderDir = 'south';
       } else if (this.isCelebrating && !this.isMoving && !this.isMounted) {
         animState = 'celebrate';
         renderDir = 'south';
@@ -757,16 +778,26 @@ export class Player {
         };
       }
 
+      const shouldRotateLying = this.restPose === 'lying';
+      if (shouldRotateLying) {
+        ctx.save();
+        ctx.translate(drawX + 32 * s, drawY + 38 * s);
+        ctx.rotate(-Math.PI / 2);
+        ctx.translate(-(drawX + 32 * s), -(drawY + 38 * s));
+      }
       this.modularAvatarRenderer.render(
         ctx,
         targetX,
-        targetY,
+        targetY + (this.restPose === 'sitting' ? 6 * s : 0),
         renderDir,
         animState,
         animTime,
         renderAvatarCfg,
         avatarScale
       );
+      if (shouldRotateLying) {
+        ctx.restore();
+      }
 
       // Efeito visual de roupa rasgada (1º golpe) e flash vermelho ao levar dano
       if (!isReflection) {

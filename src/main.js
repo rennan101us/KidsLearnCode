@@ -1544,6 +1544,16 @@ class RPGApplication {
           const pCenterXMech = this.player.x + 32;
           const pCenterYMech = this.player.y + 40;
 
+          // Interação por clique em Bancos, Camas, Poços e Árvores (até 2.2 tiles de distância)
+          if (clickedSolidCell && clickedSolidCell.tileId) {
+            const cRootX = clickedSolidCell.rootX ?? clickTx;
+            const cRootY = clickedSolidCell.rootY ?? clickTy;
+            const distClick = Math.hypot(pCenterXMech - (clickTx * tsFerry + 32), pCenterYMech - (clickTy * tsFerry + 32));
+            if (distClick <= tsFerry * 2.4 && this.tryInteractWithFurnitureOrNature(cRootX, cRootY, clickedSolidCell)) {
+              return;
+            }
+          }
+
           if (clickedAltarCell) {
             const aRootX = clickedAltarCell.rootX ?? clickTx;
             const aRootY = clickedAltarCell.rootY ?? clickTy;
@@ -6391,6 +6401,11 @@ class RPGApplication {
           return true;
         }
 
+        // 6. Bancos (sentar), Camas (deitar), Poços (pescar) e Árvores (balançar para frutas)
+        if (this.tryInteractWithFurnitureOrNature(cell.rootX ?? tx, cell.rootY ?? ty, cell)) {
+          return true;
+        }
+
         // 5. Parede de Gelo Eterno (derrete com Ignis na equipe — backtracking do Ato 3 -> Ato 2)
         if (tid === 'struct_eternal_ice_wall') {
           const party = this.dragonManager?.getParty?.() || [];
@@ -6993,26 +7008,61 @@ class RPGApplication {
         title: 'Encaixar os Cristais no Altar',
         description: `Você já conquistou todos os 4 Cristais! Vá até o Altar da Lua no norte da Ilha Lua e encaixe os ${readyToInsert.length} cristal(is) restantes nos pedestais.`,
         hint: 'Interaja com o Altar da Lua (E ou clique) para encaixar cada cristal.',
-        progress: inserted
+        progress: inserted,
+        targetType: 'altar',
+        targetId: 'struct_lunar_altar',
+        targetName: 'Altar da Lua',
+        targetIsland: 'ilha_lua',
+        stampImg: 'assets/ilha-lua/cenario/struct_lunar_altar.svg'
       };
     }
 
-    if (!sm?.hasCrystal?.('crystal_code_harmony')) {
-      return {
-        badge: 'Ato 1 — Ilha Lua',
-        title: 'Conquistar o Cristal da Harmonia',
-        description: 'Converse com os mestres da Ilha Lua (Kai, Flora e Cromos) para aprender Lua, fortalecer seu dragão e restaurar o Cristal da Harmonia com Terran.',
-        hint: 'Depois de conquistar o Cristal, leve-o ao Altar da Lua no norte da ilha para encaixá-lo!',
-        progress: inserted
-      };
+    // Descobre próximo mestre pendente na Ilha Lua se ainda houver missões de código
+    const masterOrder = [
+      { id: 'npc_lion_carpenter', name: 'Mestre Kai', island: 'ilha_lua' },
+      { id: 'npc_bull_blacksmith', name: 'Mestre Brutus', island: 'ilha_lua' },
+      { id: 'npc_rabbit_farmer', name: 'Mestre Flora', island: 'ilha_lua' },
+      { id: 'npc_alligator_ferryman', name: 'Barnabé', island: 'ilha_lua' },
+      { id: 'npc_penguin_angler', name: 'Pinguim Pescador', island: 'ilha_lua' },
+      { id: 'npc_chameleon_magician', name: 'Cromos', island: 'ilha_lua' }
+    ];
+    let nextMaster = null;
+    if (this.blocklySystem && typeof this.blocklySystem.getNPCProgress === 'function') {
+      for (const m of masterOrder) {
+        const p = this.blocklySystem.getNPCProgress(m.id);
+        if (p && !p.isFinished) {
+          nextMaster = m;
+          break;
+        }
+      }
     }
+
     if (!sm?.hasCrystal?.('crystal_code_ice')) {
+      if (nextMaster) {
+        return {
+          badge: 'Ato 1 — Ilha Lua',
+          title: `Procurar ${nextMaster.name}`,
+          description: `Converse com ${nextMaster.name} na Ilha Lua para aprender novos feitiços em Lua, desbloquear equipamentos e se preparar para as ilhas elementais.`,
+          hint: `Siga a seta guia até ${nextMaster.name} na Ilha Lua.`,
+          progress: inserted,
+          targetType: 'npc',
+          targetId: nextMaster.id,
+          targetName: nextMaster.name,
+          targetIsland: 'ilha_lua',
+          stampImg: null
+        };
+      }
       return {
         badge: 'Ato 2 — Ilha Glacial',
         title: 'Restaurar o Cristal de Gelo',
         description: 'Converse com o Barnabé no cais leste da Ilha Lua e viaje de barco até a Ilha Glacial. Resolva os puzzles de gelo deslizante, explore a Caverna Glacial e enfrente Glacius.',
         hint: 'Passagem para a Ilha Glacial custa 30 moedas com o Barnabé no cais.',
-        progress: inserted
+        progress: inserted,
+        targetType: 'dragon',
+        targetId: 'dragon_water_frost',
+        targetName: 'Glacius',
+        targetIsland: 'ilha_glacial',
+        stampImg: 'assets/Dragon/water_frost_dragon_side.png'
       };
     }
     if (!sm?.hasCrystal?.('crystal_code_magma')) {
@@ -7021,16 +7071,171 @@ class RPGApplication {
         title: 'Restaurar o Cristal de Magma',
         description: 'Viaje com o Barnabé até a Ilha Vulcânica. Empurre as pedras na lava para abrir caminho pelos 7 puzzles, explore a Caverna Vulcânica e enfrente Ignis na Caldeira Norte.',
         hint: 'Passagem para a Ilha Vulcânica custa 50 moedas com o Barnabé no cais.',
-        progress: inserted
+        progress: inserted,
+        targetType: 'dragon',
+        targetId: 'dragon_land_magma',
+        targetName: 'Ignis',
+        targetIsland: 'ilha_vulcanica',
+        stampImg: 'assets/Dragon/land_magma_dragon_side.png'
+      };
+    }
+    if (!sm?.hasCrystal?.('crystal_code_thunder')) {
+      return {
+        badge: 'Ato 4 — Ilha Tempestuosa',
+        title: 'Restaurar o Cristal do Trovão',
+        description: 'Viaje com o Barnabé até a Ilha Tempestuosa. Gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt.',
+        hint: 'Passagem para a Ilha Tempestuosa custa 75 moedas com o Barnabé no cais.',
+        progress: inserted,
+        targetType: 'dragon',
+        targetId: 'dragon_fly_volt',
+        targetName: 'Volt',
+        targetIsland: 'ilha_tempestade',
+        stampImg: 'assets/Dragon/fly_volt_dragon_side.png'
+      };
+    }
+    if (!sm?.hasCrystal?.('crystal_code_harmony')) {
+      return {
+        badge: 'Ato 5 — Ilha Lua',
+        title: 'Enfrentar Terran pelo Cristal da Harmonia',
+        description: 'Você reuniu os 3 cristais elementais! Terran despertou na Ilha Lua — derrote-o em batalha para conquistar o Cristal da Harmonia.',
+        hint: 'Depois de conquistar o Cristal, leve-o ao Altar da Lua no norte da ilha para encaixá-lo!',
+        progress: inserted,
+        targetType: 'dragon',
+        targetId: 'dragon_land_boulder',
+        targetName: 'Terran',
+        targetIsland: 'ilha_lua',
+        stampImg: 'assets/Dragon/land_boulder_dragon_side.png'
       };
     }
     return {
-      badge: 'Ato 4 — Ilha Tempestuosa',
-      title: 'Restaurar o Cristal do Trovão',
-      description: 'Viaje com o Barnabé até a Ilha Tempestuosa. Gire os Pilares Condutivos para energizar os geradores e acender o Farol Principal, acesse a Caverna da Tempestade e enfrente Volt.',
-      hint: 'Passagem para a Ilha Tempestuosa custa 75 moedas com o Barnabé no cais.',
-      progress: inserted
+      badge: 'Ato Final — Altar da Lua',
+      title: 'Despertar Astra no Altar da Lua',
+      description: 'Leve seus Cristais até o topo do Monte Lunar e encaixe-os no Santuário do Altar da Lua.',
+      hint: 'Interaja com o Altar da Lua (E ou clique) para despertar Astra.',
+      progress: inserted,
+      targetType: 'altar',
+      targetId: 'struct_lunar_altar',
+      targetName: 'Altar da Lua',
+      targetIsland: 'ilha_lua',
+      stampImg: 'assets/ilha-lua/cenario/struct_lunar_altar.svg'
     };
+  }
+
+  tryInteractWithFurnitureOrNature(rootX, rootY, cell) {
+    if (!cell || !cell.tileId || !this.player || !this.tileMap) return false;
+    const tid = String(cell.tileId).toLowerCase();
+    const ts = this.tileMap.tileSize || 64;
+    const now = Date.now();
+
+    // 1. Sentar em bancos / sofás / cadeiras
+    if (tid.includes('bench') || tid.includes('sofa') || tid.includes('chair') || tid.includes('banco')) {
+      if (this.player.isMounted) {
+        this.showToast('Desmonte do dragão para sentar no banco!');
+        return true;
+      }
+      if (!this.player.restPose) {
+        this.player._restReturnPos = { x: this.player.x, y: this.player.y };
+      }
+      this.player.x = rootX * ts;
+      this.player.y = rootY * ts - 8;
+      this.player.restPose = 'sitting';
+      this.player.resetKeys?.();
+      soundFX.playPop(1.05);
+      this.showToast('Você sentou para descansar! Mova-se (WASD) para levantar.', 3000);
+      return true;
+    }
+
+    // 2. Deitar em camas (recupera energia e HP dos dragões!)
+    if (tid.includes('bed') || tid.includes('cama')) {
+      if (this.player.isMounted) {
+        this.showToast('Desmonte do dragão para deitar na cama!');
+        return true;
+      }
+      if (!this.player.restPose) {
+        this.player._restReturnPos = { x: this.player.x, y: this.player.y };
+      }
+      this.player.x = rootX * ts;
+      this.player.y = rootY * ts;
+      this.player.restPose = 'lying';
+      this.player.resetKeys?.();
+      const party = this.dragonManager?.getParty?.() || [];
+      for (const d of party) {
+        d.hp = d.maxHp || 100;
+        d.energy = d.maxEnergy || 100;
+      }
+      this.updateDragonQuickHUD?.();
+      soundFX.playPop(1.2);
+      this.showToast('Você deitou na cama! Seus dragões recuperaram toda a energia. Mova-se (WASD) para levantar.', 3800);
+      return true;
+    }
+
+    // 3. Interagir com Poços para pegar peixes (limite de 3 peixes por poço, respawn de 5 min)
+    if (tid.includes('well') || tid === 'struct_water_well') {
+      if (!this._wellFishState) this._wellFishState = new Map();
+      const wellKey = `${rootX},${rootY}`;
+      const WELL_LIMIT = 3;
+      const WELL_RESPAWN_MS = 5 * 60 * 1000;
+      let state = this._wellFishState.get(wellKey);
+      if (!state || now >= state.resetAt) {
+        state = { remaining: WELL_LIMIT, resetAt: now + WELL_RESPAWN_MS };
+        this._wellFishState.set(wellKey, state);
+      }
+      if (state.remaining <= 0) {
+        const minsLeft = Math.max(1, Math.ceil((state.resetAt - now) / 60000));
+        soundFX.playErrorBuzz?.();
+        this.showToast(`Este poço está sem peixes no momento! Novos peixes em ~${minsLeft} min.`, 3200);
+        return true;
+      }
+      state.remaining -= 1;
+      const addRes = this.inventorySystem?.addItem('sea_bass', 1, {
+        name: 'Robalo da Ilha',
+        category: 'nature',
+        iconKey: 'fish',
+        desc: 'Peixe fresco pescado no poço da vila.'
+      });
+      soundFX.playPop(1.3);
+      if (addRes?.success) {
+        this.rewardBubbleSystem?.spawnItemGain?.({ id: 'sea_bass', name: 'Robalo da Ilha', count: 1 }, 1);
+        this.showToast(`Você pescou 1 Robalo da Ilha no poço! (${state.remaining}/${WELL_LIMIT} restantes)`, 3200);
+      } else {
+        this.showToast('Você fisgou um peixe, mas sua mochila está cheia!', 3200);
+      }
+      this.triggerAutoSave?.();
+      return true;
+    }
+
+    // 4. Balançar árvores para cair frutas (1–2 Frutas Energéticas, cooldown de 3 min por árvore)
+    if (tid.includes('tree') || tid.includes('pine') || tid.includes('palm') || tid.includes('oak') || tid.includes('cherry') || tid.includes('arvore')) {
+      if (!this._treeFruitCooldowns) this._treeFruitCooldowns = new Map();
+      const treeKey = `${rootX},${rootY}`;
+      const TREE_COOLDOWN_MS = 3 * 60 * 1000;
+      this.tileMap.triggerTreeShake(rootX, rootY, 550);
+      soundFX.playPop(1.1);
+      const readyAt = this._treeFruitCooldowns.get(treeKey) || 0;
+      if (now < readyAt) {
+        const minsLeft = Math.max(1, Math.ceil((readyAt - now) / 60000));
+        this.showToast(`A árvore balançou, mas ainda não há novas frutas (volte em ~${minsLeft} min).`, 2800);
+        return true;
+      }
+      this._treeFruitCooldowns.set(treeKey, now + TREE_COOLDOWN_MS);
+      const qty = Math.random() < 0.45 ? 2 : 1;
+      const addRes = this.inventorySystem?.addItem('item_energy_berry', qty, {
+        name: 'Fruta Energética',
+        category: 'nature',
+        iconKey: 'berry',
+        desc: 'Fruta fresca que caiu ao balançar uma árvore.'
+      });
+      if (addRes?.success) {
+        this.rewardBubbleSystem?.spawnItemGain?.({ id: 'item_energy_berry', name: 'Fruta Energética', count: qty }, qty);
+        this.showToast(`Você balançou a árvore e caíram +${qty} Fruta(s) Energética(s)!`, 3400);
+      } else {
+        this.showToast('Frutas caíram da árvore, mas sua mochila está cheia!', 3200);
+      }
+      this.triggerAutoSave?.();
+      return true;
+    }
+
+    return false;
   }
 
   openMailboxObjectiveModal() {
@@ -7038,34 +7243,50 @@ class RPGApplication {
     if (existing) existing.remove();
 
     const obj = this.getCurrentPlayerObjective();
+    const stampLabel = obj.targetType === 'dragon' ? 'Derrotar' : (obj.targetType === 'npc' ? 'Procurar' : 'Visitar');
+    const stampVisual = obj.stampImg
+      ? `<img src="${obj.stampImg}" alt="${obj.targetName || ''}" style="width:48px;height:48px;object-fit:contain;display:block;"/>`
+      : `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#7a583e" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="#fef3c7"/><path d="M5 20a7 7 0 0 1 14 0" fill="#e6f9f6"/></svg>`;
+
     const overlay = document.createElement('div');
     overlay.id = 'mailbox-objective-modal';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.58);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;';
     overlay.innerHTML = `
-      <div style="width:100%;max-width:460px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:38px;height:38px;border-radius:50px;background:#e6f9f6;border:2px solid #19c8b9;display:flex;align-items:center;justify-content:center;color:#0f8e83;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            </div>
+      <div style="position:relative;width:100%;max-width:500px;background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;padding:0;overflow:hidden;box-shadow:0 12px 0 0 rgba(92,60,38,0.3);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <!-- Faixa postal decorativa estilo carta Animal Island -->
+        <div style="height:10px;background:repeating-linear-gradient(135deg,#19c8b9 0 16px,#fdfbf7 16px 24px,#ea580c 24px 40px,#fdfbf7 40px 48px);border-bottom:2px solid #c4b89e;"></div>
+        <div style="padding:20px 24px 22px;background:repeating-linear-gradient(180deg,#fdfbf7 0 30px,#f5efe0 30px 31px);">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px;">
             <div>
-              <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#0f8e83;">${obj.badge}</div>
-              <h3 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:19px;font-weight:800;color:#794f27;">Correio da Ilha Lua</h3>
+              <span style="display:inline-block;padding:3px 10px;border-radius:50px;background:#e6f9f6;border:1.5px solid #19c8b9;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;color:#0f8e83;margin-bottom:4px;">${obj.badge}</span>
+              <h3 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:20px;font-weight:900;color:#794f27;">Carta do Correio da Ilha</h3>
+              <div style="font-size:12px;font-weight:700;color:#8a7b66;">Para: Aventureiro da Ilha Lua</div>
+            </div>
+            <!-- Selo Postal (Stamp) do NPC ou Dragão alvo + Botão Fechar -->
+            <div style="display:flex;align-items:flex-start;gap:10px;flex-shrink:0;">
+              <div style="position:relative;background:#fffaf0;border:2.5px dashed #b45309;border-radius:10px;padding:6px 8px 5px;display:flex;flex-direction:column;align-items:center;min-width:74px;box-shadow:0 3px 0 rgba(122,88,62,0.18);transform:rotate(2deg);">
+                <span style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#b45309;">${stampLabel}</span>
+                <div style="margin:2px 0;">${stampVisual}</div>
+                <span style="font-size:10px;font-weight:900;color:#794f27;text-align:center;line-height:1.1;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${obj.targetName || 'Objetivo'}</span>
+              </div>
+              <button id="mailbox-close-btn" type="button" aria-label="Fechar" style="width:34px;height:34px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
           </div>
-          <button id="mailbox-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
+
+          <div style="padding:14px 16px;border-radius:16px;background:rgba(247,243,223,0.92);border:2px solid #d8ccb6;margin-bottom:12px;">
+            <div style="font-size:16px;font-weight:900;color:#794f27;margin-bottom:6px;">${obj.title}</div>
+            <p style="margin:0;font-size:14px;line-height:1.55;color:#725d42;font-weight:600;">${obj.description}</p>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:14px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:16px;font-size:13px;font-weight:700;color:#0f8e83;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>${obj.hint}</span>
+          </div>
+
+          <button id="mailbox-ok-btn" style="width:100%;padding:11px 18px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Guardar Carta (${obj.progress}/4 Cristais no Altar)</button>
         </div>
-        <div style="padding:14px 16px;border-radius:18px;background:#f7f3df;border:2px solid #d8ccb6;margin-bottom:12px;">
-          <div style="font-size:16px;font-weight:900;color:#794f27;margin-bottom:6px;">${obj.title}</div>
-          <p style="margin:0;font-size:14px;line-height:1.5;color:#725d42;font-weight:600;">${obj.description}</p>
-        </div>
-        <div style="display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:14px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:16px;font-size:13px;font-weight:700;color:#0f8e83;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <span>${obj.hint}</span>
-        </div>
-        <button id="mailbox-ok-btn" style="width:100%;padding:11px 18px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Entendido! (${obj.progress}/4 Cristais no Altar)</button>
       </div>`;
 
     const close = () => { soundFX.playPop(0.95); overlay.remove(); };
@@ -7084,32 +7305,70 @@ class RPGApplication {
       if (tx <= -24) {
         message = ty < -10
           ? 'Norte: Caldeira de Ignis e Caverna Vulcânica • Sul: Planície Central e Acampamento'
-          : 'Leste: Acampamento e Cais do Barnabé • Oeste: Rio de Lava e Baús • Norte: Terraço Vulcânico';
+          : 'Norte: Terraço Vulcânico • Leste: Acampamento e Cais do Barnabé • Oeste: Rio de Lava e Baús';
       } else if (ty >= 42) {
-        message = 'Norte: Cais do Barnabé • Centro: Pistas de Gelo Deslizante e Caverna Glacial • Sul: Santuário de Glacius';
+        message = 'Norte: Cais do Barnabé • Sul: Santuário de Glacius • Centro: Pistas de Gelo Deslizante e Caverna Glacial';
       } else if (tx >= 85) {
-        message = 'Oeste: Cais do Barnabé • Leste: Pilares Condutivos e Geradores • Nordeste: Farol Principal e Caverna';
+        message = 'Nordeste: Farol Principal e Caverna • Leste: Pilares Condutivos e Geradores • Oeste: Cais do Barnabé';
       } else {
-        message = 'Norte: Altar da Lua • Centro: Praça e Empório do Cromos • Leste: Cais do Barnabé';
+        message = 'Norte: Altar da Lua • Leste: Cais do Barnabé • Centro: Praça e Empório do Cromos';
       }
     }
+
+    const dirMeta = (rawLabel) => {
+      const l = rawLabel.trim().toLowerCase();
+      if (l.startsWith('nordeste')) return { code: 'NE', rot: 45 };
+      if (l.startsWith('noroeste')) return { code: 'NO', rot: -45 };
+      if (l.startsWith('sudeste')) return { code: 'SE', rot: 135 };
+      if (l.startsWith('sudoeste')) return { code: 'SO', rot: -135 };
+      if (l.startsWith('norte') || l === 'n') return { code: 'N', rot: 0 };
+      if (l.startsWith('sul') || l === 's') return { code: 'S', rot: 180 };
+      if (l.startsWith('leste') || l === 'l') return { code: 'L', rot: 90 };
+      if (l.startsWith('oeste') || l === 'o') return { code: 'O', rot: -90 };
+      return { code: 'C', rot: null };
+    };
+
+    const rowsHtml = message.split(/\s*[•|\n]\s*/).filter(Boolean).map((entry) => {
+      const colonIdx = entry.indexOf(':');
+      const rawDir = colonIdx >= 0 ? entry.slice(0, colonIdx).trim() : 'Centro';
+      const dest = colonIdx >= 0 ? entry.slice(colonIdx + 1).trim() : entry.trim();
+      const dm = dirMeta(rawDir);
+      const arrowSvg = dm.rot !== null
+        ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${dm.rot}deg);"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`
+        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="5"/></svg>`;
+      return `
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#f7f3df;border:2px solid #d8ccb6;">
+          <div style="display:inline-flex;align-items:center;gap:5px;min-width:56px;justify-content:center;padding:5px 10px;border-radius:50px;background:#7a583e;color:#fdfbf7;font-weight:900;font-size:13px;box-shadow:0 2px 0 #5c3c26;flex-shrink:0;">
+            ${arrowSvg}
+            <span>${dm.code}</span>
+          </div>
+          <div style="font-size:14px;font-weight:800;color:#794f27;line-height:1.3;">${dest}</div>
+        </div>
+      `;
+    }).join('');
 
     const overlay = document.createElement('div');
     overlay.id = 'signpost-modal';
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.48);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;';
     overlay.innerHTML = `
-      <div style="width:100%;max-width:420px;background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;padding:20px 22px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
-          <div style="width:36px;height:36px;border-radius:50px;background:#f7f3df;border:2px solid #c4b89e;display:flex;align-items:center;justify-content:center;color:#7a583e;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      <div style="width:100%;max-width:440px;background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;padding:20px 22px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:50px;background:#f7f3df;border:2px solid #c4b89e;display:flex;align-items:center;justify-content:center;color:#7a583e;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            </div>
+            <h3 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:18px;font-weight:900;color:#794f27;">Placa de Direção</h3>
           </div>
-          <h3 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:18px;font-weight:800;color:#794f27;">Placa de Direção</h3>
+          <button id="signpost-close-btn" type="button" aria-label="Fechar" style="width:34px;height:34px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
-        <p style="margin:0 0 16px;padding:12px 14px;border-radius:14px;background:#f7f3df;border:2px solid #d8ccb6;font-size:14px;line-height:1.55;font-weight:700;color:#725d42;">${message}</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">${rowsHtml}</div>
         <button id="signpost-ok-btn" style="width:100%;padding:10px 18px;border-radius:50px;border:none;background:#7a583e;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:800;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;">Seguir Caminho</button>
       </div>`;
 
     const close = () => { soundFX.playPop(0.95); overlay.remove(); };
+    overlay.querySelector('#signpost-close-btn')?.addEventListener('click', close);
     overlay.querySelector('#signpost-ok-btn')?.addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     document.body.appendChild(overlay);

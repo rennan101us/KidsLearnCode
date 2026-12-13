@@ -1696,6 +1696,12 @@ export class TileMap {
     }
   }
 
+  triggerTreeShake(rootX, rootY, durationMs = 550) {
+    if (!this._treeShakes) this._treeShakes = new Map();
+    const now = performance.now();
+    this._treeShakes.set(this.getKey(rootX, rootY), { start: now, end: now + durationMs });
+  }
+
   drawTileCell(ctx, cell, x, y, assetLoader, isEditor = false, showColliders = true, isReflection = false) {
     if (!cell || !cell.tileId) return;
 
@@ -2080,7 +2086,20 @@ export class TileMap {
         } else {
           // Add micro overlap to guarantee zero sub-pixel seam lines between adjacent tiles
           const seamPad = (rawW === 64 && rawH === 64 && !tileMeta.islandSheets) ? 0.9 : 0;
-          ctx.drawImage(img, destX - seamPad / 2, destY - seamPad / 2, rawW + seamPad, rawH + seamPad);
+          let shakeDx = 0;
+          if (!isReflection && this._treeShakes && this._treeShakes.size > 0) {
+            const shakeEntry = this._treeShakes.get(this.getKey(x, y));
+            if (shakeEntry) {
+              const nowMs = performance.now();
+              if (nowMs >= shakeEntry.end) {
+                this._treeShakes.delete(this.getKey(x, y));
+              } else {
+                const prog = (nowMs - shakeEntry.start) / (shakeEntry.end - shakeEntry.start);
+                shakeDx = Math.sin(prog * Math.PI * 8) * 6 * (1 - prog);
+              }
+            }
+          }
+          ctx.drawImage(img, destX + shakeDx - seamPad / 2, destY - seamPad / 2, rawW + seamPad, rawH + seamPad);
         }
         ctx.imageSmoothingEnabled = smoothing;
 

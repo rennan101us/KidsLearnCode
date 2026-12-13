@@ -415,7 +415,126 @@ export class Minimap {
       ctx.restore();
     }
 
+    if (isExpandedMode) {
+      const ts = this.tileMap?.tileSize || 64;
+
+      // 1. Nomes das 4 Ilhas estilo Mapa de Zelda (Cartografia Animal Island UI)
+      const ISLAND_TITLES = [
+        { name: 'ILHA LUA', tx: 36, ty: -6 },
+        { name: 'ILHA GLACIAL', tx: 28, ty: 78 },
+        { name: 'ILHA VULCÂNICA', tx: -72, ty: -6 },
+        { name: 'ILHA TEMPESTUOSA', tx: 132, ty: -6 }
+      ];
+
+      const LANDMARKS = [
+        { name: 'Monte Lunar & Altar', tx: 39, ty: -42 },
+        { name: 'Praça & Empório', tx: 28, ty: 2 },
+        { name: 'Cais do Barnabé', tx: 52, ty: 0 },
+        { name: 'Caverna Glacial', tx: 24, ty: 72 },
+        { name: 'Santuário de Glacius', tx: 30, ty: 102 },
+        { name: 'Caldeira de Ignis', tx: -78, ty: -24 },
+        { name: 'Caverna Vulcânica', tx: -68, ty: 8 },
+        { name: 'Farol da Tempestade', tx: 146, ty: -18 },
+        { name: 'Pilares Condutivos', tx: 126, ty: 4 }
+      ];
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Títulos das Ilhas
+      ctx.font = '900 15px "Nunito", "Outfit", sans-serif';
+      for (const isl of ISLAND_TITLES) {
+        const mx = (isl.tx * ts - focusX) * scale;
+        const my = (isl.ty * ts - focusY) * scale;
+        if (Math.abs(mx) > width * 0.65 || Math.abs(my) > height * 0.65) continue;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(74, 46, 22, 0.92)';
+        ctx.strokeText(isl.name, mx, my);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillText(isl.name, mx, my);
+      }
+
+      // Pontos de Interesse (Landmarks) com pílula sutil legível sobre qualquer terreno
+      ctx.font = '800 11px "Nunito", "Outfit", sans-serif';
+      for (const lm of LANDMARKS) {
+        const mx = (lm.tx * ts - focusX) * scale;
+        const my = (lm.ty * ts - focusY) * scale;
+        if (Math.abs(mx) > width * 0.55 || Math.abs(my) > height * 0.55) continue;
+        const tw = ctx.measureText(lm.name).width;
+        const padX = 7;
+        const pillH = 18;
+        ctx.fillStyle = 'rgba(253, 251, 247, 0.88)';
+        ctx.strokeStyle = '#7a583e';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(mx - tw / 2 - padX, my - pillH / 2, tw + padX * 2, pillH, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#794f27';
+        ctx.fillText(lm.name, mx, my + 0.5);
+      }
+
+      // Marcador Pulsante do Objetivo Atual (estilo Zelda Quest Pin)
+      const smartTarget = (typeof window !== 'undefined')
+        ? window.game?.tutorialManager?.resolveSmartObjectiveTarget?.(this.player)
+        : null;
+      if (smartTarget) {
+        const ox = (smartTarget.x - focusX) * scale;
+        const oy = (smartTarget.y - focusY) * scale;
+        const pulse = (performance.now() * 0.0022) % 1;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${(1 - pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 7 + pulse * 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#fdfbf7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
+
+    // Rosa dos Ventos (Bússola N/S/L/O) no canto superior direito do mapa expandido
+    if (isExpandedMode) {
+      ctx.save();
+      const rx = width - 46;
+      const ry = 46;
+      ctx.fillStyle = 'rgba(253, 251, 247, 0.9)';
+      ctx.strokeStyle = '#7a583e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '900 11px "Nunito", "Outfit", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ea580c';
+      ctx.fillText('N', rx, ry - 16);
+      ctx.fillStyle = '#794f27';
+      ctx.fillText('S', rx, ry + 17);
+      ctx.fillText('L', rx + 16, ry);
+      ctx.fillText('O', rx - 16, ry);
+
+      ctx.fillStyle = '#19c8b9';
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 9);
+      ctx.lineTo(rx + 4, ry);
+      ctx.lineTo(rx, ry + 9);
+      ctx.lineTo(rx - 4, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Feathered circular mask on compact minimap
     if (!isExpandedMode) {

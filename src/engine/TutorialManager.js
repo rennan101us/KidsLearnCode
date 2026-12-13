@@ -494,12 +494,137 @@ export class TutorialManager {
     arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
   }
 
+  getPlayerIsland(player) {
+    const ts = this.game?.tileMap?.tileSize || 64;
+    const tx = Math.floor(((player?.x || 0) + 32) / ts);
+    const ty = Math.floor(((player?.y || 0) + 32) / ts);
+    if (tx <= -24) return 'ilha_vulcanica';
+    if (ty >= 42) return 'ilha_glacial';
+    if (tx >= 85) return 'ilha_tempestade';
+    return 'ilha_lua';
+  }
+
+  findNearestEntityOrTile(targetId, player, matchPrefix = false) {
+    const px = (player?.x || 0) + 32;
+    const py = (player?.y || 0) + 32;
+    let best = null;
+    let bestDist = Infinity;
+
+    const consider = (x, y) => {
+      const d = Math.hypot(x - px, y - py);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { x, y };
+      }
+    };
+
+    const npcManager = this.game?.npcManager;
+    if (npcManager?.entities) {
+      for (const npc of npcManager.entities.values()) {
+        const id = String(npc.id || npc.tileId || '');
+        if (matchPrefix ? id.startsWith(targetId) : id === targetId) {
+          consider(npc.x + 32, npc.y + 32);
+        }
+      }
+    }
+
+    const dm = this.game?.dragonManager;
+    if (dm?.wildDragons) {
+      for (const wd of dm.wildDragons.values()) {
+        const id = String(wd.tileId || wd.speciesId || wd.catalog?.id || '');
+        if (matchPrefix ? id.startsWith(targetId) : id === targetId) {
+          consider(wd.x + 32, wd.y + 32);
+        }
+      }
+    }
+
+    const tileMap = this.game?.tileMap;
+    if (!best && tileMap?.layers) {
+      const ts = tileMap.tileSize || 64;
+      for (const layerName of ['characters', 'solid', 'decor', 'overhead']) {
+        const layer = tileMap.layers[layerName];
+        if (!layer) continue;
+        for (const [key, cell] of layer.entries()) {
+          if (cell && cell.isRoot === false) continue;
+          const id = String((typeof cell === 'object' && cell !== null) ? (cell.tileId || '') : (cell || ''));
+          if (matchPrefix ? id.startsWith(targetId) : id === targetId) {
+            const [tx, ty] = key.split(',').map(Number);
+            consider(tx * ts + ts * 0.5, ty * ts + ts * 0.5);
+          }
+        }
+      }
+    }
+
+    return best;
+  }
+
+  resolveSmartObjectiveTarget(player) {
+    if (!this.game || typeof this.game.getCurrentPlayerObjective !== 'function') return null;
+    if (this.game.mode !== 'play' || this.game.indoorSceneManager?.isInIndoorScene?.()) return null;
+    const obj = this.game.getCurrentPlayerObjective();
+    if (!obj || !obj.targetId) return null;
+
+    const currentIsland = this.getPlayerIsland(player);
+    if (obj.targetIsland && obj.targetIsland !== currentIsland) {
+      // Objetivo em outra ilha: aponta inteligentemente para o Barco / Barnabé mais próximo na ilha atual
+      const ferryPos =
+        this.findNearestEntityOrTile('npc_alligator_ferryman', player, false) ||
+        this.findNearestEntityOrTile('struct_barnabe_ferry', player, true);
+      if (ferryPos) {
+        return { x: ferryPos.x, y: ferryPos.y, label: 'Barco do Barnabé' };
+      }
+    }
+
+    const targetPos = this.findNearestEntityOrTile(obj.targetId, player, false);
+    if (!targetPos) return null;
+    return { x: targetPos.x, y: targetPos.y, label: obj.targetName || 'Objetivo' };
+  }
+
+  updateSmartObjectiveArrow(player) {
+    if (!player) return;
+    if (!document.getElementById('tutorial-guide-arrow') && typeof this.injectOverlayDOM === 'function') {
+      this.injectOverlayDOM();
+    }
+    const arrow = document.getElementById('tutorial-guide-arrow');
+    const arrowSvg = document.getElementById('tutorial-guide-arrow-svg');
+    const labelEl = document.getElementById('tutorial-arrow-label');
+    if (!arrow || !arrowSvg) return;
+
+    const target = this.resolveSmartObjectiveTarget(player);
+    if (!target) {
+      arrow.style.display = 'none';
+      return;
+    }
+
+    const playerCenterX = player.x + (player.width || 64) / 2;
+    const playerCenterY = player.y + (player.height || 64) / 2;
+    const dx = target.x - playerCenterX;
+    const dy = target.y - playerCenterY;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 140) {
+      arrow.style.display = 'none';
+      return;
+    }
+
+    arrow.style.display = 'flex';
+    arrow.style.visibility = 'visible';
+    if (labelEl) labelEl.textContent = target.label;
+    const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+    this.updateSafeOverlayPositions();
+  }
+
   update(camera, player) {
-    if ((this.currentStep === 1 || this.currentStep === 2) && player) {
+    if (!player) return;
+    if (this.currentStep === 1 || this.currentStep === 2) {
       this.updateSafeOverlayPositions();
       if (this.currentStep === 2) {
         this.updateGuideArrowDirection(player);
       }
+      return;
     }
+    // Fora do tutorial: seta inteligente permanente apontando para o objetivo atual
+    this.updateSmartObjectiveArrow(player);
   }
 }
