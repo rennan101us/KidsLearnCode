@@ -2662,6 +2662,7 @@ class RPGApplication {
         storyProgress: this.storyManager ? this.storyManager.exportState() : {},
         activeHero: this.player.heroId,
         customAvatar: this.player.customAvatarConfig || null,
+        userId: this.supabaseClient?.user?.id || null,
         savedAt: Date.now()
       };
 
@@ -2757,16 +2758,27 @@ class RPGApplication {
         defaultMap = defaultMapResult.status === 'fulfilled' ? defaultMapResult.value : null;
 
         if (cloudData) {
-          if (!data) {
-            data = cloudData;
-          } else {
-            if (cloudData.player) data.player = cloudData.player;
-            if (cloudData.inventory) data.inventory = cloudData.inventory;
-            if (cloudData.dragons) data.dragons = cloudData.dragons;
-            if (cloudData.codingProgress) data.codingProgress = cloudData.codingProgress;
-            if (cloudData.activeHero) data.activeHero = cloudData.activeHero;
-            if (cloudData.customAvatar) data.customAvatar = cloudData.customAvatar;
-            if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
+          const currentUid = this.supabaseClient?.user?.id || null;
+          const localSameUser = !data?.userId || !currentUid || data.userId === currentUid;
+          const localTime = Number(data?.savedAt || 0);
+          const cloudTime = Number(
+            cloudData.savedAt ||
+            (cloudData.updatedAt ? Date.parse(cloudData.updatedAt) : 0) ||
+            0
+          );
+
+          if (!data || !localSameUser || cloudTime >= localTime) {
+            if (!data || !localSameUser) {
+              data = cloudData;
+            } else {
+              if (cloudData.player) data.player = cloudData.player;
+              if (cloudData.inventory) data.inventory = cloudData.inventory;
+              if (cloudData.dragons) data.dragons = cloudData.dragons;
+              if (cloudData.codingProgress) data.codingProgress = cloudData.codingProgress;
+              if (cloudData.activeHero) data.activeHero = cloudData.activeHero;
+              if (cloudData.customAvatar) data.customAvatar = cloudData.customAvatar;
+              if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
+            }
           }
         }
       } else {
