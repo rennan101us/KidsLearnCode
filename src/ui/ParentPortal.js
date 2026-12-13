@@ -453,11 +453,15 @@ export class ParentPortal {
         id: firstDoc.id,
         nickname: data.nickname || 'Aventureiro',
         email: data.email || '',
+        heroId: data.heroId || 'char_wolf_hunter_m',
+        customAvatar: data.customAvatar || null,
         level: data.level || 1,
         xp: data.xp || 0,
         gold: data.gold || 0,
         dailyTimeLimitMinutes: data.dailyLimitMinutes ? Number(data.dailyLimitMinutes) : null,
         minutesPlayedToday: Number(data.playtimeTodayMinutes || 0),
+        playtimeDateKey: data.playtimeDateKey || null,
+        playtimeByDay: data.playtimeByDay && typeof data.playtimeByDay === 'object' ? data.playtimeByDay : {},
         codingProgress: {
           completedLessons: Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`),
           unlockedAssets: []
@@ -504,6 +508,7 @@ export class ParentPortal {
   }
 
   showLoginView() {
+    this.dashboardView?.stopAvatarPreview?.();
     this.showSection('login');
     if (this.headerActions) this.headerActions.innerHTML = '';
   }

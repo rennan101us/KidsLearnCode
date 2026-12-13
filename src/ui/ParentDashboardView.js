@@ -1,33 +1,147 @@
 /**
  * ParentDashboardView.js — Visualização e Controles do Dashboard Parental
- * Exibe evolução pedagógica (Blockly/Lua), dragões e seletor de tempo diário de tela.
+ * Exibe perfil + avatar vivo do filho, gráfico semanal em blocos de horas,
+ * evolução pedagógica (Blockly/Lua), dragões e seletor de tempo diário de tela.
  */
 
 import { firestoreDb, doc, updateDoc, serverTimestamp } from '../config/firebase.js';
+import { ModularAvatarRenderer } from '../engine/animation/ModularAvatarRenderer.js';
+import { DEFAULT_AVATAR_CONFIG } from '../engine/animation/AvatarConfig.js';
+import { PLAYABLE_HEROES } from '../engine/CharacterRegistry.js';
+
+const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const WEEKDAY_FULL = [
+  'Domingo',
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado'
+];
+
+function formatDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatExactDuration(totalMinutes) {
+  const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  if (mins === 0) return '0 min';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m} min`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${String(m).padStart(2, '0')}min`;
+}
 
 export class ParentDashboardView {
   constructor(portalInstance) {
     this.portal = portalInstance;
     this.activeChildId = null;
+    this.avatarRenderer = new ModularAvatarRenderer();
+    this.avatarAnimFrame = null;
+    this.avatarAnimTime = 0;
+    this.avatarLastTs = 0;
   }
 
   renderChildProgress(child) {
     this.activeChildId = child.id;
-    const nickEl = document.getElementById('dash-child-nickname');
+
+    const avatarName = (child.customAvatar?.name && String(child.customAvatar.name).trim())
+      || child.nickname
+      || 'Aventureiro';
+    const avatarNameEl = document.getElementById('dash-child-avatar-name')
+      || document.getElementById('dash-child-nickname');
+    const accountSubEl = document.getElementById('dash-child-account-sub');
     const emailEl = document.getElementById('dash-child-email');
     const levelEl = document.getElementById('dash-child-level');
     const xpEl = document.getElementById('dash-child-xp');
     const goldEl = document.getElementById('dash-child-gold');
 
-    if (nickEl) nickEl.innerText = child.nickname;
+    if (avatarNameEl) avatarNameEl.innerText = avatarName;
+    if (accountSubEl) {
+      if (child.nickname && child.nickname.trim() && child.nickname.trim() !== avatarName) {
+        accountSubEl.innerText = `Conta: ${child.nickname.trim()}`;
+        accountSubEl.style.display = 'block';
+      } else {
+        accountSubEl.style.display = 'none';
+      }
+    }
     if (emailEl) emailEl.innerText = child.email;
     if (levelEl) levelEl.innerText = `Nível ${child.level || 1}`;
     if (xpEl) xpEl.innerText = `${child.xp || 0} XP`;
     if (goldEl) goldEl.innerText = `${child.gold || 0} Moedas`;
 
+    this.renderAvatarPreview(child);
     this.renderTimeLimit(child);
+    this.renderWeeklyPlaytimeChart(child);
     this.renderLearning(child);
     this.renderDragons(child.dragons || []);
+  }
+
+  resolveChildAvatarConfig(child) {
+    if (child?.customAvatar && typeof child.customAvatar === 'object') {
+      return { ...DEFAULT_AVATAR_CONFIG, ...child.customAvatar };
+    }
+    const heroMatch = PLAYABLE_HEROES.find((h) => h.id === child?.heroId);
+    if (heroMatch?.avatarConfig) {
+      return { ...DEFAULT_AVATAR_CONFIG, ...heroMatch.avatarConfig };
+    }
+    return { ...DEFAULT_AVATAR_CONFIG };
+  }
+
+  renderAvatarPreview(child) {
+    this.stopAvatarPreview();
+    const canvas = document.getElementById('dash-child-avatar-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const avatarConfig = this.resolveChildAvatarConfig(child);
+    this.avatarAnimTime = 0;
+    this.avatarLastTs = performance.now();
+
+    const drawFrame = (ts) => {
+      const dt = Math.min(0.1, Math.max(0, (ts - this.avatarLastTs) / 1000));
+      this.avatarLastTs = ts;
+      this.avatarAnimTime += dt;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const scale = 0.44;
+      const targetX = canvas.width / 2;
+      const targetY = 48;
+
+      try {
+        this.avatarRenderer.render(
+          ctx,
+          targetX,
+          targetY,
+          'down',
+          'idle',
+          this.avatarAnimTime,
+          avatarConfig,
+          scale
+        );
+      } catch (err) {
+        console.warn('[ParentDashboardView] Falha ao renderizar avatar:', err);
+        this.stopAvatarPreview();
+        return;
+      }
+
+      this.avatarAnimFrame = requestAnimationFrame(drawFrame);
+    };
+
+    this.avatarAnimFrame = requestAnimationFrame(drawFrame);
+  }
+
+  stopAvatarPreview() {
+    if (this.avatarAnimFrame) {
+      cancelAnimationFrame(this.avatarAnimFrame);
+      this.avatarAnimFrame = null;
+    }
   }
 
   renderTimeLimit(child) {
@@ -39,15 +153,137 @@ export class ParentDashboardView {
       btn.classList.toggle('active', isActive);
     });
 
-    const played = child.minutesPlayedToday || 0;
+    const todayKey = formatDateKey(new Date());
+    const played = child.playtimeDateKey === todayKey
+      ? Number(child.minutesPlayedToday || 0)
+      : Number(child.playtimeByDay?.[todayKey] || 0);
+
     const usageText = document.getElementById('dash-today-usage-text');
     if (usageText) {
-      usageText.innerText = `${played} min jogados ${minutes ? `(de ${minutes} min)` : '(Ilimitado)'}`;
+      usageText.innerText = `${formatExactDuration(played)} jogados ${minutes ? `(de ${formatExactDuration(minutes)})` : '(Ilimitado)'}`;
     }
     const fill = document.getElementById('dash-usage-progress-fill');
     if (fill) {
       fill.style.width = minutes ? `${Math.min(100, Math.round((played / minutes) * 100))}%` : '0%';
     }
+  }
+
+  renderWeeklyPlaytimeChart(child) {
+    const chartEl = document.getElementById('dash-weekly-chart');
+    const totalBadgeEl = document.getElementById('dash-weekly-total-badge');
+    const tooltipEl = document.getElementById('dash-weekly-tooltip');
+    if (!chartEl) return;
+
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const byDay = { ...(child.playtimeByDay || {}) };
+
+    // Garante que o uso de hoje reflita também playtimeTodayMinutes para contas existentes
+    if (child.playtimeDateKey === todayKey) {
+      byDay[todayKey] = Math.max(Number(byDay[todayKey] || 0), Number(child.minutesPlayedToday || 0));
+    }
+
+    const days = Array.from({ length: 7 }, (_, idx) => {
+      const date = new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + idx);
+      const key = formatDateKey(date);
+      const minutes = Math.max(0, Math.round(Number(byDay[key] || 0)));
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      return {
+        idx,
+        key,
+        shortLabel: WEEKDAY_SHORT[idx],
+        fullLabel: WEEKDAY_FULL[idx],
+        dateStr: `${dd}/${mm}`,
+        minutes,
+        isToday: key === todayKey
+      };
+    });
+
+    const totalWeekMinutes = days.reduce((acc, d) => acc + d.minutes, 0);
+    if (totalBadgeEl) {
+      totalBadgeEl.innerText = `Total na semana: ${formatExactDuration(totalWeekMinutes)}`;
+    }
+
+    const maxHours = Math.max(4, ...days.map((d) => Math.ceil(d.minutes / 60)));
+
+    chartEl.innerHTML = days.map((day) => {
+      const fullBlocks = Math.floor(day.minutes / 60);
+      const remMinutes = day.minutes % 60;
+      const blocksHtml = [];
+
+      for (let b = 0; b < fullBlocks; b++) {
+        blocksHtml.push('<span class="weekly-hour-block is-full" aria-hidden="true"></span>');
+      }
+
+      if (remMinutes > 0) {
+        const pct = Math.max(22, Math.round((remMinutes / 60) * 100));
+        blocksHtml.push(
+          `<span class="weekly-hour-block is-partial" style="--partial-height: ${pct}%;" aria-hidden="true"></span>`
+        );
+      }
+
+      if (day.minutes === 0) {
+        blocksHtml.push('<span class="weekly-hour-empty" aria-hidden="true"></span>');
+      }
+
+      const exactText = formatExactDuration(day.minutes);
+      const hoursLabel = day.minutes > 0 ? `${(day.minutes / 60).toFixed(1).replace('.0', '')}h` : '0h';
+
+      return `
+        <button
+          type="button"
+          class="weekly-day-col ${day.isToday ? 'is-today' : ''} ${day.minutes > 0 ? 'has-time' : ''}"
+          data-day-full="${day.fullLabel}"
+          data-day-date="${day.dateStr}"
+          data-day-exact="${exactText}"
+          aria-label="${day.fullLabel} (${day.dateStr}): ${exactText}"
+        >
+          <span class="weekly-day-hours-hint">${hoursLabel}</span>
+          <span class="weekly-blocks-stack" style="--max-blocks: ${maxHours};">
+            ${blocksHtml.join('')}
+          </span>
+          <span class="weekly-day-label">${day.shortLabel}</span>
+          <span class="weekly-day-date">${day.dateStr}</span>
+        </button>
+      `;
+    }).join('');
+
+    if (!tooltipEl) return;
+
+    const showTooltip = (colEl) => {
+      const shell = chartEl.parentElement;
+      if (!shell) return;
+      const fullLabel = colEl.dataset.dayFull || '';
+      const dateStr = colEl.dataset.dayDate || '';
+      const exactText = colEl.dataset.dayExact || '0 min';
+
+      tooltipEl.innerHTML = `
+        <strong>${fullLabel} (${dateStr})</strong>
+        <span>Tempo jogado: <b>${exactText}</b></span>
+      `;
+      tooltipEl.classList.add('is-visible');
+      tooltipEl.setAttribute('aria-hidden', 'false');
+
+      const shellRect = shell.getBoundingClientRect();
+      const colRect = colEl.getBoundingClientRect();
+      const centerX = colRect.left - shellRect.left + colRect.width / 2;
+      const clampedX = Math.max(82, Math.min(shellRect.width - 82, centerX));
+      tooltipEl.style.left = `${clampedX}px`;
+    };
+
+    const hideTooltip = () => {
+      tooltipEl.classList.remove('is-visible');
+      tooltipEl.setAttribute('aria-hidden', 'true');
+    };
+
+    chartEl.querySelectorAll('.weekly-day-col').forEach((colEl) => {
+      colEl.addEventListener('mouseenter', () => showTooltip(colEl));
+      colEl.addEventListener('focus', () => showTooltip(colEl));
+      colEl.addEventListener('mouseleave', hideTooltip);
+      colEl.addEventListener('blur', hideTooltip);
+    });
   }
 
   renderLearning(child) {
@@ -94,7 +330,7 @@ export class ParentDashboardView {
   renderUnlockedAssets(unlocked) {
     const container = document.getElementById('dash-unlocked-assets');
     if (!container) return;
-    container.innerHTML = unlocked.length > 0 
+    container.innerHTML = unlocked.length > 0
       ? unlocked.map(a => `<span class="asset-pill">${a.replace('prop_', '').replace('_', ' ')}</span>`).join('')
       : '<span style="font-size:0.85rem;color:var(--animal-text-muted);">Nenhum item desbloqueado ainda.</span>';
   }
@@ -123,10 +359,11 @@ export class ParentDashboardView {
         dailyLimitMinutes,
         updatedAt: serverTimestamp()
       });
-      alert('Limite diário atualizado com sucesso no Firebase!');
+      const label = dailyLimitMinutes > 0 ? formatExactDuration(dailyLimitMinutes) : 'Ilimitado';
+      this.portal?.showAlert?.(`Limite diário atualizado para ${label}! A alteração já vale em tempo real no jogo.`, 'info');
       if (typeof onSavedCallback === 'function') onSavedCallback();
     } catch (err) {
-      alert(err?.message || 'Erro ao atualizar limite diário no Firebase.');
+      this.portal?.showAlert?.(err?.message || 'Erro ao atualizar limite diário no Firebase.', 'error');
     }
   }
 }

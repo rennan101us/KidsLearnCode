@@ -53,6 +53,46 @@ export class SoundFX {
     }
   }
 
+  // 1b. Clique tátil aconchegante da Home Page (batida macia + brilho marimba)
+  playHomeClick() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+
+      // Camada 1: batida tátil quente (low-mid thump)
+      const bodyOsc = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      bodyOsc.type = 'triangle';
+      bodyOsc.frequency.setValueAtTime(340, now);
+      bodyOsc.frequency.exponentialRampToValueAtTime(190, now + 0.055);
+      bodyGain.gain.setValueAtTime(0.18, now);
+      bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+      bodyOsc.connect(bodyGain);
+      bodyGain.connect(ctx.destination);
+      bodyOsc.start(now);
+      bodyOsc.stop(now + 0.08);
+
+      // Camada 2: brilho cristalino suave (chime ascendente)
+      const chimeOsc = ctx.createOscillator();
+      const chimeGain = ctx.createGain();
+      chimeOsc.type = 'sine';
+      chimeOsc.frequency.setValueAtTime(660, now + 0.012);
+      chimeOsc.frequency.exponentialRampToValueAtTime(1046, now + 0.095);
+      chimeGain.gain.setValueAtTime(0.001, now);
+      chimeGain.gain.linearRampToValueAtTime(0.15, now + 0.018);
+      chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      chimeOsc.connect(chimeGain);
+      chimeGain.connect(ctx.destination);
+      chimeOsc.start(now);
+      chimeOsc.stop(now + 0.15);
+    } catch (e) {
+      // Ignora erro se áudio não estiver desbloqueado
+    }
+  }
+
   // 2. Som de "Pick Up" ao iniciar o arrasto de um bloco de código
   playPickUp() {
     if (this.isMuted) return;

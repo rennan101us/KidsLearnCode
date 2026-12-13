@@ -32,7 +32,7 @@ import {
 } from '../config/firebase.js';
 
 const MAP_CHUNK_SIZE = 200_000; // 200 KB por chunk (muito abaixo do limite de 1 MB do Firestore)
-const PLAYTIME_FLUSH_MINUTES = 5;
+const PLAYTIME_FLUSH_MINUTES = 2;
 
 function getTodayDateKey() {
   const now = new Date();
@@ -770,6 +770,7 @@ export class FirebaseClient {
     } catch (err) {
       console.warn('[FirebaseClient] Erro ao sair:', err);
     }
+    this.unsubscribePlaytimeUpdates();
     this.user = null;
     this.profile = null;
     this.playtimeStatus = null;
@@ -780,8 +781,66 @@ export class FirebaseClient {
 
   // ==========================================
   // Controle Parental & Tempo de Uso Diário (ECA)
-  // Economia de 80% de writes (flush a cada 5 min)
+  // Sincronização em tempo real + histórico semanal (playtimeByDay)
   // ==========================================
+
+  _buildPlaytimeStatus(usedMinutes, limitMinutes, parentLocked) {
+    const safeUsed = Math.max(0, Math.round(Number(usedMinutes) || 0));
+    const safeLimit = Math.max(0, Math.round(Number(limitMinutes) || 0));
+    const hasLimit = safeLimit > 0;
+    const remainingMinutes = hasLimit ? Math.max(0, safeLimit - safeUsed) : null;
+    const isLimitReached = Boolean(parentLocked) || (hasLimit && safeUsed >= safeLimit);
+    const warning5Min = hasLimit && !isLimitReached && remainingMinutes <= 5;
+
+    return {
+      usedMinutes: safeUsed,
+      limitMinutes: safeLimit,
+      dailyTimeLimitMinutes: hasLimit ? safeLimit : null,
+      remainingMinutes,
+      isLimitReached,
+      limitReached: isLimitReached,
+      warning5Min,
+      parentLocked: Boolean(parentLocked)
+    };
+  }
+
+  subscribePlaytimeUpdates(callback) {
+    this.unsubscribePlaytimeUpdates();
+    if (!this.user?.uid || typeof callback !== 'function') return () => {};
+
+    const userRef = doc(this.db, 'users', this.user.uid);
+    this._playtimeUnsubscribe = onSnapshot(userRef, (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      const prevLimit = Number(this.profile?.dailyLimitMinutes || 0);
+      const prevLocked = Boolean(this.profile?.parentLocked);
+
+      this.profile = { ...(this.profile || {}), ...data, id: this.user.uid };
+
+      const todayKey = getTodayDateKey();
+      const baseToday = data.playtimeDateKey === todayKey
+        ? Number(data.playtimeTodayMinutes || 0)
+        : 0;
+      const projectedUsed = baseToday + (this._pendingPlaytimeMinutes || 0);
+      const limitMinutes = Number(data.dailyLimitMinutes || 0);
+      const parentLocked = Boolean(data.parentLocked);
+      const limitChanged = limitMinutes !== prevLimit || parentLocked !== prevLocked;
+
+      this.playtimeStatus = this._buildPlaytimeStatus(projectedUsed, limitMinutes, parentLocked);
+      callback(this.playtimeStatus, { fromRealtime: true, limitChanged });
+    }, (err) => {
+      console.warn('[FirebaseClient] Erro no listener parental em tempo real:', err);
+    });
+
+    return () => this.unsubscribePlaytimeUpdates();
+  }
+
+  unsubscribePlaytimeUpdates() {
+    if (typeof this._playtimeUnsubscribe === 'function') {
+      try { this._playtimeUnsubscribe(); } catch (_) {}
+      this._playtimeUnsubscribe = null;
+    }
+  }
 
   async sendPlaytimeHeartbeat(minutesToAdd = 1) {
     if (!this.user?.uid) return null;
@@ -798,16 +857,18 @@ export class FirebaseClient {
     if (this._pendingPlaytimeMinutes >= PLAYTIME_FLUSH_MINUTES || (limitMinutes > 0 && projectedUsed >= limitMinutes)) {
       const toFlush = this._pendingPlaytimeMinutes;
       this._pendingPlaytimeMinutes = 0;
-      await this._flushPlaytimeToFirestore(toFlush);
+      await this._flushPlaytimeToFirestore(toFlush).catch((err) => {
+        console.warn('[FirebaseClient] Falha ao sincronizar tempo de jogo:', err);
+        this._pendingPlaytimeMinutes += toFlush;
+      });
     }
 
-    this.playtimeStatus = {
-      usedMinutes: projectedUsed,
-      limitMinutes,
-      remainingMinutes: limitMinutes > 0 ? Math.max(0, limitMinutes - projectedUsed) : null,
-      isLimitReached: parentLocked || (limitMinutes > 0 && projectedUsed >= limitMinutes),
-      parentLocked
-    };
+    const updatedBaseToday = this.profile?.playtimeDateKey === todayKey
+      ? Number(this.profile?.playtimeTodayMinutes || 0)
+      : 0;
+    const finalUsed = updatedBaseToday + this._pendingPlaytimeMinutes;
+
+    this.playtimeStatus = this._buildPlaytimeStatus(finalUsed, limitMinutes, parentLocked);
     return this.playtimeStatus;
   }
 
@@ -816,11 +877,13 @@ export class FirebaseClient {
     const userRef = doc(this.db, 'users', this.user.uid);
     const todayKey = getTodayDateKey();
     const sameDay = this.profile?.playtimeDateKey === todayKey;
+    const dayField = `playtimeByDay.${todayKey}`;
 
     if (sameDay) {
       await updateDoc(userRef, {
         playtimeTodayMinutes: increment(minutes),
         totalPlaytimeMinutes: increment(minutes),
+        [dayField]: increment(minutes),
         lastOnline: serverTimestamp(),
         isOnline: true,
         updatedAt: serverTimestamp()
@@ -828,12 +891,17 @@ export class FirebaseClient {
       if (this.profile) {
         this.profile.playtimeTodayMinutes = Number(this.profile.playtimeTodayMinutes || 0) + minutes;
         this.profile.totalPlaytimeMinutes = Number(this.profile.totalPlaytimeMinutes || 0) + minutes;
+        this.profile.playtimeByDay = {
+          ...(this.profile.playtimeByDay || {}),
+          [todayKey]: Number(this.profile.playtimeByDay?.[todayKey] || 0) + minutes
+        };
       }
     } else {
       await updateDoc(userRef, {
         playtimeDateKey: todayKey,
         playtimeTodayMinutes: minutes,
         totalPlaytimeMinutes: increment(minutes),
+        [dayField]: increment(minutes),
         lastOnline: serverTimestamp(),
         isOnline: true,
         updatedAt: serverTimestamp()
@@ -842,6 +910,10 @@ export class FirebaseClient {
         this.profile.playtimeDateKey = todayKey;
         this.profile.playtimeTodayMinutes = minutes;
         this.profile.totalPlaytimeMinutes = Number(this.profile.totalPlaytimeMinutes || 0) + minutes;
+        this.profile.playtimeByDay = {
+          ...(this.profile.playtimeByDay || {}),
+          [todayKey]: Number(this.profile.playtimeByDay?.[todayKey] || 0) + minutes
+        };
       }
     }
   }
@@ -853,18 +925,12 @@ export class FirebaseClient {
       if (!profile) return null;
       const todayKey = getTodayDateKey();
       const usedMinutes = profile.playtimeDateKey === todayKey
-        ? Number(profile.playtimeTodayMinutes || 0)
-        : 0;
+        ? Number(profile.playtimeTodayMinutes || 0) + (this._pendingPlaytimeMinutes || 0)
+        : (this._pendingPlaytimeMinutes || 0);
       const limitMinutes = Number(profile.dailyLimitMinutes || 0);
       const parentLocked = Boolean(profile.parentLocked);
 
-      this.playtimeStatus = {
-        usedMinutes,
-        limitMinutes,
-        remainingMinutes: limitMinutes > 0 ? Math.max(0, limitMinutes - usedMinutes) : null,
-        isLimitReached: parentLocked || (limitMinutes > 0 && usedMinutes >= limitMinutes),
-        parentLocked
-      };
+      this.playtimeStatus = this._buildPlaytimeStatus(usedMinutes, limitMinutes, parentLocked);
       return this.playtimeStatus;
     } catch (_) {
       return null;
@@ -911,6 +977,9 @@ export class FirebaseClient {
       }
       if (profileData.challengesCompleted !== undefined) {
         updates.challengesCompleted = Number(profileData.challengesCompleted);
+      }
+      if (profileData.customAvatar !== undefined) {
+        updates.customAvatar = profileData.customAvatar || null;
       }
 
       await updateDoc(userRef, updates);
@@ -961,15 +1030,21 @@ export class FirebaseClient {
         ? saveBodyObj.codingProgress.completed.length
         : Object.keys(saveBodyObj.codingProgress?.completed || {}).length;
 
-      await updateDoc(doc(this.db, 'users', this.user.uid), {
+      const profileSyncPatch = {
         level: Number(saveBodyObj.player?.level ?? this.profile?.level ?? 1),
         xp: Number(saveBodyObj.player?.xp ?? this.profile?.xp ?? 0),
         gold: Number(saveBodyObj.player?.gold ?? this.profile?.gold ?? 100),
+        heroId: saveBodyObj.activeHero || this.profile?.heroId || 'char_wolf_hunter_m',
         dragonsCount: dragonsList.length,
         challengesCompleted: completedChallenges,
         lastOnline: serverTimestamp(),
         updatedAt: serverTimestamp()
-      }).catch(() => {});
+      };
+      if (saveBodyObj.customAvatar) {
+        profileSyncPatch.customAvatar = saveBodyObj.customAvatar;
+      }
+
+      await updateDoc(doc(this.db, 'users', this.user.uid), profileSyncPatch).catch(() => {});
 
       this.lastSavedFingerprint = fingerprint;
       return { success: true };

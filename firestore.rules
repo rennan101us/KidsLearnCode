@@ -64,11 +64,20 @@ service cloud.firestore {
           'challengesCompleted',
           'playtimeTodayMinutes',
           'playtimeDateKey',
+          'playtimeByDay',
           'totalPlaytimeMinutes',
+          'customAvatar',
           'lastOnline',
           'isOnline',
           'updatedAt'
         ])
+        && (!('playtimeByDay' in request.resource.data)
+            || (request.resource.data.playtimeByDay is map
+                && request.resource.data.playtimeByDay.size() <= 3660))
+        && (!('customAvatar' in request.resource.data)
+            || request.resource.data.customAvatar == null
+            || (request.resource.data.customAvatar is map
+                && request.resource.data.customAvatar.size() <= 64))
       )
       // Atualização pelo Responsável (Portal dos Pais) com e-mail verificado
       || (

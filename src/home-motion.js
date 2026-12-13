@@ -59,7 +59,6 @@ const GAMEPLAY_SCENES = [
 const ROSTER_CHARACTERS = [
   {
     id: 'hero',
-    watermark: 'AVENTUREIRO',
     role: 'Herói Personalizável',
     name: 'Seu Personagem na Ilha',
     quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
@@ -75,7 +74,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'volt',
-    watermark: 'TEMPESTADE',
     role: 'Dragão Voador/Raio',
     name: 'Volt, o Dragão das Nuvens',
     quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
@@ -92,7 +90,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'arquimedes',
-    watermark: 'ACADEMIA',
     role: 'NPC/Grão-Mestre',
     name: 'Dr. Arquimedes',
     quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
@@ -108,7 +105,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'zephyr',
-    watermark: 'ZEPHYR',
     role: 'Dragão Voador/Vento',
     name: 'Zephyr, Guardião dos Ventos',
     quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
@@ -125,7 +121,6 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'bambu',
-    watermark: 'ENGENHEIRO',
     role: 'Mestre do Código Lua',
     name: 'Bambu, o Engenheiro',
     quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
@@ -136,7 +131,7 @@ const ROSTER_CHARACTERS = [
     stats: [
       { label: 'Lógica Lua', val: 100 },
       { label: 'Construção', val: 96 },
-      { label: 'Didática', val: 98 }
+      { label: 'Didática', val: 100 }
     ]
   }
 ];
@@ -412,7 +407,6 @@ function initGameplayShowcase() {
 }
 
 function initCharacterRoster() {
-  const watermarkEl = document.getElementById('roster-watermark');
   const roleEl = document.getElementById('roster-role');
   const nameEl = document.getElementById('roster-name');
   const quoteEl = document.getElementById('roster-quote');
@@ -427,7 +421,6 @@ function initCharacterRoster() {
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
-    if (watermarkEl) watermarkEl.textContent = ch.watermark;
     if (roleEl) roleEl.textContent = ch.role;
     if (nameEl) nameEl.textContent = ch.name;
     if (quoteEl) quoteEl.textContent = ch.quote;
@@ -738,15 +731,31 @@ function initHomeFeedback() {
     const control = getControl(event.target);
     if (!control || !event.isTrusted) return;
 
-    soundFX.playPop(1.1);
+    if (typeof soundFX.playHomeClick === 'function') {
+      soundFX.playHomeClick();
+    } else {
+      soundFX.playPop(1.1);
+    }
+
     const bounds = control.getBoundingClientRect();
     let { clientX, clientY } = event;
     if (event.detail === 0) {
       clientX = bounds.left + bounds.width / 2;
       clientY = bounds.top + bounds.height / 2;
     }
+
+    if (!REDUCED_MOTION_MQ.matches) {
+      control.classList.remove('home-click-bounce');
+      void control.offsetWidth;
+      control.classList.add('home-click-bounce');
+      window.setTimeout(() => control.classList.remove('home-click-bounce'), 360);
+    }
+
     const dialog = document.querySelector('dialog[open]');
-    spawnDockSparkles(clientX, clientY, undefined, dialog || document.body, { bounds });
+    spawnDockSparkles(clientX, clientY, undefined, dialog || document.body, {
+      bounds,
+      preset: 'homepage'
+    });
   });
 }
 

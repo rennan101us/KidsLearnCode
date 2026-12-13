@@ -12,10 +12,106 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.75));
+}
+
+.ac-playtime-clock-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 9px 14px;
+  border-radius: 50px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-primary, #19c8b9);
+  box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83), 0 8px 18px rgba(40, 28, 14, 0.24);
+  pointer-events: auto;
+  filter: none;
+  max-width: 310px;
+  animation: acPlaytimeNoticePop 0.35s cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+}
+
+.ac-playtime-clock-notice.is-urgent {
+  border-color: var(--animal-accent-orange, #ea580c);
+  box-shadow: 0 4px 0 0 #9a3412, 0 8px 18px rgba(154, 52, 18, 0.28);
+}
+
+.ac-playtime-clock-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--animal-primary-bg, #e6f9f6);
+  color: var(--animal-primary-dark, #0f8e83);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ac-playtime-clock-notice.is-urgent .ac-playtime-clock-icon {
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.ac-playtime-clock-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ac-playtime-clock-title {
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--animal-text, #794f27);
+  line-height: 1.2;
+}
+
+.ac-playtime-clock-notice.is-urgent .ac-playtime-clock-title {
+  color: #c2410c;
+}
+
+.ac-playtime-clock-sub {
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--animal-text-body, #725d42);
+  line-height: 1.2;
+}
+
+.ac-playtime-clock-close {
+  background: transparent;
+  border: none;
+  color: var(--animal-text-muted, #8a7b66);
+  padding: 4px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ac-playtime-clock-close:hover {
+  background: rgba(121, 79, 39, 0.1);
+  color: var(--animal-text, #794f27);
+}
+
+@keyframes acPlaytimeNoticePop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .ac-time-top-row {

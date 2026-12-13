@@ -4477,46 +4477,109 @@ class RPGApplication {
   // Controle Parental & Tempo de Uso Diário (ECA)
   // ==========================================
 
+  formatPlaytimeRemaining(minutes) {
+    const mins = Math.max(0, Math.round(Number(minutes) || 0));
+    if (mins >= 60) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return m > 0 ? `${h}h ${m}min` : `${h}h`;
+    }
+    return `${mins} min`;
+  }
+
   initPlaytimeController() {
     this.stopPlaytimeController();
 
     const user = this.supabaseClient?.user;
     if (!user || user.isGuest) return;
 
-    // Checa status inicial ao autenticar
+    this._playtimeSessionMinutes = 0;
+    this._last10MinNoticeAt = -1;
+    this._warned5MinToday = false;
+    this.isPlaytimeLocked = false;
+
+    // Escuta em tempo real qualquer mudança de limite feita no Portal dos Pais
+    if (typeof this.supabaseClient.subscribePlaytimeUpdates === 'function') {
+      this._playtimeRealtimeUnsub = this.supabaseClient.subscribePlaytimeUpdates((status, meta) => {
+        this.handlePlaytimeCheck(status, {
+          forceNotice: Boolean(meta?.limitChanged)
+        });
+      });
+    }
+
+    // Checa status inicial ao autenticar e exibe o aviso inicial acima do relógio se houver limite
     this.supabaseClient.fetchPlaytimeStatus().then(status => {
-      this.handlePlaytimeCheck(status);
+      this.handlePlaytimeCheck(status, { forceNotice: true });
     }).catch(() => {});
 
     // Envia heartbeat a cada 60s enquanto a aba estiver visível
     this._playtimeInterval = setInterval(async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      this._playtimeSessionMinutes = (this._playtimeSessionMinutes || 0) + 1;
       const status = await this.supabaseClient.sendPlaytimeHeartbeat(1);
-      this.handlePlaytimeCheck(status);
+      const hitTenMinuteMark = this._playtimeSessionMinutes > 0
+        && this._playtimeSessionMinutes % 10 === 0
+        && this._last10MinNoticeAt !== this._playtimeSessionMinutes;
+      if (hitTenMinuteMark) {
+        this._last10MinNoticeAt = this._playtimeSessionMinutes;
+      }
+      this.handlePlaytimeCheck(status, { forceNotice: hitTenMinuteMark });
     }, 60 * 1000);
   }
 
-  handlePlaytimeCheck(status) {
+  showPlaytimeClockNotice(status, { persist = false } = {}) {
+    const warningEl = document.getElementById('hud-playtime-warning');
+    const titleEl = document.getElementById('hud-playtime-warning-title');
+    const subEl = document.getElementById('hud-playtime-warning-sub');
+    if (!warningEl || status.remainingMinutes === null) return;
+
+    const formatted = this.formatPlaytimeRemaining(status.remainingMinutes);
+    const isUrgent = status.remainingMinutes <= 10;
+
+    warningEl.classList.toggle('is-urgent', isUrgent);
+    if (titleEl) {
+      titleEl.textContent = status.remainingMinutes <= 5
+        ? `Faltam apenas ${formatted} de jogo hoje!`
+        : `Você ainda tem ${formatted} de jogo hoje`;
+    }
+    if (subEl) {
+      subEl.textContent = status.remainingMinutes <= 5
+        ? 'Aproveite para salvar sua jornada ou concluir sua lição.'
+        : `Limite diário: ${this.formatPlaytimeRemaining(status.limitMinutes)} • Aviso a cada 10 min`;
+    }
+
+    warningEl.style.display = 'flex';
+    this.soundFX?.playPop?.(isUrgent ? 1.35 : 1.15);
+
+    if (this._playtimeNoticeTimeout) {
+      clearTimeout(this._playtimeNoticeTimeout);
+      this._playtimeNoticeTimeout = null;
+    }
+
+    if (!persist && !status.warning5Min) {
+      this._playtimeNoticeTimeout = setTimeout(() => {
+        if (warningEl) warningEl.style.display = 'none';
+        this._playtimeNoticeTimeout = null;
+      }, 10000);
+    }
+  }
+
+  handlePlaytimeCheck(status, options = {}) {
     if (!status) return;
 
     const warningEl = document.getElementById('hud-playtime-warning');
     const limitModal = document.getElementById('modal-playtime-limit');
+    const hasLimit = Number(status.limitMinutes || 0) > 0;
+    const isReached = Boolean(status.isLimitReached || status.limitReached);
 
-    // Notificação prévia de 5 minutos restantes
-    if (status.warning5Min && !this._warned5MinToday) {
-      this._warned5MinToday = true;
-      if (warningEl) warningEl.style.display = 'flex';
-      this.soundFX?.playPop?.(1.4);
-    } else if (!status.warning5Min && warningEl) {
-      if (status.remainingMinutes > 5 || status.dailyTimeLimitMinutes === null) {
-        warningEl.style.display = 'none';
-        this._warned5MinToday = false;
-      }
-    }
-
-    // Limite diário esgotado
-    if (status.limitReached) {
+    // Limite diário esgotado ou conta pausada pelos pais
+    if (isReached) {
+      this.isPlaytimeLocked = true;
       if (warningEl) warningEl.style.display = 'none';
+      if (this._playtimeNoticeTimeout) {
+        clearTimeout(this._playtimeNoticeTimeout);
+        this._playtimeNoticeTimeout = null;
+      }
       if (limitModal && limitModal.style.display !== 'flex') {
         limitModal.style.display = 'flex';
         this.saveGameToStorage(true);
@@ -4525,6 +4588,35 @@ class RPGApplication {
           this.player.vy = 0;
         }
       }
+      return;
+    }
+
+    // Se o responsável aumentou o limite ou liberou a conta em tempo real, desbloqueia suavemente
+    if (this.isPlaytimeLocked) {
+      this.isPlaytimeLocked = false;
+      if (limitModal) limitModal.style.display = 'none';
+    }
+
+    if (!hasLimit) {
+      if (warningEl) warningEl.style.display = 'none';
+      this._warned5MinToday = false;
+      return;
+    }
+
+    // Notificação prévia de 5 minutos restantes (permanece visível até fechar)
+    if (status.warning5Min && !this._warned5MinToday) {
+      this._warned5MinToday = true;
+      this.showPlaytimeClockNotice(status, { persist: true });
+      return;
+    }
+
+    if (!status.warning5Min && status.remainingMinutes > 5) {
+      this._warned5MinToday = false;
+    }
+
+    // Aviso periódico a cada 10 minutos (ou ao entrar/alterar limite) acima do relógio do jogo
+    if (options.forceNotice) {
+      this.showPlaytimeClockNotice(status, { persist: status.warning5Min });
     }
   }
 
@@ -4533,11 +4625,23 @@ class RPGApplication {
       clearInterval(this._playtimeInterval);
       this._playtimeInterval = null;
     }
+    if (this._playtimeNoticeTimeout) {
+      clearTimeout(this._playtimeNoticeTimeout);
+      this._playtimeNoticeTimeout = null;
+    }
+    if (typeof this._playtimeRealtimeUnsub === 'function') {
+      try { this._playtimeRealtimeUnsub(); } catch (_) {}
+      this._playtimeRealtimeUnsub = null;
+    }
+    this.supabaseClient?.unsubscribePlaytimeUpdates?.();
     const warningEl = document.getElementById('hud-playtime-warning');
     const limitModal = document.getElementById('modal-playtime-limit');
     if (warningEl) warningEl.style.display = 'none';
     if (limitModal) limitModal.style.display = 'none';
     this._warned5MinToday = false;
+    this._playtimeSessionMinutes = 0;
+    this._last10MinNoticeAt = -1;
+    this.isPlaytimeLocked = false;
   }
 
   setupAuthUI() {
@@ -5579,7 +5683,7 @@ class RPGApplication {
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
-      if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive()) {
+      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
@@ -10048,6 +10152,7 @@ class RPGApplication {
         this.supabaseClient.syncUserProfile?.({
           nickname: cleanName,
           heroId: 'custom_avatar',
+          customAvatar: config,
           x: Math.round(this.player.x),
           y: Math.round(this.player.y)
         });

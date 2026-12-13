@@ -6,7 +6,7 @@
   <title>Portal da Família — KidsLearnCode (Ilha Lua)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Nunito:wght@500;600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="css/parent-portal.css">
   <link rel="stylesheet" href="css/parent-dashboard.css">
@@ -264,11 +264,13 @@
         <section class="portal-card">
           <div class="portal-ribbon"><span>Aventureiro</span></div>
           <div class="child-profile-summary">
-            <div class="child-avatar-frame">
-              <svg viewBox="0 0 24 24" class="avatar-svg" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <div class="child-avatar-frame" title="Aparência do avatar no jogo">
+              <canvas id="dash-child-avatar-canvas" class="child-avatar-canvas" width="160" height="200" aria-label="Aparência do avatar do filho no jogo"></canvas>
             </div>
-            <div>
-              <h3 id="dash-child-nickname" class="child-name">Aventureiro</h3>
+            <div class="child-profile-meta">
+              <span class="child-avatar-label">Avatar no jogo</span>
+              <h3 id="dash-child-avatar-name" class="child-name">Aventureiro</h3>
+              <p id="dash-child-account-sub" class="child-account-sub" style="display: none;"></p>
               <p id="dash-child-email" class="child-email">aventureiro@kidslearncode.local</p>
               <div class="child-badges-row">
                 <span id="dash-child-level" class="pill-badge badge-teal">Nível 1</span>
@@ -305,6 +307,32 @@
           </button>
         </section>
       </div>
+
+      <!-- Cartão 2.5: Tempo de Jogo na Semana (Gráfico em Blocos de Horas) -->
+      <section class="portal-card weekly-playtime-card" style="margin-top: 20px;">
+        <div class="portal-ribbon"><span>Atividade Semanal</span></div>
+        <div class="weekly-header-row">
+          <div>
+            <h3 class="portal-card-heading">Tempo de Jogo por Dia da Semana</h3>
+            <p class="portal-card-sub">Cada bloco representa 1 hora jogada. Passe o mouse sobre um dia para ver o tempo exato.</p>
+          </div>
+          <div class="weekly-total-badge" id="dash-weekly-total-badge">Total: 0 min</div>
+        </div>
+        <div class="weekly-chart-shell">
+          <div id="dash-weekly-chart" class="weekly-chart-grid" role="img" aria-label="Gráfico semanal de horas jogadas por dia da semana"></div>
+          <div id="dash-weekly-tooltip" class="weekly-chart-tooltip" role="tooltip" aria-hidden="true"></div>
+        </div>
+        <div class="weekly-chart-legend">
+          <span class="weekly-legend-item">
+            <span class="weekly-legend-swatch is-full"></span>
+            <span>1 bloco = 1 hora</span>
+          </span>
+          <span class="weekly-legend-item">
+            <span class="weekly-legend-swatch is-today"></span>
+            <span>Dia de hoje</span>
+          </span>
+        </div>
+      </section>
 
       <!-- Cartão 3: Progresso Pedagógico -->
       <section class="portal-card" style="margin-top: 20px;">
