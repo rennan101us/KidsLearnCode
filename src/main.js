@@ -6073,6 +6073,15 @@ class RPGApplication {
         maxY: (this.camera.y || 0) + ((this.camera.viewportHeight || this.canvas.height) / camZ) + cullMarginPx
       } : null;
 
+      // Update Last-Hit Dramatic Slow-Mo + Camera Zoom (0.9s, 1.45x zoom, 0.22x slow-mo)
+      if (this.battleArena) {
+        this.battleArena.updateLastHitCinematic(dtSec, this.camera);
+        const ts = this.battleArena.getTimeScale();
+        if (ts < 1.0) {
+          deltaTime *= ts;
+        }
+      }
+
       // Update Chest Opening FX (shake, burst glow, confetti, puff)
       this.chestOpeningFX?.update(deltaTime, activeBounds);
 
@@ -7273,6 +7282,10 @@ class RPGApplication {
 
         // 8. Baús do Tesouro (qualquer tile de baú no mapa, interiores ou Editor de Mundo)
         if (typeof tid === 'string' && /(chest|bau)/i.test(tid)) {
+          // Exige que o jogador esteja encostado ao baú (frente, atrás ou lados — 1 tile ortogonal)
+          if (Math.abs(dx) + Math.abs(dy) !== 1) {
+            continue;
+          }
           // Impede abrir o baú através de uma Parede de Gelo Eterno intacta
           const chestTx = ptx + dx;
           const chestTy = pty + dy;
@@ -7901,7 +7914,12 @@ class RPGApplication {
   resolveCurrentAreaName() {
     if (!this.player || !this.tileMap) return null;
     if (this.indoorSceneManager?.isInIndoorScene?.()) {
-      return this.indoorSceneManager.activeSceneMeta?.name || 'Interior';
+      const meta = this.indoorSceneManager.activeSceneMeta;
+      if (meta?.id === 'house') {
+        const rawName = (this.player?.avatarConfig?.name || this.firebaseClient?.currentProfile?.customAvatar?.name || this.firebaseClient?.currentProfile?.nickname || '').trim();
+        return rawName ? `Casa de ${rawName}` : 'Casa do Jogador';
+      }
+      return meta?.name || 'Interior';
     }
     const ts = this.tileMap.tileSize || 64;
     const wx = this.player.x + 32;

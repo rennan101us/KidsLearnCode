@@ -85,6 +85,18 @@ export class BattleArenaManager {
     this.onBattleEnd = null;
     this.onBannerChange = null;
     this.onToast = null;
+
+    // Dramatic Last-Hit Slow-Mo + Camera Zoom (~0.9s, 1.45x zoom, 0.22x timeScale)
+    this.lastHitCinematic = {
+      active: false,
+      timer: 0,
+      duration: 0.9,
+      targetX: 0,
+      targetY: 0,
+      targetZoom: 1.45,
+      baseZoom: 1.0,
+      timeScale: 0.22
+    };
   }
 
   isActive() {
@@ -603,20 +615,83 @@ export class BattleArenaManager {
     if (opp.hp <= 0) {
       this.triggerHitstop(0.14);
       if (camera?.shake) camera.shake(0.42, 14, kx, ky);
-      this.handleOpponentDefeated(player, dragonManager);
+      this.handleOpponentDefeated(player, dragonManager, camera);
     } else {
       this.triggerHitstop(isSuper || isHeavy ? 0.095 : 0.05);
+    }
+  }
+
+  triggerLastHitCinematic(targetX, targetY, camera = null, { duration = 0.9, targetZoom = 1.45, timeScale = 0.22 } = {}) {
+    const baseZoom = (camera && typeof camera.zoom === 'number' && camera.zoom > 0) ? camera.zoom : 1.0;
+    this.lastHitCinematic = {
+      active: true,
+      timer: duration,
+      duration,
+      targetX: Number(targetX) || 0,
+      targetY: Number(targetY) || 0,
+      targetZoom: Math.max(baseZoom, targetZoom),
+      baseZoom,
+      timeScale
+    };
+  }
+
+  getTimeScale() {
+    if (this.lastHitCinematic?.active && this.lastHitCinematic.timer > 0) {
+      return this.lastHitCinematic.timeScale;
+    }
+    return 1.0;
+  }
+
+  updateLastHitCinematic(rawDt, camera) {
+    const cin = this.lastHitCinematic;
+    if (!cin || !cin.active) return;
+    const dt = Math.min(0.05, Math.max(0, rawDt || 0));
+    cin.timer -= dt;
+    const elapsed = cin.duration - Math.max(0, cin.timer);
+    const progress = Math.min(1, elapsed / Math.max(0.01, cin.duration));
+
+    let zoomFactor = 0;
+    if (progress < 0.35) {
+      const t = progress / 0.35;
+      zoomFactor = 1 - Math.pow(1 - t, 3);
+    } else if (progress < 0.72) {
+      zoomFactor = 1;
+    } else {
+      const t = (progress - 0.72) / 0.28;
+      zoomFactor = Math.max(0, 1 - t * t);
+    }
+
+    if (camera) {
+      camera.zoom = cin.baseZoom + (cin.targetZoom - cin.baseZoom) * zoomFactor;
+      if (zoomFactor > 0.05) {
+        const viewW = camera.viewportWidth / camera.zoom;
+        const viewH = camera.viewportHeight / camera.zoom;
+        const desiredX = cin.targetX - viewW / 2;
+        const desiredY = cin.targetY - viewH / 2;
+        camera.x += (desiredX - camera.x) * Math.min(1, dt * 10);
+        camera.y += (desiredY - camera.y) * Math.min(1, dt * 10);
+      }
+    }
+
+    if (cin.timer <= 0) {
+      cin.active = false;
+      if (camera) camera.zoom = cin.baseZoom;
     }
   }
 
   /**
    * Called by DragonManager when a wild dragon inside this arena is defeated.
    */
-  handleOpponentDefeated(player, dragonManager) {
+  handleOpponentDefeated(player, dragonManager, camera = null) {
     if (!this.active || this.phase === 'ending') return;
 
+    const targetEntity = this.opponentType === 'npc_hero' ? this.opponentDragon : this.opponentWild;
+    if (targetEntity) {
+      this.triggerLastHitCinematic(targetEntity.x + 32, targetEntity.y + 32, camera);
+    }
+
     this.phase = 'ending';
-    this.phaseTimer = 1.65;
+    this.phaseTimer = 1.85;
     this.result = 'victory';
     this.telegraphs = [];
 
@@ -624,9 +699,9 @@ export class BattleArenaManager {
       this.npcCooldowns.set(this.opponentNpc.id, Date.now() + 90_000);
       dragonManager?.addExperienceToActive?.(120);
       dragonManager?.spawnCartoonPoof?.(this.opponentDragon.x + 32, this.opponentDragon.y + 32);
-      this._setBanner('VITÓRIA!', `${this.opponentNpc.name} foi derrotado! (+120 XP)`, 'victory', 1.6);
+      this._setBanner('VITÓRIA!', `${this.opponentNpc.name} foi derrotado! (+120 XP)`, 'victory', 1.75);
     } else if (this.opponentType === 'wild' && this.opponentWild) {
-      this._setBanner('VITÓRIA!', `${(this.opponentWild.name || 'Dragão Selvagem').split(',')[0]} derrotado!`, 'victory', 1.5);
+      this._setBanner('VITÓRIA!', `${(this.opponentWild.name || 'Dragão Selvagem').split(',')[0]} derrotado!`, 'victory', 1.65);
     }
     soundFX.playBattleVictory();
     musicManager.playBattleResult(true);
@@ -636,32 +711,51 @@ export class BattleArenaManager {
    * Called when player's active dragon reaches 0 HP or player faints on foot.
    * Auto-switches to next alive dragon in party; only ends in defeat if none remain.
    */
-  handlePlayerDragonDefeated(player, dragonManager) {
+  handlePlayerDragonDefeated(player, dragonManager, camera = null) {
     if (!this.active || this.phase === 'ending') return false;
+
+    if (player) {
+      this.triggerLastHitCinematic(player.x + 32, player.y + 32, camera);
+    }
 
     const party = dragonManager?.dragonParty || [];
     const nextIdx = party.findIndex((d, idx) => idx !== dragonManager.activeSlotIndex && d && (d.hp === undefined || d.hp > 0));
 
     if (nextIdx !== -1) {
+      const fallen = party[dragonManager.activeSlotIndex];
+      if (fallen) fallen.hp = 0;
+
       dragonManager.activeSlotIndex = nextIdx;
       const nextDragon = party[nextIdx];
+      if (nextDragon.hp === undefined || nextDragon.hp <= 0) {
+        nextDragon.hp = nextDragon.maxHp || 100;
+      }
       dragonManager.mode = 'mounted';
       dragonManager.state = 'combat';
-      player.isMounted = true;
+      dragonManager.invulnerableTimer = 1.6;
       dragonManager.skillCooldowns = [0, 0, 0, 0];
+      dragonManager.skillMaxCooldowns = [0, 0, 0, 0];
+      if (player) {
+        player.isMounted = true;
+        player.invulnerableTimer = 1.6;
+      }
+      this.telegraphs = [];
+      this.playerKnockbackVx = 0;
+      this.playerKnockbackVy = 0;
+
       dragonManager.spawnSummonParticles(player.x, player.y, nextDragon);
       soundFX.playSuccess();
-      this._setBanner('TROCA DE DRAGÃO!', `${nextDragon.name.split(',')[0]} entrou na arena!`, 'battle', 1.25);
+      this._setBanner('TROCA DE DRAGÃO!', `${nextDragon.name.split(',')[0]} entrou na arena!`, 'battle', 1.35);
       this.onToast?.(`Seu dragão caiu! ${nextDragon.name.split(',')[0]} assumiu a batalha!`, 3200);
       return true;
     }
 
     // No dragons left alive -> Defeat
     this.phase = 'ending';
-    this.phaseTimer = 1.8;
+    this.phaseTimer = 1.9;
     this.result = 'defeat';
     this.telegraphs = [];
-    this._setBanner('DERROTA!', 'Todos os seus dragões ficaram sem forças...', 'defeat', 1.75);
+    this._setBanner('DERROTA!', 'Todos os seus dragões ficaram sem forças...', 'defeat', 1.8);
     soundFX.playBattleDefeat();
     musicManager.playBattleResult(false);
     return false;
