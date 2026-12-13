@@ -692,7 +692,75 @@ export class TileMap {
       this.setTile(toLayer, rootX, rootY, tileId, true, rootX, rootY, rotation, flipX, collider, depthOffset);
     }
 
+    // Preserve extra metadata (e.g. dragon level, isCharacter)
+    const placedRoot = this.getTile(toLayer, rootX, rootY);
+    if (placedRoot) {
+      if (rootCell.level !== undefined) placedRoot.level = rootCell.level;
+      if (rootCell.isCharacter !== undefined) placedRoot.isCharacter = rootCell.isCharacter;
+    }
+
     return true;
+  }
+
+  // Swap assets between fromLayer and toLayer at (x, y); if toLayer is empty, moves the asset there
+  swapTileLayers(x, y, fromLayer, toLayer, assetLoader = null) {
+    if (!this.layers[fromLayer] || !this.layers[toLayer] || fromLayer === toLayer) {
+      return { success: false, swapped: false };
+    }
+
+    const cellA = this.getTile(fromLayer, x, y);
+    if (!cellA) return { success: false, swapped: false };
+
+    const cellB = this.getTile(toLayer, x, y);
+    if (!cellB) {
+      const moved = this.moveTileLayer(x, y, fromLayer, toLayer, assetLoader);
+      return { success: moved, swapped: false };
+    }
+
+    const snapshotCell = (layerName, cell) => {
+      const rootX = (cell.rootX !== undefined) ? cell.rootX : x;
+      const rootY = (cell.rootY !== undefined) ? cell.rootY : y;
+      const rootCell = this.getTile(layerName, rootX, rootY) || cell;
+      const tileMeta = assetLoader ? assetLoader.getTileMetadata(rootCell.tileId) : null;
+      return {
+        rootX,
+        rootY,
+        tileMeta,
+        tileId: rootCell.tileId,
+        rotation: rootCell.rotation || 0,
+        flipX: !!rootCell.flipX,
+        collider: rootCell.collider || null,
+        depthOffset: (rootCell.depthOffset !== undefined) ? rootCell.depthOffset : null,
+        level: rootCell.level,
+        isCharacter: rootCell.isCharacter
+      };
+    };
+
+    const snapA = snapshotCell(fromLayer, cellA);
+    const snapB = snapshotCell(toLayer, cellB);
+
+    // 1. Remove both from their current layers
+    this.deleteTile(snapA.rootX, snapA.rootY, fromLayer, assetLoader);
+    this.deleteTile(snapB.rootX, snapB.rootY, toLayer, assetLoader);
+
+    // 2. Place each snapshot into the opposite layer
+    const placeSnap = (targetLayer, snap) => {
+      if (snap.tileMeta && ((snap.tileMeta.gridW && snap.tileMeta.gridW > 1) || (snap.tileMeta.gridH && snap.tileMeta.gridH > 1))) {
+        this.placeMultiTile(targetLayer, snap.rootX, snap.rootY, snap.tileMeta, snap.rotation, snap.flipX, snap.collider, snap.depthOffset);
+      } else {
+        this.setTile(targetLayer, snap.rootX, snap.rootY, snap.tileId, true, snap.rootX, snap.rootY, snap.rotation, snap.flipX, snap.collider, snap.depthOffset);
+      }
+      const placed = this.getTile(targetLayer, snap.rootX, snap.rootY);
+      if (placed) {
+        if (snap.level !== undefined) placed.level = snap.level;
+        if (snap.isCharacter !== undefined) placed.isCharacter = snap.isCharacter;
+      }
+    };
+
+    placeSnap(toLayer, snapA);
+    placeSnap(fromLayer, snapB);
+
+    return { success: true, swapped: true };
   }
 
   // Erases from top to bottom according to dynamic layer order

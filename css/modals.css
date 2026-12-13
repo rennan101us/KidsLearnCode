@@ -180,7 +180,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-size: 1.1rem;
   font-weight: 700;
   color: #ffffff;
@@ -634,7 +634,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-weight: 800;
   font-size: 1.05rem;
   color: #ffffff;
@@ -1193,7 +1193,7 @@
   color: #ffffff !important;
   border-bottom: 3.5px solid #4a2f1c !important;
   box-shadow: 0 4px 14px rgba(80, 50, 20, 0.35);
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
 }
 
 .ac-pocket-card, .ac-diy-card, .new-item-card {
@@ -2072,7 +2072,7 @@
 }
 
 .hero-selection-title h2 {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-weight: 800;
   font-size: 1.3rem;
   color: #ffffff;
@@ -2374,7 +2374,7 @@
 }
 
 .codekit-mentor-name {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-size: 1.08rem;
   letter-spacing: 0.5px;
   font-weight: 800;
@@ -3473,7 +3473,7 @@
 }
 
 .coding-help-mentor-name {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--animal-text, #794f27);
@@ -4137,7 +4137,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-weight: 800;
   font-size: 1.25rem;
   color: var(--animal-text, #794f27);

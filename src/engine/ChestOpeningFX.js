@@ -6,11 +6,18 @@
  *                              raios de luz giratórios + explosão de confetes Animal Island.
  *                              Dispara `onReveal()` no início da explosão para soltar as bolhas de recompensa
  *                              e liberar o movimento do jogador.
- * 3. 'glow'   (1.05s - 1.75s): Baú aberto pulsa suavemente com brilho interno enquanto as bolhas sobem.
- * 4. 'puff'   (1.75s - 2.35s): Baú encolhe e desaparece suavemente em nuvens de fumaça cremosa e estrelinhas.
+ * 3. 'open'   (aguarda):       Baú permanece ABERTO no cenário com brilho suave enquanto TODAS as bolhas
+ *                              voam para a mochila e o contador de moedas.
+ * 4. 'puff'   (via triggerPoof): Quando todas as bolhas terminam, dispara o som "poof" + Sakuga VFX de
+ *                              fumaça cartoon (wind_impact_02 tingido creme) + nuvens cartoon, e o baú some.
  */
 
 import { soundFX } from './SoundFX.js';
+import { load } from './vfx/sakuga-player.js';
+import { SakugaFx, loadShared } from './vfx/sakuga-fx.js';
+
+const SAKUGA_ROOT = 'assets/vfx/sakuga';
+const POOF_FLIPBOOK_PATH = 'wind/wind_impact_02/wind_impact_02.flipbook.json';
 
 const CONFETTI_COLORS = [
   '#19c8b9', // Menta Animal Island
@@ -25,20 +32,61 @@ const CONFETTI_COLORS = [
 export class ChestOpeningFX {
   constructor() {
     this.activeChests = [];
+    this.sakugaShared = null;
+    this.sakugaSharedPromise = null;
+    this.poofSource = null;
+    this.poofSourcePromise = null;
+    this.activeSakugaEffects = [];
+    this.ppm = 36;
+  }
+
+  _preloadPoofVFX() {
+    if (!this.sakugaSharedPromise) {
+      this.sakugaSharedPromise = loadShared(`${SAKUGA_ROOT}/_shared`)
+        .then((s) => { this.sakugaShared = s; return s; })
+        .catch(() => null);
+    }
+    if (!this.poofSourcePromise) {
+      this.poofSourcePromise = load(`${SAKUGA_ROOT}/${POOF_FLIPBOOK_PATH}`)
+        .then((src) => { this.poofSource = src; return src; })
+        .catch(() => null);
+    }
+  }
+
+  _spawnSakugaPoof(x, y) {
+    this._preloadPoofVFX();
+    const spawnWith = (source, shared) => {
+      if (!source) return;
+      try {
+        const fx = new SakugaFx(source, shared, {
+          size: 1.15,
+          speed: 1.1,
+          color: '#fdfbf7',
+          sound: false,
+          lightweight: true
+        });
+        fx.play();
+        this.activeSakugaEffects.push({ fx, x, y });
+      } catch (err) {
+        console.warn('ChestOpeningFX: Sakuga poof fallback:', err);
+      }
+    };
+
+    if (this.poofSource) {
+      spawnWith(this.poofSource, this.sakugaShared);
+    } else {
+      Promise.all([this.poofSourcePromise, this.sakugaSharedPromise]).then(([src, shared]) => {
+        spawnWith(src, shared);
+      });
+    }
   }
 
   /**
    * Inicia uma animação de abertura de baú em world-space.
-   * @param {object} config
-   * @param {string} config.chestKey
-   * @param {string} config.tileId
-   * @param {number} config.worldX - Canto superior esquerdo do tile em pixels do mundo
-   * @param {number} config.worldY
-   * @param {number} [config.tileSize=64]
-   * @param {Function} [config.onReveal] - Chamado no momento exato da explosão de brilho/confetes
-   * @param {Function} [config.onComplete] - Chamado quando o baú termina de desaparecer
    */
   spawn(config = {}) {
+    this._preloadPoofVFX();
+
     const tileSize = config.tileSize || 64;
     const cx = (config.worldX || 0) + tileSize * 0.5;
     const cy = (config.worldY || 0) + tileSize * 0.5;
@@ -52,8 +100,10 @@ export class ChestOpeningFX {
       cy,
       tileSize,
       elapsed: 0,
+      puffElapsed: 0,
       phase: 'shake',
       revealFired: false,
+      poofRequested: false,
       puffSoundFired: false,
       lastRattleTick: -1,
       onReveal: typeof config.onReveal === 'function' ? config.onReveal : null,
@@ -69,6 +119,31 @@ export class ChestOpeningFX {
   }
 
   /**
+   * Chamado quando TODAS as bolhas de recompensa deste baú terminam de voar.
+   * Dispara a nuvem de fumaça cartoon + Sakuga VFX + som "poof".
+   */
+  triggerPoof(chestKey) {
+    const entry = this.activeChests.find((c) => c.chestKey === chestKey);
+    if (!entry || entry.poofRequested) return;
+    entry.poofRequested = true;
+    if (entry.phase === 'open' || entry.phase === 'burst') {
+      this._enterPuffPhase(entry);
+    }
+  }
+
+  _enterPuffPhase(entry) {
+    if (entry.phase === 'puff' || entry.phase === 'done') return;
+    entry.phase = 'puff';
+    entry.puffElapsed = 0;
+    if (!entry.puffSoundFired) {
+      entry.puffSoundFired = true;
+      this._spawnPuffParticles(entry);
+      this._spawnSakugaPoof(entry.cx, entry.cy + 4);
+      soundFX.playPoof?.();
+    }
+  }
+
+  /**
    * Retorna true enquanto algum baú estiver na fase inicial (shake + início do burst),
    * pausando brevemente o movimento do jogador para dar foco à abertura.
    */
@@ -78,6 +153,7 @@ export class ChestOpeningFX {
 
   clear() {
     this.activeChests = [];
+    this.activeSakugaEffects = [];
   }
 
   _spawnBurstParticles(entry) {
@@ -120,42 +196,52 @@ export class ChestOpeningFX {
   }
 
   _spawnPuffParticles(entry) {
-    // Nuvens cremosas de fumaça estilo Animal Crossing
-    for (let i = 0; i < 12; i++) {
-      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
-      const dist = 4 + Math.random() * 10;
-      const speed = 26 + Math.random() * 42;
+    // Nuvens cartoon de fumaça (estilo Animal Crossing / manga poof)
+    for (let i = 0; i < 14; i++) {
+      const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
+      const dist = 3 + Math.random() * 10;
+      const speed = 32 + Math.random() * 52;
       entry.puffClouds.push({
         x: entry.cx + Math.cos(angle) * dist,
-        y: entry.cy + 4 + Math.sin(angle) * dist * 0.6,
+        y: entry.cy + 2 + Math.sin(angle) * dist * 0.65,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 22,
-        r: 9 + Math.random() * 10,
+        vy: Math.sin(angle) * speed - 24,
+        r: 11 + Math.random() * 12,
         life: 0,
-        maxLife: 0.48 + Math.random() * 0.22
+        maxLife: 0.55 + Math.random() * 0.25
       });
     }
 
     // Estrelinhas finais de despedida
     for (let i = 0; i < 10; i++) {
       const angle = (Math.PI * 2 * i) / 10;
-      const speed = 40 + Math.random() * 55;
+      const speed = 45 + Math.random() * 60;
       entry.sparkles.push({
         x: entry.cx,
         y: entry.cy,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 18,
-        size: 3 + Math.random() * 3.5,
+        size: 3.2 + Math.random() * 3.5,
         color: i % 2 === 0 ? '#fde047' : '#3dd4c6',
         life: 0,
-        maxLife: 0.5 + Math.random() * 0.25
+        maxLife: 0.52 + Math.random() * 0.25
       });
     }
   }
 
   update(dt) {
-    if (this.activeChests.length === 0) return;
     const safeDt = Math.min(0.05, Math.max(0, dt || 0));
+
+    // Atualiza efeitos Sakuga VFX ativos
+    for (let i = this.activeSakugaEffects.length - 1; i >= 0; i--) {
+      const item = this.activeSakugaEffects[i];
+      item.fx.step(safeDt);
+      if (item.fx.done) {
+        this.activeSakugaEffects.splice(i, 1);
+      }
+    }
+
+    if (this.activeChests.length === 0) return;
 
     for (let i = this.activeChests.length - 1; i >= 0; i--) {
       const c = this.activeChests[i];
@@ -169,7 +255,6 @@ export class ChestOpeningFX {
           c.lastRattleTick = tick;
           soundFX.playBlop?.(0.85 + tick * 0.12);
         }
-        // Pequenas faíscas de antecipação escapando pelas frestas
         if (Math.random() < 0.35) {
           c.sparkles.push({
             x: c.cx + (Math.random() - 0.5) * 28,
@@ -182,7 +267,8 @@ export class ChestOpeningFX {
             maxLife: 0.38
           });
         }
-      } else if (c.elapsed < 1.05) {
+      } else if (c.phase === 'shake' || (c.phase === 'burst' && c.elapsed < 1.05)) {
+        // Fase 2: Burst (0.50s -> 1.05s)
         c.phase = 'burst';
         if (!c.revealFired) {
           c.revealFired = true;
@@ -195,30 +281,29 @@ export class ChestOpeningFX {
             console.error('Erro no callback onReveal do baú:', err);
           }
         }
-      } else if (c.elapsed < 1.75) {
-        c.phase = 'glow';
-        // Brilhos suaves subindo do baú aberto
-        if (Math.random() < 0.25) {
+      } else if (c.phase === 'burst' || c.phase === 'open') {
+        // Fase 3: Open (permanece aberto aguardando triggerPoof quando todas as bolhas terminarem)
+        c.phase = 'open';
+        if (c.poofRequested) {
+          this._enterPuffPhase(c);
+        } else if (Math.random() < 0.22) {
           c.sparkles.push({
-            x: c.cx + (Math.random() - 0.5) * 24,
-            y: c.cy - 6,
-            vx: (Math.random() - 0.5) * 18,
-            vy: -38 - Math.random() * 28,
-            size: 2.5 + Math.random() * 3,
+            x: c.cx + (Math.random() - 0.5) * 22,
+            y: c.cy - 8,
+            vx: (Math.random() - 0.5) * 16,
+            vy: -34 - Math.random() * 24,
+            size: 2.4 + Math.random() * 2.8,
             color: Math.random() < 0.4 ? '#3dd4c6' : '#fde047',
             life: 0,
             maxLife: 0.55
           });
         }
-      } else if (c.elapsed < 2.38) {
-        c.phase = 'puff';
-        if (!c.puffSoundFired) {
-          c.puffSoundFired = true;
-          this._spawnPuffParticles(c);
-          soundFX.playBlop?.(1.3);
+      } else if (c.phase === 'puff') {
+        // Fase 4: Puff (desaparece com fumaça cartoon)
+        c.puffElapsed += safeDt;
+        if (c.puffElapsed >= 0.75) {
+          c.phase = 'done';
         }
-      } else {
-        c.phase = 'done';
       }
 
       // Atualiza confetes
@@ -259,8 +344,8 @@ export class ChestOpeningFX {
         }
         cl.x += cl.vx * safeDt;
         cl.y += cl.vy * safeDt;
-        cl.vx *= 0.92;
-        cl.vy *= 0.92;
+        cl.vx *= 0.91;
+        cl.vy *= 0.91;
       }
 
       if (c.phase === 'done' && c.confetti.length === 0 && c.sparkles.length === 0 && c.puffClouds.length === 0) {
@@ -272,6 +357,20 @@ export class ChestOpeningFX {
         }
       }
     }
+  }
+
+  _resolveChestImage(assetLoader, tileId) {
+    if (!assetLoader) return null;
+    const tileMeta = assetLoader.getTileMeta?.(tileId);
+    if (tileMeta) {
+      const fromSrc = tileMeta.src ? assetLoader.getImage?.(tileMeta.src) : null;
+      if (fromSrc && fromSrc.complete && fromSrc.naturalWidth > 0) return fromSrc;
+      const fromFrame = tileMeta.frames?.[0] ? assetLoader.getImage?.(tileMeta.frames[0]) : null;
+      if (fromFrame && fromFrame.complete && fromFrame.naturalWidth > 0) return fromFrame;
+    }
+    const direct = assetLoader.getImage?.(tileId);
+    if (direct && direct.complete && direct.naturalWidth > 0) return direct;
+    return null;
   }
 
   _drawStar(ctx, x, y, r, color, alpha) {
@@ -291,91 +390,148 @@ export class ChestOpeningFX {
     ctx.restore();
   }
 
+  _drawChestSprite(ctx, img, tileSize, isOpen, lidOpenAmount) {
+    const drawW = tileSize;
+    const drawH = tileSize;
+    const x0 = -drawW * 0.5;
+    const y0 = -drawH * 0.88;
+
+    if (!img) {
+      // Fallback vetorial apenas se o asset ainda não estiver carregado
+      ctx.fillStyle = '#7a583e';
+      ctx.fillRect(-22, -34, 44, 28);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-22, -22, 44, 5);
+      return;
+    }
+
+    if (!isOpen || lidOpenAmount <= 0.01) {
+      ctx.drawImage(img, x0, y0, drawW, drawH);
+      return;
+    }
+
+    // Desenha o baú ABERTO usando o próprio sprite original:
+    // 1. Parte inferior (base do baú)
+    const splitRatio = 0.52;
+    const srcSplitY = img.naturalHeight * splitRatio;
+    const dstSplitY = drawH * splitRatio;
+
+    ctx.drawImage(
+      img,
+      0, srcSplitY, img.naturalWidth, img.naturalHeight - srcSplitY,
+      x0, y0 + dstSplitY, drawW, drawH - dstSplitY
+    );
+
+    // 2. Interior luminoso aberto entre a base e a tampa
+    const cavityH = 12 * lidOpenAmount;
+    const innerGrad = ctx.createRadialGradient(0, y0 + dstSplitY, 2, 0, y0 + dstSplitY, 22);
+    innerGrad.addColorStop(0, 'rgba(255, 253, 224, 0.96)');
+    innerGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.78)');
+    innerGrad.addColorStop(1, 'rgba(122, 88, 62, 0.35)');
+    ctx.fillStyle = innerGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.34, Math.max(4, cavityH * 0.75), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Parte superior (tampa) erguida e inclinada para trás
+    ctx.save();
+    ctx.translate(0, y0 + dstSplitY - lidOpenAmount * 8);
+    ctx.scale(1, Math.max(0.55, 1 - lidOpenAmount * 0.32));
+    ctx.rotate(-0.14 * lidOpenAmount);
+    ctx.drawImage(
+      img,
+      0, 0, img.naturalWidth, srcSplitY,
+      x0, -dstSplitY, drawW, dstSplitY
+    );
+    ctx.restore();
+  }
+
   render(ctx, assetLoader) {
-    if (this.activeChests.length === 0) return;
+    if (this.activeChests.length === 0 && this.activeSakugaEffects.length === 0) return;
 
     for (const c of this.activeChests) {
-      const img = assetLoader?.getImage?.(c.tileId);
+      const img = this._resolveChestImage(assetLoader, c.tileId);
       const t = c.elapsed;
+      const isOpen = c.phase === 'burst' || c.phase === 'open' || c.phase === 'puff';
+      const lidOpenAmount = isOpen ? Math.min(1, (t - 0.48) / 0.22) : 0;
 
-      // 1. Raios de luz e brilho intenso por trás/dentro do baú durante burst e glow
-      if (t >= 0.48 && t < 1.95) {
+      // 1. Raios de luz e brilho intenso por trás/dentro do baú durante burst e open
+      if (isOpen && c.phase !== 'done') {
         const burstProgress = Math.min(1, (t - 0.48) / 0.25);
-        const fadeOut = t > 1.55 ? Math.max(0, 1 - (t - 1.55) / 0.40) : 1;
+        const fadeOut = c.phase === 'puff' ? Math.max(0, 1 - c.puffElapsed / 0.22) : (c.phase === 'open' ? 0.62 : 1);
         const intensity = burstProgress * fadeOut;
 
-        ctx.save();
-        ctx.translate(c.cx, c.cy - 4);
+        if (intensity > 0.01) {
+          ctx.save();
+          ctx.translate(c.cx, c.cy - 4);
 
-        // Halo radial dourado-menta
-        const haloRadius = (46 + Math.sin(t * 9) * 6) * (0.7 + burstProgress * 0.45);
-        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, haloRadius);
-        grad.addColorStop(0, `rgba(255, 251, 214, ${0.95 * intensity})`);
-        grad.addColorStop(0.42, `rgba(250, 204, 21, ${0.58 * intensity})`);
-        grad.addColorStop(0.75, `rgba(25, 200, 185, ${0.26 * intensity})`);
-        grad.addColorStop(1, 'rgba(25, 200, 185, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Raios rotativos de luz saindo do baú
-        const rayCount = 8;
-        ctx.rotate(t * 1.15);
-        for (let r = 0; r < rayCount; r++) {
-          ctx.rotate((Math.PI * 2) / rayCount);
-          const rayLen = (38 + (r % 2) * 16) * (0.65 + burstProgress * 0.45);
-          const rayGrad = ctx.createLinearGradient(0, 0, rayLen, 0);
-          rayGrad.addColorStop(0, `rgba(255, 250, 205, ${0.72 * intensity})`);
-          rayGrad.addColorStop(1, 'rgba(255, 250, 205, 0)');
-          ctx.fillStyle = rayGrad;
+          const haloRadius = (46 + Math.sin(t * 7) * 5) * (0.75 + burstProgress * 0.35);
+          const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, haloRadius);
+          grad.addColorStop(0, `rgba(255, 251, 214, ${0.92 * intensity})`);
+          grad.addColorStop(0.42, `rgba(250, 204, 21, ${0.55 * intensity})`);
+          grad.addColorStop(0.75, `rgba(25, 200, 185, ${0.24 * intensity})`);
+          grad.addColorStop(1, 'rgba(25, 200, 185, 0)');
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.moveTo(0, -3.5);
-          ctx.lineTo(rayLen, -9);
-          ctx.lineTo(rayLen, 9);
-          ctx.lineTo(0, 3.5);
-          ctx.closePath();
+          ctx.arc(0, 0, haloRadius, 0, Math.PI * 2);
           ctx.fill();
+
+          // Raios rotativos de luz saindo do baú
+          const rayCount = 8;
+          ctx.rotate(t * 1.05);
+          for (let r = 0; r < rayCount; r++) {
+            ctx.rotate((Math.PI * 2) / rayCount);
+            const rayLen = (36 + (r % 2) * 14) * (0.65 + burstProgress * 0.4);
+            const rayGrad = ctx.createLinearGradient(0, 0, rayLen, 0);
+            rayGrad.addColorStop(0, `rgba(255, 250, 205, ${0.68 * intensity})`);
+            rayGrad.addColorStop(1, 'rgba(255, 250, 205, 0)');
+            ctx.fillStyle = rayGrad;
+            ctx.beginPath();
+            ctx.moveTo(0, -3.2);
+            ctx.lineTo(rayLen, -8);
+            ctx.lineTo(rayLen, 8);
+            ctx.lineTo(0, 3.2);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
-      // 2. Sprite do baú com animação de balanço, salto de abertura e encolhimento no puff
-      if (t < 2.05) {
+      // 2. Sprite do baú (fechado balançando -> aberto brilhando -> encolhendo no poof)
+      const hideChest = c.phase === 'done' || (c.phase === 'puff' && c.puffElapsed >= 0.24);
+      if (!hideChest) {
         let scaleX = 1;
         let scaleY = 1;
         let rot = 0;
         let offsetY = 0;
         let alpha = 1;
 
-        if (t < 0.50) {
-          // Balanço crescente com squash & stretch
+        if (c.phase === 'shake') {
           const p = t / 0.50;
           const wobble = Math.sin(p * Math.PI * 7.5);
           rot = wobble * (0.08 + p * 0.14);
           scaleX = 1 + Math.sin(p * Math.PI * 6) * 0.09 + p * 0.08;
           scaleY = 1 - Math.sin(p * Math.PI * 6) * 0.08 - p * 0.07;
           offsetY = Math.abs(wobble) * -2.5;
-        } else if (t < 0.85) {
-          // Explosão de abertura: salto elástico para cima
+        } else if (c.phase === 'burst' && t < 0.85) {
           const p = (t - 0.50) / 0.35;
           const jump = Math.sin(p * Math.PI);
-          offsetY = -jump * 15;
-          scaleX = 1 + (1 - p) * 0.24;
-          scaleY = 1 + jump * 0.22;
-          rot = Math.sin(p * Math.PI * 2) * 0.06;
-        } else if (t < 1.75) {
-          // Pulso suave aberto brilhando
-          const pulse = Math.sin((t - 0.85) * 6);
-          scaleX = 1.04 + pulse * 0.03;
-          scaleY = 0.98 - pulse * 0.025;
-        } else {
-          // Encolhimento suave no puff
-          const p = Math.min(1, (t - 1.75) / 0.30);
-          scaleX = Math.max(0.01, 1.06 * (1 - p));
-          scaleY = Math.max(0.01, 1.06 * (1 - p));
+          offsetY = -jump * 14;
+          scaleX = 1 + (1 - p) * 0.22;
+          scaleY = 1 + jump * 0.20;
+          rot = Math.sin(p * Math.PI * 2) * 0.05;
+        } else if (c.phase === 'puff') {
+          const p = Math.min(1, c.puffElapsed / 0.24);
+          scaleX = Math.max(0.01, 1.05 * (1 - p));
+          scaleY = Math.max(0.01, 1.05 * (1 - p));
           alpha = Math.max(0, 1 - p);
-          offsetY = -p * 8;
+          offsetY = -p * 6;
+        } else {
+          // Aberto aguardando bolhas: pulso bem suave
+          const pulse = Math.sin((t - 0.85) * 4.5);
+          scaleX = 1.02 + pulse * 0.02;
+          scaleY = 0.99 - pulse * 0.015;
         }
 
         ctx.save();
@@ -384,49 +540,25 @@ export class ChestOpeningFX {
         ctx.rotate(rot);
         ctx.scale(scaleX, scaleY);
 
-        if (img && img.complete && img.naturalWidth > 0) {
-          ctx.drawImage(
-            img,
-            -c.tileSize * 0.5,
-            -c.tileSize * 0.88,
-            c.tileSize,
-            c.tileSize
-          );
-        } else {
-          // Fallback vetorial simples caso a imagem não esteja pronta
-          ctx.fillStyle = '#7a583e';
-          ctx.fillRect(-22, -36, 44, 30);
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-22, -24, 44, 5);
-        }
-
-        // Brilho quente emanando da fresta interna do baú durante abertura
-        if (t >= 0.48 && t < 1.78) {
-          const glowFade = t > 1.50 ? Math.max(0, 1 - (t - 1.50) / 0.28) : 1;
-          const coreGrad = ctx.createRadialGradient(0, -24, 2, 0, -24, 24);
-          coreGrad.addColorStop(0, `rgba(255, 255, 235, ${0.95 * glowFade})`);
-          coreGrad.addColorStop(0.55, `rgba(253, 224, 71, ${0.65 * glowFade})`);
-          coreGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-          ctx.fillStyle = coreGrad;
-          ctx.beginPath();
-          ctx.ellipse(0, -24, 24, 14, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        this._drawChestSprite(ctx, img, c.tileSize, isOpen, lidOpenAmount);
 
         ctx.restore();
       }
 
-      // 3. Nuvens cremosas de puff
+      // 3. Nuvens cartoon de fumaça (com contorno suave Animal Island)
       for (const cl of c.puffClouds) {
         const p = cl.life / cl.maxLife;
-        const alpha = (1 - p) * 0.88;
-        const radius = cl.r * (0.65 + p * 0.65);
+        const alpha = Math.max(0, (1 - p) * 0.94);
+        const radius = cl.r * (0.6 + p * 0.72);
         ctx.save();
-        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.globalAlpha = alpha;
         ctx.fillStyle = '#fdfbf7';
+        ctx.strokeStyle = 'rgba(122, 88, 62, 0.35)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(cl.x, cl.y, radius, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -450,6 +582,15 @@ export class ChestOpeningFX {
         const lifeRatio = s.life / s.maxLife;
         const alpha = lifeRatio < 0.2 ? lifeRatio / 0.2 : Math.max(0, 1 - (lifeRatio - 0.2) / 0.8);
         this._drawStar(ctx, s.x, s.y, s.size * (0.7 + Math.sin(lifeRatio * Math.PI) * 0.5), s.color, alpha);
+      }
+    }
+
+    // 6. Renderiza Sakuga VFX de fumaça cartoon (poof) por cima
+    for (const item of this.activeSakugaEffects) {
+      try {
+        item.fx.draw(ctx, item.x, item.y, this.ppm);
+      } catch (err) {
+        console.warn('Erro ao renderizar Sakuga poof do baú:', err);
       }
     }
   }

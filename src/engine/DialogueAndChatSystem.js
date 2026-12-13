@@ -741,6 +741,15 @@ export class DialogueAndChatSystem {
         ];
 
         const lockedChoices = [];
+        if (npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop) {
+          lockedChoices.push({
+            label: 'Abrir Loja do Cromos',
+            action: () => {
+              this.closeNPCDialogue();
+              callbacks.onOpenShop();
+            }
+          });
+        }
         if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
           lockedChoices.push({
             label: 'Viajar de Barco',
@@ -813,6 +822,13 @@ export class DialogueAndChatSystem {
           fullNpcData.greeting || 'Olá, nobre aventureiro! Que bom ver você explorando a Ilha Lua!'
         ];
         const choices = [
+          ...(npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop ? [{
+            label: 'Abrir Loja do Cromos',
+            action: () => {
+              this.closeNPCDialogue();
+              callbacks.onOpenShop();
+            }
+          }] : []),
           {
             label: 'Até mais!',
             action: () => this.closeNPCDialogue()
@@ -829,6 +845,13 @@ export class DialogueAndChatSystem {
       ];
 
       const choices = [
+        ...(npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop ? [{
+          label: 'Abrir Loja do Cromos',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenShop();
+          }
+        }] : []),
         ...(npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry ? [{
           label: 'Viajar de Barco',
           action: () => {

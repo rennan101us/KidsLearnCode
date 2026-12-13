@@ -131,6 +131,7 @@ class RPGApplication {
       };
       this.dragonManager.onPlayerFaint = () => {
         soundFX.playErrorBuzz();
+        this.cromosShop?.loseEquippedClothes(this.player?.customAvatarConfig);
         this.indoorSceneManager?.playFadeTransition(() => {
           if (this.indoorSceneManager?.isIndoor) {
             if (this.indoorSceneManager.activeSceneId) {
@@ -760,16 +761,17 @@ class RPGApplication {
 
         const item = document.createElement('div');
         item.className = 'inspector-layer-item';
+        item.dataset.layer = key;
 
         const data = layers[key];
         const hasTile = !!data;
         const meta = data?.meta;
 
-        const currentIdx = baseOrder.indexOf(key);
-        const canMoveUp = currentIdx < baseOrder.length - 1;
-        const canMoveDown = currentIdx > 0;
-        const targetUpLayer = canMoveUp ? baseOrder[currentIdx + 1] : null;
-        const targetDownLayer = canMoveDown ? baseOrder[currentIdx - 1] : null;
+        if (hasTile) {
+          item.draggable = true;
+          item.style.cursor = 'var(--animal-cursor-grab, grab)';
+          item.title = 'Arraste para outra camada para mover ou inverter objetos';
+        }
 
         let previewHtml = '';
         if (hasTile && meta) {
@@ -802,23 +804,20 @@ class RPGApplication {
 
         item.innerHTML = `
           <div class="layer-item-header">
-            <span class="layer-item-badge" style="background: ${color}20; color: ${color}; border-color: ${color}50;">${label}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              ${hasTile ? `
+                <span class="layer-drag-handle" title="Arraste para mover ou inverter camada" style="display:inline-flex;align-items:center;color:#8a7b66;opacity:0.85;">
+                  <svg class="ui-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="6" r="1.2"></circle><circle cx="15" cy="6" r="1.2"></circle>
+                    <circle cx="9" cy="12" r="1.2"></circle><circle cx="15" cy="12" r="1.2"></circle>
+                    <circle cx="9" cy="18" r="1.2"></circle><circle cx="15" cy="18" r="1.2"></circle>
+                  </svg>
+                </span>
+              ` : ''}
+              <span class="layer-item-badge" style="background: ${color}20; color: ${color}; border-color: ${color}50;">${label}</span>
+            </div>
             <div class="layer-item-actions">
               ${hasTile ? `
-                ${canMoveUp ? `
-                  <button class="layer-action-btn move-up-layer-btn" title="Subir asset para camada ${defs[targetUpLayer]?.label || targetUpLayer}" data-x="${x}" data-y="${y}" data-from="${key}" data-to="${targetUpLayer}">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="18 15 12 9 6 15"></polyline>
-                    </svg>
-                  </button>
-                ` : ''}
-                ${canMoveDown ? `
-                  <button class="layer-action-btn move-down-layer-btn" title="Descer asset para camada ${defs[targetDownLayer]?.label || targetDownLayer}" data-x="${x}" data-y="${y}" data-from="${key}" data-to="${targetDownLayer}">
-                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
-                ` : ''}
                 <button class="layer-action-btn rotate-layer-btn" title="Girar este tile (+90°)" data-x="${x}" data-y="${y}" data-layer="${key}" data-tile="${data.tileId}">
                   <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
@@ -878,46 +877,68 @@ class RPGApplication {
           });
         }
 
-        // Bind quick buttons
-        const moveUpBtn = item.querySelector('.move-up-layer-btn');
-        if (moveUpBtn) {
-          moveUpBtn.addEventListener('click', () => {
-            const fromLayer = moveUpBtn.dataset.from;
-            const toLayer = moveUpBtn.dataset.to;
-            const tx = parseInt(moveUpBtn.dataset.x, 10);
-            const ty = parseInt(moveUpBtn.dataset.y, 10);
-
-            this.editorController.recordState();
-            const success = this.tileMap.moveTileLayer(tx, ty, fromLayer, toLayer, this.assetLoader);
-            if (success) {
-              soundFX?.playPop(1.1);
-              this.triggerAutoSave();
-              this.editorController.inspectTileAt(tx, ty);
-              const toLabel = defs[toLayer]?.label || toLayer;
-              this.showToast(`Asset movido para ${toLabel}!`);
+        // Drag & Drop between cell layers (swap if target occupied, move if empty)
+        if (hasTile) {
+          item.addEventListener('dragstart', (e) => {
+            if (e.target && e.target.closest && e.target.closest('button, input')) {
+              e.preventDefault();
+              return;
             }
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', key);
+            item.classList.add('dragging');
+            item.style.opacity = '0.55';
+          });
+          item.addEventListener('dragend', () => {
+            item.classList.remove('dragging');
+            item.style.opacity = '';
+            listEl.querySelectorAll('.inspector-layer-item').forEach((el) => {
+              el.classList.remove('drag-over');
+              el.style.outline = '';
+              el.style.background = '';
+            });
           });
         }
 
-        const moveDownBtn = item.querySelector('.move-down-layer-btn');
-        if (moveDownBtn) {
-          moveDownBtn.addEventListener('click', () => {
-            const fromLayer = moveDownBtn.dataset.from;
-            const toLayer = moveDownBtn.dataset.to;
-            const tx = parseInt(moveDownBtn.dataset.x, 10);
-            const ty = parseInt(moveDownBtn.dataset.y, 10);
+        item.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          item.classList.add('drag-over');
+          item.style.outline = '2px dashed #19c8b9';
+          item.style.background = '#e6f9f6';
+        });
 
-            this.editorController.recordState();
-            const success = this.tileMap.moveTileLayer(tx, ty, fromLayer, toLayer, this.assetLoader);
-            if (success) {
-              soundFX?.playPop(0.9);
-              this.triggerAutoSave();
-              this.editorController.inspectTileAt(tx, ty);
-              const toLabel = defs[toLayer]?.label || toLayer;
+        item.addEventListener('dragleave', () => {
+          item.classList.remove('drag-over');
+          item.style.outline = '';
+          item.style.background = '';
+        });
+
+        item.addEventListener('drop', (e) => {
+          e.preventDefault();
+          item.classList.remove('drag-over');
+          item.style.outline = '';
+          item.style.background = '';
+
+          const fromLayer = e.dataTransfer.getData('text/plain');
+          const toLayer = key;
+          if (!fromLayer || fromLayer === toLayer) return;
+
+          this.editorController.recordState();
+          const result = this.tileMap.swapTileLayers(x, y, fromLayer, toLayer, this.assetLoader);
+          if (result.success) {
+            soundFX?.playPop(result.swapped ? 1.15 : 1.0);
+            this.triggerAutoSave();
+            this.editorController.inspectTileAt(x, y);
+            const fromLabel = defs[fromLayer]?.label || fromLayer;
+            const toLabel = defs[toLayer]?.label || toLayer;
+            if (result.swapped) {
+              this.showToast(`Camadas invertidas: ${fromLabel} ↔ ${toLabel}!`);
+            } else {
               this.showToast(`Asset movido para ${toLabel}!`);
             }
-          });
-        }
+          }
+        });
 
         const rotateBtn = item.querySelector('.rotate-layer-btn');
         if (rotateBtn) {
@@ -5888,10 +5909,10 @@ class RPGApplication {
         }
       }
 
-      // Render Atmospheric Cloud Shadows Overlay in world space (above world, below UI)
+      // Render Atmospheric Cloud Shadows Overlay in world space (above world, below UI; land only)
       if (this.cloudShadowsOverlay) {
         try {
-          this.cloudShadowsOverlay.render(this.ctx, this.camera);
+          this.cloudShadowsOverlay.render(this.ctx, this.camera, this.tileMap, this.assetLoader);
         } catch (cloudErr) {
           console.error('Error rendering cloud shadows overlay:', cloudErr);
         }
@@ -6241,18 +6262,7 @@ class RPGApplication {
         if (!cell) continue;
         const tid = String(cell.tileId || '');
 
-        // 1. Casa do Jogador (próxima à Caixa de Correio) — entra direto na Casa do Jogador
-        if (tid === 'struct_cromos_shop') {
-          soundFX.playPop(1.05);
-          this.indoorSceneManager?.enterIndoor('house', this.tileMap, this.player, () => {
-            this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
-            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-            this.updateHouseExpansionHUD?.();
-          });
-          return true;
-        }
-
-        // 2. Balsa Real do Barnabé — viagem é contratada conversando com o próprio Barnabé no cais
+        // 1. Balsa Real do Barnabé — viagem é contratada conversando com o próprio Barnabé no cais
         if (tid.startsWith('struct_barnabe_ferry')) {
           this.showToast('Converse com o Barnabé no cais para comprar sua passagem e viajar de barco!');
           return true;
@@ -6279,13 +6289,13 @@ class RPGApplication {
           return true;
         }
 
-        // 4. Entradas Indoor (Casas e Cavernas das 3 Ilhas)
+        // 4. Entradas de Cavernas das 3 Ilhas (Casas, Iglus e Tendas entram SOMENTE andando pela porta)
         const caveByTileId = {
           struct_cave_glacial: 'cave_glacial',
           struct_cave_volcanic: 'cave_volcanic',
           struct_cave_storm: 'cave_storm'
         };
-        const targetIndoor = cell.indoorTarget || caveByTileId[tid] || ((tid === 'house-1' || tid === 'prop_house_cottage') ? 'house' : null);
+        const targetIndoor = caveByTileId[tid] || (cell.indoorTarget && String(cell.indoorTarget).startsWith('cave_') ? cell.indoorTarget : null);
         if (targetIndoor) {
           soundFX.playPop(1.0);
           this.indoorSceneManager?.enterIndoor(targetIndoor, this.tileMap, this.player, () => {
@@ -6953,7 +6963,7 @@ class RPGApplication {
             </div>
             <div>
               <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.06em;color:#0f8e83;">${obj.badge}</div>
-              <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:19px;font-weight:800;color:#794f27;">Correio da Ilha Lua</h3>
+              <h3 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:19px;font-weight:800;color:#794f27;">Correio da Ilha Lua</h3>
             </div>
           </div>
           <button id="mailbox-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
@@ -7006,7 +7016,7 @@ class RPGApplication {
           <div style="width:36px;height:36px;border-radius:50px;background:#f7f3df;border:2px solid #c4b89e;display:flex;align-items:center;justify-content:center;color:#7a583e;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
           </div>
-          <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:18px;font-weight:800;color:#794f27;">Placa de Direção</h3>
+          <h3 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:18px;font-weight:800;color:#794f27;">Placa de Direção</h3>
         </div>
         <p style="margin:0 0 16px;padding:12px 14px;border-radius:14px;background:#f7f3df;border:2px solid #d8ccb6;font-size:14px;line-height:1.55;font-weight:700;color:#725d42;">${message}</p>
         <button id="signpost-ok-btn" style="width:100%;padding:10px 18px;border-radius:50px;border:none;background:#7a583e;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:800;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;">Seguir Caminho</button>
@@ -7089,7 +7099,7 @@ class RPGApplication {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div style="display:flex;align-items:center;gap:10px;">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#fef08a"/></svg>
-              <h2 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:21px;font-weight:800;color:#794f27;">Altar da Lua</h2>
+              <h2 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:21px;font-weight:800;color:#794f27;">Altar da Lua</h2>
             </div>
             <button id="altar-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-weight:900;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -7752,7 +7762,7 @@ class RPGApplication {
       overlay.innerHTML = `
         <div style="width:100%;max-width:480px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);color:#794f27;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:20px;font-weight:800;color:#794f27;">Expandir Casa</h3>
+            <h3 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:20px;font-weight:800;color:#794f27;">Expandir Casa</h3>
             <button id="house-exp-close" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -8196,7 +8206,7 @@ class RPGApplication {
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
             </div>
-            <h4 style="margin: 0; font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.12rem; color: var(--animal-text, #794f27);">Nenhuma Receita Desbloqueada</h4>
+            <h4 style="margin: 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.12rem; color: var(--animal-text, #794f27);">Nenhuma Receita Desbloqueada</h4>
             <p style="margin: 0; font-size: 0.86rem; max-width: 330px; line-height: 1.45; font-weight: 600;">
               Converse com os moradores da ilha e conclua missões no <strong>Estúdio de Códigos</strong> para liberar receitas para fabricação nesta bancada!
             </p>

@@ -179,7 +179,7 @@ export class CloudShadowsOverlay {
     this.offsetBY = (this.offsetBY + vyB * dt) % sizeB;
   }
 
-  render(ctx, camera) {
+  render(ctx, camera, tileMap = null, assetLoader = null) {
     if (!this.enabled || this.opacity <= 0.01) return;
 
     const camX = isFinite(camera.x) ? camera.x : 0;
@@ -196,6 +196,40 @@ export class CloudShadowsOverlay {
     }
 
     ctx.save();
+
+    // Clip cloud shadows to solid land tiles only (excluding infinite sea void and water/ocean tiles)
+    if (tileMap && typeof tileMap.isWaterAt === 'function') {
+      const tileSize = tileMap.tileSize || 64;
+      const startX = Math.floor(camX / tileSize) - 1;
+      const endX = Math.ceil((camX + camW / camZ) / tileSize) + 1;
+      const startY = Math.floor(camY / tileSize) - 1;
+      const endY = Math.ceil((camY + camH / camZ) / tileSize) + 1;
+
+      ctx.beginPath();
+      let hasLandTile = false;
+
+      for (let ty = startY; ty <= endY; ty++) {
+        let spanStart = null;
+        const wy = ty * tileSize + tileSize * 0.5;
+        for (let tx = startX; tx <= endX + 1; tx++) {
+          const isLand = tx <= endX && !tileMap.isWaterAt(tx * tileSize + tileSize * 0.5, wy, assetLoader);
+          if (isLand) {
+            if (spanStart === null) spanStart = tx;
+          } else if (spanStart !== null) {
+            ctx.rect(spanStart * tileSize, ty * tileSize, (tx - spanStart) * tileSize, tileSize);
+            hasLandTile = true;
+            spanStart = null;
+          }
+        }
+      }
+
+      if (!hasLandTile) {
+        ctx.restore();
+        return;
+      }
+      ctx.clip();
+    }
+
     ctx.globalCompositeOperation = 'multiply';
 
     // Render Primary Cloud Shadow Layer

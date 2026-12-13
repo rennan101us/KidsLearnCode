@@ -16,7 +16,8 @@
 - **Uso Exclusivo de SVGs Profissionais**: Todos os ícones visuais devem ser renderizados através de elementos `<svg>` inline limpos, com classes utilitárias (`ui-icon`, `icon-sm`, etc.), `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"` e traços vetoriais modernos.
 
 ## 3. Tipografia & Cursores
-- **Tipografia**: `Nunito` / `Outfit` para corpo e botões, `Cinzel` para títulos de destaque e `JetBrains Mono` para código e coordenadas.
+- **Tipografia**: `Nunito` / `Outfit` para corpo, títulos e botões (com pesos `700`/`800`/`900` em títulos de destaque) e `JetBrains Mono` para código e coordenadas.
+- **Proibição Estrita da Fonte `Cinzel` (Serif)**: É expressamente proibido utilizar a fonte `Cinzel` (ou fontes serifadas similares) em títulos de modais, lojas, cabeçalhos ou qualquer elemento de UI. Utilize sempre a família arredondada do Animal Island UI (`Nunito`, `Outfit`, `sans-serif`).
 - **Cursores Animal Island**: Utilizar os cursores temáticos em SVG com estilo Animal Crossing (`--animal-cursor-default`, `--animal-cursor-pointer`, `--animal-cursor-grab`, `--animal-cursor-grabbing`).
 
 ## 4. Integridade de Código & Prevenção de Regressões

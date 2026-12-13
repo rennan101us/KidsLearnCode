@@ -949,7 +949,7 @@ export class IndoorSceneManager {
     if (this.transition.message && this.transition.alpha > 0.55) {
       const textAlpha = Math.min(1, (this.transition.alpha - 0.55) / 0.45);
       ctx.fillStyle = `rgba(253, 251, 247, ${textAlpha.toFixed(3)})`;
-      ctx.font = '700 22px "Cinzel", serif';
+      ctx.font = '800 22px "Nunito", "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(this.transition.message, viewportW / 2, viewportH / 2);

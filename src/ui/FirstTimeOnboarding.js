@@ -117,7 +117,7 @@ export class FirstTimeOnboarding {
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <h2 style="
             margin: 0;
-            font-family: var(--animal-font-title, 'Cinzel', 'Nunito', serif);
+            font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
             font-size: 1.45rem;
             font-weight: 900;
             color: var(--animal-text, #794f27);

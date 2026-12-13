@@ -286,9 +286,11 @@ export class NPCManager {
           const dist = Math.hypot(dx, dy);
 
           if (dist < 2.5 || npc.stateTimer <= 0) {
-            // Chegou ao destino com sucesso
-            npc.x = npc.targetX;
-            npc.y = npc.targetY;
+            // Só encaixa exatamente no destino se realmente chegou perto e o destino estiver livre
+            if (dist < 2.5 && !this.checkTerrainCollision(npc, npc.targetX, npc.targetY, tileMap)) {
+              npc.x = npc.targetX;
+              npc.y = npc.targetY;
+            }
             npc.state = 'idle';
             npc.stateTimer = 0.3 + Math.random() * 0.8;
             break;
@@ -451,7 +453,7 @@ export class NPCManager {
       if (!hasSupport) return true; // Abismo / vácuo sem terreno
     }
 
-    // 4. Verifica colisores AABB de camadas físicas reais
+    // 4. Verifica colisores AABB em TODAS as camadas físicas do TileMap (construções, objetos, barreiras)
     if (typeof tileMap.checkCollision === 'function') {
       const isSolidBlocked = tileMap.checkCollision(
         feet.x,
@@ -460,7 +462,7 @@ export class NPCManager {
         feet.h,
         assetLoader,
         false,
-        ['colliders', 'solid'],
+        null, // null = verifica todas as camadas (colliders + layerOrder), igual ao jogador
         true // ignoreCharacters = true
       );
       if (isSolidBlocked) return true;

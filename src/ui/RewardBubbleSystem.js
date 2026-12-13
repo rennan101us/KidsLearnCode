@@ -130,8 +130,9 @@ export class RewardBubbleSystem {
     const originWorldPos = (reward.originWorldPos && typeof reward.originWorldPos.x === 'number' && typeof reward.originWorldPos.y === 'number')
       ? { x: reward.originWorldPos.x, y: reward.originWorldPos.y }
       : null;
+    const onComplete = typeof reward.onComplete === 'function' ? reward.onComplete : null;
 
-    this.queue.push({ xp, gold, items, originWorldPos });
+    this.queue.push({ xp, gold, items, originWorldPos, onComplete });
 
     if (!this.isPlaying) {
       this._processQueue();
@@ -169,6 +170,17 @@ export class RewardBubbleSystem {
       this._previewEl = null;
     }
 
+    const pendingCallbacks = [];
+    if (typeof this._activeEventOnComplete === 'function') {
+      pendingCallbacks.push(this._activeEventOnComplete);
+      this._activeEventOnComplete = null;
+    }
+    for (const queued of this.queue) {
+      if (typeof queued?.onComplete === 'function') {
+        pendingCallbacks.push(queued.onComplete);
+      }
+    }
+
     this.queue = [];
     this.pendingXP = 0;
     this.pendingGold = 0;
@@ -178,6 +190,14 @@ export class RewardBubbleSystem {
     player?.setCelebrating?.(false);
 
     this.onDisplayUpdate();
+
+    for (const cb of pendingCallbacks) {
+      try {
+        cb();
+      } catch (err) {
+        console.error('Erro ao finalizar callback onComplete da recompensa:', err);
+      }
+    }
   }
 
   _wait(ms, token) {
@@ -202,8 +222,18 @@ export class RewardBubbleSystem {
     try {
       while (this.queue.length > 0 && token === this._runToken) {
         const event = this.queue.shift();
+        this._activeEventOnComplete = typeof event?.onComplete === 'function' ? event.onComplete : null;
         await this._playEvent(event, token);
         if (token !== this._runToken) return;
+        const doneCb = this._activeEventOnComplete;
+        this._activeEventOnComplete = null;
+        if (typeof doneCb === 'function') {
+          try {
+            doneCb();
+          } catch (err) {
+            console.error('Erro no callback onComplete da recompensa:', err);
+          }
+        }
         if (this.queue.length > 0) {
           const ok = await this._wait(180, token);
           if (!ok) return;

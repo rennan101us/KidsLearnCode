@@ -51,7 +51,7 @@ body.parent-portal-body {
   color: var(--animal-primary-dark, #0f8e83);
 }
 .parent-title {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-size: 1.35rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0; line-height: 1.2;
 }
 .parent-subtitle { font-size: 0.82rem; font-weight: 700; color: var(--animal-text-muted, #8a7b66); margin: 0; }
@@ -72,7 +72,7 @@ body.parent-portal-body {
   box-shadow: 0 3px 0 0 var(--animal-primary-dark, #0f8e83);
 }
 .portal-step-title {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   color: var(--animal-text, #794f27); font-size: 1.25rem; font-weight: 700; margin: 0 0 8px;
 }
 .portal-step-desc { font-size: 0.95rem; line-height: 1.55; color: var(--animal-text-body, #725d42); margin: 0 0 20px; }
@@ -461,5 +461,5 @@ body.parent-portal-body {
   box-shadow: 0 4px 0 0 var(--animal-primary-dark, #0f8e83);
 }
 .success-svg { width: 40px; height: 40px; color: var(--animal-primary-dark, #0f8e83); }
-.success-title { font-family: var(--animal-font-title, 'Cinzel', serif); font-size: 1.5rem; color: var(--animal-text, #794f27); margin: 0 0 10px; }
+.success-title { font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.5rem; color: var(--animal-text, #794f27); margin: 0 0 10px; }
 .success-desc { font-size: 1rem; color: var(--animal-text-body, #725d42); max-width: 520px; margin: 0 auto; line-height: 1.6; }

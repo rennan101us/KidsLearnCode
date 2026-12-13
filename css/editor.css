@@ -191,7 +191,7 @@ canvas#game-canvas {
 }
 
 .drawer-header h3 {
-  font-family: var(--animal-font-title, 'Cinzel', serif);
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
   font-size: 1.05rem;
   font-weight: 800;
   color: #ffffff;
