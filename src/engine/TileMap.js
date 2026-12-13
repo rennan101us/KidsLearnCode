@@ -1631,10 +1631,25 @@ export class TileMap {
     const rawW = baseGridW * this.tileSize;
     const rawH = baseGridH * this.tileSize;
 
-    // Invisible Collider assets: Only render in Editor mode when showColliders is active (as semi-transparent barrier)
+    // Invisible Collider assets: Only render in Editor mode when showColliders is active (as semi-transparent barrier or green door trigger)
     if (tileMeta.isInvisibleAsset) {
-      if (isEditor && showColliders) {
+      if (isEditor && (showColliders || tileMeta.isDoorTrigger)) {
         ctx.save();
+        if (tileMeta.isDoorTrigger) {
+          const isTent = tileMeta.doorTarget === 'tent';
+          ctx.fillStyle = isTent ? 'rgba(245, 158, 11, 0.34)' : 'rgba(25, 200, 185, 0.34)';
+          ctx.fillRect(destX, destY, occW, occH);
+          ctx.strokeStyle = isTent ? '#d97706' : '#0f8e83';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(destX + 1, destY + 1, occW - 2, occH - 2);
+          ctx.fillStyle = '#fdfbf7';
+          ctx.font = '900 11px Nunito, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isTent ? 'TENDA' : 'CASA', destX + occW / 2, destY + occH / 2);
+          ctx.restore();
+          return;
+        }
         const col = cell.collider || tileMeta.collider;
         const boxesToRender = (col && Array.isArray(col.boxes) && col.boxes.length > 0)
           ? col.boxes

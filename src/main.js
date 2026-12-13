@@ -82,9 +82,11 @@ class RPGApplication {
     this.dragonManager = new DragonManager();
     this.blocklySystem = new BlocklyLuaSystem();
     if (typeof window !== 'undefined') {
+      window.game = this;
       window.gameBlocklySystem = this.blocklySystem;
       window.grantGameReward = (reward) => this.grantReward(reward);
     }
+    this._indoorAutoEnterCooldownUntil = performance.now() + 2500;
     this.assetLoader = new AssetLoader();
     this.scratchEngine = new ScratchBlockEngine({ assetLoader: this.assetLoader });
     this.multiplayerClient = new MultiplayerClient();
@@ -130,13 +132,26 @@ class RPGApplication {
       this.dragonManager.onPlayerFaint = () => {
         soundFX.playErrorBuzz();
         this.indoorSceneManager?.playFadeTransition(() => {
-          if (this.indoorSceneManager.isInIndoorScene()) {
-            this.indoorSceneManager.exitIndoor(this.tileMap, this.player);
+          if (this.indoorSceneManager?.isIndoor) {
+            if (this.indoorSceneManager.activeSceneId) {
+              this.indoorSceneManager.savedIndoorMaps.set(this.indoorSceneManager.activeSceneId, this.tileMap.toJSON());
+            }
+            if (this.indoorSceneManager.savedOverworldJSON) {
+              this.tileMap.fromJSON(this.indoorSceneManager.savedOverworldJSON);
+              this.tileMap.invalidateSpatialCaches();
+            }
+            this.indoorSceneManager.isIndoor = false;
+            this.indoorSceneManager.activeSceneId = null;
+            this.indoorSceneManager.activeSceneMeta = null;
+            this.indoorSceneManager.savedOverworldJSON = null;
+            this.updateHouseExpansionHUD?.();
+            this.updateInventoryUI?.();
           }
-          const sp = this.tileMap?.spawnPoint || { x: 320, y: 320 };
+          const sp = this.tileMap?.spawnPoint || { x: 1280, y: -192 };
           this.player.x = sp.x;
           this.player.y = sp.y;
           this.player.isFainting = false;
+          this._indoorAutoEnterCooldownUntil = performance.now() + 2500;
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.triggerAutoSave();
         }, {
@@ -2599,12 +2614,25 @@ class RPGApplication {
   async saveGameToStorage(instant = false, broadcastMap = false) {
     if (!this.isGameLoaded) return;
     try {
-      const mapData = this.tileMap.toJSON();
+      const isIndoorNow = Boolean(this.indoorSceneManager?.isIndoor);
+      if (isIndoorNow && this.indoorSceneManager.activeSceneId) {
+        this.indoorSceneManager.savedIndoorMaps.set(this.indoorSceneManager.activeSceneId, this.tileMap.toJSON());
+      }
+      // NEVER overwrite the overworld map or save indoor coordinates as the player's overworld spawn!
+      const mapData = (isIndoorNow && this.indoorSceneManager.savedOverworldJSON)
+        ? this.indoorSceneManager.savedOverworldJSON
+        : this.tileMap.toJSON();
+      const savePlayerX = (isIndoorNow && this.indoorSceneManager.savedReturnPos)
+        ? this.indoorSceneManager.savedReturnPos.x
+        : this.player.x;
+      const savePlayerY = (isIndoorNow && this.indoorSceneManager.savedReturnPos)
+        ? (this.indoorSceneManager.savedReturnPos.y + 36)
+        : this.player.y;
       const payload = {
         map: mapData,
         player: {
-          x: Math.round(this.player.x),
-          y: Math.round(this.player.y),
+          x: Math.round(savePlayerX),
+          y: Math.round(savePlayerY),
           scale: this.player.scale || 1.0,
           heroId: this.player.heroId || 'char_wolf_hunter_m',
           onboardingCompleted: this.player.onboardingCompleted ?? true,
@@ -2651,8 +2679,8 @@ class RPGApplication {
         this.updateSaveIndicator('error');
       }
 
-      // Apenas a conta de Admin publica alterações na Ilha Oficial (ilha inicial para todos os jogadores)
-      if ((broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
+      // Apenas a conta de Admin publica alterações na Ilha Oficial (NUNCA publica um mapa indoor!)
+      if (!isIndoorNow && (broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
         this.hasUnsavedMapChanges = false;
         this.supabaseClient.broadcastMapUpdate(mapData);
         if (this.isAdminUser?.()) {
@@ -3447,10 +3475,34 @@ class RPGApplication {
     return true;
   }
 
+  isItemAllowedIndoors(itemOrTile) {
+    if (!itemOrTile) return false;
+    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '');
+    const cat = String(itemOrTile.category || '').toLowerCase();
+    if (cat === 'egg' || id.includes('egg') || id.includes('incubator')) return true;
+    if (/^(prop_bed_|prop_chair_|prop_table_|prop_cozy_sofa|prop_dining_table|prop_round_rug|prop_bookshelf_wood|prop_fireplace_lit|prop_wardrobe_wood|prop_indoor_plant|prop_kitchen_stove|prop_garden_planter|prop_wood_stump|chest|prop_volcanic_barrel|training_dummy_straw)$/i.test(id)) {
+      return true;
+    }
+    if (cat === 'furniture' && !/house|tent|bench|mailbox|fountain|arch/i.test(id)) return true;
+    return false;
+  }
+
   isPlacementCellValid(tx, ty, tile) {
     const size = this.tileMap.tileSize;
     const targetCenterX = (tx + 0.5) * size;
     const targetCenterY = (ty + 0.5) * size;
+
+    // 1. Regras estritas dentro da Casa/Tenda: apenas móveis de casa e dentro dos cômodos (nunca nas paredes ou na saída!)
+    if (this.indoorSceneManager?.isIndoor) {
+      if (!this.indoorSceneManager.activeSceneMeta?.allowBuilding) return false;
+      if (!this.isItemAllowedIndoors(tile)) return false;
+      if (this.indoorSceneManager.activeSceneMeta?.isDiorama) {
+        if (!this.indoorSceneManager.isTileInsideWalkableDiorama(tx, ty)) return false;
+        const meta = this.indoorSceneManager.activeSceneMeta;
+        const ew = meta.exitWidth || 1;
+        if (ty >= meta.exitTy && tx >= meta.exitTx && tx < meta.exitTx + ew) return false;
+      }
+    }
 
     // 2. Não pode ser no mesmo tile exato onde o jogador está pisando
     const playerTx = Math.floor((this.player.x + 16) / 64);
@@ -7733,6 +7785,7 @@ class RPGApplication {
           this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.updateHouseExpansionHUD?.();
+          this.updateInventoryUI?.();
           this.saveProgress?.();
         });
       }
@@ -7744,26 +7797,60 @@ class RPGApplication {
     const ptx = Math.floor(px / ts);
     const pty = Math.floor(py / ts);
 
-    // Check only the tile the player is stepping on or directly facing north into (doorway)
-    for (const [dx, dy] of [[0, 0], [0, -1]]) {
-      const tx = ptx + dx;
-      const ty = pty + dy;
-      const cell = this.tileMap.getTile('solid', tx, ty);
-      if (!cell || !cell.tileId) continue;
-      const tid = String(cell.tileId);
-      const isPlayerHouse = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'struct_cromos_shop' || cell.indoorTarget === 'house';
-      const isTent = tid === 'prop_tent_adventurer';
-      if (!isPlayerHouse && !isTent) continue;
-
-      const targetScene = isTent ? this.resolveTentSceneForTile(tx, ty) : 'house';
+    // 1. Prioridade máxima: Colisores de Entrada ajustáveis pelo Admin (collider_door_house / collider_door_tent)
+    const doorCol = this.tileMap.getTile('colliders', ptx, pty);
+    if (doorCol && (doorCol.tileId === 'collider_door_house' || doorCol.tileId === 'collider_door_tent')) {
+      const targetScene = doorCol.tileId === 'collider_door_tent'
+        ? this.resolveTentSceneForTile(ptx, pty)
+        : 'house';
       this._indoorAutoEnterCooldownUntil = now + 2000;
       soundFX.playPop(1.05);
       this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
         this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
         this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
         this.updateHouseExpansionHUD?.();
+        this.updateInventoryUI?.();
       });
       return;
+    }
+
+    // 2. Fallback automático SOMENTE se não houver collider_door_* personalizado perto da construção
+    //    e SOMENTE na porta frontal (centro inferior da casa/tenda), nunca nas laterais ou costas!
+    let hasCustomDoorNearby = false;
+    for (let cy = pty - 3; cy <= pty + 3 && !hasCustomDoorNearby; cy++) {
+      for (let cx = ptx - 3; cx <= ptx + 3 && !hasCustomDoorNearby; cx++) {
+        const dc = this.tileMap.getTile('colliders', cx, cy);
+        if (dc && (dc.tileId === 'collider_door_house' || dc.tileId === 'collider_door_tent')) {
+          hasCustomDoorNearby = true;
+        }
+      }
+    }
+    if (hasCustomDoorNearby) return;
+
+    const cellNorth = this.tileMap.getTile('solid', ptx, pty - 1);
+    if (cellNorth && cellNorth.tileId) {
+      const tid = String(cellNorth.tileId);
+      const isPlayerHouse = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'struct_cromos_shop' || cellNorth.indoorTarget === 'house';
+      const isTent = tid === 'prop_tent_adventurer';
+      if (isPlayerHouse || isTent) {
+        const rx = cellNorth.rootX ?? ptx;
+        const ry = cellNorth.rootY ?? (pty - 1);
+        const isFrontDoor = isPlayerHouse
+          ? (ptx === rx + 1 && (pty - 1) === ry + 2)
+          : ((ptx === rx || ptx === rx + 1) && (pty - 1) >= ry + 1);
+        if (isFrontDoor) {
+          const targetScene = isTent ? this.resolveTentSceneForTile(ptx, pty - 1) : 'house';
+          this._indoorAutoEnterCooldownUntil = now + 2000;
+          soundFX.playPop(1.05);
+          this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
+            this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+            this.updateHouseExpansionHUD?.();
+            this.updateInventoryUI?.();
+          });
+          return;
+        }
+      }
     }
   }
 
@@ -9048,7 +9135,10 @@ class RPGApplication {
       if (!itemsGrid) return;
       this.inventorySystem.consolidateStacks?.();
       itemsGrid.innerHTML = '';
-      const slots = this.inventorySystem.getPocketSlots(20);
+      const rawSlots = this.inventorySystem.getPocketSlots(20);
+      const slots = this.indoorSceneManager?.isIndoor
+        ? rawSlots.map(it => (it && this.isItemAllowedIndoors(it) ? it : null))
+        : rawSlots;
 
       slots.forEach((item, slotIndex) => {
         const slotEl = document.createElement('div');
@@ -9791,7 +9881,10 @@ class RPGApplication {
         return;
       }
 
-      const slots = this.inventorySystem.getPocketSlots(10);
+      const rawDockSlots = this.inventorySystem.getPocketSlots(10);
+      const slots = this.indoorSceneManager?.isIndoor
+        ? rawDockSlots.map(it => (it && this.isItemAllowedIndoors(it) ? it : null))
+        : rawDockSlots;
       slots.forEach((item, slotIndex) => {
         const slotEl = document.createElement('div');
         slotEl.className = `ac-dock-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;

@@ -1956,6 +1956,34 @@ export class AssetLoader {
             }
       },
       {
+            "id": "collider_door_house",
+            "name": "Entrada de Casa (Trigger)",
+            "category": "Colliders",
+            "layer": "colliders",
+            "isInvisibleAsset": true,
+            "isDoorTrigger": true,
+            "doorTarget": "house",
+            "gridW": 1,
+            "gridH": 1,
+            "collider": {
+                  "enabled": false
+            }
+      },
+      {
+            "id": "collider_door_tent",
+            "name": "Entrada de Tenda (Trigger)",
+            "category": "Colliders",
+            "layer": "colliders",
+            "isInvisibleAsset": true,
+            "isDoorTrigger": true,
+            "doorTarget": "tent",
+            "gridW": 1,
+            "gridH": 1,
+            "collider": {
+                  "enabled": false
+            }
+      },
+      {
             "id": "char_wolf_hunter_m",
             "name": "Lobo Caçador (Ragnar)",
             "category": "Characters",
