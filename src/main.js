@@ -9254,12 +9254,43 @@ class RPGApplication {
           this.toggleBattleHealingBag();
         });
         skillBar.appendChild(battleBagBtn);
+
+        // Battle Flee button (only visible during active arena battle)
+        const battleFleeBtn = document.createElement('button');
+        battleFleeBtn.id = 'dragon-battle-flee-btn';
+        battleFleeBtn.className = 'dragon-skill-btn';
+        battleFleeBtn.title = 'Fugir desta batalha';
+        battleFleeBtn.style.cssText = 'border-color:#ea580c;background:#fff4ec;display:none;';
+        battleFleeBtn.innerHTML = `
+          <span class="dragon-skill-key-badge" style="background:#ea580c;color:#fdfbf7;">ESC</span>
+          <div class="dragon-skill-icon-wrap" style="color:#c2410c;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </div>
+          <span class="dragon-skill-name-label" style="color:#c2410c;">Fugir</span>
+        `;
+        battleFleeBtn.addEventListener('click', () => {
+          if (this.battleArena?.fleeBattle?.(this.player, this.dragonManager)) {
+            soundFX.playPop(0.9);
+            this.showToast('Você fugiu da batalha em segurança!', 2800);
+            this.updateDragonSkillBar?.();
+          }
+        });
+        skillBar.appendChild(battleFleeBtn);
       }
 
-      // Show Battle Healing Bag button exclusively during active arena battle
+      // Show Battle Healing Bag & Flee buttons exclusively during active arena battle
+      const isBattleLive = Boolean(this.battleArena?.isActive());
       const battleBagBtnEl = document.getElementById('dragon-battle-bag-btn');
       if (battleBagBtnEl) {
-        battleBagBtnEl.style.display = this.battleArena?.isActive() ? 'flex' : 'none';
+        battleBagBtnEl.style.display = isBattleLive ? 'flex' : 'none';
+      }
+      const battleFleeBtnEl = document.getElementById('dragon-battle-flee-btn');
+      if (battleFleeBtnEl) {
+        battleFleeBtnEl.style.display = isBattleLive ? 'flex' : 'none';
       }
 
       // Dynamically sync lock overlays (in case dragon leveled up!) & food count

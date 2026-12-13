@@ -669,6 +669,19 @@ export class BattleArenaManager {
     soundFX.playBattleDefeat();
   }
 
+  fleeBattle(player, dragonManager) {
+    if (!this.active) return false;
+    this.result = 'flee';
+    if (this.opponentWild) {
+      this.opponentWild.fsmState = 'idle';
+      this.opponentWild.stateTimer = 5.0;
+      this.opponentWild.hp = this.opponentWild.maxHp || 100;
+      this.opponentWild.fleeGraceUntil = performance.now() + 5000;
+    }
+    this._finishBattle(player, dragonManager);
+    return true;
+  }
+
   _finishBattle(player, dragonManager) {
     const finalResult = this.result;
     const oppType = this.opponentType;
