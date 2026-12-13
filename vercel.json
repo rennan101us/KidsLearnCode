@@ -1,5 +1,4 @@
 {
-  "version": 2,
   "headers": [
     {
       "source": "/(.*)",
@@ -19,46 +18,11 @@
       ]
     }
   ],
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/api/$1"
-    },
-    {
-      "src": "/assets/(.*)",
-      "dest": "/assets/$1"
-    },
-    {
-      "src": "/audio/(.*)",
-      "dest": "/audio/$1"
-    },
-    {
-      "src": "/RPG-overworld-tileset/(.*)",
-      "dest": "/RPG-overworld-tileset/$1"
-    },
-    {
-      "src": "/play",
-      "dest": "/play.html"
-    },
-    {
-      "src": "/play/",
-      "dest": "/play.html"
-    },
-    {
-      "src": "/privacidade",
-      "dest": "/privacidade.html"
-    },
-    {
-      "src": "/termos",
-      "dest": "/termos.html"
-    },
-    {
-      "src": "/reembolso",
-      "dest": "/reembolso.html"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/$1"
-    }
+  "rewrites": [
+    { "source": "/play", "destination": "/play.html" },
+    { "source": "/play/", "destination": "/play.html" },
+    { "source": "/privacidade", "destination": "/privacidade.html" },
+    { "source": "/termos", "destination": "/termos.html" },
+    { "source": "/reembolso", "destination": "/reembolso.html" }
   ]
 }
