@@ -263,7 +263,7 @@ export class EditorController {
 
     if (vx !== 0 || vy !== 0) {
       const dtSec = Math.min(0.1, (deltaTime || 16.6) / 1000);
-      const moveDist = (this.cameraNavSpeed / Math.max(0.2, this.camera.zoom)) * dtSec;
+      const moveDist = (this.cameraNavSpeed / Math.max(0.04, this.camera.zoom)) * dtSec;
       this.camera.x += vx * moveDist;
       this.camera.y += vy * moveDist;
     }
@@ -939,7 +939,7 @@ export class EditorController {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
     ctx.lineWidth = 1;
 
-    const zoom = Math.max(0.1, this.camera.zoom || 1.0);
+    const zoom = Math.max(0.04, this.camera.zoom || 1.0);
     const rawStartCol = Math.floor(this.camera.x / tileSize) - 1;
     const rawEndCol = Math.ceil((this.camera.x + this.camera.viewportWidth / zoom) / tileSize) + 1;
     const rawStartRow = Math.floor(this.camera.y / tileSize) - 1;

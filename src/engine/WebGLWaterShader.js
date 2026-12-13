@@ -252,8 +252,8 @@ export class WebGLWaterShader {
     if (!this.isSupported || !this.gl || !this.program) return null;
     const gl = this.gl;
 
-    // High performance adaptive resolution scale (default 0.5x = 4x less GPU fragment work)
-    const scale = config.resolutionScale !== undefined ? config.resolutionScale : 0.5;
+    // Full native resolution for crisp, non-pixelated cel-shaded ocean waves
+    const scale = config.resolutionScale !== undefined ? config.resolutionScale : 1.0;
     const w = Math.max(32, Math.floor(width * scale));
     const h = Math.max(32, Math.floor(height * scale));
 

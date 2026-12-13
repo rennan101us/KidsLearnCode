@@ -1999,7 +1999,7 @@ class RPGApplication {
       // Smooth, non-drastic zoom step
       const zoomDelta = Math.max(-0.06, Math.min(0.06, -e.deltaY * 0.0008));
       const zoomFactor = 1 + zoomDelta;
-      const minZoom = 0.3;
+      const minZoom = this.mode === 'edit' ? 0.04 : 0.3;
       const maxZoom = 3.5;
       const newZoom = Math.max(minZoom, Math.min(maxZoom, currentZoom * zoomFactor));
       this.camera.zoom = newZoom;
@@ -2237,7 +2237,8 @@ class RPGApplication {
       this.camera.zoom = Math.min(3.0, this.camera.zoom + 0.25);
     });
     document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
-      this.camera.zoom = Math.max(0.5, this.camera.zoom - 0.25);
+      const step = this.camera.zoom <= 0.3 ? 0.04 : 0.2;
+      this.camera.zoom = Math.max(0.04, Number((this.camera.zoom - step).toFixed(2)));
     });
     document.getElementById('btn-zoom-reset')?.addEventListener('click', () => {
       this.camera.zoom = 1.0;
@@ -5501,7 +5502,8 @@ class RPGApplication {
     this.ctx.save();
     try {
       // Pixel art crisp interpolation
-      this.ctx.imageSmoothingEnabled = false;
+      this.ctx.imageSmoothingEnabled = true;
+      this.ctx.imageSmoothingQuality = 'high';
 
       // Validate camera numbers
       if (isNaN(this.camera.x) || !isFinite(this.camera.x)) this.camera.x = 0;

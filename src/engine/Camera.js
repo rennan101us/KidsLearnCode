@@ -22,7 +22,7 @@ export class Camera {
   follow(targetCenterX, targetCenterY, smoothFactor = 0.1) {
     const cx = (typeof targetCenterX === 'number' && isFinite(targetCenterX)) ? targetCenterX : 0;
     const cy = (typeof targetCenterY === 'number' && isFinite(targetCenterY)) ? targetCenterY : 0;
-    const z = Math.max(0.1, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
+    const z = Math.max(0.04, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
     const vw = Math.max(100, (typeof this.viewportWidth === 'number' && isFinite(this.viewportWidth)) ? this.viewportWidth : 800);
     const vh = Math.max(100, (typeof this.viewportHeight === 'number' && isFinite(this.viewportHeight)) ? this.viewportHeight : 600);
 
@@ -37,7 +37,7 @@ export class Camera {
   }
 
   screenToWorld(screenX, screenY) {
-    const z = Math.max(0.1, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
+    const z = Math.max(0.04, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
     const cx = (typeof this.x === 'number' && isFinite(this.x)) ? this.x : 0;
     const cy = (typeof this.y === 'number' && isFinite(this.y)) ? this.y : 0;
     return {
@@ -47,7 +47,7 @@ export class Camera {
   }
 
   worldToScreen(worldX, worldY) {
-    const z = Math.max(0.1, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
+    const z = Math.max(0.04, (typeof this.zoom === 'number' && isFinite(this.zoom)) ? this.zoom : 1.0);
     const cx = (typeof this.x === 'number' && isFinite(this.x)) ? this.x : 0;
     const cy = (typeof this.y === 'number' && isFinite(this.y)) ? this.y : 0;
     return {
