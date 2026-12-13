@@ -929,6 +929,9 @@ export class DragonManager {
   }
 
   canActiveDragonFly() {
+    if (typeof window !== 'undefined' && window.game?.indoorSceneManager?.isIndoor) {
+      return false;
+    }
     const active = this.getActiveDragon();
     // Apenas dragões voadores ('fly') e míticos ('mythic') possuem asas e capacidade de voo.
     // Dragões terrestres ('land') e aquáticos ('water') não podem voar.
@@ -967,6 +970,9 @@ export class DragonManager {
   toggleMount(player = null, tileMap = null, assetLoader = null) {
     const active = this.getActiveDragon();
     if (!active) return { success: false, reason: 'Nenhum dragão ativo selecionado!' };
+    if (this.mode !== 'mounted' && typeof window !== 'undefined' && window.game?.indoorSceneManager?.isIndoor) {
+      return { success: false, blocked: true, reason: 'Não é possível montar ou voar dentro de casas e tendas!' };
+    }
 
     if (this.mode === 'mounted') {
       const currentMap = tileMap || this.currentTileMap;
@@ -1864,6 +1870,20 @@ export class DragonManager {
    */
   isDragonPositionBlocked(worldX, worldY, tileMap, opts = {}) {
     if (!tileMap || typeof tileMap.checkCollision !== 'function') return false;
+    // Strict indoor diorama wall boundary for companion dragons!
+    const indoorMgr = (typeof window !== 'undefined') ? window.game?.indoorSceneManager : null;
+    if (indoorMgr?.isIndoor && indoorMgr?.activeSceneMeta?.isDiorama) {
+      const ts = tileMap.tileSize || 64;
+      const pts = [
+        [worldX + 18, worldY + 42],
+        [worldX + 46, worldY + 42],
+        [worldX + 18, worldY + 60],
+        [worldX + 46, worldY + 60]
+      ];
+      for (const [px, py] of pts) {
+        if (indoorMgr.isWorldPointBlockedByIndoorWall(px, py, ts)) return true;
+      }
+    }
     const alt = opts.flightAltitude || 0;
     if (alt >= 30) return false;
     const cat = opts.category || 'land';

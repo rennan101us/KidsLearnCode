@@ -5529,8 +5529,8 @@ class RPGApplication {
               }
             }
 
-            // 2b. Dynamic Wandering NPCs & Heroes in Play Mode
-            if (!isEditor && this.npcManager) {
+            // 2b. Dynamic Wandering NPCs & Heroes in Play Mode (NEVER inside houses/tents!)
+            if (!isEditor && this.npcManager && !this.indoorSceneManager?.isIndoor) {
               const npcEntities = this.npcManager.getEntities();
               for (const npc of npcEntities) {
                 // Base Y at feet position
@@ -5539,8 +5539,8 @@ class RPGApplication {
               }
             }
 
-            // 2c. Autonomous Wild Dragons in Play Mode
-            if (!isEditor && this.dragonManager && this.dragonManager.wildDragons) {
+            // 2c. Autonomous Wild Dragons in Play Mode (NEVER inside houses/tents!)
+            if (!isEditor && this.dragonManager && this.dragonManager.wildDragons && !this.indoorSceneManager?.isIndoor) {
               for (const wildEntity of this.dragonManager.wildDragons.values()) {
                 const baseY = wildEntity.y + 52;
                 pushYSort('wild_dragon', null, 0, 0, null, wildEntity, null, baseY);
@@ -5556,8 +5556,8 @@ class RPGApplication {
               }
             }
 
-            // 2e. Remote Players on the ground (Y-sorted against local player, NPCs, trees and houses)
-            if (!isEditor && this.multiplayerClient) {
+            // 2e. Remote Players on the ground (Y-sorted against local player, NPCs, trees and houses — hidden indoors)
+            if (!isEditor && this.multiplayerClient && !this.indoorSceneManager?.isIndoor) {
               const remoteList = Array.from(this.multiplayerClient.remotePlayers.values());
               const listToSort = (remoteList.length > 0 || this.multiplayerClient.isConnected || this.multiplayerClient.supabaseClient)
                 ? remoteList
@@ -5754,6 +5754,11 @@ class RPGApplication {
         } catch (badgeErr) {
           console.error('Error rendering local player name badge:', badgeErr);
         }
+      }
+
+      // Render Volumetric Window Godrays & Sunlit Exit Doorway when inside a Diorama House/Tent
+      if (this.indoorSceneManager?.isIndoor && this.indoorSceneManager?.activeSceneMeta?.isDiorama) {
+        this.indoorSceneManager.renderIndoorLightingOverlay(this.ctx, this.tileMap?.tileSize || 64);
       }
 
       // Render Dragon Overhead Overlays (Badges, HP Bars, Emotes, Particles, Damage Numbers)
@@ -7599,12 +7604,7 @@ class RPGApplication {
   updateHouseExpansionHUD() {
     let pill = document.getElementById('house-expand-hud-pill');
     const inHouse = Boolean(this.indoorSceneManager?.isIndoor && this.indoorSceneManager?.activeSceneId === 'house');
-    if (!inHouse) {
-      if (pill) pill.remove();
-      return;
-    }
-    const next = this.indoorSceneManager.getNextHouseExpansion?.();
-    if (!next) {
+    if (!inHouse || !this.indoorSceneManager?.canExpandAnyWing?.()) {
       if (pill) pill.remove();
       return;
     }
@@ -7613,25 +7613,107 @@ class RPGApplication {
       pill.id = 'house-expand-hud-pill';
       pill.style.cssText = 'position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:9200;display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:50px;border:3px solid #7a583e;background:#fdfbf7;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #5c3c26;transition:transform 0.08s,box-shadow 0.08s;';
       pill.addEventListener('click', () => {
-        soundFX.playPop(1.2);
-        const res = this.indoorSceneManager.expandHouse(this.tileMap, this.player, this.blocklySystem);
-        if (res?.success) {
-          this.showToast(res.message, 4000);
-          this.updateGlobalWalletPills?.();
-          this.saveProgress?.();
-          this.updateHouseExpansionHUD();
-        } else if (res?.reason) {
-          soundFX.playPop(0.75);
-          this.showToast(res.reason, 3200);
-        }
+        soundFX.playPop(1.15);
+        this.openHouseExpansionModal();
       });
       document.body.appendChild(pill);
     }
     pill.innerHTML = `
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0f8e83" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
-      <span>Expandir para ${next.name}</span>
-      <span style="padding:2px 9px;border-radius:50px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:12px;">${next.cost} moedas</span>
+      <span>Expandir Cômodos</span>
     `;
+  }
+
+  openHouseExpansionModal() {
+    const existing = document.getElementById('house-expansion-modal');
+    if (existing) existing.remove();
+
+    const mgr = this.indoorSceneManager;
+    if (!mgr) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'house-expansion-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(45,30,18,0.58);z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;font-family:Nunito,Outfit,sans-serif;';
+
+    const renderBody = () => {
+      const gold = this.blocklySystem?.playerGold || 0;
+      const wings = [
+        { dir: 'left', label: 'Ala Esquerda (Oeste)', level: mgr.houseWings.left || 0 },
+        { dir: 'north', label: 'Ala Superior (Norte)', level: mgr.houseWings.north || 0 },
+        { dir: 'right', label: 'Ala Direita (Leste)', level: mgr.houseWings.right || 0 }
+      ];
+
+      const rowsHtml = wings.map(w => {
+        const isMax = w.level >= 2;
+        const cost = w.level === 0 ? 250 : 400;
+        const canAfford = gold >= cost;
+        const subtitle = w.level === 0
+          ? 'Sem cômodo • Construir novo cômodo (6×6)'
+          : w.level === 1
+            ? 'Cômodo pequeno (6×6) • Ampliar para tamanho completo (10×8)'
+            : 'Cômodo completo (10×8) concluído';
+        const btnHtml = isMax
+          ? `<span style="padding:7px 14px;border-radius:50px;background:#e6f9f6;color:#0f8e83;border:2px solid #19c8b9;font-size:12px;font-weight:800;">Máximo</span>`
+          : `<button class="house-wing-btn" data-dir="${w.dir}" style="padding:8px 16px;border-radius:50px;border:none;background:${canAfford ? '#19c8b9' : '#d6cbb8'};color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 ${canAfford ? '#0f8e83' : '#a89b84'};white-space:nowrap;">${w.level === 0 ? 'Construir' : 'Ampliar'} · ${cost}</button>`;
+
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:#f7f3df;border:2px solid #d8ccb6;">
+            <div>
+              <div style="font-size:15px;font-weight:900;color:#794f27;">${w.label}</div>
+              <div style="font-size:12px;font-weight:700;color:#725d42;">${subtitle}</div>
+            </div>
+            ${btnHtml}
+          </div>`;
+      }).join('');
+
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:480px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 10px 0 0 rgba(92,60,38,0.28);color:#794f27;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;font-family:var(--animal-font-title,'Cinzel',serif);font-size:20px;font-weight:800;color:#794f27;">Expandir Casa</h3>
+            <button id="house-exp-close" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:50px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:14px;font-size:13px;font-weight:800;color:#0f8e83;">
+            <span>Suas Moedas</span>
+            <span>${gold} moedas</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">${rowsHtml}</div>
+        </div>`;
+
+      overlay.querySelector('#house-exp-close')?.addEventListener('click', () => {
+        soundFX.playPop(0.95);
+        overlay.remove();
+      });
+
+      overlay.querySelectorAll('.house-wing-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dir = btn.getAttribute('data-dir');
+          const res = mgr.expandHouseWing(dir, this.tileMap, this.player, this.blocklySystem);
+          if (res?.success) {
+            soundFX.playPop(1.3);
+            this.showToast(res.message, 4000);
+            this.updateGlobalWalletPills?.();
+            this.saveProgress?.();
+            this.updateHouseExpansionHUD();
+            renderBody();
+          } else if (res?.reason) {
+            soundFX.playPop(0.75);
+            this.showToast(res.reason, 3200);
+          }
+        });
+      });
+    };
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        soundFX.playPop(0.95);
+        overlay.remove();
+      }
+    });
+
+    renderBody();
+    document.body.appendChild(overlay);
   }
 
   checkAutoEnterHouseOrTent() {

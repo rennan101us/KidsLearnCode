@@ -1,105 +1,123 @@
 /**
  * IndoorSceneManager.js - Takuna (Ilha Lua)
- * Gerencia transições suaves de tela (fade-out / fade-in) exclusivamente para áreas
- * indoor (interior de casas, cavernas e fundo do mar) e eventos de transição completa
- * (como o desmaio do jogador retornando ao spawn da Ilha Lua).
+ * Gerencia transições suaves (fade-out / fade-in), Diorama 3D estilo Animal Crossing,
+ * expansão modular de cômodos (Esquerda, Direita, Cima — Pequeno 6x6 -> Grande 10x8),
+ * iluminação volumétrica (godrays nas janelas + luz solar na porta de saída),
+ * e tendas personalizadas para cada NPC.
  */
 
-export const HOUSE_EXPANSION_TIERS = [
-  { level: 1, name: 'Casa do Jogador', width: 10, height: 8, cost: 0 },
-  { level: 2, name: 'Casa Ampliada', width: 14, height: 10, cost: 250 },
-  { level: 3, name: 'Mansão da Ilha Lua', width: 18, height: 12, cost: 600 }
-];
+export const WING_COSTS = {
+  buildSmall: 250,   // Novo cômodo pequeno (6x6)
+  expandFull: 400    // Expandir cômodo para tamanho completo (10x8)
+};
 
 export const INDOOR_TEMPLATES = {
   house: {
     id: 'house',
     name: 'Casa do Jogador',
     floorTile: 'tile_ground_wood_planks',
-    wallTile: 'struct_fence_wood_segment',
+    wallTile: null, // Sem cercas! Colisão rígida pelas paredes do diorama
     isDiorama: true,
     dioramaTheme: 'house',
     width: 10,
     height: 8,
-    spawnTx: 5,
-    spawnTy: 6,
-    exitTx: 5,
-    exitTy: 7,
+    originX: 12,
+    originY: 10,
+    spawnTx: 16,
+    spawnTy: 15,
+    exitTx: 16,
+    exitTy: 17,
+    exitWidth: 2,
     allowBuilding: true
   },
   tent_arquimedes: {
     id: 'tent_arquimedes',
     name: 'Tenda do Prof. Arquimedes',
     floorTile: 'tile_ground_wood_planks',
-    wallTile: 'struct_fence_wood_segment',
+    wallTile: null,
     isDiorama: true,
     dioramaTheme: 'tent_scholar',
     width: 9,
     height: 7,
+    originX: 0,
+    originY: 0,
     spawnTx: 4,
     spawnTy: 5,
     exitTx: 4,
     exitTy: 6,
+    exitWidth: 1,
     allowBuilding: false
   },
   tent_brutus: {
     id: 'tent_brutus',
     name: 'Tenda do Ferreiro Brutus',
     floorTile: 'tile_ground_basalt',
-    wallTile: 'nature_rock_volcanic',
+    wallTile: null,
     isDiorama: true,
     dioramaTheme: 'tent_forge',
     width: 9,
     height: 7,
+    originX: 0,
+    originY: 0,
     spawnTx: 4,
     spawnTy: 5,
     exitTx: 4,
     exitTy: 6,
+    exitWidth: 1,
     allowBuilding: false
   },
   tent_ragnar: {
     id: 'tent_ragnar',
     name: 'Tenda do Caçador Ragnar',
     floorTile: 'tile_ground_wood_planks',
-    wallTile: 'struct_fence_wood_segment',
+    wallTile: null,
     isDiorama: true,
     dioramaTheme: 'tent_hunter',
     width: 9,
     height: 7,
+    originX: 0,
+    originY: 0,
     spawnTx: 4,
     spawnTy: 5,
     exitTx: 4,
     exitTy: 6,
+    exitWidth: 1,
     allowBuilding: false
   },
   tent_lyra: {
     id: 'tent_lyra',
     name: 'Tenda da Rastreadora Lyra',
     floorTile: 'tile_ground_wood_planks',
-    wallTile: 'struct_fence_wood_segment',
+    wallTile: null,
     isDiorama: true,
     dioramaTheme: 'tent_nature',
     width: 9,
     height: 7,
+    originX: 0,
+    originY: 0,
     spawnTx: 4,
     spawnTy: 5,
     exitTx: 4,
     exitTy: 6,
+    exitWidth: 1,
     allowBuilding: false
   },
   tent_adventurer: {
     id: 'tent_adventurer',
     name: 'Tenda de Acampamento',
     floorTile: 'tile_ground_wood_planks',
-    wallTile: 'struct_fence_wood_segment',
+    wallTile: null,
     isDiorama: true,
     dioramaTheme: 'tent_scholar',
     width: 9,
     height: 7,
+    originX: 0,
+    originY: 0,
     spawnTx: 4,
     spawnTy: 5,
     exitTx: 4,
     exitTy: 6,
+    exitWidth: 1,
     allowBuilding: true
   },
   cave_glacial: {
@@ -168,12 +186,13 @@ export class IndoorSceneManager {
 
     // Layouts personalizados salvos por cena indoor (ex.: casa do jogador)
     this.savedIndoorMaps = new Map();
-    this.houseRoomLevel = 1;
+    // Expansão modular por ala: 0 = não construído, 1 = cômodo pequeno (6x6), 2 = cômodo grande (10x8)
+    this.houseWings = { left: 0, right: 0, north: 0 };
 
     // Estado de transição suave (fade-out -> troca de cena -> fade-in)
     this.transition = {
       active: false,
-      phase: 'idle', // 'fade_out' | 'hold' | 'fade_in' | 'idle'
+      phase: 'idle',
       alpha: 0,
       speed: 2.8,
       holdTimer: 0,
@@ -191,10 +210,127 @@ export class IndoorSceneManager {
     return this.transition.active;
   }
 
+  getHouseRoomsLayout() {
+    const rooms = [
+      { id: 'main', label: 'Sala Principal', x0: 12, y0: 10, w: 10, h: 8 }
+    ];
+    const doorways = [];
+
+    if (this.houseWings.left === 1) {
+      rooms.push({ id: 'left', label: 'Ala Oeste', x0: 5, y0: 11, w: 6, h: 6 });
+      doorways.push({ x: 11, y: 13 }, { x: 11, y: 14 });
+    } else if (this.houseWings.left >= 2) {
+      rooms.push({ id: 'left', label: 'Ala Oeste (Ampliada)', x0: 1, y0: 10, w: 10, h: 8 });
+      doorways.push({ x: 11, y: 13 }, { x: 11, y: 14 });
+    }
+
+    if (this.houseWings.right === 1) {
+      rooms.push({ id: 'right', label: 'Ala Leste', x0: 23, y0: 11, w: 6, h: 6 });
+      doorways.push({ x: 22, y: 13 }, { x: 22, y: 14 });
+    } else if (this.houseWings.right >= 2) {
+      rooms.push({ id: 'right', label: 'Ala Leste (Ampliada)', x0: 23, y0: 10, w: 10, h: 8 });
+      doorways.push({ x: 22, y: 13 }, { x: 22, y: 14 });
+    }
+
+    if (this.houseWings.north === 1) {
+      rooms.push({ id: 'north', label: 'Ala Norte', x0: 14, y0: 3, w: 6, h: 6 });
+      doorways.push({ x: 16, y: 9 }, { x: 17, y: 9 });
+    } else if (this.houseWings.north >= 2) {
+      rooms.push({ id: 'north', label: 'Ala Norte (Ampliada)', x0: 12, y0: 1, w: 10, h: 8 });
+      doorways.push({ x: 16, y: 9 }, { x: 17, y: 9 });
+    }
+
+    return { rooms, doorways };
+  }
+
+  getActiveDioramaRooms() {
+    if (!this.isIndoor || !this.activeSceneMeta?.isDiorama) return { rooms: [], doorways: [] };
+    if (this.activeSceneId === 'house') {
+      return this.getHouseRoomsLayout();
+    }
+    const tpl = this.activeSceneMeta;
+    return {
+      rooms: [{ id: tpl.id, label: tpl.name, x0: tpl.originX || 0, y0: tpl.originY || 0, w: tpl.width, h: tpl.height }],
+      doorways: []
+    };
+  }
+
+  isTileInsideWalkableDiorama(tx, ty) {
+    const { rooms, doorways } = this.getActiveDioramaRooms();
+    for (const r of rooms) {
+      if (tx >= r.x0 && tx < r.x0 + r.w && ty >= r.y0 && ty < r.y0 + r.h) return true;
+    }
+    for (const d of doorways) {
+      if (tx === d.x && ty === d.y) return true;
+    }
+    return false;
+  }
+
   /**
-   * Executa uma transição suave de fade-out -> callback no escuro -> fade-in.
-   * Reutilizável tanto para entradas/saídas indoor quanto para desmaio -> spawn da Ilha Lua.
+   * Strict wall collision check for BOTH player and companion dragon inside diorama rooms!
    */
+  isWorldPointBlockedByIndoorWall(worldX, worldY, tileSize = 64) {
+    if (!this.isIndoor || !this.activeSceneMeta?.isDiorama) return false;
+    const tx = Math.floor(worldX / tileSize);
+    const ty = Math.floor(worldY / tileSize);
+    return !this.isTileInsideWalkableDiorama(tx, ty);
+  }
+
+  canExpandAnyWing() {
+    return this.houseWings.left < 2 || this.houseWings.right < 2 || this.houseWings.north < 2;
+  }
+
+  expandHouseWing(direction, tileMap, player, blocklySystem = null) {
+    if (!['left', 'right', 'north'].includes(direction)) {
+      return { success: false, reason: 'Direção inválida.' };
+    }
+    const curLevel = this.houseWings[direction] || 0;
+    if (curLevel >= 2) {
+      return { success: false, reason: 'Este cômodo já está no tamanho máximo!' };
+    }
+    const cost = curLevel === 0 ? WING_COSTS.buildSmall : WING_COSTS.expandFull;
+    const gold = blocklySystem?.playerGold || 0;
+    if (gold < cost) {
+      return { success: false, reason: `Moedas insuficientes! Você precisa de ${cost} moedas.` };
+    }
+    if (blocklySystem) {
+      blocklySystem.playerGold = Math.max(0, gold - cost);
+    }
+
+    // Preserve all player-placed furniture/decor from current house before rebuilding floor
+    const prevJSON = (this.isIndoor && this.activeSceneId === 'house' && tileMap)
+      ? tileMap.toJSON()
+      : this.savedIndoorMaps.get('house');
+
+    this.houseWings[direction] = curLevel + 1;
+    this.savedIndoorMaps.delete('house');
+    const expandedJSON = this.buildIndoorMapJSON('house');
+
+    // Restore player furniture & strip any legacy fences
+    if (prevJSON?.layers) {
+      expandedJSON.layers.solid = {};
+      expandedJSON.layers.decor = {};
+      for (const layerName of ['solid', 'decor']) {
+        for (const [k, cell] of Object.entries(prevJSON.layers[layerName] || {})) {
+          if (!cell || cell.tileId === 'struct_fence_wood_segment') continue;
+          expandedJSON.layers[layerName][k] = cell;
+        }
+      }
+    }
+
+    this.savedIndoorMaps.set('house', expandedJSON);
+    if (this.isIndoor && this.activeSceneId === 'house' && tileMap) {
+      tileMap.fromJSON(expandedJSON);
+      tileMap.invalidateSpatialCaches();
+    }
+
+    const dirLabel = direction === 'left' ? 'Esquerda' : (direction === 'right' ? 'Direita' : 'Cima');
+    const actionLabel = curLevel === 0
+      ? `Novo cômodo (6×6) construído à ${dirLabel}!`
+      : `Cômodo à ${dirLabel} ampliado para tamanho completo (10×8)!`;
+    return { success: true, direction, newLevel: curLevel + 1, cost, message: actionLabel };
+  }
+
   playFadeTransition(onMidpoint, options = {}) {
     if (this.transition.active) return false;
     this.transition.active = true;
@@ -208,90 +344,17 @@ export class IndoorSceneManager {
     return true;
   }
 
-  getHouseTierMeta(level = this.houseRoomLevel) {
-    return HOUSE_EXPANSION_TIERS.find(t => t.level === level) || HOUSE_EXPANSION_TIERS[0];
-  }
-
-  getNextHouseExpansion() {
-    return HOUSE_EXPANSION_TIERS.find(t => t.level === this.houseRoomLevel + 1) || null;
-  }
-
-  getEffectiveTemplate(sceneId) {
-    const base = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
-    if (base.id !== 'house') return base;
-    const tier = this.getHouseTierMeta(this.houseRoomLevel);
-    return {
-      ...base,
-      name: tier.name,
-      width: tier.width,
-      height: tier.height,
-      spawnTx: Math.floor(tier.width / 2),
-      spawnTy: tier.height - 2,
-      exitTx: Math.floor(tier.width / 2),
-      exitTy: tier.height - 1
-    };
-  }
-
-  expandHouse(tileMap, player, blocklySystem = null) {
-    const next = this.getNextHouseExpansion();
-    if (!next) return { success: false, reason: 'Sua casa já está no tamanho máximo (Mansão)!' };
-    const gold = blocklySystem?.playerGold || 0;
-    if (gold < next.cost) {
-      return { success: false, reason: `Moedas insuficientes! Expandir para ${next.name} custa ${next.cost} moedas.` };
-    }
-    if (blocklySystem) {
-      blocklySystem.playerGold = Math.max(0, gold - next.cost);
-    }
-
-    const prevJSON = (this.isIndoor && this.activeSceneId === 'house' && tileMap)
-      ? tileMap.toJSON()
-      : this.savedIndoorMaps.get('house');
-
-    const prevTier = this.getHouseTierMeta(this.houseRoomLevel);
-    this.houseRoomLevel = next.level;
-    const newTpl = this.getEffectiveTemplate('house');
-    this.savedIndoorMaps.delete('house');
-    const expandedJSON = this.buildIndoorMapJSON('house');
-
-    if (prevJSON?.layers) {
-      const copyLayer = (layerName) => {
-        const src = prevJSON.layers[layerName] || {};
-        const dst = expandedJSON.layers[layerName] || {};
-        for (const [k, cell] of Object.entries(src)) {
-          const [x, y] = k.split(',').map(Number);
-          if (x <= 0 || y <= 0 || x >= prevTier.width - 1 || y >= prevTier.height - 1) continue;
-          if (!cell || cell.tileId === prevTier.wallTile) continue;
-          dst[k] = cell;
-        }
-      };
-      expandedJSON.layers.solid = Object.fromEntries(
-        Object.entries(expandedJSON.layers.solid).filter(([k]) => {
-          const [x, y] = k.split(',').map(Number);
-          return x === 0 || y === 0 || x === newTpl.width - 1 || y === newTpl.height - 1;
-        })
-      );
-      expandedJSON.layers.decor = {};
-      copyLayer('solid');
-      copyLayer('decor');
-    }
-
-    this.savedIndoorMaps.set('house', expandedJSON);
-    if (this.isIndoor && this.activeSceneId === 'house' && tileMap) {
-      tileMap.fromJSON(expandedJSON);
-      tileMap.invalidateSpatialCaches();
-      this.activeSceneMeta = newTpl;
-      if (player) {
-        player.x = Math.min(player.x, (newTpl.width - 2) * 64);
-        player.y = Math.min(player.y, (newTpl.height - 2) * 64);
-      }
-    }
-    return { success: true, tier: next, message: `Parabéns! Sua casa foi expandida para ${next.name} (${next.width}×${next.height})!` };
-  }
-
   buildIndoorMapJSON(sceneId) {
-    const tpl = this.getEffectiveTemplate(sceneId);
+    const tpl = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
     if (this.savedIndoorMaps.has(tpl.id)) {
-      return this.savedIndoorMaps.get(tpl.id);
+      const saved = this.savedIndoorMaps.get(tpl.id);
+      // Clean any legacy fences out of saved house maps automatically!
+      if (tpl.id === 'house' && saved?.layers?.solid) {
+        for (const [k, c] of Object.entries(saved.layers.solid)) {
+          if (c?.tileId === 'struct_fence_wood_segment') delete saved.layers.solid[k];
+        }
+      }
+      return saved;
     }
 
     const ground = {};
@@ -309,138 +372,135 @@ export class IndoorSceneManager {
       }
     };
 
-    for (let y = 0; y < tpl.height; y++) {
-      for (let x = 0; x < tpl.width; x++) {
-        const key = `${x},${y}`;
-        let floor = tpl.floorTile;
-        // Caverna Gelada: puzzle completo estilo Ice Path + câmara secreta do Gelo Eterno
-        if (tpl.id === 'cave_glacial') {
-          const isSecretRoom = (x >= 11 && x <= 14 && y >= 1 && y <= 2);
-          floor = (y === 1 || y >= 9 || isSecretRoom) ? 'tile_ground_snow' : 'tile_ground_ice';
-        }
-        ground[key] = { tileId: floor, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
-        const isBorder = (x === 0 || y === 0 || x === tpl.width - 1 || y === tpl.height - 1);
-        const isExitDoor = (x === tpl.exitTx && y === tpl.exitTy);
-        if (isBorder && !isExitDoor) {
-          solid[key] = { tileId: tpl.wallTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
-        }
-      }
-    }
-
-    // Starter cozy furniture inside Player's House (all movable/customizable!)
     if (tpl.id === 'house') {
-      place(decor, 4, 3, 'prop_round_rug', 2, 2);
-      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
-      place(solid, 2, 1, 'prop_table_lamp', 1, 1);
-      place(solid, 7, 1, 'prop_bookshelf_wood', 1, 2);
-      place(solid, 8, 5, 'prop_indoor_plant', 1, 1);
-    }
-
-    // Personalized NPC Tent Interiors!
-    if (tpl.id === 'tent_arquimedes') {
-      place(decor, 3, 3, 'prop_round_rug', 2, 2);
-      place(solid, 1, 1, 'prop_bookshelf_wood', 1, 2);
-      place(solid, 3, 1, 'prop_table_crafting', 2, 1);
-      place(solid, 5, 2, 'prop_chair_wood', 1, 1);
-      place(solid, 7, 1, 'prop_table_lamp', 1, 1);
-      place(solid, 7, 4, 'prop_indoor_plant', 1, 1);
-    } else if (tpl.id === 'tent_brutus') {
-      place(solid, 3, 1, 'prop_fireplace_lit', 2, 2);
-      place(solid, 1, 1, 'struct_magma_brazier', 1, 1);
-      place(solid, 6, 1, 'prop_table_crafting', 2, 1);
-      place(solid, 1, 4, 'prop_volcanic_barrel', 1, 1);
-      place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
-    } else if (tpl.id === 'tent_ragnar') {
-      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
-      place(solid, 6, 1, 'training_dummy_straw', 1, 1);
-      place(solid, 4, 2, 'prop_dining_table', 2, 1);
-      place(solid, 4, 3, 'prop_chair_wood', 1, 1);
-      place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
-    } else if (tpl.id === 'tent_lyra') {
-      place(decor, 3, 3, 'prop_round_rug', 2, 2);
-      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
-      place(solid, 3, 1, 'prop_dining_table', 2, 1);
-      place(solid, 6, 1, 'prop_garden_planter', 1, 1);
-      place(solid, 7, 1, 'prop_indoor_plant', 1, 1);
-      place(solid, 7, 4, 'prop_table_lamp', 1, 1);
-    } else if (tpl.id === 'tent_adventurer') {
-      place(decor, 3, 3, 'prop_round_rug', 2, 2);
-      place(solid, 1, 1, 'prop_bed_straw', 1, 2);
-      place(solid, 6, 1, 'prop_table_lamp', 1, 1);
-    }
-
-    // Caverna dos Icebergs: Puzzle Ice Path 100% solucionável + Câmara Secreta atrás do Gelo Eterno
-    // Solução: (7,9) -> N até (7,6) -> L até (11,6) -> N até (11,3) -> O até (4,3) -> N até neve (4,1)!
-    if (tpl.id === 'cave_glacial') {
-      const iceRocks = [
-        [7, 5], [12, 6], [11, 2], [3, 3],
-        [2, 7], [5, 7], [9, 7], [13, 4], [12, 2], [13, 2], [14, 2]
-      ];
-      for (const [rx, ry] of iceRocks) {
-        solid[`${rx},${ry}`] = { tileId: 'nature_rock_ice', isRoot: true, rootX: rx, rootY: ry, rotation: 0, flipX: false };
-      }
-      // Parede de Gelo Eterno selando a câmara secreta (derretida por Ignis no backtracking do Ato 3!)
-      solid['10,1'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 1, rotation: 0, flipX: false };
-      solid['10,2'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 2, rotation: 0, flipX: false };
-
-      // Ninho Glacial no destino do puzzle Ice Path + Baú Lendário na câmara secreta
-      solid['5,1'] = { tileId: 'struct_dragon_nest_frost', isRoot: true, rootX: 5, rootY: 1, rotation: 0, flipX: false };
-      solid['13,1'] = {
-        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 13, rootY: 1, rotation: 0, flipX: false,
-        chestId: 'chest_glacial_eternal', rewardGold: 350, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
-      };
-      decor['2,9'] = { tileId: 'prop_animated_campfire', isRoot: true, rootX: 2, rootY: 9, rotation: 0, flipX: false };
-      solid['12,1'] = { tileId: 'struct_dragon_nest_abyss', isRoot: true, rootX: 12, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_water_abyss' };
-    }
-
-    // Caldeira Vulcânica: fosso de magma + 2 braseiros que solidificam a ponte central (ou Glacius/Arquimedes)
-    if (tpl.id === 'cave_volcanic') {
-      for (let y = 4; y <= 6; y++) {
-        for (let x = 1; x <= 14; x++) {
-          ground[`${x},${y}`] = { tileId: 'magma-animated', isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+      const { rooms, doorways } = this.getHouseRoomsLayout();
+      for (const r of rooms) {
+        for (let y = r.y0; y < r.y0 + r.h; y++) {
+          for (let x = r.x0; x < r.x0 + r.w; x++) {
+            ground[`${x},${y}`] = { tileId: tpl.floorTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+          }
         }
       }
-      // Fendas de magma decorativas ao redor da sala
-      for (const [mx, my] of [[2, 8], [3, 8], [12, 8], [13, 8], [5, 2], [10, 2]]) {
-        ground[`${mx},${my}`] = { tileId: 'tile_ground_magma_cracks', isRoot: true, rootX: mx, rootY: my, rotation: 0, flipX: false };
+      for (const d of doorways) {
+        ground[`${d.x},${d.y}`] = { tileId: tpl.floorTile, isRoot: true, rootX: d.x, rootY: d.y, rotation: 0, flipX: false };
       }
-      // Braseiros do puzzle no salão sul (acender ambos com E ou Ignis cria a ponte de basalto em x=7..8, y=4..6)
-      solid['4,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 4, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
-      solid['11,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 11, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
-      // Braseiros ornamentais no santuário norte
-      solid['3,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 3, rootY: 2, rotation: 0, flipX: false, lit: true };
-      solid['12,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 12, rootY: 2, rotation: 0, flipX: false, lit: true };
-      // Ninho de Obsidiana + Baú da Forja Antiga no santuário norte
-      solid['7,1'] = { tileId: 'struct_dragon_nest_magma', isRoot: true, rootX: 7, rootY: 1, rotation: 0, flipX: false };
-      solid['10,1'] = {
-        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 10, rootY: 1, rotation: 0, flipX: false,
-        chestId: 'chest_volcanic_forge', rewardGold: 300, rewardItem: { id: 'fire_stone', name: 'Pedra de Fogo', count: 3 }
-      };
-    }
 
-    // Ruína Elétrica Subterrânea: 4 Pilares Condutivos abrem a barreira central do santuário de Volt
-    if (tpl.id === 'cave_storm') {
-      for (let x = 1; x <= 14; x++) {
-        if (x === 7 || x === 8) {
-          solid[`${x},4`] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: x, rootY: 4, rotation: 0, flipX: false, barrierGroup: 'storm_ruin' };
-        } else {
-          solid[`${x},4`] = { tileId: 'tile_cliff_storm', isRoot: true, rootX: x, rootY: 4, rotation: 0, flipX: false };
+      // Cozy starter furniture inside the Main Room (ZERO fences!)
+      place(decor, 16, 13, 'prop_round_rug', 2, 2);
+      place(solid, 13, 10, 'prop_bed_straw', 1, 2);
+      place(solid, 14, 10, 'prop_table_lamp', 1, 1);
+      place(solid, 19, 10, 'prop_bookshelf_wood', 1, 2);
+      place(solid, 20, 15, 'prop_indoor_plant', 1, 1);
+    } else if (tpl.isDiorama) {
+      // NPC Tents (no fences, cozy diorama walls!)
+      for (let y = 0; y < tpl.height; y++) {
+        for (let x = 0; x < tpl.width; x++) {
+          ground[`${x},${y}`] = { tileId: tpl.floorTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
         }
       }
-      // 4 Pilares Condutivos no salão sul (ativar todos com E ou Volt libera a barreira central!)
-      for (const [px, py] of [[3, 8], [12, 8], [4, 6], [11, 6]]) {
-        solid[`${px},${py}`] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: px, rootY: py, rotation: 0, flipX: false, puzzleGroup: 'storm_ruin', charged: false };
+      if (tpl.id === 'tent_arquimedes') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 1, 0, 'prop_bookshelf_wood', 1, 2);
+        place(solid, 3, 0, 'prop_table_crafting', 2, 1);
+        place(solid, 5, 1, 'prop_chair_wood', 1, 1);
+        place(solid, 7, 0, 'prop_table_lamp', 1, 1);
+        place(solid, 7, 4, 'prop_indoor_plant', 1, 1);
+      } else if (tpl.id === 'tent_brutus') {
+        place(solid, 3, 0, 'prop_fireplace_lit', 2, 2);
+        place(solid, 1, 0, 'struct_magma_brazier', 1, 1);
+        place(solid, 6, 0, 'prop_table_crafting', 2, 1);
+        place(solid, 1, 4, 'prop_volcanic_barrel', 1, 1);
+        place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
+      } else if (tpl.id === 'tent_ragnar') {
+        place(solid, 1, 0, 'prop_bed_straw', 1, 2);
+        place(solid, 6, 0, 'training_dummy_straw', 1, 1);
+        place(solid, 4, 2, 'prop_dining_table', 2, 1);
+        place(solid, 4, 3, 'prop_chair_wood', 1, 1);
+        place(solid, 7, 4, 'prop_volcanic_barrel', 1, 1);
+      } else if (tpl.id === 'tent_lyra') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 1, 0, 'prop_bed_straw', 1, 2);
+        place(solid, 3, 0, 'prop_dining_table', 2, 1);
+        place(solid, 6, 0, 'prop_garden_planter', 1, 1);
+        place(solid, 7, 0, 'prop_indoor_plant', 1, 1);
+        place(solid, 7, 4, 'prop_table_lamp', 1, 1);
+      } else if (tpl.id === 'tent_adventurer') {
+        place(decor, 3, 3, 'prop_round_rug', 2, 2);
+        place(solid, 1, 0, 'prop_bed_straw', 1, 2);
+        place(solid, 6, 0, 'prop_table_lamp', 1, 1);
       }
-      // Mosaico de pedra no centro do santuário norte
-      for (let x = 5; x <= 10; x++) {
-        ground[`${x},2`] = { tileId: 'tile_ground_stone_mosaic', isRoot: true, rootX: x, rootY: 2, rotation: 0, flipX: false };
+    } else {
+      // Caves & Underwater scenes
+      for (let y = 0; y < tpl.height; y++) {
+        for (let x = 0; x < tpl.width; x++) {
+          const key = `${x},${y}`;
+          let floor = tpl.floorTile;
+          if (tpl.id === 'cave_glacial') {
+            const isSecretRoom = (x >= 11 && x <= 14 && y >= 1 && y <= 2);
+            floor = (y === 1 || y >= 9 || isSecretRoom) ? 'tile_ground_snow' : 'tile_ground_ice';
+          }
+          ground[key] = { tileId: floor, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+          const isBorder = (x === 0 || y === 0 || x === tpl.width - 1 || y === tpl.height - 1);
+          const isExitDoor = (x === tpl.exitTx && y === tpl.exitTy);
+          if (isBorder && !isExitDoor && tpl.wallTile) {
+            solid[key] = { tileId: tpl.wallTile, isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+          }
+        }
       }
-      // Ninho Elétrico + Baú da Tempestade no santuário norte
-      solid['6,1'] = { tileId: 'struct_dragon_nest_generic', isRoot: true, rootX: 6, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_fly_storm' };
-      solid['9,1'] = {
-        tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 9, rootY: 1, rotation: 0, flipX: false,
-        chestId: 'chest_storm_ruin', rewardGold: 400, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
-      };
+
+      if (tpl.id === 'cave_glacial') {
+        const iceRocks = [
+          [7, 5], [12, 6], [11, 2], [3, 3],
+          [2, 7], [5, 7], [9, 7], [13, 4], [12, 2], [13, 2], [14, 2]
+        ];
+        for (const [rx, ry] of iceRocks) {
+          solid[`${rx},${ry}`] = { tileId: 'nature_rock_ice', isRoot: true, rootX: rx, rootY: ry, rotation: 0, flipX: false };
+        }
+        solid['10,1'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 1, rotation: 0, flipX: false };
+        solid['10,2'] = { tileId: 'struct_eternal_ice_wall', isRoot: true, rootX: 10, rootY: 2, rotation: 0, flipX: false };
+        solid['5,1'] = { tileId: 'struct_dragon_nest_frost', isRoot: true, rootX: 5, rootY: 1, rotation: 0, flipX: false };
+        solid['13,1'] = {
+          tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 13, rootY: 1, rotation: 0, flipX: false,
+          chestId: 'chest_glacial_eternal', rewardGold: 350, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 2 }
+        };
+        decor['2,9'] = { tileId: 'prop_animated_campfire', isRoot: true, rootX: 2, rootY: 9, rotation: 0, flipX: false };
+        solid['12,1'] = { tileId: 'struct_dragon_nest_abyss', isRoot: true, rootX: 12, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_water_abyss' };
+      }
+
+      if (tpl.id === 'cave_volcanic') {
+        for (let y = 4; y <= 6; y++) {
+          for (let x = 1; x <= 14; x++) {
+            ground[`${x},${y}`] = { tileId: 'magma-animated', isRoot: true, rootX: x, rootY: y, rotation: 0, flipX: false };
+          }
+        }
+        for (let y = 4; y <= 6; y++) {
+          ground[`7,${y}`] = { tileId: 'tile_ground_magma_cracks', isRoot: true, rootX: 7, rootY: y, rotation: 0, flipX: false };
+          ground[`8,${y}`] = { tileId: 'tile_ground_magma_cracks', isRoot: true, rootX: 8, rootY: y, rotation: 0, flipX: false };
+        }
+        solid['4,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 4, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
+        solid['11,8'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 11, rootY: 8, rotation: 0, flipX: false, puzzleGroup: 'volcanic_caldera', lit: false };
+        solid['3,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 3, rootY: 2, rotation: 0, flipX: false, lit: true };
+        solid['12,2'] = { tileId: 'struct_magma_brazier', isRoot: true, rootX: 12, rootY: 2, rotation: 0, flipX: false, lit: true };
+        solid['7,2'] = { tileId: 'struct_dragon_nest_magma', isRoot: true, rootX: 7, rootY: 2, rotation: 0, flipX: false };
+        solid['13,2'] = {
+          tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 13, rootY: 2, rotation: 0, flipX: false,
+          chestId: 'chest_volcanic_caldera', rewardGold: 420, rewardItem: { id: 'fire_stone', name: 'Pedra de Fogo', count: 3 }
+        };
+      }
+
+      if (tpl.id === 'cave_storm') {
+        solid['4,7'] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: 4, rootY: 7, rotation: 0, flipX: false, puzzleGroup: 'storm_ruins', charged: false };
+        solid['11,7'] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: 11, rootY: 7, rotation: 0, flipX: false, puzzleGroup: 'storm_ruins', charged: false };
+        solid['7,5'] = { tileId: 'struct_thunder_pillar', isRoot: true, rootX: 7, rootY: 5, rotation: 0, flipX: false, puzzleGroup: 'storm_ruins', charged: false };
+        for (let x = 6; x <= 9; x++) {
+          solid[`${x},3`] = { tileId: 'tile_cliff_storm', isRoot: true, rootX: x, rootY: 3, rotation: 0, flipX: false, stormGate: true };
+        }
+        solid['7,1'] = { tileId: 'struct_dragon_nest_generic', isRoot: true, rootX: 7, rootY: 1, rotation: 0, flipX: false, eggOverride: 'dragon_fly_storm' };
+        solid['13,1'] = {
+          tileId: 'struct_treasure_chest_rare', isRoot: true, rootX: 13, rootY: 1, rotation: 0, flipX: false,
+          chestId: 'chest_storm_ruins', rewardGold: 500, rewardItem: { id: 'celestial_essence', name: 'Essência Celestial', count: 3 }
+        };
+      }
     }
 
     return {
@@ -452,7 +512,7 @@ export class IndoorSceneManager {
 
   enterIndoor(sceneId, tileMap, player, onEntered = null) {
     if (this.isIndoor || !tileMap || !player) return false;
-    const tpl = this.getEffectiveTemplate(sceneId);
+    const tpl = INDOOR_TEMPLATES[sceneId] || INDOOR_TEMPLATES.house;
 
     return this.playFadeTransition(() => {
       this.savedOverworldJSON = tileMap.toJSON();
@@ -462,7 +522,7 @@ export class IndoorSceneManager {
       tileMap.fromJSON(indoorJSON);
       tileMap.invalidateSpatialCaches();
 
-      // Desmonta automaticamente qualquer dragão ao entrar em interiores (garante puzzles justos sem voo)
+      // Desmonta automaticamente qualquer dragão ao entrar em interiores
       if (player.isMounted && player.dragonManager) {
         player.isMounted = false;
         player.dragonManager.mode = 'follow';
@@ -470,8 +530,15 @@ export class IndoorSceneManager {
         player.dragonManager.targetFlightAltitude = 0;
       }
 
-      player.x = tpl.spawnTx * (tileMap.tileSize || 64);
-      player.y = tpl.spawnTy * (tileMap.tileSize || 64);
+      const ts = tileMap.tileSize || 64;
+      player.x = tpl.spawnTx * ts;
+      player.y = tpl.spawnTy * ts;
+
+      // Posiciona o dragão companheiro dentro da sala junto ao jogador
+      if (player.dragonManager) {
+        player.dragonManager.x = player.x - 42;
+        player.dragonManager.y = player.y - 12;
+      }
 
       this.isIndoor = true;
       this.activeSceneId = tpl.id;
@@ -485,7 +552,6 @@ export class IndoorSceneManager {
     if (!this.isIndoor || !tileMap || !player) return false;
 
     return this.playFadeTransition(() => {
-      // Salva customizações do interior (ex.: móveis da casa do jogador)
       if (this.activeSceneId) {
         this.savedIndoorMaps.set(this.activeSceneId, tileMap.toJSON());
       }
@@ -496,7 +562,7 @@ export class IndoorSceneManager {
       }
       if (this.savedReturnPos) {
         player.x = this.savedReturnPos.x;
-        player.y = this.savedReturnPos.y + 32;
+        player.y = this.savedReturnPos.y + 36;
       }
 
       const prevScene = this.activeSceneId;
@@ -512,12 +578,14 @@ export class IndoorSceneManager {
   isPlayerAtExit(player, tileSize = 64) {
     if (!this.isIndoor || !this.activeSceneMeta || !player) return false;
     const tx = Math.floor((player.x + 32) / tileSize);
-    const ty = Math.floor((player.y + 48) / tileSize);
-    return tx === this.activeSceneMeta.exitTx && ty >= this.activeSceneMeta.exitTy;
+    const ty = Math.floor((player.y + 54) / tileSize);
+    const ew = this.activeSceneMeta.exitWidth || 1;
+    const inExitX = tx >= this.activeSceneMeta.exitTx && tx < this.activeSceneMeta.exitTx + ew;
+    return inExitX && ty >= this.activeSceneMeta.exitTy;
   }
 
   exportSavedIndoors() {
-    const out = { __houseRoomLevel: this.houseRoomLevel };
+    const out = { __houseSchemaV2: true, __houseWings: { ...this.houseWings } };
     for (const [id, json] of this.savedIndoorMaps.entries()) {
       out[id] = json;
     }
@@ -526,26 +594,41 @@ export class IndoorSceneManager {
 
   importSavedIndoors(data) {
     if (!data || typeof data !== 'object') return;
-    if (typeof data.__houseRoomLevel === 'number') {
-      this.houseRoomLevel = Math.max(1, Math.min(3, data.__houseRoomLevel));
+    // Automatically migrate legacy single-room/fenced houses (v1) to the new multi-room Diorama default (without expansion)
+    if (!data.__houseSchemaV2) {
+      this.houseWings = { left: 0, right: 0, north: 0 };
+      this.savedIndoorMaps.clear();
+      for (const [id, json] of Object.entries(data)) {
+        if (id.startsWith('__') || id === 'house') continue;
+        this.savedIndoorMaps.set(id, json);
+      }
+      return;
+    }
+    if (data.__houseWings && typeof data.__houseWings === 'object') {
+      this.houseWings = {
+        left: Math.max(0, Math.min(2, Number(data.__houseWings.left || 0))),
+        right: Math.max(0, Math.min(2, Number(data.__houseWings.right || 0))),
+        north: Math.max(0, Math.min(2, Number(data.__houseWings.north || 0)))
+      };
+    } else {
+      this.houseWings = { left: 0, right: 0, north: 0 };
     }
     this.savedIndoorMaps.clear();
     for (const [id, json] of Object.entries(data)) {
-      if (id === '__houseRoomLevel') continue;
+      if (id.startsWith('__')) continue;
       this.savedIndoorMaps.set(id, json);
     }
   }
 
   /**
-   * Renders Animal Crossing-style 3D Diorama walls (back plaster/canvas wall, wainscoting,
-   * windows with curtains, cutaway wooden rim, and exit doormat) in world space!
+   * Renders Animal Crossing-style 3D Diorama back walls, windows, and cutaway borders
+   * for EVERY room in the house (Main Room + Left/Right/North Wings) or NPC Tent!
    */
   renderDioramaWalls(ctx, tileSize = 64) {
     if (!this.isIndoor || !this.activeSceneMeta?.isDiorama) return;
     const tpl = this.activeSceneMeta;
-    const wPx = tpl.width * tileSize;
-    const hPx = tpl.height * tileSize;
-    const wallH = 112;
+    const { rooms, doorways } = this.getActiveDioramaRooms();
+    const wallH = 104;
 
     const themes = {
       house: { wall: '#fdf6e3', stripe: '#f5ead0', wainscot: '#c77341', trim: '#713c38', curtain: '#19c8b9', curtainDark: '#0f8e83' },
@@ -557,78 +640,172 @@ export class IndoorSceneManager {
     const th = themes[tpl.dioramaTheme] || themes.house;
 
     ctx.save();
-    // 1. Cozy floating diorama drop shadow beneath the entire room box
-    ctx.fillStyle = 'rgba(15, 10, 8, 0.42)';
-    ctx.beginPath();
-    ctx.roundRect(-14, -wallH + 14, wPx + 28, hPx + wallH + 14, 18);
-    ctx.fill();
+    // Draw each room box (North wing first so Main Room's back wall overlaps cleanly!)
+    const sortedRooms = [...rooms].sort((a, b) => a.y0 - b.y0);
+    for (const r of sortedRooms) {
+      const rx = r.x0 * tileSize;
+      const ry = r.y0 * tileSize;
+      const rw = r.w * tileSize;
+      const rh = r.h * tileSize;
 
-    // 2. North Back Wall (full diorama elevation)
-    ctx.fillStyle = th.wall;
-    ctx.fillRect(0, -wallH, wPx, wallH);
+      // Floating diorama shadow
+      ctx.fillStyle = 'rgba(12, 8, 6, 0.45)';
+      ctx.beginPath();
+      ctx.roundRect(rx - 10, ry - wallH + 10, rw + 20, rh + wallH + 12, 14);
+      ctx.fill();
 
-    // Subtle vertical wallpaper stripes or tent canvas ribs
-    ctx.fillStyle = th.stripe;
-    for (let sx = 0; sx < wPx; sx += 32) {
-      ctx.fillRect(sx, -wallH, 14, wallH - 28);
+      // North Back Wall
+      ctx.fillStyle = th.wall;
+      ctx.fillRect(rx, ry - wallH, rw, wallH);
+
+      // Subtle vertical wallpaper stripes
+      ctx.fillStyle = th.stripe;
+      for (let sx = rx; sx < rx + rw; sx += 32) {
+        ctx.fillRect(sx, ry - wallH, 14, wallH - 28);
+      }
+
+      // Wainscoting & crown trim
+      ctx.fillStyle = th.wainscot;
+      ctx.fillRect(rx, ry - 28, rw, 28);
+      ctx.fillStyle = th.trim;
+      ctx.fillRect(rx, ry - 31, rw, 4);
+      ctx.fillRect(rx, ry - wallH, rw, 8);
+
+      // Framed sunlit windows on the back wall (skip center if North doorway opens there!)
+      if (tpl.dioramaTheme === 'house') {
+        const hasNorthDoorHere = r.id === 'main' && this.houseWings.north > 0;
+        const winPositions = r.w >= 10
+          ? [rx + rw * 0.24, rx + rw * 0.76]
+          : [rx + rw * 0.5];
+        for (const wx of winPositions) {
+          if (hasNorthDoorHere && Math.abs(wx - (rx + rw * 0.5)) < 80) continue;
+          const ww = 64, wh = 46;
+          const x0 = wx - ww / 2, y0 = ry - wallH + 20;
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillRect(x0, y0, ww, wh);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(x0 + 4, y0 + 4, ww - 8, wh * 0.45);
+          ctx.strokeStyle = th.trim;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x0, y0, ww, wh);
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(wx, y0); ctx.lineTo(wx, y0 + wh);
+          ctx.moveTo(x0, y0 + wh / 2); ctx.lineTo(x0 + ww, y0 + wh / 2);
+          ctx.stroke();
+          ctx.fillStyle = th.curtain;
+          ctx.strokeStyle = th.curtainDark;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(x0 - 8, y0 - 4, 14, wh + 8, 5);
+          ctx.roundRect(x0 + ww - 6, y0 - 4, 14, wh + 8, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Cutaway wooden border frame around this room
+      ctx.strokeStyle = th.trim;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(rx - 4, ry - wallH - 4, rw + 8, rh + wallH + 8);
     }
 
-    // Wooden wainscoting along bottom of back wall
-    ctx.fillStyle = th.wainscot;
-    ctx.fillRect(0, -30, wPx, 30);
-    ctx.fillStyle = th.trim;
-    ctx.fillRect(0, -33, wPx, 4);
-    ctx.fillRect(0, -wallH, wPx, 8);
+    // Draw clean wooden archway thresholds on all active doorways between rooms
+    for (const d of doorways) {
+      const dx = d.x * tileSize;
+      const dy = d.y * tileSize;
+      ctx.fillStyle = '#995334';
+      ctx.fillRect(dx, dy, tileSize, tileSize);
+      ctx.strokeStyle = th.trim;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(dx + 2, dy + 2, tileSize - 4, tileSize - 4);
+    }
+    ctx.restore();
+  }
 
-    // Cozy framed windows on the back wall (house gets 2-3 sunlit windows)
+  /**
+   * Volumetric Golden Godrays from Back-Wall Windows + Warm Outside Sunlight Spilling Through the Exit Door!
+   * Rendered in world space AFTER floor & furniture.
+   */
+  renderIndoorLightingOverlay(ctx, tileSize = 64) {
+    if (!this.isIndoor || !this.activeSceneMeta?.isDiorama) return;
+    const tpl = this.activeSceneMeta;
+    const { rooms } = this.getActiveDioramaRooms();
+    const wallH = 104;
+    const t = performance.now() * 0.001;
+
+    ctx.save();
+    // 1. Diagonal volumetric godrays from every house window!
     if (tpl.dioramaTheme === 'house') {
-      const winPositions = tpl.width >= 14 ? [wPx * 0.22, wPx * 0.5, wPx * 0.78] : [wPx * 0.28, wPx * 0.72];
-      for (const wx of winPositions) {
-        const ww = 66, wh = 48;
-        const x0 = wx - ww / 2, y0 = -wallH + 22;
-        ctx.fillStyle = '#bae6fd';
-        ctx.fillRect(x0, y0, ww, wh);
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(x0 + 4, y0 + 4, ww - 8, wh * 0.45);
-        ctx.strokeStyle = th.trim;
-        ctx.lineWidth = 4;
-        ctx.strokeRect(x0, y0, ww, wh);
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(wx, y0); ctx.lineTo(wx, y0 + wh);
-        ctx.moveTo(x0, y0 + wh / 2); ctx.lineTo(x0 + ww, y0 + wh / 2);
-        ctx.stroke();
-        ctx.fillStyle = th.curtain;
-        ctx.strokeStyle = th.curtainDark;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.roundRect(x0 - 8, y0 - 4, 15, wh + 8, 5);
-        ctx.roundRect(x0 + ww - 7, y0 - 4, 15, wh + 8, 5);
-        ctx.fill();
-        ctx.stroke();
+      for (const r of rooms) {
+        const rx = r.x0 * tileSize;
+        const ry = r.y0 * tileSize;
+        const rw = r.w * tileSize;
+        const winPositions = r.w >= 10
+          ? [rx + rw * 0.24, rx + rw * 0.76]
+          : [rx + rw * 0.5];
+
+        for (let wi = 0; wi < winPositions.length; wi++) {
+          const wx = winPositions[wi];
+          const topY = ry - wallH + 22;
+          const beamLen = 190;
+          const slant = 42;
+          const pulse = 0.88 + 0.12 * Math.sin(t * 1.4 + wi * 1.7);
+
+          const grad = ctx.createLinearGradient(wx, topY, wx + slant, topY + beamLen);
+          grad.addColorStop(0, `rgba(254, 249, 195, ${(0.28 * pulse).toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(253, 224, 71, ${(0.14 * pulse).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(wx - 30, topY);
+          ctx.lineTo(wx + 30, topY);
+          ctx.lineTo(wx + 54 + slant, topY + beamLen);
+          ctx.lineTo(wx - 22 + slant, topY + beamLen);
+          ctx.closePath();
+          ctx.fill();
+
+          // Soft sunlit dust motes drifting inside the godray
+          ctx.fillStyle = 'rgba(255, 253, 230, 0.55)';
+          for (let m = 0; m < 4; m++) {
+            const prog = ((t * 0.14 + m * 0.25 + wi * 0.3) % 1);
+            const mx = wx - 12 + prog * (slant + 24) + Math.sin(t * 1.8 + m * 2) * 8;
+            const my = topY + 26 + prog * (beamLen - 40);
+            ctx.beginPath();
+            ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
     }
 
-    // 3. Outer 3D Diorama Wooden Cutaway Border Frame around the whole room
-    ctx.strokeStyle = th.trim;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(-4, -wallH - 4, wPx + 8, hPx + wallH + 8);
-
-    // 4. Cozy Welcome Exit Doormat at (exitTx, exitTy)
+    // 2. Warm Outside Sunlight Spilling Through the Main Room's Exit Doorway!
+    const ew = (tpl.exitWidth || 1) * tileSize;
     const ex = tpl.exitTx * tileSize;
-    const ey = tpl.exitTy * tileSize;
-    ctx.fillStyle = '#db5b58';
-    ctx.strokeStyle = '#713c38';
-    ctx.lineWidth = 2.5;
+    const ey = (tpl.exitTy + 1) * tileSize; // South wall threshold edge
+    const sunPulse = 0.88 + 0.12 * Math.sin(t * 2.1);
+
+    const doorGrad = ctx.createLinearGradient(ex + ew / 2, ey, ex + ew / 2, ey - 108);
+    doorGrad.addColorStop(0, `rgba(255, 251, 210, ${(0.72 * sunPulse).toFixed(3)})`);
+    doorGrad.addColorStop(0.38, `rgba(253, 230, 138, ${(0.36 * sunPulse).toFixed(3)})`);
+    doorGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+
+    ctx.fillStyle = doorGrad;
     ctx.beginPath();
-    ctx.roundRect(ex + 6, ey + 14, tileSize - 12, tileSize - 24, 8);
+    ctx.moveTo(ex + 6, ey);
+    ctx.lineTo(ex + ew - 6, ey);
+    ctx.lineTo(ex + ew + 22, ey - 105);
+    ctx.lineTo(ex - 22, ey - 105);
+    ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fdfbf7';
-    ctx.font = '800 10px Nunito, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SAÍDA', ex + tileSize / 2, ey + tileSize / 2 + 2);
+
+    // Bright sunlit threshold strip right at the open doorway edge
+    ctx.fillStyle = `rgba(255, 253, 232, ${(0.88 * sunPulse).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.roundRect(ex + 8, ey - 10, ew - 16, 10, 4);
+    ctx.fill();
+
     ctx.restore();
   }
 

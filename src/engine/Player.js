@@ -443,6 +443,23 @@ export class Player {
 
     const feet = this.getFeetBox(testPlayerX, testPlayerY);
 
+    // Bloqueio estrito das paredes internas de Diorama (Casa do Jogador e Tendas) — impossível atravessar paredes!
+    const indoorMgr = (typeof window !== 'undefined') ? window.game?.indoorSceneManager : null;
+    if (indoorMgr?.isIndoor && indoorMgr?.activeSceneMeta?.isDiorama) {
+      const ts = tileMap.tileSize || 64;
+      const corners = [
+        [feet.x, feet.y],
+        [feet.x + feet.w, feet.y],
+        [feet.x, feet.y + feet.h],
+        [feet.x + feet.w, feet.y + feet.h]
+      ];
+      for (const [cx, cy] of corners) {
+        if (indoorMgr.isWorldPointBlockedByIndoorWall(cx, cy, ts)) {
+          return true;
+        }
+      }
+    }
+
     // Bloqueio estrito de caminhar sobre lava/magma a pé (apenas dragões de fogo/voadores/míticos podem cruzar magma!)
     const isFireMount = isMounted && (
       activeDragon.element === 'Fogo' || activeDragon.element === 'fire' ||
@@ -457,8 +474,8 @@ export class Player {
       }
     }
 
-    // Prevenção de colisão física contra NPCs vivos que passeiam pela ilha (quando no chão ou voo rasante)
-    if (npcManager && typeof npcManager.getEntities === 'function' && flightAlt < 30) {
+    // Prevenção de colisão física contra NPCs vivos que passeiam pela ilha (apenas fora de interiores!)
+    if (!indoorMgr?.isIndoor && npcManager && typeof npcManager.getEntities === 'function' && flightAlt < 30) {
       const curFeet = this.getFeetBox(this.x, this.y);
       const npcs = npcManager.getEntities();
       for (const npc of npcs) {
