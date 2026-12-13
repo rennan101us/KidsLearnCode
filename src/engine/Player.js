@@ -74,6 +74,8 @@ export class Player {
 
     // Strict 4-way direction stack (most recent active cardinal direction has priority, no diagonal)
     this.moveStack = [];
+    this.analogDir = null;
+    this.analogSprint = false;
 
     // Animation frame timing
     this.animTimer = 0;
@@ -205,8 +207,20 @@ export class Player {
       this.keys[k] = false;
     }
     this.moveStack = [];
+    this.analogDir = null;
+    this.analogSprint = false;
     this.isMoving = false;
     this.isSprinting = false;
+  }
+
+  /**
+   * Entrada direcional do analógico virtual mobile (4 direções cardeais + sprint na borda externa)
+   * @param {'north'|'south'|'east'|'west'|null} direction
+   * @param {boolean} isSprinting
+   */
+  setAnalogInput(direction, isSprinting = false) {
+    this.analogDir = direction || null;
+    this.analogSprint = Boolean(direction && isSprinting);
   }
 
   getCardinalDirection(k) {
@@ -278,9 +292,9 @@ export class Player {
     if (this.hitFlashTimer > 0) this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
-    // Se estiver sentado no banco ou deitado na cama, qualquer tecla WASD levanta suavemente
+    // Se estiver sentado no banco ou deitado na cama, qualquer tecla WASD ou analógico levanta suavemente
     if (this.restPose) {
-      if (this.moveStack.length > 0) {
+      if (this.moveStack.length > 0 || this.analogDir) {
         if (this._restReturnPos) {
           this.x = this._restReturnPos.x;
           this.y = this._restReturnPos.y;
@@ -319,7 +333,7 @@ export class Player {
 
     if (this.isCelebrating) {
       this.celebrateTimer += dt;
-      if (this.moveStack.length > 0 && this.celebrateTimer > 0.18) {
+      if ((this.moveStack.length > 0 || this.analogDir) && this.celebrateTimer > 0.18) {
         this.isCelebrating = false;
         this._preCelebrateDirection = null;
       }
@@ -328,7 +342,7 @@ export class Player {
     // Sistema de Velocidade Dinâmica Conforme Montaria & Terreno (Água vs Terra vs Voo)
     const activeDragon = this.dragonManager?.getActiveDragon();
     const isMounted = this.isMounted && !!activeDragon;
-    this.isSprinting = isMounted;
+    this.isSprinting = isMounted || Boolean(this.analogSprint && this.analogDir);
 
     if (isMounted) {
       const category = activeDragon.category;
@@ -353,7 +367,7 @@ export class Player {
 
       this.speed = this.baseSpeed * speedMult;
     } else {
-      let speed = this.baseSpeed;
+      let speed = (this.analogSprint && this.analogDir) ? this.sprintSpeed : this.baseSpeed;
       if (this.tallGrassSystem && typeof this.tallGrassSystem.getSpeedMultiplier === 'function') {
         speed *= this.tallGrassSystem.getSpeedMultiplier();
       }
@@ -372,6 +386,8 @@ export class Player {
     let activeDir = null;
     if (this.moveStack.length > 0) {
       activeDir = this.moveStack[this.moveStack.length - 1];
+    } else if (this.analogDir) {
+      activeDir = this.analogDir;
     }
 
     // Mecânica de Gelo Deslizável (estilo Ice Path de Pokémon Silver) — ativa a pé e montado no chão (não voando)!

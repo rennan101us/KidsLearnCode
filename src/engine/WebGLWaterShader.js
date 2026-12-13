@@ -252,8 +252,9 @@ export class WebGLWaterShader {
     if (!this.isSupported || !this.gl || !this.program) return null;
     const gl = this.gl;
 
-    // Full native resolution for crisp, non-pixelated cel-shaded ocean waves
-    const scale = config.resolutionScale !== undefined ? config.resolutionScale : 1.0;
+    // Escala de resolução otimizada para 60 FPS no mobile (0.75x) e 1.0x no desktop
+    const defaultScale = (typeof document !== 'undefined' && document.body?.classList?.contains('is-mobile-device')) ? 0.75 : 1.0;
+    const scale = config.resolutionScale !== undefined ? config.resolutionScale : defaultScale;
     const w = Math.max(32, Math.floor(width * scale));
     const h = Math.max(32, Math.floor(height * scale));
 

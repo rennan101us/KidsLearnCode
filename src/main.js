@@ -45,6 +45,9 @@ import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
 import { LuaDragonPuzzleManager } from './engine/LuaDragonPuzzleManager.js';
 import { LuaDragonPuzzleUI } from './ui/LuaDragonPuzzleUI.js';
+import { MobileEnvironment } from './engine/MobileEnvironment.js';
+import { MobileTouchControls } from './engine/MobileTouchControls.js';
+import { TouchDragDropManager } from './engine/TouchDragDropManager.js';
 
 function waitForGameFrame() {
   return new Promise((resolve) => {
@@ -125,6 +128,25 @@ class RPGApplication {
     this.tileMap = new TileMap();
     this.isFullLightActive = false;
     this.performanceController = new PerformanceController();
+    this.mobileEnv = new MobileEnvironment({
+      onOrientationChange: () => {
+        this._lastResizeCheck = 0;
+        if (this.mobileEnv?.isPortrait) {
+          this.mobileControls?.resetJoystick?.();
+        }
+      },
+      onFullscreenChange: () => {
+        this._lastResizeCheck = 0;
+      }
+    });
+    if (this.mobileEnv.isMobile) {
+      this.performanceController.applyMobileDefaultIfUnset();
+    }
+    this.touchDragDropManager = new TouchDragDropManager();
+    if (this.mobileEnv.isMobile || (navigator.maxTouchPoints || 0) > 0) {
+      this.touchDragDropManager.enable();
+    }
+    this.mobileControls = new MobileTouchControls(this);
     this.ySortPool = []; // Reusable object pool to achieve zero GC allocation in render loop
     this.lastRenderTimestamp = performance.now();
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
@@ -2296,6 +2318,11 @@ class RPGApplication {
     });
 
     btnEdit.addEventListener('click', () => {
+      if (this.mobileEnv?.isMobile) {
+        soundFX?.playPop(0.7);
+        this.showToast('O Modo de Edição fica indisponível em smartphones.');
+        return;
+      }
       if (!this.isAdminUser()) {
         soundFX?.playPop(0.7);
         this.showToast('O Modo de Edição é exclusivo para os Administradores da ilha.');
@@ -3300,9 +3327,11 @@ class RPGApplication {
   updateAdminAndModeUI() {
     const isEdit = this.mode === 'edit';
     const isAdmin = this.isAdminUser();
+    const isMobile = Boolean(this.mobileEnv?.isMobile);
+    const allowEditor = isAdmin && !isMobile;
 
-    // Se o usuário não for admin e de alguma forma estiver em modo edit, força retorno imediato para play mode
-    if (!isAdmin && this.mode === 'edit') {
+    // Se o usuário não for admin ou estiver no mobile e de alguma forma estiver em modo edit, força retorno imediato para play mode
+    if (!allowEditor && this.mode === 'edit') {
       this.mode = 'play';
       const btnPlay = document.getElementById('btn-mode-play');
       const btnEdit = document.getElementById('btn-mode-edit');
@@ -3312,20 +3341,20 @@ class RPGApplication {
       if (statusMode) statusMode.innerText = 'PLAY';
     }
 
-    // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores
+    // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores no Desktop
     const modeToggle = document.getElementById('mode-toggle') || document.querySelector('.mode-toggle');
     if (modeToggle) {
-      modeToggle.style.display = isAdmin ? 'flex' : 'none';
+      modeToggle.style.display = allowEditor ? 'flex' : 'none';
     }
     const btnModeEdit = document.getElementById('btn-mode-edit');
     if (btnModeEdit) {
-      btnModeEdit.style.display = isAdmin ? 'inline-flex' : 'none';
+      btnModeEdit.style.display = allowEditor ? 'inline-flex' : 'none';
     }
 
     // 1. Badge de status de persistência (Apenas no Modo de Edição)
     const saveStatus = document.getElementById('save-status');
     if (saveStatus) {
-      saveStatus.style.display = (isEdit && isAdmin) ? 'flex' : 'none';
+      saveStatus.style.display = (isEdit && allowEditor) ? 'flex' : 'none';
     }
 
     // 1b. Minimap HUD: completamente oculto no Modo de Edição para não obstruir a barra de ferramentas
@@ -3335,7 +3364,7 @@ class RPGApplication {
     }
 
     // 2. Opções admin / desenvolvedor (Colliders, Save JSON, Load JSON, Clear Map)
-    // Só devem aparecer no modo de edição para administradores autorizados
+    // Só devem aparecer no modo de edição para administradores autorizados no Desktop
     const adminButtons = [
       'btn-toggle-colliders',
       'btn-vfx-settings',
@@ -3348,7 +3377,7 @@ class RPGApplication {
     adminButtons.forEach((id) => {
       const el = document.getElementById(id);
       if (el) {
-        el.style.display = (isEdit && isAdmin) ? 'inline-flex' : 'none';
+        el.style.display = (isEdit && allowEditor) ? 'inline-flex' : 'none';
       }
     });
 
@@ -6001,6 +6030,11 @@ class RPGApplication {
           this.camera.resize(rw, rh);
         }
       }
+    }
+
+    // Sincroniza controles multi-touch mobile (throttled internamente a ~8Hz)
+    if (this.mobileControls?.enabled) {
+      this.mobileControls.syncUI(currentTime);
     }
 
     // Freeze gameplay update when disconnected from network

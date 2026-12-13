@@ -976,6 +976,22 @@ export class ScratchBlockEngine {
         this.draggedBlockTemplate = null;
       });
 
+      // Mobile accessible shortcut: toque simples adiciona o bloco à mesa quando não houve arraste
+      card.addEventListener('click', (e) => {
+        if (!document.body.classList.contains('is-mobile-device')) return;
+        if (document.body.classList.contains('is-touch-dragging')) return;
+        e.preventDefault();
+        const newBlock = this.instantiateBlock(tmpl);
+        this.blocksInWorkspace.push(newBlock);
+        this.renderWorkspace();
+        this.renderPalette();
+        this.updateCodePreview();
+        soundFX.playSnap();
+        const lastBlockEl = this.workspaceEl?.querySelector('.codekit-block:last-child');
+        if (lastBlockEl) this.spawnSnapDroplets(lastBlockEl);
+        if (this.onBlockAdded) this.onBlockAdded(newBlock);
+      });
+
       this.paletteEl.appendChild(card);
     });
   }

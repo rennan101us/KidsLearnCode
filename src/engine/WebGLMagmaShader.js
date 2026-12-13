@@ -352,8 +352,10 @@ export class WebGLMagmaShader {
     const gl = this.gl;
 
     const maxDim = 2048;
-    const w = Math.min(width, maxDim);
-    const h = Math.min(height, maxDim);
+    const defaultScale = (typeof document !== 'undefined' && document.body?.classList?.contains('is-mobile-device')) ? 0.75 : 1.0;
+    const scale = config.resolutionScale !== undefined ? config.resolutionScale : defaultScale;
+    const w = Math.max(32, Math.min(Math.floor(width * scale), maxDim));
+    const h = Math.max(32, Math.min(Math.floor(height * scale), maxDim));
 
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;

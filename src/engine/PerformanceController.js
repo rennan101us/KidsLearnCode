@@ -31,6 +31,8 @@ export class PerformanceController {
     this.lastFpsHudUpdateTime = 0;
     this.lowFpsDurationMs = 0;
     this.autoDegraded = false;
+    this.isMobileProfile = false;
+    this.hasSavedConfig = false;
 
     // Callbacks de evento
     this.onSettingsChanged = null;
@@ -48,6 +50,7 @@ export class PerformanceController {
         if (saved) {
           const parsed = JSON.parse(saved);
           this.settings = { ...this.settings, ...parsed };
+          this.hasSavedConfig = true;
         }
       }
     } catch (e) {
@@ -72,11 +75,28 @@ export class PerformanceController {
   }
 
   /**
+   * Aplica o preset Mobile 60 FPS na primeira execução em smartphone
+   * (respeitando preferência manual já salva pelo usuário).
+   */
+  applyMobileDefaultIfUnset() {
+    this.isMobileProfile = true;
+    if (!this.hasSavedConfig) {
+      this.applyPreset('mobile');
+    }
+  }
+
+  /**
    * Aplica predefinições rápidas baseadas no perfil de memória / hardware
-   * @param {'4gb' | '8gb' | '16gb'} preset 
+   * @param {'mobile' | '4gb' | '8gb' | '16gb'} preset 
    */
   applyPreset(preset) {
-    if (preset === '4gb') {
+    if (preset === 'mobile') {
+      this.settings.preset = 'mobile';
+      this.settings.targetFps = 60;
+      this.settings.waterReflections = 'low';
+      this.settings.minimapFps = 8;
+      this.settings.lightingQuality = 'flat';
+    } else if (preset === '4gb') {
       this.settings.preset = '4gb';
       this.settings.targetFps = 60;
       this.settings.waterReflections = 'low';
@@ -130,34 +150,44 @@ export class PerformanceController {
       }
       this.currentFps = Math.round(sum / 30);
 
-      // Auto-safeguard de 60 FPS: se o FPS ficar abaixo de 45 por > 2s, reduz efeitos pesados automaticamente
-      if (!this.autoDegraded && this.currentFps > 0 && this.currentFps < 45) {
+      // Auto-safeguard de 60 FPS: no mobile degrada abaixo de 50 FPS; no desktop abaixo de 45 FPS
+      const lowThreshold = this.isMobileProfile ? 50 : 45;
+      const recoverThreshold = this.isMobileProfile ? 55 : 52;
+      if (!this.autoDegraded && this.currentFps > 0 && this.currentFps < lowThreshold) {
         this.lowFpsDurationMs += Math.min(dt, 100);
         if (this.lowFpsDurationMs >= 2000) {
           this.autoDegraded = true;
           this.settings.waterReflections = 'low';
-          this.settings.minimapFps = Math.min(this.settings.minimapFps || 10, 6);
+          this.settings.lightingQuality = 'flat';
+          this.settings.minimapFps = Math.min(this.settings.minimapFps || 8, 5);
         }
-      } else if (this.currentFps >= 52) {
+      } else if (this.currentFps >= recoverThreshold) {
         this.lowFpsDurationMs = Math.max(0, this.lowFpsDurationMs - dt);
       }
     }
   }
 
   getMaxDpr() {
-    if (this.autoDegraded || this.settings.preset === '4gb') return 1.0;
+    if (this.autoDegraded || this.settings.preset === '4gb' || this.settings.preset === 'mobile') return 1.0;
     if (this.settings.preset === '8gb') return 1.5;
     return 2.0;
   }
 
+  getShaderResolutionScale() {
+    if (this.autoDegraded) return 0.65;
+    if (this.isMobileProfile || this.settings.preset === 'mobile') return 0.75;
+    return 1.0;
+  }
+
   getMaxParticles() {
-    if (this.autoDegraded || this.settings.preset === '4gb') return 60;
+    if (this.autoDegraded || this.settings.preset === 'mobile') return 48;
+    if (this.settings.preset === '4gb') return 60;
     if (this.settings.preset === '8gb') return 140;
     return 260;
   }
 
   shouldSkipCloudShadows() {
-    return this.autoDegraded || this.settings.preset === '4gb';
+    return this.autoDegraded || this.settings.preset === '4gb' || this.settings.preset === 'mobile';
   }
 
   /**

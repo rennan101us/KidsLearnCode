@@ -1,0 +1,19 @@
+{
+  "name": "Ilha Lua — KidsLearnCode",
+  "short_name": "Ilha Lua",
+  "description": "Aventura 2D RPG onde crianças aprendem programação com dragões e magia.",
+  "start_url": "/play.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f8f8f0",
+  "theme_color": "#19c8b9",
+  "icons": [
+    {
+      "src": "/assets/homepage/char-dragon-volt.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

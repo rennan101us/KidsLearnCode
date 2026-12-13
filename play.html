@@ -2,7 +2,14 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#19c8b9">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ilha Lua">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="assets/homepage/char-dragon-volt.jpg">
   <title>Universo - KidsLearnCode (Ilha Lua)</title>
   <!-- Google Fonts for High-Fantasy Styling -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -147,6 +154,28 @@
           </svg>
         </button>
       </div>
+
+      <!-- Mobile-only Quick HUD Buttons (hidden on Desktop) -->
+      <button id="btn-mobile-backpack" class="action-btn mobile-only-btn" title="Abrir Mochila" aria-label="Abrir Mochila">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10z"></path>
+          <path d="M9 6V4a3 3 0 0 1 6 0v2"></path>
+          <path d="M8 14h8"></path>
+        </svg>
+      </button>
+      <button id="btn-mobile-chat" class="action-btn mobile-only-btn" title="Abrir Chat" aria-label="Abrir Chat">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+      </button>
+      <button id="btn-mobile-fullscreen" class="action-btn mobile-only-btn" title="Tela Cheia" aria-label="Entrar em Tela Cheia">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
 
       <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only) -->
       <button id="btn-p2p-friends" class="action-btn" title="Jogar com Amigos (1/4)" aria-label="Jogar com Amigos" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
@@ -2317,6 +2346,128 @@
         </div>
       </div>
     </div>
+
+  <!-- Mobile Multi-Touch Controls Layer (Active ONLY in smartphone Play Mode) -->
+  <div id="mobile-touch-layer" class="mobile-touch-layer" aria-hidden="true">
+    <!-- Left Floating Virtual Analog Stick Zone -->
+    <div id="mobile-joystick-zone" class="mobile-joystick-zone">
+      <div id="mobile-joystick-base" class="mobile-joystick-base">
+        <div class="mobile-joystick-dir mobile-dir-n" aria-hidden="true"></div>
+        <div class="mobile-joystick-dir mobile-dir-s" aria-hidden="true"></div>
+        <div class="mobile-joystick-dir mobile-dir-e" aria-hidden="true"></div>
+        <div class="mobile-joystick-dir mobile-dir-w" aria-hidden="true"></div>
+        <div id="mobile-joystick-knob" class="mobile-joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right RPG Multi-Touch Action Arc -->
+    <div id="mobile-action-cluster" class="mobile-action-cluster">
+      <!-- Dynamic Flight Ascend / Descend (Visible when flying) -->
+      <div id="mobile-flight-controls" class="mobile-flight-controls" style="display: none;">
+        <button type="button" id="btn-mobile-fly-up" class="mobile-action-btn mobile-flight-btn" aria-label="Subir Voo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+        <button type="button" id="btn-mobile-fly-down" class="mobile-action-btn mobile-flight-btn" aria-label="Descer Voo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 4 Arc Skill / Dragon Quick-Switch Buttons -->
+      <div id="mobile-skill-arc" class="mobile-skill-arc">
+        <button type="button" class="mobile-skill-btn mobile-arc-0" data-slot="0" aria-label="Habilidade 1">
+          <span class="mobile-skill-icon"></span>
+          <span class="mobile-skill-badge">1</span>
+          <span class="mobile-skill-cd" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="mobile-skill-btn mobile-arc-1" data-slot="1" aria-label="Habilidade 2">
+          <span class="mobile-skill-icon"></span>
+          <span class="mobile-skill-badge">2</span>
+          <span class="mobile-skill-cd" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="mobile-skill-btn mobile-arc-2" data-slot="2" aria-label="Habilidade 3">
+          <span class="mobile-skill-icon"></span>
+          <span class="mobile-skill-badge">3</span>
+          <span class="mobile-skill-cd" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="mobile-skill-btn mobile-arc-3" data-slot="3" aria-label="Habilidade 4">
+          <span class="mobile-skill-icon"></span>
+          <span class="mobile-skill-badge">4</span>
+          <span class="mobile-skill-cd" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <!-- Contextual Interact / Pickup Button (Appears near objects/NPCs/drops) -->
+      <button type="button" id="btn-mobile-interact" class="mobile-action-btn mobile-interact-btn" aria-label="Interagir ou Coletar" style="display: none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path>
+          <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"></path>
+          <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"></path>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+        </svg>
+        <span id="mobile-interact-label">Interagir</span>
+      </button>
+
+      <!-- Primary Mount / Dismount Button -->
+      <button type="button" id="btn-mobile-mount" class="mobile-action-btn mobile-primary-btn" aria-label="Montar ou Desmontar Dragão">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L4 7l8 5 8-5-8-5z"></path>
+          <path d="M4 17l8 5 8-5"></path>
+          <path d="M4 12l8 5 8-5"></path>
+        </svg>
+        <span id="mobile-mount-label">Montar</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- iOS Safari PWA Install Banner (Animal Island UI) -->
+  <div id="mobile-ios-pwa-banner" class="mobile-ios-pwa-banner" role="dialog" aria-label="Jogar em Tela Cheia no iPhone" aria-hidden="true" style="display: none;">
+    <div class="mobile-ios-pwa-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+        <polyline points="16 6 12 2 8 6"></polyline>
+        <line x1="12" y1="2" x2="12" y2="15"></line>
+      </svg>
+    </div>
+    <div class="mobile-ios-pwa-text">
+      <strong>Tela cheia no iPhone</strong>
+      <span>Toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b> para jogar sem barras do Safari.</span>
+    </div>
+    <button type="button" id="btn-close-ios-pwa-banner" class="mobile-ios-pwa-close" aria-label="Fechar aviso">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Mobile Portrait -> Landscape Orientation Guard Overlay (Animal Island UI) -->
+  <div id="mobile-rotate-overlay" class="mobile-rotate-overlay" role="alertdialog" aria-modal="true" aria-hidden="true" style="display: none;">
+    <div class="mobile-rotate-card">
+      <div class="mobile-rotate-svg-wrap" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="68" height="68" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="18" y="8" width="28" height="48" rx="6"></rect>
+          <line x1="28" y1="49" x2="36" y2="49"></line>
+          <path d="M52 24a18 18 0 0 1 0 16"></path>
+          <polyline points="55 36 52 40 48 37"></polyline>
+        </svg>
+      </div>
+      <h2>Gire o celular para jogar</h2>
+      <p>A aventura na Ilha Lua funciona na horizontal (paisagem) para você usar o analógico e as habilidades com conforto.</p>
+      <button type="button" id="btn-mobile-rotate-landscape" class="mobile-rotate-btn">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Ativar Tela Cheia Horizontal</span>
+      </button>
+    </div>
+  </div>
 
   <!-- App Entrypoint Script -->
   <script type="module" src="src/main.js"></script>
