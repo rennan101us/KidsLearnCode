@@ -832,6 +832,13 @@ export class BattleArenaManager {
 
     // Limpa TODAS as partículas de combate, ações pendentes, efeitos Sakuga VFX e textos de dano ao encerrar a batalha
     this.hitstopTimer = 0;
+    if (this.lastHitCinematic) {
+      this.lastHitCinematic.active = false;
+      this.lastHitCinematic.timer = 0;
+    }
+    if (player) {
+      player.isFainting = false;
+    }
     if (dragonManager) {
       if (Array.isArray(dragonManager.combatParticles)) dragonManager.combatParticles.length = 0;
       if (Array.isArray(dragonManager.pendingTerrainActions)) dragonManager.pendingTerrainActions.length = 0;
@@ -847,12 +854,16 @@ export class BattleArenaManager {
       }
     }
 
-    this.onBattleEnd?.({
-      result: finalResult,
-      opponentType: oppType,
-      npc: npcRef,
-      defeatLine: loadout?.defeatLine || null
-    });
+    try {
+      this.onBattleEnd?.({
+        result: finalResult,
+        opponentType: oppType,
+        npc: npcRef,
+        defeatLine: loadout?.defeatLine || null
+      });
+    } catch (endErr) {
+      console.error('[BattleArenaManager] Erro em onBattleEnd (recuperado):', endErr);
+    }
   }
 
   /**

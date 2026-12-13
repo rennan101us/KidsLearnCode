@@ -24,10 +24,13 @@ export class PerformanceController {
     this.currentFps = 60;
     this.frameTime = 16.6;
     this.fpsHistory = new Float32Array(30);
+    this.fpsHistory.fill(60);
     this.fpsIndex = 0;
     this.lastFrameTime = performance.now();
     this.lastMinimapRenderTime = 0;
     this.lastFpsHudUpdateTime = 0;
+    this.lowFpsDurationMs = 0;
+    this.autoDegraded = false;
 
     // Callbacks de evento
     this.onSettingsChanged = null;
@@ -126,7 +129,36 @@ export class PerformanceController {
         sum += this.fpsHistory[i];
       }
       this.currentFps = Math.round(sum / 30);
+
+      // Auto-safeguard de 60 FPS: se o FPS ficar abaixo de 45 por > 2s, reduz efeitos pesados automaticamente
+      if (!this.autoDegraded && this.currentFps > 0 && this.currentFps < 45) {
+        this.lowFpsDurationMs += Math.min(dt, 100);
+        if (this.lowFpsDurationMs >= 2000) {
+          this.autoDegraded = true;
+          this.settings.waterReflections = 'low';
+          this.settings.lightingQuality = 'flat';
+          this.settings.minimapFps = Math.min(this.settings.minimapFps || 10, 6);
+        }
+      } else if (this.currentFps >= 52) {
+        this.lowFpsDurationMs = Math.max(0, this.lowFpsDurationMs - dt);
+      }
     }
+  }
+
+  getMaxDpr() {
+    if (this.autoDegraded || this.settings.preset === '4gb') return 1.0;
+    if (this.settings.preset === '8gb') return 1.5;
+    return 2.0;
+  }
+
+  getMaxParticles() {
+    if (this.autoDegraded || this.settings.preset === '4gb') return 60;
+    if (this.settings.preset === '8gb') return 140;
+    return 260;
+  }
+
+  shouldSkipCloudShadows() {
+    return this.autoDegraded || this.settings.preset === '4gb';
   }
 
   /**

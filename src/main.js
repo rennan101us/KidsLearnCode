@@ -166,6 +166,7 @@ class RPGApplication {
       this.updateDragonSkillBar?.();
     };
     this.battleArena.onBattleEnd = ({ result, opponentType, npc, defeatLine }) => {
+      if (this.camera) this.camera.zoom = 1.0;
       document.body.classList.remove('battle-mode-active');
       document.getElementById('battle-arena-hud')?.classList.remove('visible');
       document.getElementById('battle-low-hp-vignette')?.classList.remove('active');
@@ -5907,8 +5908,22 @@ class RPGApplication {
   }
 
   gameLoop(currentTime) {
+    try {
+      this._gameLoopStep(currentTime);
+    } catch (loopErr) {
+      const now = performance.now();
+      if (!this._lastLoopErrLog || now - this._lastLoopErrLog > 2000) {
+        this._lastLoopErrLog = now;
+        console.error('[GameLoop] Erro recuperado automaticamente (sem travar):', loopErr);
+      }
+    } finally {
+      requestAnimationFrame((t) => this.gameLoop(t));
+    }
+  }
+
+  _gameLoopStep(currentTime) {
     // Clamping estrito para evitar saltos temporais de física quando a aba fica em segundo plano (máx ~30 FPS step)
-    const deltaTime = Math.min(Math.max(0, currentTime - this.lastTime), 33.34);
+    let deltaTime = Math.min(Math.max(0, currentTime - this.lastTime), 33.34);
     this.lastTime = currentTime;
 
     // Atualiza estatísticas do PerformanceController
@@ -5937,7 +5952,6 @@ class RPGApplication {
       const minFrameInterval = (targetFps >= 120) ? 0 : (1000 / targetFps) - 2;
       const timeSinceLastRender = currentTime - (this.lastRenderTimestamp || 0);
       if (minFrameInterval > 0 && timeSinceLastRender < minFrameInterval) {
-        requestAnimationFrame((t) => this.gameLoop(t));
         return;
       }
       this.lastRenderTimestamp = currentTime;
@@ -5953,22 +5967,24 @@ class RPGApplication {
       this.fpsTimer = 0;
     }
 
-    // Auto sync canvas resolution to actual DOM wrapper size if changed
-    const rect = this.canvasWrapper.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      const rw = Math.round(rect.width);
-      const rh = Math.round(rect.height);
-      if (this.canvas.width !== rw || this.canvas.height !== rh) {
-        this.canvas.width = rw;
-        this.canvas.height = rh;
-        this.camera.resize(rw, rh);
+    // Auto sync canvas resolution to actual DOM wrapper size (throttled a cada 500ms para evitar reflow 60x/s)
+    if (!this._lastResizeCheck || currentTime - this._lastResizeCheck >= 500) {
+      this._lastResizeCheck = currentTime;
+      const rect = this.canvasWrapper.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const rw = Math.round(rect.width);
+        const rh = Math.round(rect.height);
+        if (this.canvas.width !== rw || this.canvas.height !== rh) {
+          this.canvas.width = rw;
+          this.canvas.height = rh;
+          this.camera.resize(rw, rh);
+        }
       }
     }
 
     // Freeze gameplay update when disconnected from network
     if (this.isNetworkDisconnected) {
       this.render();
-      requestAnimationFrame((t) => this.gameLoop(t));
       return;
     }
 
@@ -5980,7 +5996,6 @@ class RPGApplication {
     if (this.mode === 'play' && this.battleArena?.updateHitstop(dtSec)) {
       this.battleArena.updateVisualsDuringHitstop(dtSec);
       this.render();
-      requestAnimationFrame((t) => this.gameLoop(t));
       return;
     }
 
@@ -6264,8 +6279,14 @@ class RPGApplication {
       } : null;
       this.tallGrassSystem.update(deltaTime, this.mode === 'play' ? this.player : null, grassBounds);
     }
-    if (this.cloudShadowsOverlay) {
+    if (this.cloudShadowsOverlay && !this.performanceController?.shouldSkipCloudShadows?.()) {
       this.cloudShadowsOverlay.update(deltaTime);
+    }
+
+    // Teto dinâmico de partículas para manter 60 FPS em hardware mínimo
+    const maxParticles = this.performanceController?.getMaxParticles?.() || 140;
+    if (this.dragonManager?.combatParticles && this.dragonManager.combatParticles.length > maxParticles) {
+      this.dragonManager.combatParticles.splice(0, this.dragonManager.combatParticles.length - maxParticles);
     }
 
     // Render pass
@@ -6273,8 +6294,6 @@ class RPGApplication {
 
     // Render Minimap pass with performance throttling
     this.minimap.render(this.mode === 'edit', this.performanceController);
-
-    requestAnimationFrame((t) => this.gameLoop(t));
   }
 
   render() {
