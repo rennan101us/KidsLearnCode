@@ -148,6 +148,7 @@ export class LuaDragonPuzzleManager {
           coreBounds: { minX, maxX, minY, maxY },
           iceSet,
           exitTiles: [],
+          parBlocks: 4,
           rewardXP: 85,
           rewardGold: 45
         });
@@ -202,6 +203,7 @@ export class LuaDragonPuzzleManager {
           coreBounds: { minX, maxX, minY, maxY },
           boulderCoords: data.boulders.map(b => [b.tx, b.ty]),
           totemCoords: data.totems.map(t => [t.tx, t.ty]),
+          parBlocks: 5,
           rewardXP: 95,
           rewardGold: 55
         });
@@ -264,6 +266,7 @@ export class LuaDragonPuzzleManager {
           gens: data.gens,
           bridgeGroups: Array.from(data.bridgeGroups),
           isLighthouse,
+          parBlocks: isLighthouse ? 6 : 5,
           rewardXP: isLighthouse ? 140 : 105,
           rewardGold: isLighthouse ? 80 : 60
         });
@@ -626,51 +629,24 @@ export class LuaDragonPuzzleManager {
       statusMessage: this.statusMessage
     });
 
-    // Achata os blocos (expandindo loops 'para') em passos executáveis mantendo referência ao blockId
-    const plan = this._flattenBlocks(blocks);
-    let bumped = false;
-    let solvedEarly = false;
-
-    for (const step of plan) {
-      if (this._runToken !== myToken || !this.activePuzzle) return;
-
-      this.activeBlockId = step.blockId;
-      this.ui?.updateExecutionState({
-        isRunning: true,
-        activeBlockId: step.blockId,
-        statusKind: 'running',
-        statusMessage: step.label
-      });
-
-      if (step.kind === 'move') {
-        const res = await this._executeMoveStep(step.dir, step.steps, myToken);
-        if (this._runToken !== myToken || !this.activePuzzle) return;
-        if (res.bumped) bumped = true;
-      } else if (step.kind === 'rotate') {
-        const res = await this._executeRotateStep(step.times, myToken);
-        if (this._runToken !== myToken || !this.activePuzzle) return;
-        if (res.missed) bumped = true;
-      }
-
-      if (this._checkPuzzleSolved(puzzle)) {
-        solvedEarly = true;
-        break;
-      }
-    }
+    // Conta blocos usados para avaliar a Meta de Eficiência (Par de Blocos)
+    const usedBlockCount = this.countBlocks(blocks);
+    const execState = { stepsExecuted: 0, maxSteps: 140, bumped: false, solvedEarly: false };
+    await this._runBlockTree(blocks, myToken, execState);
 
     if (this._runToken !== myToken || !this.activePuzzle) return;
 
     this.isRunning = false;
     this.activeBlockId = null;
 
-    if (solvedEarly || this._checkPuzzleSolved(puzzle)) {
-      await this._handlePuzzleSolved(puzzle, myToken);
+    if (execState.solvedEarly || this._checkPuzzleSolved(puzzle)) {
+      await this._handlePuzzleSolved(puzzle, myToken, usedBlockCount);
       return;
     }
 
     // Não resolveu ainda: mantém blocos intactos, mostra feedback amigável e aguarda ou reseta suavemente
     this.statusKind = 'retry';
-    this.statusMessage = bumped
+    this.statusMessage = execState.bumped
       ? 'O dragão encontrou um obstáculo ou não completou o objetivo. Ajuste os blocos e tente de novo!'
       : 'Quase lá! A função terminou antes de concluir o puzzle. Ajuste os blocos e clique em Executar.';
     this.ui?.updateExecutionState({
@@ -684,6 +660,117 @@ export class LuaDragonPuzzleManager {
     await this._sleep(1150, myToken);
     if (this._runToken !== myToken || !this.activePuzzle || this.isRunning) return;
     this._restoreSnapshot(puzzle, this.initialSnapshot);
+  }
+
+  countBlocks(blocks = []) {
+    let total = 0;
+    for (const b of blocks) {
+      total += 1;
+      if (Array.isArray(b.children) && b.children.length > 0) {
+        total += this.countBlocks(b.children);
+      }
+    }
+    return total;
+  }
+
+  evaluateSensor(sensorName) {
+    const tileMap = this.game?.tileMap;
+    if (!tileMap) return false;
+    const { tx, ty } = this.dragonGridPos;
+
+    if (sensorName === 'rocha_a_frente') {
+      const facing = this.game?.dragonManager?.direction || 'east';
+      const fMap = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] };
+      const [fdx, fdy] = fMap[facing] || [1, 0];
+      const frontCell = tileMap.getTile('solid', tx + fdx, ty + fdy);
+      if (frontCell && frontCell.tileId === 'struct_volcanic_push_boulder') return true;
+      // Também verifica adjacentes imediatos para experiência amigável
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const c = tileMap.getTile('solid', tx + dx, ty + dy);
+        if (c && c.tileId === 'struct_volcanic_push_boulder') return true;
+      }
+      return false;
+    }
+
+    if (sensorName === 'poste_desligado') {
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0, -2]]) {
+        const c = tileMap.getTile('solid', tx + dx, ty + dy);
+        if (c && c.tileId === 'struct_thunder_pillar') {
+          return !c.powered;
+        }
+      }
+      return false;
+    }
+
+    return false;
+  }
+
+  async _runBlockTree(blocks, token, state) {
+    const puzzle = this.activePuzzle;
+    if (!puzzle || !Array.isArray(blocks)) return;
+
+    for (const b of blocks) {
+      if (this._runToken !== token || !this.activePuzzle || state.solvedEarly || state.stepsExecuted >= state.maxSteps) {
+        return;
+      }
+
+      if (b.type === 'repeat') {
+        const count = Math.max(1, Math.min(20, parseInt(b.count, 10) || 1));
+        const children = Array.isArray(b.children) ? b.children : [];
+        for (let i = 0; i < count; i++) {
+          await this._runBlockTree(children, token, state);
+          if (this._runToken !== token || !this.activePuzzle || state.solvedEarly || state.stepsExecuted >= state.maxSteps) {
+            return;
+          }
+        }
+      } else if (b.type === 'if_sensor') {
+        this.activeBlockId = b.id;
+        const condResult = this.evaluateSensor(b.sensor);
+        this.ui?.updateExecutionState({
+          isRunning: true,
+          activeBlockId: b.id,
+          statusKind: 'running',
+          statusMessage: `Verificando if ${b.sensor}() -> ${condResult ? 'true' : 'false'}`
+        });
+        await this._sleep(160, token);
+        if (this._runToken !== token || !this.activePuzzle) return;
+        if (condResult && Array.isArray(b.children) && b.children.length > 0) {
+          await this._runBlockTree(b.children, token, state);
+        }
+      } else if (b.type === 'move') {
+        state.stepsExecuted++;
+        const dirInfo = DIR_VECTORS[b.dir] || DIR_VECTORS.right;
+        const steps = puzzle.type === 'ice' ? 1 : Math.max(1, Math.min(25, parseInt(b.steps, 10) || 1));
+        this.activeBlockId = b.id;
+        this.ui?.updateExecutionState({
+          isRunning: true,
+          activeBlockId: b.id,
+          statusKind: 'running',
+          statusMessage: puzzle.type === 'ice' ? `Executando ${dirInfo.luaFn}()...` : `Executando ${dirInfo.luaFn}(${steps})...`
+        });
+        const res = await this._executeMoveStep(b.dir, steps, token);
+        if (this._runToken !== token || !this.activePuzzle) return;
+        if (res.bumped) state.bumped = true;
+      } else if (b.type === 'rotate') {
+        state.stepsExecuted++;
+        const times = Math.max(1, Math.min(4, parseInt(b.times, 10) || 1));
+        this.activeBlockId = b.id;
+        this.ui?.updateExecutionState({
+          isRunning: true,
+          activeBlockId: b.id,
+          statusKind: 'running',
+          statusMessage: times > 1 ? `Executando girar_raio(${times})...` : 'Executando girar_raio()...'
+        });
+        const res = await this._executeRotateStep(times, token);
+        if (this._runToken !== token || !this.activePuzzle) return;
+        if (res.missed) state.bumped = true;
+      }
+
+      if (this._checkPuzzleSolved(puzzle)) {
+        state.solvedEarly = true;
+        return;
+      }
+    }
   }
 
   _flattenBlocks(blocks, out = []) {
@@ -853,14 +940,23 @@ export class LuaDragonPuzzleManager {
     return { missed: false };
   }
 
-  async _handlePuzzleSolved(puzzle, token) {
+  async _handlePuzzleSolved(puzzle, token, usedBlockCount = 99) {
     const game = this.game;
     const isFirstTime = !this.solvedIds.has(puzzle.id);
     this.solvedIds.add(puzzle.id);
     this._saveSolvedToStorage();
 
+    const parLimit = puzzle.parBlocks || 5;
+    const earnedEfficiencyStar = usedBlockCount <= parLimit;
+    const baseXP = puzzle.rewardXP || 90;
+    const baseGold = puzzle.rewardGold || 50;
+    const finalXP = earnedEfficiencyStar ? Math.round(baseXP * 1.5) : baseXP;
+    const finalGold = earnedEfficiencyStar ? Math.round(baseGold * 1.5) : baseGold;
+
     this.statusKind = 'success';
-    this.statusMessage = 'Excelente! Sua função Lua resolveu o desafio!';
+    this.statusMessage = earnedEfficiencyStar
+      ? `Estrela de Eficiência! Resolvido em ${usedBlockCount}/${parLimit} blocos (+50% bônus)!`
+      : 'Excelente! Sua função Lua resolveu o desafio!';
     this.ui?.updateExecutionState({
       isRunning: false,
       activeBlockId: null,
@@ -868,13 +964,17 @@ export class LuaDragonPuzzleManager {
       statusMessage: this.statusMessage
     });
 
-    soundFX?.playPop?.(1.55);
+    if (earnedEfficiencyStar) {
+      soundFX?.playFanfare?.();
+    } else {
+      soundFX?.playPop?.(1.55);
+    }
 
     if (isFirstTime && game?.grantReward) {
       const ts = game.tileMap?.tileSize || 64;
       game.grantReward({
-        xp: puzzle.rewardXP || 90,
-        gold: puzzle.rewardGold || 50,
+        xp: finalXP,
+        gold: finalGold,
         items: [],
         alreadyCreditedCurrency: false,
         originWorldPos: {
@@ -890,7 +990,8 @@ export class LuaDragonPuzzleManager {
     if (this._runToken !== token) return;
 
     this.exitPuzzle({ solved: true, silent: true });
-    game?.showToast?.(`Puzzle concluído com Lua! +${puzzle.rewardXP || 90} XP e +${puzzle.rewardGold || 50} Moedas!`, 4200);
+    const starText = earnedEfficiencyStar ? ' (Estrela de Eficiência +50%!)' : '';
+    game?.showToast?.(`Puzzle concluído com Lua${starText} +${finalXP} XP e +${finalGold} Moedas!`, 4500);
   }
 
   // ---------------------------------------------------------------------------

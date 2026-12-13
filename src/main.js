@@ -48,6 +48,8 @@ import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
 import { getStoryBeatDialogue } from './engine/StoryNarrativeScript.js';
 import { OceanWhaleGuardian } from './engine/OceanWhaleGuardian.js';
+import { EclipseWorldFX } from './engine/EclipseWorldFX.js';
+import { FarmLuaAutomationUI } from './ui/FarmLuaAutomationUI.js';
 import { LuaDragonPuzzleManager } from './engine/LuaDragonPuzzleManager.js';
 import { LuaDragonPuzzleUI } from './ui/LuaDragonPuzzleUI.js';
 import { MobileEnvironment } from './engine/MobileEnvironment.js';
@@ -96,6 +98,8 @@ class RPGApplication {
     this.cromosShop = new CromosShopModal(this);
     this.storyManager = new StoryProgressionManager();
     this.oceanWhaleGuardian = new OceanWhaleGuardian(this);
+    this.eclipseWorldFX = new EclipseWorldFX(this);
+    this.farmLuaAutomationUI = new FarmLuaAutomationUI(this);
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -6274,6 +6278,11 @@ class RPGApplication {
         this.oceanWhaleGuardian.update(dtSec);
       }
 
+      // Update Eclipse World FX (living Lunar Altar orbs + Takuna silhouette in Act 5)
+      if (this.eclipseWorldFX) {
+        this.eclipseWorldFX.update(dtSec);
+      }
+
       // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
       if (this.biomeWeatherController) {
         this.biomeWeatherController.update(
@@ -6902,6 +6911,11 @@ class RPGApplication {
         } catch (chestFxErr) {
           console.error('Error rendering chest opening FX:', chestFxErr);
         }
+      }
+
+      // Render Eclipse World FX (Altar da Lua vivo & Silhueta de Takuna no Ato 5)
+      if (this.mode === 'play' && this.eclipseWorldFX) {
+        this.eclipseWorldFX.render(this.ctx, this.tileMap, this.storyManager);
       }
 
       // Render Ocean Whale Guardian in world space (above water/entities, below clouds)
@@ -9160,6 +9174,9 @@ class RPGApplication {
       },
       onOpenShop: () => {
         this.cromosShop?.open('outfits');
+      },
+      onOpenFarmLua: () => {
+        this.farmLuaAutomationUI?.open();
       },
       onChallengeBattle: (npcData) => {
         this.startHeroNpcBattleFromDialogue(npcData);
@@ -12302,12 +12319,16 @@ class RPGApplication {
           tutAvatarEl.src = npcPortrait;
         }
 
+        const pedagogyMeta = this.blocklySystem.getLessonPedagogyMode?.(lesson) || { mode: 'teach', label: 'Aprender (Teach)', hint: '' };
+        this._codingFailStreak = 0;
+
         if (codeEditor) codeEditor.value = lesson.starterLua;
         if (this.scratchEngine) {
-          this.scratchEngine.loadLessonBlocks(lesson.blocks, lesson.starterLua, lesson);
+          this.scratchEngine.loadLessonBlocks(lesson.blocks, lesson.starterLua, lesson, pedagogyMeta.mode);
         }
         if (consoleOut) {
-          consoleOut.innerHTML = `> Desafio carregado: <strong>${lesson.title}</strong>\n> Objetivo: <strong>${lesson.unlockedAssetName}</strong>\n> Arraste o bloco de encaixe para a direita e clique em 'Montar & Fabricar'!`;
+          const badgeHtml = `<span style="display:inline-block;padding:2px 8px;border-radius:50px;background:${pedagogyMeta.bg || '#e6f9f6'};color:${pedagogyMeta.color || '#0f8e83'};font-weight:800;font-size:0.74rem;margin-right:6px;">${pedagogyMeta.label}</span>`;
+          consoleOut.innerHTML = `${badgeHtml}<strong>${lesson.title}</strong>\n> Objetivo: <strong>${lesson.unlockedAssetName}</strong>\n> ${pedagogyMeta.hint}`;
         }
       }
     }
@@ -12506,12 +12527,51 @@ class RPGApplication {
       const res = this.blocklySystem.runScript(code);
 
       if (consoleOut) {
-        let outHtml = `> Montagem validada com sucesso!\n`;
-        if (res.logs && res.logs.length > 0) {
-          outHtml += res.logs.map(l => `> [OK] ${l}`).join('\n') + '\n';
+        if (res.success) {
+          this._codingFailStreak = 0;
+          let outHtml = `> Montagem validada com sucesso!\n`;
+          if (res.logs && res.logs.length > 0) {
+            outHtml += res.logs.map(l => `> [OK] ${l}`).join('\n') + '\n';
+          }
+          outHtml += `> ${res.message}\n`;
+          consoleOut.innerText = outHtml;
+        } else {
+          this._codingFailStreak = (this._codingFailStreak || 0) + 1;
+          soundFX.playErrorBuzz?.();
+          const codeCol = modal.querySelector('.codekit-code-col');
+          if (codeCol) {
+            codeCol.animate(
+              [
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(-6px)' },
+                { transform: 'translateX(6px)' },
+                { transform: 'translateX(-4px)' },
+                { transform: 'translateX(0)' }
+              ],
+              { duration: 280, easing: 'ease-out' }
+            );
+          }
+
+          const diffLines = [];
+          diffLines.push(`> Ops! Algo não saiu como esperado (Tentativa #${this._codingFailStreak}):`);
+          if (res.diff) {
+            diffLines.push(`> [Seu código fez]: ${res.diff.actualSummary}`);
+            diffLines.push(`> [Missão espera]: ${res.diff.expectedSummary}`);
+          }
+          diffLines.push(`> [Dica]: ${res.message}`);
+          if (this._codingFailStreak >= 2) {
+            diffLines.push(`> [Ajuda Extra]: Revise os blocos destacados na Mesa de Montagem ou clique em "Pedir Dica".`);
+            workspaceEl?.animate(
+              [
+                { boxShadow: '0 0 0 0 rgba(234, 88, 12, 0)' },
+                { boxShadow: '0 0 0 5px rgba(234, 88, 12, 0.45)' },
+                { boxShadow: '0 0 0 0 rgba(234, 88, 12, 0)' }
+              ],
+              { duration: 700, iterations: 2 }
+            );
+          }
+          consoleOut.innerText = diffLines.join('\n');
         }
-        outHtml += `> ${res.message}\n`;
-        consoleOut.innerText = outHtml;
         consoleOut.scrollTop = consoleOut.scrollHeight;
       }
 

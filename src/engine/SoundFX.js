@@ -68,6 +68,7 @@ export class SoundFX {
   }
 
   ensureContext() {
+    if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (AudioContext) {

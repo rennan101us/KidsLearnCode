@@ -21,6 +21,9 @@ import {
 import { LuaDragonPuzzleManager } from '../src/engine/LuaDragonPuzzleManager.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from '../src/engine/BlocklyLuaSystem.js';
 import { ScratchBlockEngine } from '../src/engine/ScratchBlockEngine.js';
+import { EclipseWorldFX } from '../src/engine/EclipseWorldFX.js';
+import { FarmingSystem } from '../src/engine/FarmingSystem.js';
+import { FarmLuaAutomationUI } from '../src/ui/FarmLuaAutomationUI.js';
 import {
   getStoryBeatDialogue,
   getReactiveMasterGreeting,
@@ -500,4 +503,75 @@ test('BlocklyLuaSystem & ScratchBlockEngine: all 42 lessons use authentic Lua an
   const bypassIf = sys.runScript('fabricar_cama("prop_bed_straw")');
   assert.equal(bypassIf.success, false, 'Bypassing `if` condition must fail multi-case validation');
   assert.ok(bypassIf.message.includes('if'), 'Failure message should guide student to use `if ... then ... end`');
+});
+
+// ============================================================================
+// 11. The 5 Golden Levers (Teach-Test-Twist, Diff, Puzzle Par/If, Eclipse FX, Farm Lua)
+// ============================================================================
+test('5 Golden Levers: Teach/Test/Twist Bug Hunt, Diff diagnostics, Puzzle Par/Sensors, EclipseWorldFX & Farm Lua Automation', async () => {
+  // 1. Teach / Test / Twist classification + Bug Hunt starter blocks + Diff
+  const sys = new BlocklyLuaSystem();
+  const scratch = new ScratchBlockEngine();
+
+  assert.equal(sys.getLessonPedagogyMode('bambu_01_chair').mode, 'teach');
+  assert.equal(sys.getLessonPedagogyMode('bambu_03_straw_bed').mode, 'test');
+  assert.equal(sys.getLessonPedagogyMode('bambu_06_cottage').mode, 'twist');
+  assert.equal(sys.getLessonPedagogyMode('takuna_final_harmony').mode, 'twist');
+
+  const twistLesson = LUA_LESSONS.find(l => l.id === 'bambu_06_cottage');
+  scratch.loadLessonBlocks(null, twistLesson.starterLua, twistLesson, 'twist');
+  assert.ok(scratch.blocksInWorkspace.length > 0, 'Twist (Bug Hunt) should pre-populate buggy starter blocks');
+  const buggyCode = scratch.generateLuaCode();
+  sys.setLesson('bambu_06_cottage');
+  const buggyRes = sys.runScript(buggyCode);
+  assert.equal(buggyRes.success, false, 'Pre-loaded Bug Hunt code must initially fail so the student can debug it');
+  assert.ok(buggyRes.diff && typeof buggyRes.diff.diagnosis === 'string', 'Failed runScript must include educational diff');
+
+  // 2. Puzzle Par & `if` Sensor evaluation
+  const pm = new LuaDragonPuzzleManager({
+    tileMap: {
+      getTile: (_layer, tx, ty) => (tx === 11 && ty === 10 ? { tileId: 'struct_volcanic_push_boulder' } : null),
+    },
+    dragonManager: { direction: 'east' },
+  });
+  pm.dragonGridPos = { tx: 10, ty: 10 };
+  assert.equal(pm.evaluateSensor('rocha_a_frente'), true);
+  assert.equal(pm.countBlocks([{ type: 'repeat', count: 3, children: [{ type: 'move' }] }]), 2);
+
+  // 3. EclipseWorldFX: 4 orbs + Takuna silhouette in Act 5
+  const story = new StoryProgressionManager();
+  const fx = new EclipseWorldFX();
+  assert.equal(fx.isTakunaVisible(story), false);
+  story.grantCrystal('crystal_code_ice');
+  story.grantCrystal('crystal_code_magma');
+  story.grantCrystal('crystal_code_thunder');
+  assert.equal(fx.isTakunaVisible(story), true, 'Takuna silhouette should appear once 3 crystals are collected');
+  story.insertCrystal('crystal_code_ice');
+  assert.equal(fx.getAltarOrbStates(story).filter(o => o.inserted).length, 1);
+  story.astraAwakened = true;
+  assert.equal(fx.isTakunaVisible(story), false, 'Takuna silhouette should disappear once Astra awakens');
+
+  // 4. Autotelic Farm Lua Automation (for + plantar + regar + if canteiro_maduro -> colher)
+  const farming = new FarmingSystem();
+  const inv = new InventorySystem();
+  inv.addItem('seed_wheat_packet', 4, { name: 'Semente de Trigo', category: 'nature' });
+  const farmUI = new FarmLuaAutomationUI({ farmingSystem: farming, inventorySystem: inv });
+
+  const farmBlocks = [
+    {
+      id: 'l1',
+      type: 'for_loop',
+      count: 3,
+      children: [
+        { id: 'a1', type: 'action', action: 'plantar_canteiro' },
+        { id: 'a2', type: 'action', action: 'regar_canteiro' },
+      ],
+    },
+  ];
+  const luaPreview = farmUI.generateLuaCode(farmBlocks);
+  assert.ok(luaPreview.includes('for i = 1, 3 do') && luaPreview.includes('regar_canteiro(i)'));
+
+  const stats = await farmUI.executeBlocks(farmBlocks, { instant: true });
+  assert.equal(stats.planted, 3, 'Should plant 3 plots via Lua for loop');
+  assert.equal(stats.watered, 3, 'Should water 3 plots via Lua for loop');
 });

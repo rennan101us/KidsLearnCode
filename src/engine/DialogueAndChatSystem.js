@@ -810,6 +810,15 @@ export class DialogueAndChatSystem {
           }
         });
       }
+      if (npcData.id === 'npc_rabbit_farmer' && callbacks.onOpenFarmLua) {
+        choices.push({
+          label: 'Programar Horta (Lua)',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenFarmLua();
+          }
+        });
+      }
       if (callbacks.onOpenCrafting) {
         choices.push({
           label: 'Abrir Bancada de Criação',
@@ -895,6 +904,13 @@ export class DialogueAndChatSystem {
           action: () => {
             this.closeNPCDialogue();
             callbacks.onOpenFerry();
+          }
+        }] : []),
+        ...(npcData.id === 'npc_rabbit_farmer' && callbacks.onOpenFarmLua ? [{
+          label: 'Programar Horta (Lua)',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenFarmLua();
           }
         }] : []),
         {

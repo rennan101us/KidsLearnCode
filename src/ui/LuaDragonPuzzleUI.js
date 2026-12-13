@@ -95,12 +95,12 @@ export class LuaDragonPuzzleUI {
       id: this._nextId(),
       ...template
     };
-    if (block.type === 'repeat') {
+    if (block.type === 'repeat' || block.type === 'if_sensor') {
       block.children = [];
       this.blocks.push(block);
       this.selectedRepeatId = block.id;
     } else if (this.selectedRepeatId) {
-      const parent = this.blocks.find(b => b.id === this.selectedRepeatId && b.type === 'repeat');
+      const parent = this.blocks.find(b => b.id === this.selectedRepeatId && (b.type === 'repeat' || b.type === 'if_sensor'));
       if (parent) {
         parent.children.push(block);
       } else {
@@ -197,6 +197,13 @@ export class LuaDragonPuzzleUI {
       </div>
 
       <div class="ldp-status ldp-status-info" id="ldp-status"></div>
+      <div class="ldp-par-bar" id="ldp-par-bar" style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;margin:0 14px 8px;border-radius:50px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:0.76rem;font-weight:800;">
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="#f59e0b" stroke="#92400e" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          <span id="ldp-par-label">Meta Ouro: até 5 blocos (+50% bônus)</span>
+        </span>
+        <span id="ldp-par-count">0 / 5</span>
+      </div>
 
       <div class="ldp-section">
         <div class="ldp-section-label">Blocos de Comando</div>
@@ -310,6 +317,24 @@ export class LuaDragonPuzzleUI {
       tpl: { type: 'repeat', count: 2 }
     });
 
+    if (this.puzzle.type === 'volcano') {
+      items.push({
+        key: 'if_boulder',
+        label: 'if rocha_a_frente() then',
+        icon: ICONS.code,
+        cls: 'ldp-pal-loop',
+        tpl: { type: 'if_sensor', sensor: 'rocha_a_frente' }
+      });
+    } else if (isStorm) {
+      items.push({
+        key: 'if_pillar',
+        label: 'if poste_desligado() then',
+        icon: ICONS.code,
+        cls: 'ldp-pal-loop',
+        tpl: { type: 'if_sensor', sensor: 'poste_desligado' }
+      });
+    }
+
     paletteEl.innerHTML = '';
     for (const item of items) {
       const btn = document.createElement('button');
@@ -344,17 +369,82 @@ export class LuaDragonPuzzleUI {
 
     if (this.blocks.length === 0) {
       listEl.innerHTML = `<div class="ldp-empty">Encaixe blocos de movimento acima para construir sua função Lua!</div>`;
-      return;
+    } else {
+      listEl.innerHTML = '';
+      this.blocks.forEach((blk, idx) => {
+        listEl.appendChild(this._createBlockElement(blk, idx, this.blocks.length, null));
+      });
     }
 
-    listEl.innerHTML = '';
-    this.blocks.forEach((blk, idx) => {
-      listEl.appendChild(this._createBlockElement(blk, idx, this.blocks.length, null));
-    });
+    const parLimit = this.puzzle?.parBlocks || 5;
+    const used = this.manager?.countBlocks ? this.manager.countBlocks(this.blocks) : this.blocks.length;
+    const parLabel = this.rootEl.querySelector('#ldp-par-label');
+    const parCount = this.rootEl.querySelector('#ldp-par-count');
+    if (parLabel) parLabel.textContent = `Meta Ouro: até ${parLimit} blocos (+50% XP/Moedas)`;
+    if (parCount) {
+      parCount.textContent = `${used} / ${parLimit}`;
+      parCount.style.color = used > parLimit ? '#b91c1c' : '#0f8e83';
+    }
   }
 
   _createBlockElement(blk, idx, total, parentRepeatId) {
     const isIce = this.puzzle?.type === 'ice';
+
+    if (blk.type === 'if_sensor') {
+      const wrap = document.createElement('div');
+      wrap.className = 'ldp-repeat-block' + (this.selectedRepeatId === blk.id ? ' ldp-repeat-selected' : '');
+
+      const head = document.createElement('div');
+      head.className = 'ldp-repeat-head';
+      head.style.background = '#059669';
+      head.innerHTML = `
+        <div class="ldp-blk-main" style="font-family: 'JetBrains Mono', monospace;">
+          <span class="ldp-blk-text">if ${blk.sensor}() then</span>
+        </div>
+        <div class="ldp-blk-actions">
+          <button type="button" class="ldp-mini-btn" data-act="up" ${idx === 0 ? 'disabled' : ''}>${ICONS.chevUp}</button>
+          <button type="button" class="ldp-mini-btn" data-act="down" ${idx === total - 1 ? 'disabled' : ''}>${ICONS.chevDown}</button>
+          <button type="button" class="ldp-mini-btn ldp-mini-del" data-act="del">${ICONS.close}</button>
+        </div>
+      `;
+
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        this.selectedRepeatId = (this.selectedRepeatId === blk.id) ? null : blk.id;
+        this._renderWorkspace();
+      });
+      head.querySelector('[data-act="up"]').addEventListener('click', () => this._moveBlock(blk.id, -1, null));
+      head.querySelector('[data-act="down"]').addEventListener('click', () => this._moveBlock(blk.id, 1, null));
+      head.querySelector('[data-act="del"]').addEventListener('click', () => this._removeBlock(blk.id, null));
+
+      const body = document.createElement('div');
+      body.className = 'ldp-repeat-body';
+      body.addEventListener('click', (e) => {
+        if (e.target === body) {
+          this.selectedRepeatId = blk.id;
+          this._renderWorkspace();
+        }
+      });
+
+      const children = Array.isArray(blk.children) ? blk.children : [];
+      if (children.length === 0) {
+        body.innerHTML = `<div class="ldp-repeat-empty">Clique aqui e adicione comandos para quando for verdadeiro</div>`;
+      } else {
+        children.forEach((child, cIdx) => {
+          body.appendChild(this._createBlockElement(child, cIdx, children.length, blk.id));
+        });
+      }
+
+      const foot = document.createElement('div');
+      foot.className = 'ldp-repeat-foot';
+      foot.style.fontFamily = "'JetBrains Mono', monospace";
+      foot.textContent = 'end';
+
+      wrap.appendChild(head);
+      wrap.appendChild(body);
+      wrap.appendChild(foot);
+      return wrap;
+    }
 
     if (blk.type === 'repeat') {
       const wrap = document.createElement('div');
@@ -470,7 +560,18 @@ export class LuaDragonPuzzleUI {
     const emitBlocks = (list, indent) => {
       for (const blk of list) {
         const active = this.activeBlockId === blk.id;
-        if (blk.type === 'repeat') {
+        if (blk.type === 'if_sensor') {
+          lines.push({
+            html: `${indent}<span class="lua-kw">if</span> <span class="lua-fn">${blk.sensor}</span>() <span class="lua-kw">then</span>`,
+            active
+          });
+          if (Array.isArray(blk.children) && blk.children.length > 0) {
+            emitBlocks(blk.children, indent + '  ');
+          } else {
+            lines.push({ html: `${indent}  <span class="lua-cmt">-- adicione comandos</span>`, active: false });
+          }
+          lines.push({ html: `${indent}<span class="lua-kw">end</span>`, active: false });
+        } else if (blk.type === 'repeat') {
           lines.push({
             html: `${indent}<span class="lua-kw">for</span> i = <span class="lua-num">1</span>, <span class="lua-num">${blk.count || 2}</span> <span class="lua-kw">do</span>`,
             active: false

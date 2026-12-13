@@ -371,26 +371,88 @@ export class ScratchBlockEngine {
     this.renderPalette();
   }
 
-  // Load modular CodeKit blocks for an NPC lesson
-  loadLessonBlocks(customBlockDefs = null, starterLua = null, lesson = null) {
+  // Load modular CodeKit blocks for an NPC lesson (supports Teach / Test / Twist-BugHunt)
+  loadLessonBlocks(customBlockDefs = null, starterLua = null, lesson = null, pedagogyMode = 'teach') {
+    this.currentPedagogyMode = pedagogyMode || 'teach';
     if (customBlockDefs && customBlockDefs.length > 0) {
       this.availableBlocks = [...customBlockDefs];
     } else if (lesson) {
-      this.availableBlocks = this.deriveLessonBlocks(lesson);
+      this.availableBlocks = this.deriveLessonBlocks(lesson, this.currentPedagogyMode);
     } else {
       this.initDefaultBlockCatalog();
     }
 
-    // Challenges start empty so the student builds the code themselves
-    this.blocksInWorkspace = [];
+    // Em modo 'twist' (Caça ao Bug), pré-carrega um código com bug para o aluno depurar!
+    if (this.currentPedagogyMode === 'twist' && lesson) {
+      this.blocksInWorkspace = this.buildBuggyStarterBlocks(lesson);
+    } else {
+      this.blocksInWorkspace = [];
+    }
 
     this.renderPalette();
     this.renderWorkspace();
     this.updateCodePreview();
   }
 
-  // Intelligent block derivation for all 41+ NPC lessons
-  deriveLessonBlocks(lesson) {
+  /**
+   * Constrói um código inicial propositalmente quebrado para desafios 'twist' (Caça ao Bug).
+   * Mantém o bug claro, justo e solucionável ajustando 1 valor ou encaixe!
+   */
+  buildBuggyStarterBlocks(lesson) {
+    const required = (this.availableBlocks || []).filter(b => !b.isDistractor);
+    if (required.length === 0) return [];
+
+    // 1. Se houver laço `for`: coloca o bloco interno dentro do laço, mas com COUNT = 1 (bug de repetição)
+    const loopTmpl = required.find(b => b.category === 'loops' && b.type === 'container');
+    if (loopTmpl) {
+      const loopInst = this.instantiateBlock(loopTmpl, { COUNT: '1' });
+      const others = required.filter(b => b.id !== loopTmpl.id);
+      if (others.length > 0) {
+        loopInst.children.push(this.instantiateBlock(others[0]));
+      }
+      const result = [loopInst];
+      for (let i = 1; i < others.length; i++) {
+        result.push(this.instantiateBlock(others[i]));
+      }
+      return result;
+    }
+
+    // 2. Se houver condicional `if`: coloca o `if` vazio e a ação FORA dele (bug de escopo condicional)
+    const ifTmpl = required.find(b => b.category === 'conditions' && b.type === 'container');
+    if (ifTmpl) {
+      const ifInst = this.instantiateBlock(ifTmpl);
+      const others = required.filter(b => b.id !== ifTmpl.id).map(b => this.instantiateBlock(b));
+      return [ifInst, ...others];
+    }
+
+    // 3. Se houver definição de função: monta o corpo da função, mas OMITE a chamada final (bug: função nunca chamada!)
+    const funcTmpl = required.find(b => b.category === 'functions' && b.type === 'container');
+    if (funcTmpl) {
+      const funcInst = this.instantiateBlock(funcTmpl);
+      const bodyBlocks = required.filter(b => b.id !== funcTmpl.id && !b.id.startsWith(`call_${funcTmpl.defaultValues?.NAME}`));
+      for (const bodyTmpl of bodyBlocks) {
+        funcInst.children.push(this.instantiateBlock(bodyTmpl));
+      }
+      return [funcInst];
+    }
+
+    // 4. Se houver variável + ação: preenche a variável com valor alternativo errado
+    const varTmpl = required.find(b => b.category === 'variables');
+    if (varTmpl) {
+      const altVal = Array.isArray(varTmpl.options?.VAL) && varTmpl.options.VAL.length > 1
+        ? varTmpl.options.VAL[1]
+        : (typeof varTmpl.defaultValues?.VAL === 'string' && !isNaN(Number(varTmpl.defaultValues.VAL)) ? '0' : 'pinheiro');
+      return required.map(b => b.id === varTmpl.id
+        ? this.instantiateBlock(b, { VAL: altVal })
+        : this.instantiateBlock(b)
+      );
+    }
+
+    return [this.instantiateBlock(required[0])];
+  }
+
+  // Intelligent block derivation for all 42 NPC lessons
+  deriveLessonBlocks(lesson, pedagogyMode = 'teach') {
     const starterLua = lesson.starterLua || '';
     const lines = starterLua.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('--'));
 
@@ -507,7 +569,7 @@ export class ScratchBlockEngine {
             type: 'container',
             label: `Repetir (${varI} = ${countStart} até [COUNT]) (for):`,
             title: `Laço de Repetição Lua (for ... do ... end): Repete as ações internas automaticamente.`,
-            defaultValues: { COUNT: countEnd },
+            defaultValues: { COUNT: (pedagogyMode === 'test' && /^\d+$/.test(countEnd) && Number(countEnd) > 1) ? '1' : countEnd },
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');

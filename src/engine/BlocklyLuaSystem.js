@@ -963,6 +963,62 @@ export class BlocklyLuaSystem {
     };
   }
 
+  /**
+   * Classifica cada lição no ciclo pedagógico Teach -> Test -> Twist (Bug Hunt):
+   * - Lição 1 de cada Mestre = 'teach' (guiada)
+   * - Lições intermediárias = 'test' (ajustar valores/parâmetros)
+   * - Última lição de cada Mestre (e clímax final) = 'twist' (Caça ao Bug com código quebrado)
+   */
+  getLessonPedagogyMode(lessonOrId) {
+    const lesson = typeof lessonOrId === 'string'
+      ? this.lessons.find(l => l.id === lessonOrId)
+      : lessonOrId;
+    if (!lesson) {
+      return { mode: 'teach', label: 'Aprender (Teach)', color: '#0f8e83', bg: '#e6f9f6', hint: 'Encaixe os blocos na ordem certa e veja o código Lua surgir ao lado!' };
+    }
+    if (lesson.id === 'takuna_final_harmony') {
+      return { mode: 'twist', label: 'Caça ao Bug (Twist)', color: '#c2410c', bg: '#ffedd5', hint: 'O Script Mestre está com um bug! Encontre o erro e conserte para despertar Astra.' };
+    }
+    const npcLessons = this.getLessonsByNpcId(lesson.npcId).filter(l => l.id !== 'takuna_final_harmony');
+    const idx = npcLessons.findIndex(l => l.id === lesson.id);
+    if (idx <= 0) {
+      return { mode: 'teach', label: 'Aprender (Teach)', color: '#0f8e83', bg: '#e6f9f6', hint: 'Encaixe os blocos e observe como cada peça vira código Lua real!' };
+    }
+    if (idx === npcLessons.length - 1 && npcLessons.length >= 2) {
+      return { mode: 'twist', label: 'Caça ao Bug (Twist)', color: '#c2410c', bg: '#ffedd5', hint: 'Caça ao Bug! O código na mesa tem um defeito — descubra o que está errado e conserte!' };
+    }
+    return { mode: 'test', label: 'Praticar (Test)', color: '#b45309', bg: '#fef3c7', hint: 'Atenção aos detalhes! Leia o objetivo e ajuste os valores dos blocos antes de executar.' };
+  }
+
+  _buildHumanDiff(lesson, logs) {
+    const expected = Array.isArray(lesson?.expectedOutput) ? lesson.expectedOutput : [];
+    const missing = expected.filter(e => !logs.includes(e));
+    const actualSummary = logs.length === 0
+      ? 'Nenhuma ação foi executada (talvez faltou chamar a função ou conectar a ação).'
+      : `Executou ${logs.length} evento(s): ${logs.slice(0, 4).join(', ')}${logs.length > 4 ? '...' : ''}`;
+    const expectedSummary = expected.length > 0
+      ? `Esperava ${expected.length} resultado(s): ${expected.slice(0, 4).join(', ')}${expected.length > 4 ? '...' : ''}`
+      : 'Execução válida sem erros.';
+
+    let diagnosis = 'Revise os valores escolhidos nos blocos e verifique se a sequência está completa.';
+    if (logs.length === 0) {
+      diagnosis = 'Seu código rodou sem disparar nenhuma ação! Verifique se chamou a função ou encaixou o bloco de ação.';
+    } else if (missing.length > 0 && expected.length > 1 && logs.length < expected.length) {
+      diagnosis = `Faltaram repetições! Seu código gerou ${logs.length} passo(s), mas a missão precisa de ${expected.length}. Verifique o número no laço \`for\`.`;
+    } else if (missing.length > 0) {
+      diagnosis = `O valor passado para a ação está diferente do esperado pela receita (faltou: ${missing[0]}). Ajuste os campos dos blocos!`;
+    }
+
+    return {
+      expected,
+      actual: logs,
+      missing,
+      actualSummary,
+      expectedSummary,
+      diagnosis
+    };
+  }
+
   isLessonCompleted(lessonId) {
     return this.completedLessons.has(lessonId);
   }
@@ -1265,12 +1321,15 @@ export class BlocklyLuaSystem {
         }
       }
 
+      const diff = isSuccess ? null : this._buildHumanDiff(lesson, logs);
+
       return {
         success: isSuccess,
         logs,
+        diff,
         message: isSuccess 
           ? `Desafio concluído com sucesso! Recompensa: ${lesson.rewardDesc}` 
-          : `O código foi executado, mas a receita não produziu o item esperado! Verifique se conectou todos os blocos necessários e se os valores estão corretos.`,
+          : (diff?.diagnosis || `O código foi executado, mas a receita não produziu o item esperado! Verifique se conectou todos os blocos necessários e se os valores estão corretos.`),
         rewardXP: lesson.rewardXP,
         rewardGold: lesson.rewardGold,
         unlockedAssetId: lesson.unlockedAssetId,

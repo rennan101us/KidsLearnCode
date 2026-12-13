@@ -756,7 +756,7 @@ export class MultiplayerClient {
     const dragonCenterX = drawX + 32;
     const dragonCenterY = dgDrawY + 28;
 
-    const mount = getDragonMountLayout(dragonId, dir);
+    const mount = getDragonMountLayout(dragonId, dir, animTimer || 0);
     const riderCenterX = dragonCenterX + mount.x;
     const riderCenterY = dragonCenterY + mount.y;
     const riderScale = mount.scale;

@@ -23,28 +23,30 @@ export const DRAGON_FOOD_ITEMS = {
 
 // Lateral values align the seated avatar with the saddle in the east-facing art.
 const mountProfiles = {
+  dragon_water_frost: { side: 176, front: 120, x: 0, y: 0, bob: 10 },
+  dragon_water_abyss: { side: 176, front: 120, x: 0, y: -6, bob: 10 },
   dragon_mythic_lua: { side: 158, front: 120, x: 8, y: 5 },
-  dragon_fly_storm: { side: 148, front: 116, x: 6, y: 9 },
-  dragon_fly_zephyr: { side: 148, front: 116, x: -3, y: 4 },
+  dragon_fly_storm: { side: 148, front: 116, x: -5, y: 1, bob: 10 },
+  dragon_fly_zephyr: { side: 148, front: 116, x: 6, y: 2, bob: 10 },
   dragon_fly_solar: { side: 158, front: 120, x: -8, y: 5 },
-  dragon_land_boulder: { side: 158, front: 120, x: 0, y: 10 },
-  dragon_land_magma: { side: 158, front: 120, x: -2, y: 11 },
-  dragon_land_forest: { side: 168, front: 120, x: -6, y: 12 },
-  dragon_water_coral: { side: 176, front: 120, x: 6, y: 2 }
+  dragon_land_boulder: { side: 158, front: 120, x: -14, y: -1, bob: 10 },
+  dragon_land_magma: { side: 158, front: 120, x: -10, y: 1, bob: 10 },
+  dragon_land_forest: { side: 168, front: 120, x: -3, y: 6, bob: 10 },
+  dragon_water_coral: { side: 176, front: 120, x: 19, y: -2, bob: 10 }
 };
 
 // SVG canvas width, canvas height, visible height and baseline in source pixels.
 const dragonArtworkBounds = {
   dragon_mythic_lua: { side: [440, 440, 327, 384], south: [440, 480, 375, 429], north: [440, 480, 374, 428] },
-  dragon_fly_storm: { side: [440, 440, 346, 394], south: [440, 480, 370, 417], north: [440, 480, 370, 417] },
-  dragon_fly_zephyr: { side: [440, 440, 415, 439], south: [138, 150, 136, 143], north: [440, 540, 459, 464] },
+  dragon_fly_storm: { side: [440, 440, 339, 389], south: [440, 480, 383, 432], north: [440, 480, 383, 432] },
+  dragon_fly_zephyr: { side: [440, 440, 381, 411], south: [440, 480, 404, 442], north: [440, 480, 403, 440] },
   dragon_fly_solar: { side: [440, 440, 375, 407], south: [440, 480, 407, 444], north: [440, 480, 407, 444] },
-  dragon_land_boulder: { side: [440, 440, 359, 399], south: [440, 480, 372, 427], north: [440, 480, 372, 426] },
-  dragon_land_magma: { side: [440, 440, 374, 407], south: [440, 480, 372, 426], north: [440, 480, 370, 425] },
-  dragon_land_forest: { side: [440, 440, 355, 398], south: [440, 480, 373, 426], north: [440, 480, 373, 427] },
-  dragon_water_coral: { side: [440, 440, 235, 337], south: [440, 480, 373, 426], north: [440, 480, 371, 425] },
-  dragon_water_abyss: { side: [440, 440, 331, 385], south: [440, 480, 372, 427], north: [440, 480, 370, 425] },
-  dragon_water_frost: { side: [440, 440, 304, 373], south: [440, 480, 372, 426], north: [440, 480, 373, 428] }
+  dragon_land_boulder: { side: [440, 440, 371, 405], south: [440, 480, 383, 428], north: [440, 480, 393, 438] },
+  dragon_land_magma: { side: [440, 440, 367, 404], south: [440, 480, 387, 434], north: [440, 480, 386, 433] },
+  dragon_land_forest: { side: [440, 440, 347, 388], south: [440, 480, 391, 435], north: [440, 480, 390, 433] },
+  dragon_water_coral: { side: [440, 440, 239, 341], south: [440, 480, 375, 428], north: [440, 480, 380, 433] },
+  dragon_water_abyss: { side: [440, 440, 326, 381], south: [440, 480, 374, 423], north: [440, 480, 387, 435] },
+  dragon_water_frost: { side: [440, 440, 313, 385], south: [440, 480, 390, 434], north: [440, 480, 389, 433] }
 };
 
 function dragonMountProfile(id) {
@@ -75,16 +77,19 @@ export function getDragonSpriteLayout(id, direction, mounted = false) {
   };
 }
 
-export function getDragonMountLayout(id, direction) {
+export function getDragonMountLayout(id, direction, time = 0) {
   const profile = dragonMountProfile(id);
   const side = direction !== 'north' && direction !== 'south';
   const sprite = getDragonSpriteLayout(id, direction, true);
+  // Follow the saddle at the same discrete 10 fps as the eight SVG frames.
+  const frame = Math.floor(time * 10) % 8;
+  const bob = (profile.bob || 0) * Math.sin(frame * Math.PI / 4);
   const originalY = side ? profile.y : direction === 'north' ? 8 : -3;
   const originalSize = side ? profile.side : profile.front;
   return {
     sprite,
     x: side ? profile.x * sprite.width / originalSize * (direction === 'west' ? -1 : 1) : 0,
-    y: sprite.top + sprite.height * (0.5 + originalY / originalSize),
+    y: sprite.top + sprite.height * (0.5 + originalY / originalSize + bob / (side ? 440 : 480)),
     scale: 1.03
   };
 }
@@ -3515,7 +3520,7 @@ export class DragonManager {
     const dragonCenterY = drawY + 28;
 
     // Offsets de Socket do Cavaleiro por Direção
-    const mount = getDragonMountLayout(dragon.id, dir);
+    const mount = getDragonMountLayout(dragon.id, dir, this.floatTimer);
     const riderCenterX = dragonCenterX + mount.x;
     const riderCenterY = dragonCenterY + mount.y;
     const riderScale = mount.scale;
