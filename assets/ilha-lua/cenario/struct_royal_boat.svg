@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" role="img">
+  <title>barnabe royal ferry</title>
+  <g transform="translate(0 0)">
+    <!-- Animated water wake & foam -->
+    <ellipse cx="160" cy="171" rx="134" ry="13" fill="#0f766e" opacity=".28"/>
+    <path d="M22 172 Q70 166 118 172 T214 172 T298 172" fill="none" stroke="#e0f7ff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+    <path d="M44 182 Q105 176 166 182 T276 182" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linecap="round" opacity=".65"/>
+
+    <!-- Rocking boat group -->
+    <g transform="translate(160 136) rotate(0) translate(-160 -136)">
+      <!-- Stern cabin & deckhouse (straight base, chunky outline) -->
+      <path d="M44 100 H104 V126 H44 Z" fill="#c77341" stroke="#713c38" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M38 94 H110 V103 H38 Z" fill="#eda65a" stroke="#713c38" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="64" y="108" width="18" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="4.5"/>
+
+      <!-- Cargo crate on deck -->
+      <path d="M202 108 H228 V126 H202 Z" fill="#ce9c76" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M202 117 H228 M215 108 V126" stroke="#713c38" stroke-width="3.2"/>
+
+      <!-- Main Mast & Crow Nest -->
+      <path d="M154 20 H168 V126 H154 Z" fill="#934a3e" stroke="#713c38" stroke-width="5.5" stroke-linejoin="round"/>
+      <path d="M142 34 H180 V46 H142 Z" fill="#c77341" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+
+      <!-- Rigging ropes -->
+      <path d="M161 28 L48 118 M161 28 L278 122" fill="none" stroke="#906547" stroke-width="3.2" stroke-linecap="round" opacity=".9"/>
+
+      <!-- Main Sail (Cream + Mint-Teal band) -->
+      <path d="M168 44 C215.98 52 237.98 84 228.188 118 H168 Z" fill="#f9dfb1" stroke="#713c38" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M171 86 C207.584 90 224.386 102 224.99 113 H171 Z" fill="#19c8b9"/>
+
+      <!-- Jib Front Sail -->
+      <path d="M154 48 C122.812 60 104.812 88 111.406 114 H154 Z" fill="#fdfbf7" stroke="#713c38" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- Animated Top Pennant Flag -->
+      <path d="M168 20 Q188 18.98 208 22.51 Q188 33.788 168 32 Z" fill="#d46d53" stroke="#713c38" stroke-width="4.5" stroke-linejoin="round"/>
+
+      <!-- Main Hull (Chunky wooden planks) -->
+      <path d="M24 126 H292 L264 168 H56 Z" fill="#c77341" stroke="#713c38" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M36 146 H280 L264 168 H56 Z" fill="#934a3e"/>
+      <path d="M32 138 H286 M46 156 H272" stroke="#713c38" stroke-width="3.2" stroke-linecap="round" opacity=".8"/>
+      <path d="M20 118 H298 V130 H20 Z" fill="#eda65a" stroke="#713c38" stroke-width="6" stroke-linejoin="round"/>
+
+      <!-- Bow prow & warm lantern -->
+      <path d="M292 122 L310 112 L302 134 Z" fill="#eda65a" stroke="#713c38" stroke-width="5.5" stroke-linejoin="round"/>
+      <rect x="299" y="109" width="12" height="12" rx="2" fill="#f8bd4d" stroke="#713c38" stroke-width="3.8"/>
+
+      <!-- Square cabin porthole windows along hull -->
+      <rect x="88" y="139" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="4"/>
+      <rect x="152" y="139" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="4"/>
+      <rect x="216" y="139" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="4"/>
+    </g>
+  </g>
+</svg>

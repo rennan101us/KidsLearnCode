@@ -6729,7 +6729,7 @@ class RPGApplication {
                 }
               }
               const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
-              if (!isMounted) {
+              if (!isMounted && !this.oceanWhaleGuardian?.isPlayerHidden()) {
                 if (this.dragonManager && this.dragonManager.mode === 'follow') {
                   const activeDragon = this.dragonManager.getActiveDragon();
                   if (activeDragon) {
@@ -6750,7 +6750,7 @@ class RPGApplication {
       }
 
       // Safety fallback: if player was not rendered, draw player
-      if (!playerRendered) {
+      if (!playerRendered && !this.oceanWhaleGuardian?.isPlayerHidden()) {
         try {
           const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
           if (!isMounted) {
@@ -6847,7 +6847,7 @@ class RPGApplication {
       if (this.dragonManager && this.mode === 'play') {
         this.ctx.save();
         try {
-          this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player);
+          this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player, this.oceanWhaleGuardian?.isPlayerHidden());
           this.battleArena?.renderArenaOverlay(this.ctx);
         } catch (dragonErr) {
           console.error('Error rendering dragon overlay:', dragonErr);

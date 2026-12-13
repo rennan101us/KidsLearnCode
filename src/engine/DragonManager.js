@@ -3099,14 +3099,14 @@ export class DragonManager {
   }
 
   // Render Dragon Overlay (Badges, HP/Energy Bars, Key Prompts, Emotes, Particles, Numbers) - Above Player
-  renderOverlay(ctx, assetLoader, player = null) {
+  renderOverlay(ctx, assetLoader, player = null, hideActiveDragon = false) {
     // 1. Wild Dragons Overhead UI
     for (const entity of this.wildDragons.values()) {
       this.renderWildDragonEntityOverlay(ctx, entity, player);
     }
 
     // 2. Active Mount (Foreground acima de solid e overhead se montado)
-    const dragon = this.getActiveDragon();
+    const dragon = hideActiveDragon ? null : this.getActiveDragon();
     if (dragon && this.mode === 'mounted' && player) {
       // Voo Montado em Primeiro Plano Absoluto (acima de árvores, telhados, casas, pontes e overhead)
       this.renderMountedUnified(ctx, assetLoader, player);

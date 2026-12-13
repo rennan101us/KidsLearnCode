@@ -84,7 +84,8 @@ export class OceanWhaleGuardian {
   }
 
   isPlayerHidden() {
-    return this.active && this.playerHidden;
+    // During the ascent the rescue pass draws the rider and mount together.
+    return this.active && (this.playerHidden || (this.phase === 'emerge' && this.whaleEmergeProgress > 0.01));
   }
 
   _getIslandByTile(tx, ty) {
@@ -357,7 +358,7 @@ export class OceanWhaleGuardian {
       if (this.phase === 'emerge') {
         // Baleia sobe verticalmente de baixo da água com a boca aberta até alcançar o player
         const t = Math.min(1, this.timer / 0.72);
-        const ease = 1 - Math.pow(1 - t, 3);
+        const ease = t * t * (3 - 2 * t);
         this.whaleEmergeProgress = ease;
         this.whaleMouthOpen = true;
 
@@ -372,7 +373,7 @@ export class OceanWhaleGuardian {
           this.playerHidden = true;
           this._spawnSplash(
             this.startPos.x + 32,
-            this.startPos.y - this.capturedFlightAltitude + 18,
+            this.startPos.y - this.capturedFlightAltitude - 115,
             26,
             '#ffffff',
             120
@@ -467,6 +468,7 @@ export class OceanWhaleGuardian {
     const waterY = this.waterLineY;
 
     // 1. Anéis de onda na linha d'água
+    ctx.save();
     for (const rp of this.ripples) {
       const alpha = Math.max(0, 1 - rp.life / rp.maxLife) * 0.65;
       ctx.globalAlpha = alpha;
@@ -477,13 +479,15 @@ export class OceanWhaleGuardian {
       ctx.stroke();
     }
 
+    ctx.restore();
+
     // 2. Cabeça e boca gigante da Baleia emergindo verticalmente de baixo da água
     if (this.active && this.phase !== 'transition' && this.whaleEmergeProgress > 0.01) {
       const p = this.whaleEmergeProgress;
       const drawW = 340;
-      const drawH = 360 + Math.min(180, this.capturedFlightAltitude * 0.95);
+      const drawH = drawW * 380 / 360;
       // Topo da boca alcança acima do player (mesmo voando alto)
-      const peakTopY = (this.startPos.y - this.capturedFlightAltitude) - 115;
+      const peakTopY = (this.startPos.y - this.capturedFlightAltitude) - 212;
       const submergedTopY = waterY + 12;
       const currentTopY = submergedTopY + (peakTopY - submergedTopY) * p;
 
@@ -518,6 +522,26 @@ export class OceanWhaleGuardian {
         ctx.fill();
       }
       ctx.restore();
+
+      // The open jaw is centered 96 units below the top of the 360 × 380 SVG.
+      if (this.phase === 'emerge') {
+        const { player, dragonManager, assetLoader } = this.game;
+        const originalY = this.startPos.y + 28 - this.capturedFlightAltitude;
+        const mouthY = currentTopY + drawH * 96 / 380;
+        const t = Math.max(0, Math.min(1, (this.timer / 0.72 - 0.32) / 0.68));
+        const capture = t * t * (3 - 2 * t);
+        const size = 1 - capture;
+        ctx.save();
+        ctx.translate(cx, originalY + (mouthY - originalY) * capture);
+        ctx.scale(size, size);
+        ctx.translate(-cx, -originalY);
+        if (player.isMounted && dragonManager?.isMounted()) {
+          dragonManager.renderMountedUnified(ctx, assetLoader, player);
+        } else {
+          player.render(ctx, assetLoader, false);
+        }
+        ctx.restore();
+      }
 
       // Colarinho de espuma na linha d'água na frente do corpo emergindo
       ctx.save();

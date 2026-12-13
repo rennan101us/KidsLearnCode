@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 192 256" role="img">
+  <title>barnabe royal ferry south</title>
+  <!-- Water spray & foam around bow cutting southward -->
+  <ellipse cx="96" cy="222" rx="68" ry="16" fill="#0f766e" opacity=".28"/>
+  <path d="M34 218 Q64 236 96 238 Q128 236 158 218" fill="none" stroke="#e0f7ff" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>
+  <path d="M48 234 Q96 248 144 234" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linecap="round" opacity=".72"/>
+  <!-- Wooden hull pointing South toward camera -->
+  <path d="M52 72 H140 C150 132 140 196 96 226 C52 196 42 132 52 72 Z" fill="#c77341" stroke="#713c38" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M54 156 C62 190 78 212 96 224 C114 212 130 190 138 156 L132 178 C122 198 110 210 96 218 C82 210 70 198 60 178 Z" fill="#934a3e"/>
+  <path d="M60 80 H132 C138 134 128 184 96 208 C64 184 54 134 60 80 Z" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Bow prow & warm glowing lantern -->
+  <polygon points="88,208 104,208 96,232" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="89" y="196" width="14" height="14" rx="3" fill="#f8bd4d" stroke="#713c38" stroke-width="3.8"/>
+  <!-- Mast & front billowing cream + mint-teal sail -->
+  <rect x="90" y="20" width="12" height="132" fill="#934a3e" stroke="#713c38" stroke-width="5"/>
+  <path d="M32 76 Q96 58 160 76 C156 118 148 146 144 156 Q96 170 48 156 C44 146 36 118 32 76 Z" fill="#f9dfb1" stroke="#713c38" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M38 114 Q96 126 154 114 L148 140 Q96 152 44 140 Z" fill="#19c8b9"/>
+  <!-- Crow nest & red pennant flag -->
+  <rect x="76" y="34" width="40" height="12" rx="2" fill="#c77341" stroke="#713c38" stroke-width="4.5"/>
+  <path d="M102 20 Q126 18 144 26 Q124 35 102 32 Z" fill="#d46d53" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+</svg>

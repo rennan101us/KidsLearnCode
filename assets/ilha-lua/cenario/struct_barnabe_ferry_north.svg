@@ -1,43 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
-  <title>Baleia Guardiã - Vista Norte (Subindo)</title>
-  <!-- Pectoral fins spread to sides -->
-  <g id="pectoral-fins">
-    <path d="M74 114 C40 126 16 154 14 176 C14 186 24 188 38 178 C58 164 76 144 88 128 Z" fill="#415693"/>
-    <path d="M68 124 C44 136 24 158 22 174 C36 172 56 154 74 134 Z" fill="#8fa5d9"/>
-    <path d="M166 114 C200 126 224 154 226 176 C226 186 216 188 202 178 C182 164 164 144 152 128 Z" fill="#415693"/>
-    <path d="M172 124 C196 136 216 158 218 174 C204 172 184 154 166 134 Z" fill="#8fa5d9"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320">
+  <title>Baleia Guardiã • struct_barnabe_ferry_north</title>
+  <g id="nadadeira">
+    <path fill="#485F9F" d="M54 113C35 124 1 173 5 204C8 231 54 184 67 155Z" />
+    <path fill="#869DE0" d="M54 124Q19 152 7 204Q17 200 27 180L23 190L53 160Z" />
+    <path fill="#D6DDF7" d="M6 198Q4 219 22 201L33 176L15 193L19 178Z" />
+    <path fill="#E8C3B4" d="M12 176L31 193L24 184L32 181Z" />
   </g>
-
-  <!-- Tail fluke at bottom -->
-  <g id="tail-fluke">
-    <path d="M120 254 C96 262 66 286 52 302 C48 308 56 312 70 306 C90 298 108 286 120 274 C132 286 150 298 170 306 C184 312 192 308 188 302 C174 286 144 262 120 254 Z" fill="#415693"/>
-    <path d="M62 298 C80 284 100 272 114 268 C100 282 82 294 68 300 Z" fill="#8fa5d9"/>
-    <path d="M178 298 C160 284 140 272 126 268 C140 282 158 294 172 300 Z" fill="#8fa5d9"/>
+  <g id="nadadeira-dir" transform="translate(240 0) scale(-1 1) ">
+    <path fill="#485F9F" d="M54 113C35 124 1 173 5 204C8 231 54 184 67 155Z" />
+    <path fill="#869DE0" d="M54 124Q19 152 7 204Q17 200 27 180L23 190L53 160Z" />
+    <path fill="#D6DDF7" d="M6 198Q4 219 22 201L33 176L15 193L19 178Z" />
+    <path fill="#E8C3B4" d="M12 176L31 193L24 184L32 181Z" />
   </g>
-
-  <!-- Main dorsal body (top-down facing north) -->
-  <g id="body">
-    <path d="M120 22 C74 22 52 64 56 122 C60 176 86 226 108 262 L132 262 C154 226 180 176 184 122 C188 64 166 22 120 22 Z" fill="#415693"/>
-    <path d="M120 34 C90 34 74 68 76 118 C78 164 98 208 114 246 L126 246 C142 208 162 164 164 118 C166 68 150 34 120 34 Z" fill="#576eb0"/>
+  <g id="corpo">
+    <path fill="#485F9F" d="M120 7C40 7 15 96 54 174C73 211 107 221 110 264H130C133 221 167 211 186 174C225 96 200 7 120 7Z" />
   </g>
-
-  <!-- Dorsal spine plates -->
-  <g id="dorsal-plates">
-    <ellipse cx="120" cy="112" rx="12" ry="20" fill="#a8bcf0"/>
-    <ellipse cx="120" cy="146" rx="11" ry="18" fill="#8fa5d9"/>
-    <ellipse cx="120" cy="178" rx="9" ry="15" fill="#a8bcf0"/>
-    <ellipse cx="120" cy="206" rx="7" ry="12" fill="#8fa5d9"/>
+  <g id="flanco">
+    <path fill="#869DE0" d="M45 80Q37 137 74 184L58 150L69 153Q49 132 45 80Z M72 176Q86 183 92 200Z" />
   </g>
-
-  <!-- Scars & barnacles -->
-  <g id="details">
-    <path d="M104 58 L136 74 M134 56 L106 76" stroke="#edd4c1" stroke-width="3.6" stroke-linecap="round"/>
-    <circle cx="96" cy="44" r="5" fill="#dfd7c5"/>
-    <circle cx="144" cy="46" r="4.5" fill="#c9bfa8"/>
-    <circle cx="102" cy="148" r="5" fill="#dfd7c5"/>
-    <circle cx="142" cy="196" r="4.5" fill="#dfd7c5"/>
-    <!-- Blowhole -->
-    <ellipse cx="115" cy="84" rx="3" ry="5" fill="#233159"/>
-    <ellipse cx="125" cy="84" rx="3" ry="5" fill="#233159"/>
+  <g id="flanco-dir" transform="translate(240 0) scale(-1 1) ">
+    <path fill="#869DE0" d="M45 80Q37 137 74 184L58 150L69 153Q49 132 45 80Z M72 176Q86 183 92 200Z" />
+  </g>
+  <g id="cauda">
+    <path fill="#485F9F" d="M120 231Q113 249 100 252C73 255 55 285 36 281Q59 320 99 300Q112 294 120 275Q128 294 141 300Q181 320 204 281C185 285 167 255 140 252Q127 249 120 231Z" />
+  </g>
+  <g id="bordas">
+    <path fill="#869DE0" d="M118 264C98 258 85 296 36 281Q54 311 96 301L83 299Q111 289 118 264Z" />
+    <path fill="#B4C6F6" d="M40 284Q58 304 80 301L62 293L93 284Z" />
+    <ellipse fill="#D6DDF7" cx="95" cy="276" rx="10" ry="4" transform="rotate(-37 95 276)" />
+  </g>
+  <g id="bordas-dir" transform="translate(240 0) scale(-1 1) ">
+    <path fill="#869DE0" d="M118 264C98 258 85 296 36 281Q54 311 96 301L83 299Q111 289 118 264Z" />
+    <path fill="#B4C6F6" d="M40 284Q58 304 80 301L62 293L93 284Z" />
+    <ellipse fill="#D6DDF7" cx="95" cy="276" rx="10" ry="4" transform="rotate(-37 95 276)" />
+  </g>
+  <g id="placas">
+    <path fill="#677FC3" d="M120 90q-24.0 16 0 44.8q24.0 -28.8 0 -44.8" />
+    <path fill="#B4C6F6" d="M120 90q-24.0 16 0 44.8q-8.0 -32 0 -44.8" />
+    <path fill="#677FC3" d="M120 124q-19.5 13 0 36.4q19.5 -23.400000000000002 0 -36.4" />
+    <path fill="#B4C6F6" d="M120 124q-19.5 13 0 36.4q-6.5 -26 0 -36.4" />
+    <path fill="#677FC3" d="M120 150q-16.5 11 0 30.799999999999997q16.5 -19.8 0 -30.799999999999997" />
+    <path fill="#B4C6F6" d="M120 150q-16.5 11 0 30.799999999999997q-5.5 -22 0 -30.799999999999997" />
+    <path fill="#677FC3" d="M120 171q-13.5 9 0 25.2q13.5 -16.2 0 -25.2" />
+    <path fill="#B4C6F6" d="M120 171q-13.5 9 0 25.2q-4.5 -18 0 -25.2" />
+    <path fill="#677FC3" d="M120 205q-10.5 7 0 19.599999999999998q10.5 -12.6 0 -19.599999999999998" />
+    <path fill="#B4C6F6" d="M120 205q-10.5 7 0 19.599999999999998q-3.5 -14 0 -19.599999999999998" />
+    <path fill="#677FC3" d="M120 221q-7.5 5 0 14.0q7.5 -9.0 0 -14.0" />
+    <path fill="#B4C6F6" d="M120 221q-7.5 5 0 14.0q-2.5 -10 0 -14.0" />
+  </g>
+  <g id="cracas">
+    <ellipse fill="#C8BDB6" cx="93" cy="31" rx="5" ry="3.8" transform="rotate(17 93 31)" />
+    <ellipse fill="#E3D9CD" cx="92" cy="29.7" rx="3.75" ry="2.0" transform="rotate(17 92 29.7)" />
+    <ellipse fill="#C8BDB6" cx="103" cy="24" rx="3" ry="2.2800000000000002" transform="rotate(17 103 24)" />
+    <ellipse fill="#E3D9CD" cx="102" cy="23.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 102 23.22)" />
+    <ellipse fill="#C8BDB6" cx="87" cy="38" rx="3" ry="2.2800000000000002" transform="rotate(17 87 38)" />
+    <ellipse fill="#E3D9CD" cx="86" cy="37.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 86 37.22)" />
+    <ellipse fill="#C8BDB6" cx="160" cy="102" rx="6" ry="4.5600000000000005" transform="rotate(17 160 102)" />
+    <ellipse fill="#E3D9CD" cx="159" cy="100.44" rx="4.5" ry="2.4000000000000004" transform="rotate(17 159 100.44)" />
+    <ellipse fill="#C8BDB6" cx="154" cy="94" rx="3" ry="2.2800000000000002" transform="rotate(17 154 94)" />
+    <ellipse fill="#E3D9CD" cx="153" cy="93.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 153 93.22)" />
+    <ellipse fill="#C8BDB6" cx="169" cy="109" rx="3" ry="2.2800000000000002" transform="rotate(17 169 109)" />
+    <ellipse fill="#E3D9CD" cx="168" cy="108.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 168 108.22)" />
+    <ellipse fill="#C8BDB6" cx="87" cy="157" rx="5" ry="3.8" transform="rotate(17 87 157)" />
+    <ellipse fill="#E3D9CD" cx="86" cy="155.7" rx="3.75" ry="2.0" transform="rotate(17 86 155.7)" />
+    <ellipse fill="#C8BDB6" cx="95" cy="162" rx="3" ry="2.2800000000000002" transform="rotate(17 95 162)" />
+    <ellipse fill="#E3D9CD" cx="94" cy="161.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 94 161.22)" />
+    <ellipse fill="#C8BDB6" cx="105" cy="215" rx="3" ry="2.2800000000000002" transform="rotate(17 105 215)" />
+    <ellipse fill="#E3D9CD" cx="104" cy="214.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 104 214.22)" />
+  </g>
+  <g id="cicatrizes">
+    <path fill="#E8C3B4" d="M130 28Q156 45 160 76Q148 46 130 28Z M139 57L168 43L146 51Z M151 175L175 134L165 157L171 162L162 160Z" />
+  </g>
+  <g id="olhos">
+    <ellipse fill="#1D2B52" cx="45" cy="84" rx="5" ry="10" transform="rotate(10 45 84)" />
+    <ellipse fill="#FFFFFF" cx="44" cy="81" rx="2" ry="2" transform="rotate(0 44 81)" />
+  </g>
+  <g id="olhos-dir" transform="translate(240 0) scale(-1 1) ">
+    <ellipse fill="#1D2B52" cx="45" cy="84" rx="5" ry="10" transform="rotate(10 45 84)" />
+    <ellipse fill="#FFFFFF" cx="44" cy="81" rx="2" ry="2" transform="rotate(0 44 81)" />
   </g>
 </svg>

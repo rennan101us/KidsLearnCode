@@ -1195,18 +1195,18 @@
   },
   "struct_barnabe_ferry": {
     "areaVisivelIconePx": [
-      8,
-      10,
-      48,
-      48
+      2,
+      19,
+      62,
+      27
     ],
     "cenario": [
       {
         "areaVisivelPx": [
-          20,
-          18,
-          290,
-          166
+          19,
+          45,
+          474,
+          201
         ],
         "arquivo": "cenario/struct_barnabe_ferry.svg",
         "grade": [
@@ -4332,7 +4332,7 @@
     ]
   },
   "struct_barnabe_ferry_north": {
-    "nome": "Balsa Real do Barnabé (Norte)",
+    "nome": "Baleia Guardiã (Norte)",
     "cenario": [
       {
         "variante": "struct_barnabe_ferry_north",
@@ -4342,16 +4342,16 @@
           4
         ],
         "areaVisivelPx": [
-          24,
-          16,
-          144,
-          224
+          5,
+          7,
+          230,
+          308
         ]
       }
     ]
   },
   "struct_barnabe_ferry_south": {
-    "nome": "Balsa Real do Barnabé (Sul)",
+    "nome": "Baleia Guardiã (Sul)",
     "cenario": [
       {
         "variante": "struct_barnabe_ferry_south",
@@ -4361,10 +4361,10 @@
           4
         ],
         "areaVisivelPx": [
-          24,
-          16,
-          144,
-          224
+          5,
+          7,
+          230,
+          308
         ]
       }
     ]
@@ -5609,6 +5609,79 @@
           10,
           48,
           50
+        ]
+      }
+    ]
+  },
+  "struct_royal_boat": {
+    "areaVisivelIconePx": [
+      8,
+      10,
+      48,
+      48
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          20,
+          18,
+          290,
+          166
+        ],
+        "arquivo": "cenario/struct_royal_boat.svg",
+        "grade": [
+          5,
+          3
+        ],
+        "variante": "struct_royal_boat"
+      }
+    ],
+    "icone": "icones/struct_royal_boat.svg",
+    "nome": "Balsa Real do Barnabé",
+    "animacao": {
+      "arquivo": "animacoes/struct_barnabe_ferry.svg",
+      "ordem": "horizontal",
+      "quadro": [
+        320,
+        192
+      ],
+      "quadros": 6
+    }
+  },
+  "struct_royal_boat_north": {
+    "nome": "Balsa Real do Barnabé (Norte)",
+    "cenario": [
+      {
+        "variante": "struct_royal_boat_north",
+        "arquivo": "cenario/struct_royal_boat_north.svg",
+        "grade": [
+          3,
+          4
+        ],
+        "areaVisivelPx": [
+          24,
+          16,
+          144,
+          224
+        ]
+      }
+    ]
+  },
+  "struct_royal_boat_south": {
+    "nome": "Balsa Real do Barnabé (Sul)",
+    "cenario": [
+      {
+        "variante": "struct_royal_boat_south",
+        "arquivo": "cenario/struct_royal_boat_south.svg",
+        "grade": [
+          3,
+          4
+        ],
+        "areaVisivelPx": [
+          24,
+          16,
+          144,
+          224
         ]
       }
     ]

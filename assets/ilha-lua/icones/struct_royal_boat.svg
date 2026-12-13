@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
+  <title>barnabe ferry icon</title>
+  <ellipse cx="32" cy="54" rx="24" ry="4" fill="#0f766e" opacity=".25"/>
+  <path d="M8 38 H56 L49 52 H15 Z" fill="#a66838" stroke="#5c3519" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="30" y="10" width="4" height="28" rx="2" fill="#7a4722"/>
+  <path d="M34 12 C46 16 51 26 49 36 H34 Z" fill="#fdfbf7" stroke="#5c3519" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M34 22 C43 24 48 29 49 33 H34 Z" fill="#19c8b9"/>
+  <path d="M30 16 C21 20 16 28 17 36 H30 Z" fill="#fef3c7" stroke="#5c3519" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>
