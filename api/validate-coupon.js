@@ -35,8 +35,15 @@ export function parsePromoCoupons() {
   return map;
 }
 
-export function evaluateCoupon(codeInput) {
-  const originalPriceCents = Math.max(100, Number(process.env.ABACATEPAY_PRICE_CENTS || 2990));
+export function getBasePriceCents(planType = 'individual') {
+  if (String(planType || '').toLowerCase() === 'family') {
+    return Math.max(100, Number(process.env.ABACATEPAY_FAMILY_PRICE_CENTS || 8990));
+  }
+  return Math.max(100, Number(process.env.ABACATEPAY_PRICE_CENTS || 2990));
+}
+
+export function evaluateCoupon(codeInput, planType = 'individual') {
+  const originalPriceCents = getBasePriceCents(planType);
   const code = String(codeInput || '').trim().toUpperCase();
   if (!code) {
     return {
@@ -82,8 +89,8 @@ export default function handler(req, res) {
     return;
   }
 
-  const { code } = req.body || {};
-  const result = evaluateCoupon(code);
+  const { code, planType = 'individual' } = req.body || {};
+  const result = evaluateCoupon(code, planType);
 
   if (!result.valid) {
     res.status(400).json({ success: false, ...result });

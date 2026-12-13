@@ -34,6 +34,80 @@ service cloud.firestore {
         || userDoc(request.auth.uid).data.banned != true;
     }
 
+    function isParentOfUid(childUid) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(childUid))
+        && isVerifiedParentOf(userDoc(childUid).data);
+    }
+
+    function canAccessChildIsland(childUid) {
+      return isOwner(childUid) || isAdmin() || isParentOfUid(childUid);
+    }
+
+    // =========================================================================
+    // Validadores de Domínio (usados em create e update)
+    // =========================================================================
+    function isValidFamilyGrant(emailHash, data) {
+      return data.keys().hasOnly([
+          'email',
+          'emailHash',
+          'status',
+          'plan',
+          'buyerUid',
+          'buyerEmail',
+          'billingId',
+          'couponCode',
+          'amountCents',
+          'activatedAt',
+          'grantSig'
+        ])
+        && data.keys().hasAll([
+          'email',
+          'emailHash',
+          'status',
+          'plan',
+          'buyerUid',
+          'buyerEmail',
+          'billingId',
+          'couponCode',
+          'amountCents',
+          'activatedAt',
+          'grantSig'
+        ])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.emailHash is string && data.emailHash == emailHash && emailHash.size() == 64
+        && data.status == 'active'
+        && data.plan is string && data.plan.size() <= 64
+        && data.buyerUid is string && data.buyerUid.size() <= 128
+        && data.buyerEmail is string && data.buyerEmail.size() <= 254
+        && data.billingId is string && data.billingId.size() <= 128
+        && data.couponCode is string && data.couponCode.size() <= 64
+        && data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 10000000
+        && data.activatedAt is string && data.activatedAt.size() <= 64
+        && data.grantSig is string && data.grantSig.size() == 64;
+    }
+
+    function isValidParentProfile(data) {
+      return data.keys().size() <= 20
+        && (!('customAvatar' in data)
+            || data.customAvatar == null
+            || (data.customAvatar is map && data.customAvatar.size() <= 64))
+        && (!('parentTutorialDone' in data)
+            || data.parentTutorialDone is bool)
+        && (!('nickname' in data)
+            || (data.nickname is string && data.nickname.size() <= 64))
+        && (!('displayName' in data)
+            || (data.displayName is string && data.displayName.size() <= 100));
+    }
+
+    function isValidIslandVisit(data) {
+      return data.keys().size() <= 25
+        && (!('messages' in data)
+            || (data.messages is list && data.messages.size() <= 100))
+        && (!('chat' in data)
+            || (data.chat is list && data.chat.size() <= 100));
+    }
+
     // =========================================================================
     // 1. Perfis de Usuários (/users/{uid})
     // =========================================================================
@@ -101,8 +175,18 @@ service cloud.firestore {
     // 2. Saves Pessoais dos Jogadores (/game_saves/{uid})
     // =========================================================================
     match /game_saves/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
-      allow create, update: if (isOwner(uid) && isNotBanned()) || isAdmin();
+      allow read: if isOwner(uid) || isAdmin() || isParentOfUid(uid);
+      allow create: if (isOwner(uid) && isNotBanned()) || isAdmin();
+      allow update: if (isOwner(uid) && isNotBanned())
+        || isAdmin()
+        || (
+          isParentOfUid(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'placedObjects',
+            'indoorMaps',
+            'updatedAt'
+          ])
+        );
       allow delete: if isAdmin();
     }
 
@@ -259,6 +343,52 @@ service cloud.firestore {
         && request.resource.data.paymentSig is string
         && request.resource.data.paymentSig.size() == 64;
       allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8. Pacote Família — Concessões por Hash de E-mail (/family_grants/{emailHash})
+    //    - Escrita via REST API server-side com assinatura HMAC (grantSig)
+    //    - Leitura restrita a Admin, destinatário (email), comprador (buyerUid)
+    //      ou documento inexistente (resource == null em getDoc)
+    // =========================================================================
+    match /family_grants/{emailHash} {
+      allow get: if isAdmin()
+        || (isSignedIn() && (
+          resource == null
+          || (request.auth.token.email != null
+              && resource.data.email == request.auth.token.email.lower())
+          || resource.data.buyerUid == request.auth.uid
+        ));
+      allow list: if isAdmin()
+        || (isSignedIn() && (
+          (request.auth.token.email != null
+              && resource.data.email == request.auth.token.email.lower())
+          || resource.data.buyerUid == request.auth.uid
+        ));
+      allow create, update: if isValidFamilyGrant(emailHash, request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 9. Perfis de Responsáveis (/parent_profiles/{parentUid})
+    //    - Avatar customizado do responsável e status do tutorial parental
+    // =========================================================================
+    match /parent_profiles/{parentUid} {
+      allow read: if isOwner(parentUid) || isAdmin();
+      allow create, update: if (isOwner(parentUid) && isValidParentProfile(request.resource.data))
+        || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 10. Visita ao Vivo Pai-Filho & Chat Familiar (/island_visits/{childUid})
+    //    - Presença em tempo real e mensagens recentes entre responsável e filho
+    // =========================================================================
+    match /island_visits/{childUid} {
+      allow read: if canAccessChildIsland(childUid);
+      allow create, update: if canAccessChildIsland(childUid)
+        && isValidIslandVisit(request.resource.data);
+      allow delete: if isOwner(childUid) || isAdmin();
     }
   }
 }

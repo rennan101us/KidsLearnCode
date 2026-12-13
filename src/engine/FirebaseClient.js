@@ -42,6 +42,14 @@ function getTodayDateKey() {
   return `${y}-${m}-${d}`;
 }
 
+async function hashEmailSha256(email) {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean || typeof crypto === 'undefined' || !crypto.subtle) return '';
+  const bytes = new TextEncoder().encode(clean);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export function translateFirebaseAuthError(err) {
   const code = err?.code || '';
   switch (code) {
@@ -147,7 +155,7 @@ export class FirebaseClient {
             }
 
             const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, Boolean(profile?.isMinor), profile);
-            const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid);
+            const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
             if (paymentRec?.active && profile) {
               profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
             }
@@ -324,12 +332,24 @@ export class FirebaseClient {
     }
   }
 
-  async _checkFirestorePaymentActive(uid) {
-    if (!uid || !this.db) return { active: false, data: null };
+  async _checkFirestorePaymentActive(uid, email = '') {
+    if (!this.db) return { active: false, data: null };
     try {
-      const snap = await getDoc(doc(this.db, 'payments', uid));
-      if (snap.exists() && snap.data()?.status === 'active') {
-        return { active: true, data: snap.data() };
+      if (uid) {
+        const snap = await getDoc(doc(this.db, 'payments', uid));
+        if (snap.exists() && snap.data()?.status === 'active') {
+          return { active: true, data: snap.data() };
+        }
+      }
+      const resolvedEmail = String(email || this.auth?.currentUser?.email || this.user?.email || '').trim().toLowerCase();
+      if (resolvedEmail) {
+        const emailHash = await hashEmailSha256(resolvedEmail);
+        if (emailHash) {
+          const grantSnap = await getDoc(doc(this.db, 'family_grants', emailHash));
+          if (grantSnap.exists() && grantSnap.data()?.status === 'active') {
+            return { active: true, data: grantSnap.data() };
+          }
+        }
       }
       return { active: false, data: null };
     } catch {
@@ -503,7 +523,7 @@ export class FirebaseClient {
 
       const isMinor = Boolean(profile?.isMinor);
       const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
-      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid);
+      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
       if (paymentRec?.active && profile) {
         profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
       }
@@ -601,7 +621,7 @@ export class FirebaseClient {
       await current.reload().catch(() => {});
       const isMinor = Boolean(this.profile?.isMinor);
       const fsVerify = await this._checkFirestoreEmailVerification(current.uid, isMinor, this.profile);
-      const paymentRec = await this._checkFirestorePaymentActive(current.uid);
+      const paymentRec = await this._checkFirestorePaymentActive(current.uid, current.email);
       if (paymentRec?.active && this.profile) {
         this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
       }
@@ -628,12 +648,12 @@ export class FirebaseClient {
     }
   }
 
-  async validateCoupon(code) {
+  async validateCoupon(code, planType = 'individual') {
     try {
       const res = await fetch('/api/validate-coupon', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code })
+        body: JSON.stringify({ code, planType })
       });
       const data = await res.json().catch(() => ({}));
       return { success: Boolean(res.ok && data?.valid), ...data };
@@ -642,26 +662,34 @@ export class FirebaseClient {
     }
   }
 
-  async activateAccessViaCheckout(couponCode = '') {
+  async activateAccessViaCheckout(couponCode = '', options = {}) {
     const current = this.auth?.currentUser;
-    if (!current || !this.user) {
+    if (!current) {
       return { success: false, error: 'Faça login primeiro para ativar o acesso.' };
     }
+    const planType = String(options?.planType || 'individual').toLowerCase() === 'family' ? 'family' : 'individual';
+    const familyEmails = Array.isArray(options?.familyEmails) ? options.familyEmails : [];
     try {
       const origin = typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
         : 'https://kids-learn-code.vercel.app';
+      const defaultReturn = planType === 'family' ? `${origin}/parent-portal.html` : `${origin}/play`;
+      const defaultCompletion = planType === 'family'
+        ? `${origin}/parent-portal.html?payment=family_success`
+        : `${origin}/play?payment=success`;
       const res = await fetch('/api/abacatepay-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           uid: current.uid,
           email: current.email,
-          name: this.user.nickname || 'Aventureiro',
+          name: this.user?.nickname || current.displayName || 'Aventureiro',
           parentEmail: this.profile?.parentEmail || null,
           couponCode,
-          returnUrl: `${origin}/play`,
-          completionUrl: `${origin}/play?payment=success`
+          planType,
+          familyEmails,
+          returnUrl: options?.returnUrl || defaultReturn,
+          completionUrl: options?.completionUrl || defaultCompletion
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -672,24 +700,36 @@ export class FirebaseClient {
       if (data.isFree) {
         const nextSub = {
           status: 'active',
-          plan: 'coupon',
+          plan: planType === 'family' ? 'family_pack_coupon' : 'coupon',
           couponCode: data.couponCode || couponCode.toUpperCase(),
           activatedAt: new Date().toISOString()
         };
         if (this.profile) this.profile.subscription = nextSub;
-        return { success: true, isFree: true, couponCode: nextSub.couponCode };
+        return {
+          success: true,
+          isFree: true,
+          planType,
+          familyEmails: data.familyEmails || familyEmails,
+          couponCode: nextSub.couponCode
+        };
       }
 
       return {
         success: true,
         isFree: false,
+        planType,
         url: data.url,
+        checkoutUrl: data.url,
         billingId: data.billingId,
         amountCents: data.amountCents
       };
     } catch (err) {
       return { success: false, error: err?.message || 'Erro de conexão com o servidor de pagamento.' };
     }
+  }
+
+  async startAbacatePayCheckout(couponCode = '', options = {}) {
+    return this.activateAccessViaCheckout(couponCode, options);
   }
 
   async markPaymentCompletedFromReturn(billingId = '') {
@@ -714,7 +754,7 @@ export class FirebaseClient {
       }
 
       // Fallback: verifica se o webhook já gravou em payments/{uid}
-      const paymentRec = await this._checkFirestorePaymentActive(current.uid);
+      const paymentRec = await this._checkFirestorePaymentActive(current.uid, current.email);
       if (paymentRec.active) {
         if (this.profile) this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
         return { success: true, paid: true };
@@ -1005,6 +1045,9 @@ export class FirebaseClient {
       inventory: payload.inventory || {},
       dragons: payload.dragons || {},
       codingProgress: payload.codingProgress || {},
+      ownedOutfits: Array.isArray(payload.ownedOutfits) ? payload.ownedOutfits : ['top_tee'],
+      placedObjects: Array.isArray(payload.placedObjects) ? payload.placedObjects : [],
+      indoorMaps: payload.indoorMaps && typeof payload.indoorMaps === 'object' ? payload.indoorMaps : {},
       customAvatar: payload.customAvatar || payload.player?.customAvatar || null,
       activeHero: payload.activeHero || payload.player?.activeHero || 'char_wolf_hunter_m'
     };
@@ -1231,6 +1274,132 @@ export class FirebaseClient {
     if (this.multiplayerClient && typeof this.multiplayerClient.sendCustomEvent === 'function') {
       this.multiplayerClient.sendCustomEvent(payload);
     }
+  }
+
+  // ==========================================
+  // Modo Visitante Parental (Visita dos Pais à Ilha do Filho)
+  // ==========================================
+
+  async loadChildIslandForParent(childUid) {
+    if (!childUid || !this.db) return null;
+    try {
+      const [userSnap, saveSnap] = await Promise.all([
+        getDoc(doc(this.db, 'users', childUid)),
+        getDoc(doc(this.db, 'game_saves', childUid))
+      ]);
+      if (!userSnap.exists()) return null;
+      const childProfile = { id: childUid, ...userSnap.data() };
+      const saveData = saveSnap.exists() ? saveSnap.data() : {};
+      const ownedOutfits = Array.isArray(saveData.ownedOutfits) && saveData.ownedOutfits.length > 0
+        ? saveData.ownedOutfits
+        : ['top_tee'];
+      return {
+        childProfile,
+        placedObjects: Array.isArray(saveData.placedObjects) ? saveData.placedObjects : [],
+        indoorMaps: saveData.indoorMaps && typeof saveData.indoorMaps === 'object' ? saveData.indoorMaps : {},
+        ownedOutfits
+      };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao carregar ilha do filho para visita parental:', err);
+      return null;
+    }
+  }
+
+  async saveParentIslandOrganization(childUid, placedObjects = [], indoorMaps = null) {
+    if (!childUid || !this.db) return { success: false };
+    try {
+      const patch = {
+        placedObjects: Array.isArray(placedObjects) ? placedObjects : [],
+        updatedAt: serverTimestamp()
+      };
+      if (indoorMaps && typeof indoorMaps === 'object') {
+        patch.indoorMaps = indoorMaps;
+      }
+      await updateDoc(doc(this.db, 'game_saves', childUid), patch);
+      return { success: true };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao salvar organização parental da ilha:', err);
+      return { success: false, error: err?.message };
+    }
+  }
+
+  subscribeChildIslandObjects(childUid, callback) {
+    if (!childUid || !this.db || typeof callback !== 'function') return () => {};
+    return onSnapshot(doc(this.db, 'game_saves', childUid), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      callback({
+        placedObjects: Array.isArray(data.placedObjects) ? data.placedObjects : [],
+        indoorMaps: data.indoorMaps && typeof data.indoorMaps === 'object' ? data.indoorMaps : {},
+        ownedOutfits: Array.isArray(data.ownedOutfits) ? data.ownedOutfits : ['top_tee']
+      });
+    }, (err) => {
+      console.warn('[FirebaseClient] Erro no listener de objetos da ilha:', err);
+    });
+  }
+
+  async loadParentProfile() {
+    const uid = this.auth?.currentUser?.uid || this.user?.uid;
+    if (!uid || !this.db) return null;
+    try {
+      const snap = await getDoc(doc(this.db, 'parent_profiles', uid));
+      return snap.exists() ? { id: uid, ...snap.data() } : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async saveParentProfile(profileData = {}) {
+    const uid = this.auth?.currentUser?.uid || this.user?.uid;
+    if (!uid || !this.db) return { success: false };
+    try {
+      await setDoc(doc(this.db, 'parent_profiles', uid), {
+        ...profileData,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      return { success: true };
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao salvar perfil do responsável:', err);
+      return { success: false, error: err?.message };
+    }
+  }
+
+  async publishIslandVisitPresence(childUid, role, state = {}) {
+    if (!childUid || !this.db) return;
+    const fieldKey = role === 'parent' ? 'parentVisitor' : 'childHost';
+    try {
+      await setDoc(doc(this.db, 'island_visits', childUid), {
+        [fieldKey]: {
+          ...state,
+          updatedAtMs: Date.now()
+        },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (_) {}
+  }
+
+  async sendIslandVisitChat(childUid, { senderRole = 'parent', senderName = 'Responsável', text = '' } = {}) {
+    if (!childUid || !this.db || !text.trim()) return;
+    try {
+      await setDoc(doc(this.db, 'island_visits', childUid), {
+        lastChat: {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          senderRole,
+          senderName: String(senderName || 'Visitante').slice(0, 32),
+          text: String(text).trim().slice(0, 220),
+          sentAtMs: Date.now()
+        },
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (_) {}
+  }
+
+  subscribeIslandVisitPresence(childUid, callback) {
+    if (!childUid || !this.db || typeof callback !== 'function') return () => {};
+    return onSnapshot(doc(this.db, 'island_visits', childUid), (snap) => {
+      if (!snap.exists()) return;
+      callback(snap.data());
+    }, () => {});
   }
 
   onAuthChange(callback) {

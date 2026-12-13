@@ -6,7 +6,11 @@
  *   Recuperação de Senha e Ativação via Pix (AbacatePay) / Cupom
  */
 
-import { signInWithEmailAndPassword, firebaseAuth } from './config/firebase.js';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  firebaseAuth
+} from './config/firebase.js';
 import { FirebaseClient, translateFirebaseAuthError } from './engine/FirebaseClient.js';
 import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
 
@@ -102,8 +106,10 @@ class HomePageController {
     this.formContainer = document.getElementById('auth-form-container');
     this.confirmationNotice = document.getElementById('auth-confirmation-notice');
     this.paymentContainer = document.getElementById('auth-payment-container');
+    this.familyContainer = document.getElementById('auth-family-container');
     this.resetContainer = document.getElementById('auth-reset-container');
     this.newPasswordContainer = document.getElementById('auth-new-password-container');
+    this.appliedFamilyCouponState = null;
 
     this.authTitle = document.getElementById('auth-modal-title');
     this.emailLabel = document.getElementById('auth-email-label');
@@ -154,8 +160,17 @@ class HomePageController {
 
   async requestAccess(mode, trigger) {
     const entry = history.state;
-    if (mode !== 'parent') await this.ensureAuthReady();
+    if (mode !== 'parent' && mode !== 'family') await this.ensureAuthReady();
     if (entry !== history.state || goingToGame || this.modal.open) return;
+
+    if (mode === 'family') {
+      if (trigger) {
+        history.pushState({ ...history.state, homeAuthMode: mode }, '');
+        trigger.focus({ preventScroll: true });
+      }
+      this.openFamilyPackModal();
+      return;
+    }
 
     const { user, profile } = this.firebaseClient;
     const signedIn = mode !== 'parent' && user && !user.isGuest;
@@ -186,6 +201,7 @@ class HomePageController {
   openAuthModal(targetMode = 'login') {
     if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
     if (this.paymentContainer) this.paymentContainer.style.display = 'none';
+    if (this.familyContainer) this.familyContainer.style.display = 'none';
     if (this.resetContainer) this.resetContainer.style.display = 'none';
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
     if (this.formContainer) this.formContainer.style.display = 'flex';
@@ -331,8 +347,39 @@ class HomePageController {
     }
   }
 
+  openFamilyPackModal() {
+    this.mode = 'family';
+    if (this.authTitle) this.authTitle.textContent = 'Pacote Família — 4 Acessos';
+    if (this.formContainer) this.formContainer.style.display = 'none';
+    if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+    if (this.paymentContainer) this.paymentContainer.style.display = 'none';
+    if (this.resetContainer) this.resetContainer.style.display = 'none';
+    if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
+    if (this.familyContainer) this.familyContainer.style.display = 'flex';
+
+    this.appliedFamilyCouponState = null;
+    const priceEl = document.getElementById('family-payment-price');
+    const submitLabelEl = document.getElementById('label-submit-family-pack');
+    const couponFeedback = document.getElementById('family-coupon-feedback');
+    const errEl = document.getElementById('family-form-error');
+    if (priceEl) priceEl.innerText = 'R$ 89,90';
+    if (submitLabelEl) submitLabelEl.innerText = 'Pagar Pacote Família (R$ 89,90 via Pix)';
+    if (couponFeedback) couponFeedback.style.display = 'none';
+    if (errEl) errEl.style.display = 'none';
+
+    const currentUser = firebaseAuth.currentUser;
+    const buyerEmailEl = document.getElementById('family-buyer-email');
+    if (buyerEmailEl && currentUser?.email && !buyerEmailEl.value) {
+      buyerEmailEl.value = currentUser.email;
+    }
+
+    this.showAuthDialog();
+    buyerEmailEl?.focus();
+  }
+
   showConfirmationView({ targetEmail = '', isMinor = false, parentEmail = null } = {}) {
     if (this.formContainer) this.formContainer.style.display = 'none';
+    if (this.familyContainer) this.familyContainer.style.display = 'none';
     if (this.resetContainer) this.resetContainer.style.display = 'none';
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
     if (this.paymentContainer) this.paymentContainer.style.display = 'none';
@@ -744,6 +791,150 @@ class HomePageController {
       await this.firebaseClient.signOut();
       this.closeAuthModal();
       this.showToast('Você saiu da conta.');
+    });
+
+    // Pacote Família: cupom e checkout dos 4 e-mails
+    const btnApplyFamilyCoupon = document.getElementById('btn-apply-family-coupon');
+    const familyCouponInput = document.getElementById('family-coupon-input');
+    const familyCouponFeedback = document.getElementById('family-coupon-feedback');
+    const familyPriceEl = document.getElementById('family-payment-price');
+    const familySubmitLabel = document.getElementById('label-submit-family-pack');
+    const familySubmitBtn = document.getElementById('btn-submit-family-pack');
+    const familyErrorEl = document.getElementById('family-form-error');
+
+    const showFamilyErr = (msg) => {
+      if (!familyErrorEl) return;
+      familyErrorEl.innerText = msg || '';
+      familyErrorEl.style.display = msg ? 'block' : 'none';
+    };
+
+    btnApplyFamilyCoupon?.addEventListener('click', async () => {
+      const code = (familyCouponInput?.value || '').trim();
+      if (!code) {
+        this.showToast('Digite um código de cupom.');
+        return;
+      }
+      btnApplyFamilyCoupon.disabled = true;
+      const res = await this.firebaseClient.validateCoupon(code, 'family');
+      btnApplyFamilyCoupon.disabled = false;
+      if (res.success && res.valid) {
+        this.appliedFamilyCouponState = res;
+        const formatted = res.isFree
+          ? 'GRÁTIS (100% OFF)'
+          : `R$ ${(res.finalPriceCents / 100).toFixed(2).replace('.', ',')}`;
+        if (familyPriceEl) familyPriceEl.innerText = formatted;
+        if (familySubmitLabel) {
+          familySubmitLabel.innerText = res.isFree
+            ? 'Ativar Pacote Família Gratuito'
+            : `Pagar Pacote Família (${formatted} via Pix)`;
+        }
+        if (familyCouponFeedback) {
+          familyCouponFeedback.style.display = 'block';
+          familyCouponFeedback.style.background = '#e6f9f6';
+          familyCouponFeedback.style.color = '#0f8e83';
+          familyCouponFeedback.style.border = '1px solid #19c8b9';
+          familyCouponFeedback.innerText = res.isFree
+            ? `Cupom ${res.code} aplicado! Pacote Família liberado gratuitamente.`
+            : `Cupom ${res.code} aplicado (${res.discountPercent}% OFF).`;
+        }
+      } else {
+        this.appliedFamilyCouponState = null;
+        if (familyPriceEl) familyPriceEl.innerText = 'R$ 89,90';
+        if (familySubmitLabel) familySubmitLabel.innerText = 'Pagar Pacote Família (R$ 89,90 via Pix)';
+        if (familyCouponFeedback) {
+          familyCouponFeedback.style.display = 'block';
+          familyCouponFeedback.style.background = '#fee2e2';
+          familyCouponFeedback.style.color = '#991b1b';
+          familyCouponFeedback.style.border = '1px solid #f87171';
+          familyCouponFeedback.innerText = res.error || 'Cupom inválido ou expirado.';
+        }
+      }
+    });
+
+    this.familyContainer?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showFamilyErr('');
+      const buyerEmail = (document.getElementById('family-buyer-email')?.value || '').trim().toLowerCase();
+      const buyerPass = (document.getElementById('family-buyer-password')?.value || '').trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      if (!emailRegex.test(buyerEmail)) {
+        showFamilyErr('Digite um e-mail válido para o responsável/comprador.');
+        return;
+      }
+      if (!firebaseAuth.currentUser && buyerPass.length < 6) {
+        showFamilyErr('Digite uma senha de pelo menos 6 caracteres para sua conta de responsável.');
+        return;
+      }
+
+      const rawEmails = [1, 2, 3, 4]
+        .map((n) => (document.getElementById(`family-child-email-${n}`)?.value || '').trim().toLowerCase())
+        .filter(Boolean);
+
+      if (rawEmails.length === 0) {
+        showFamilyErr('Informe pelo menos 1 e-mail de filho ou amigo para liberar o acesso.');
+        return;
+      }
+      const invalidEmail = rawEmails.find((em) => !emailRegex.test(em));
+      if (invalidEmail) {
+        showFamilyErr(`O e-mail "${invalidEmail}" parece inválido. Verifique e tente novamente.`);
+        return;
+      }
+      const uniqueEmails = Array.from(new Set(rawEmails));
+      if (uniqueEmails.length !== rawEmails.length) {
+        showFamilyErr('Remova e-mails repetidos na lista dos 4 acessos.');
+        return;
+      }
+
+      if (familySubmitBtn) familySubmitBtn.disabled = true;
+      if (familySubmitLabel) familySubmitLabel.innerText = 'Preparando Pacote Família...';
+
+      try {
+        // Autentica ou cria a conta do responsável no Firebase Auth
+        const signedEmail = (firebaseAuth.currentUser?.email || '').toLowerCase();
+        if (!firebaseAuth.currentUser || signedEmail !== buyerEmail) {
+          try {
+            await signInWithEmailAndPassword(firebaseAuth, buyerEmail, buyerPass);
+          } catch (authErr) {
+            if (authErr?.code === 'auth/user-not-found' || authErr?.code === 'auth/invalid-credential') {
+              try {
+                await createUserWithEmailAndPassword(firebaseAuth, buyerEmail, buyerPass);
+              } catch (createErr) {
+                throw new Error(translateFirebaseAuthError(createErr));
+              }
+            } else {
+              throw new Error(translateFirebaseAuthError(authErr));
+            }
+          }
+        }
+
+        const couponCode = this.appliedFamilyCouponState?.code || (familyCouponInput?.value || '').trim();
+        const res = await this.firebaseClient.startAbacatePayCheckout(couponCode, {
+          planType: 'family',
+          familyEmails: uniqueEmails
+        });
+
+        if (!res.success) {
+          throw new Error(res.error || 'Erro ao iniciar pagamento Pix do Pacote Família.');
+        }
+
+        if (res.isFree || res.paid) {
+          this.showToast(`Pacote Família ativado para ${uniqueEmails.length} conta(s)! Redirecionando para o Portal da Família...`, 4500);
+          window.setTimeout(() => {
+            window.location.href = '/parent-portal.html?payment=family_success';
+          }, 900);
+        } else if (res.checkoutUrl || res.url) {
+          window.location.href = res.checkoutUrl || res.url;
+        }
+      } catch (err) {
+        showFamilyErr(err?.message || 'Não foi possível concluir o Pacote Família.');
+      } finally {
+        if (familySubmitBtn) familySubmitBtn.disabled = false;
+        if (familySubmitLabel && !this.appliedFamilyCouponState?.isFree) {
+          const priceText = familyPriceEl?.innerText || 'R$ 89,90';
+          familySubmitLabel.innerText = `Pagar Pacote Família (${priceText} via Pix)`;
+        }
+      }
     });
   }
 }

@@ -4,7 +4,11 @@
  * (?payment=success), garantindo ativação imediata no Firestore mesmo antes do webhook chegar.
  */
 
-import { recordActivePaymentInFirestore } from './_payment-store.js';
+import {
+  recordActivePaymentInFirestore,
+  recordFamilyPackInFirestore,
+  normalizeFamilyEmails
+} from './_payment-store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -42,7 +46,7 @@ export default async function handler(req, res) {
       if (billingId && b?.id === billingId) return true;
       if (b?.metadata?.uid === uid) return true;
       const products = Array.isArray(b?.products) ? b.products : [];
-      return products.some((p) => p?.externalId === `kidslearncode_${uid}`);
+      return products.some((p) => p?.externalId === `kidslearncode_${uid}` || p?.externalId === `kidslearncode_family_${uid}`);
     });
 
     if (!matched) {
@@ -50,13 +54,24 @@ export default async function handler(req, res) {
       return;
     }
 
-    const recorded = await recordActivePaymentInFirestore({
-      uid,
-      plan: 'pix_abacatepay',
-      billingId: matched.id || billingId || 'PIX',
-      couponCode: matched?.metadata?.couponCode || '',
-      amountCents: matched.amount || matched.paidAmount || 0
-    });
+    const planType = String(matched?.metadata?.planType || 'individual').toLowerCase();
+    const familyEmails = normalizeFamilyEmails(matched?.metadata?.familyEmails || '');
+    const recorded = (planType === 'family' && familyEmails.length > 0)
+      ? await recordFamilyPackInFirestore({
+        buyerUid: uid,
+        buyerEmail: matched?.metadata?.email || '',
+        familyEmails,
+        billingId: matched.id || billingId || 'PIX',
+        couponCode: matched?.metadata?.couponCode || '',
+        amountCents: matched.amount || matched.paidAmount || 8990
+      })
+      : await recordActivePaymentInFirestore({
+        uid,
+        plan: 'pix_abacatepay',
+        billingId: matched.id || billingId || 'PIX',
+        couponCode: matched?.metadata?.couponCode || '',
+        amountCents: matched.amount || matched.paidAmount || 0
+      });
 
     res.status(200).json({
       paid: true,

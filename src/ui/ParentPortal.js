@@ -136,6 +136,15 @@ export class ParentPortal {
     document.getElementById('btn-save-time-limit')?.addEventListener('click', () => {
       this.dashboardView.saveTimeLimit(() => this.loadDashboard());
     });
+
+    document.getElementById('btn-visit-child-island')?.addEventListener('click', () => {
+      const childId = this.dashboardView?.activeChildId;
+      if (!childId) {
+        this.showAlert('Nenhuma ilha de filho selecionada no momento.', 'info');
+        return;
+      }
+      window.location.href = `/play.html?parentVisit=${encodeURIComponent(childId)}`;
+    });
   }
 
   initAuthListener() {
@@ -447,33 +456,68 @@ export class ParentPortal {
         return;
       }
 
-      const firstDoc = snap.docs[0];
-      const data = firstDoc.data();
-      const child = {
-        id: firstDoc.id,
-        nickname: data.nickname || 'Aventureiro',
-        email: data.email || '',
-        heroId: data.heroId || 'char_wolf_hunter_m',
-        customAvatar: data.customAvatar || null,
-        level: data.level || 1,
-        xp: data.xp || 0,
-        gold: data.gold || 0,
-        dailyTimeLimitMinutes: data.dailyLimitMinutes ? Number(data.dailyLimitMinutes) : null,
-        minutesPlayedToday: Number(data.playtimeTodayMinutes || 0),
-        playtimeDateKey: data.playtimeDateKey || null,
-        playtimeByDay: data.playtimeByDay && typeof data.playtimeByDay === 'object' ? data.playtimeByDay : {},
-        codingProgress: {
-          completedLessons: Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`),
-          unlockedAssets: []
-        },
-        dragons: []
-      };
+      const children = snap.docs.map((docSnap) => {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          nickname: data.nickname || 'Aventureiro',
+          email: data.email || '',
+          heroId: data.heroId || 'char_wolf_hunter_m',
+          customAvatar: data.customAvatar || null,
+          level: data.level || 1,
+          xp: data.xp || 0,
+          gold: data.gold || 0,
+          dailyTimeLimitMinutes: data.dailyLimitMinutes ? Number(data.dailyLimitMinutes) : null,
+          minutesPlayedToday: Number(data.playtimeTodayMinutes || 0),
+          playtimeDateKey: data.playtimeDateKey || null,
+          playtimeByDay: data.playtimeByDay && typeof data.playtimeByDay === 'object' ? data.playtimeByDay : {},
+          codingProgress: {
+            completedLessons: Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`),
+            unlockedAssets: []
+          },
+          dragons: []
+        };
+      });
 
-      this.dashboardView.renderChildProgress(child);
+      this.childrenList = children;
+      const selectedId = this.dashboardView.activeChildId && children.some((c) => c.id === this.dashboardView.activeChildId)
+        ? this.dashboardView.activeChildId
+        : children[0].id;
+
+      this.renderChildrenSwitcher(children, selectedId);
+      const selectedChild = children.find((c) => c.id === selectedId) || children[0];
+      this.dashboardView.renderChildProgress(selectedChild);
     } catch (err) {
       console.error('[ParentPortal] Erro Firestore:', err);
       this.showAlert('Erro ao carregar dados do painel parental no Firebase.', 'error');
     }
+  }
+
+  renderChildrenSwitcher(children, activeId) {
+    const switcher = document.getElementById('dash-children-switcher');
+    if (!switcher) return;
+    if (!Array.isArray(children) || children.length <= 1) {
+      switcher.style.display = 'none';
+      switcher.innerHTML = '';
+      return;
+    }
+
+    switcher.style.display = 'flex';
+    switcher.innerHTML = children.map((c) => {
+      const label = (c.customAvatar?.name && String(c.customAvatar.name).trim()) || c.nickname || c.email;
+      const isAct = c.id === activeId;
+      return `<button type="button" class="child-switcher-pill ${isAct ? 'active' : ''}" data-child-id="${c.id}" role="tab" aria-selected="${isAct ? 'true' : 'false'}">${label}</button>`;
+    }).join('');
+
+    switcher.querySelectorAll('.child-switcher-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextId = btn.dataset.childId;
+        const found = (this.childrenList || []).find((c) => c.id === nextId);
+        if (!found) return;
+        this.renderChildrenSwitcher(this.childrenList, found.id);
+        this.dashboardView.renderChildProgress(found);
+      });
+    });
   }
 
   showStep(step) {

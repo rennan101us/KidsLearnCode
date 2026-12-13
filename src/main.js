@@ -1808,6 +1808,7 @@ class RPGApplication {
         }
 
         if (e.key === 'f' || e.key === 'F') {
+          if (this.isParentVisitorMode) return;
           const activeTag = document.activeElement?.tagName?.toLowerCase();
           if (activeTag === 'input' || activeTag === 'textarea' || document.activeElement?.isContentEditable) {
             return;
@@ -2861,6 +2862,7 @@ class RPGApplication {
           playerGold: this.blocklySystem.playerGold
         },
         indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
+        placedObjects: this.extractPlayerPlacedObjects ? this.extractPlayerPlacedObjects(mapData) : [],
         unlockedFeatures: this.featureUnlockManager ? this.featureUnlockManager.exportState() : [],
         ownedOutfits: this.cromosShop ? this.cromosShop.exportState() : ['top_tee'],
         storyProgress: this.storyManager ? this.storyManager.exportState() : {},
@@ -2869,6 +2871,19 @@ class RPGApplication {
         userId: this.supabaseClient?.user?.id || null,
         savedAt: Date.now()
       };
+
+      // Modo Visitante Parental: salva APENAS a reorganização de objetos colocados pelo filho e interiores
+      if (this.isParentVisitorMode && this.parentVisitChildUid) {
+        const resOrg = await this.supabaseClient?.saveParentIslandOrganization?.(
+          this.parentVisitChildUid,
+          payload.placedObjects,
+          payload.indoorMaps
+        );
+        if (resOrg?.success) {
+          this.updateSaveIndicator('saved', 'Ilha do Filho');
+        }
+        return;
+      }
 
       // Proteção P2P: quando visitando a ilha de um amigo, não sobrescreve o save local/nuvem com o mapa do Host
       if (this.firebaseClient?.isVisitingFriendIsland) {
@@ -3965,6 +3980,10 @@ class RPGApplication {
   }
 
   stashHeldWorldObjectInInventory(clientX, clientY) {
+    if (this.isParentVisitorMode) {
+      this.cancelPlayModeInteraction();
+      return;
+    }
     if (this.playModeInteraction.activeMode !== 'move_object' || !this.playModeInteraction.heldObject) return;
     const { originTx, originTy, cellData } = this.playModeInteraction.heldObject;
     if (cellData?.extraProps?.placedByPlayer !== true) {
@@ -4644,6 +4663,284 @@ class RPGApplication {
     this.isPlaytimeLocked = false;
   }
 
+  // ==========================================
+  // Modo Visitante Parental (Visita dos Pais à Ilha do Filho)
+  // ==========================================
+
+  extractPlayerPlacedObjects(mapData) {
+    const layers = mapData?.layers;
+    if (!layers || typeof layers !== 'object') return [];
+    const placed = [];
+    for (const [layerName, cells] of Object.entries(layers)) {
+      if (!cells || typeof cells !== 'object') continue;
+      for (const [key, cell] of Object.entries(cells)) {
+        if (!cell || cell.extraProps?.placedByPlayer !== true || cell.isRoot === false) continue;
+        const [colStr, rowStr] = key.split(',');
+        const col = Number(colStr);
+        const row = Number(rowStr);
+        if (!Number.isFinite(col) || !Number.isFinite(row)) continue;
+        placed.push({
+          layer: layerName,
+          col,
+          row,
+          tileId: cell.tileId,
+          rotation: Number(cell.rotation || 0),
+          flipX: Boolean(cell.flipX),
+          extraProps: cell.extraProps || { placedByPlayer: true }
+        });
+      }
+    }
+    return placed;
+  }
+
+  applyPlayerPlacedObjects(placedList = []) {
+    if (!this.tileMap || !Array.isArray(placedList)) return;
+    // Remove objetos anteriores colocados por jogador para evitar duplicatas ao sincronizar
+    const layerNames = Object.keys(this.tileMap.layers || {});
+    for (const layerName of layerNames) {
+      const layerMap = this.tileMap.layers[layerName];
+      if (!layerMap) continue;
+      for (const [key, cell] of layerMap.entries()) {
+        if (cell?.extraProps?.placedByPlayer === true) {
+          layerMap.delete(key);
+        }
+      }
+    }
+    // Aplica os objetos sincronizados do filho
+    for (const item of placedList) {
+      if (!item || !item.tileId) continue;
+      const asset = this.assetLoader?.getAsset?.(item.tileId);
+      const spanX = asset?.spanX || 1;
+      const spanY = asset?.spanY || 1;
+      this.tileMap.setTile(
+        item.layer || 'solid',
+        Number(item.col),
+        Number(item.row),
+        item.tileId,
+        Number(item.rotation || 0),
+        Boolean(item.flipX),
+        spanX,
+        spanY,
+        { ...(item.extraProps || {}), placedByPlayer: true }
+      );
+    }
+    this.tileMap.isDirty = true;
+  }
+
+  openParentTutorialModal() {
+    const tutModal = document.getElementById('parent-visit-tutorial-modal');
+    if (tutModal) tutModal.style.display = 'flex';
+  }
+
+  async enterParentVisitorMode(childUid) {
+    if (!childUid || !this.supabaseClient) return;
+    const islandData = await this.supabaseClient.loadChildIslandForParent(childUid);
+    if (!islandData) {
+      this.showToast('Não foi possível acessar a ilha deste filho. Verifique se você entrou com o e-mail de responsável.', 6000);
+      return;
+    }
+
+    this.isParentVisitorMode = true;
+    this.parentVisitChildUid = childUid;
+    this.parentVisitChildProfile = islandData.childProfile;
+    this.parentVisitChildOwnedOutfits = Array.isArray(islandData.ownedOutfits) && islandData.ownedOutfits.length > 0
+      ? islandData.ownedOutfits
+      : ['top_tee'];
+
+    document.body.classList.add('parent-visit-mode');
+    this.setMode('play');
+    this.tutorialManager?.hideTutorial?.();
+
+    const childDisplayName = (islandData.childProfile?.customAvatar?.name && String(islandData.childProfile.customAvatar.name).trim())
+      || islandData.childProfile?.nickname
+      || 'seu Filho';
+    const bannerTitle = document.getElementById('parent-visit-banner-title');
+    if (bannerTitle) bannerTitle.textContent = `Visitando a Ilha de ${childDisplayName}`;
+
+    // Aplica objetos colocados pelo filho e interiores salvos
+    if (!this.indoorSceneManager?.isIndoor) {
+      this.applyPlayerPlacedObjects(islandData.placedObjects || []);
+    }
+    if (this.indoorSceneManager && islandData.indoorMaps) {
+      this.indoorSceneManager.importSavedIndoors?.(islandData.indoorMaps);
+    }
+
+    // Carrega avatar próprio do responsável (ou abre personalização com roupas desbloqueadas pelo filho)
+    const parentProfile = await this.supabaseClient.loadParentProfile();
+    const localParentRaw = localStorage.getItem(`kidslearn_parent_avatar_${this.supabaseClient.user?.id || 'default'}`);
+    let parentAvatar = parentProfile?.customAvatar || null;
+    if (!parentAvatar && localParentRaw) {
+      try { parentAvatar = JSON.parse(localParentRaw); } catch (_) {}
+    }
+
+    const bindBannerEvents = () => {
+      if (this._parentBannerBound) return;
+      this._parentBannerBound = true;
+      document.getElementById('btn-parent-customize-avatar')?.addEventListener('click', () => {
+        this.openCharacterCreator(this.player.customAvatarConfig || { ...DEFAULT_AVATAR_CONFIG, name: 'Responsável' }, {
+          ownedClothes: this.parentVisitChildOwnedOutfits
+        });
+      });
+      document.getElementById('btn-parent-open-tutorial')?.addEventListener('click', () => {
+        this.openParentTutorialModal();
+      });
+      document.getElementById('btn-parent-exit-portal')?.addEventListener('click', async () => {
+        await this.supabaseClient?.publishIslandVisitPresence?.(this.parentVisitChildUid, 'parent', { online: false });
+        window.location.href = '/parent-portal.html';
+      });
+      document.getElementById('btn-close-parent-tutorial')?.addEventListener('click', () => {
+        const tutModal = document.getElementById('parent-visit-tutorial-modal');
+        if (tutModal) tutModal.style.display = 'none';
+        localStorage.setItem('kidslearn_parent_tutorial_done', 'true');
+        this.supabaseClient?.saveParentProfile?.({ parentTutorialDone: true });
+      });
+    };
+    bindBannerEvents();
+
+    if (parentAvatar) {
+      this.player.customAvatarConfig = { ...DEFAULT_AVATAR_CONFIG, ...parentAvatar };
+      this.player.setCustomAvatar(this.player.customAvatarConfig);
+      this.updateHeroHeaderBadge?.('custom_avatar');
+      const tutDone = Boolean(parentProfile?.parentTutorialDone || localStorage.getItem('kidslearn_parent_tutorial_done') === 'true');
+      if (!tutDone) {
+        this.openParentTutorialModal();
+      }
+    } else {
+      const initialParentConfig = { ...DEFAULT_AVATAR_CONFIG, name: 'Responsável' };
+      this.player.customAvatarConfig = initialParentConfig;
+      this.player.setCustomAvatar(initialParentConfig);
+      this.openCharacterCreator(initialParentConfig, {
+        ownedClothes: this.parentVisitChildOwnedOutfits
+      });
+    }
+
+    // Inicia sincronização ao vivo de objetos e presença com o filho
+    this.startFamilyVisitLiveSync(childUid, 'parent');
+    this.showToast(`Você entrou na ilha de ${childDisplayName}!`, 4500);
+  }
+
+  startFamilyVisitLiveSync(childUid, role) {
+    if (!childUid || !this.supabaseClient) return;
+    if (typeof this._familyObjectsUnsub === 'function') {
+      try { this._familyObjectsUnsub(); } catch (_) {}
+    }
+    if (typeof this._familyPresenceUnsub === 'function') {
+      try { this._familyPresenceUnsub(); } catch (_) {}
+    }
+    if (this._familyPresenceInterval) {
+      clearInterval(this._familyPresenceInterval);
+    }
+
+    this._familyVisitChildUid = childUid;
+    this._familyVisitRole = role;
+    this._lastFamilyChatId = null;
+    this.remoteFamilyVisitor = null;
+
+    // 1. Escuta reorganização de objetos em tempo real
+    this._familyObjectsUnsub = this.supabaseClient.subscribeChildIslandObjects(childUid, (snapshot) => {
+      if (!snapshot) return;
+      if (role === 'parent' && Array.isArray(snapshot.ownedOutfits) && snapshot.ownedOutfits.length > 0) {
+        this.parentVisitChildOwnedOutfits = snapshot.ownedOutfits;
+      }
+      if (!this.indoorSceneManager?.isIndoor && !this.playModeInteraction?.activeMode) {
+        this.applyPlayerPlacedObjects(snapshot.placedObjects || []);
+      }
+    });
+
+    // 2. Escuta presença e chat familiar ao vivo
+    this._familyPresenceUnsub = this.supabaseClient.subscribeIslandVisitPresence(childUid, (visitData) => {
+      if (!visitData) return;
+      const otherKey = role === 'parent' ? 'childHost' : 'parentVisitor';
+      const other = visitData[otherKey];
+      const nowMs = Date.now();
+      if (other && other.online !== false && (nowMs - Number(other.updatedAtMs || 0)) < 18000) {
+        const wasOffline = !this.remoteFamilyVisitor;
+        this.remoteFamilyVisitor = other;
+        if (wasOffline && role === 'child') {
+          this.showToast(`${other.name || 'Seu responsável'} chegou para visitar sua ilha!`, 5000);
+        }
+      } else {
+        this.remoteFamilyVisitor = null;
+      }
+
+      const chat = visitData.lastChat;
+      if (chat && chat.id && chat.id !== this._lastFamilyChatId && chat.senderRole !== role) {
+        this._lastFamilyChatId = chat.id;
+        if ((nowMs - Number(chat.sentAtMs || 0)) < 15000) {
+          const rx = other?.x ?? this.player?.x ?? 320;
+          const ry = other?.y ?? this.player?.y ?? 320;
+          this.dialogueSystem?.addSpeechBubble?.(`family_${chat.senderRole}`, `${chat.senderName}: ${chat.text}`, { x: rx, y: ry });
+        }
+      }
+    });
+
+    // 3. Publica presença própria periodicamente (a cada 1.2s)
+    const publishNow = () => {
+      if (!this.player || (typeof document !== 'undefined' && document.hidden)) return;
+      this.supabaseClient?.publishIslandVisitPresence?.(childUid, role, {
+        online: true,
+        x: Math.round(this.player.x || 0),
+        y: Math.round(this.player.y || 0),
+        direction: this.player.direction || 'down',
+        isMoving: Boolean(this.player.isMoving),
+        inIndoorId: this.indoorSceneManager?.isIndoor ? (this.indoorSceneManager.currentIndoorId || 'indoor') : null,
+        name: this.getLocalPlayerName ? this.getLocalPlayerName() : (role === 'parent' ? 'Responsável' : 'Aventureiro'),
+        avatarConfig: this.player.customAvatarConfig || null
+      });
+    };
+    publishNow();
+    this._familyPresenceInterval = setInterval(publishNow, 1200);
+
+    window.addEventListener('pagehide', () => {
+      this.supabaseClient?.publishIslandVisitPresence?.(childUid, role, { online: false });
+    }, { once: true });
+  }
+
+  renderLiveFamilyVisitor(ctx) {
+    const remote = this.remoteFamilyVisitor;
+    if (!remote || !this.player?.modularRenderer) return;
+    const localIndoor = this.indoorSceneManager?.isIndoor ? (this.indoorSceneManager.currentIndoorId || 'indoor') : null;
+    if ((remote.inIndoorId || null) !== localIndoor) return;
+
+    const rx = Math.round(Number(remote.x || 0));
+    const ry = Math.round(Number(remote.y || 0));
+    const cfg = remote.avatarConfig ? { ...DEFAULT_AVATAR_CONFIG, ...remote.avatarConfig } : DEFAULT_AVATAR_CONFIG;
+    const animName = remote.isMoving ? 'walk' : 'idle';
+    const animTime = (performance.now() / 1000);
+
+    try {
+      this.player.modularRenderer.render(
+        ctx,
+        rx + 32,
+        ry + 44,
+        remote.direction || 'down',
+        animName,
+        animTime,
+        cfg,
+        0.22
+      );
+
+      const label = remote.name || (this._familyVisitRole === 'child' ? 'Responsável' : 'Filho');
+      ctx.save();
+      ctx.font = 'bold 10.5px "Nunito", sans-serif';
+      const w = Math.max(48, ctx.measureText(label).width + 16);
+      const bx = rx + 32 - w / 2;
+      const by = ry - 20;
+      ctx.fillStyle = 'rgba(253, 251, 247, 0.94)';
+      ctx.strokeStyle = '#0f8e83';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, 18, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#794f27';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, rx + 32, by + 9.5);
+      ctx.restore();
+    } catch (_) {}
+  }
+
   setupAuthUI() {
     const modal = document.getElementById('auth-modal');
     const triggerBtn = document.getElementById('btn-cloud-account');
@@ -4903,6 +5200,22 @@ class RPGApplication {
       }
 
       if (user && !user.isGuest) {
+        // Modo Visitante Parental (?parentVisit=<childUid>) — entrada direta do responsável na ilha do filho
+        const parentVisitChildUid = typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('parentVisit')
+          : null;
+        if (parentVisitChildUid) {
+          if (confirmationNotice) confirmationNotice.style.display = 'none';
+          if (paymentContainer) paymentContainer.style.display = 'none';
+          if (resetContainer) resetContainer.style.display = 'none';
+          if (newPasswordContainer) newPasswordContainer.style.display = 'none';
+          if (formContainer) formContainer.style.display = 'flex';
+          if (modal) modal.style.display = 'none';
+          refreshAuthUI();
+          await this.enterParentVisitorMode(parentVisitChildUid);
+          return;
+        }
+
         // Verifica retorno do pagamento Pix AbacatePay (?payment=success)
         if (typeof window !== 'undefined' && window.location.search.includes('payment=success')) {
           const urlParams = new URLSearchParams(window.location.search);
@@ -4942,6 +5255,9 @@ class RPGApplication {
         refreshAuthUI();
         await this.loadGameFromStorage();
         this.initPlaytimeController();
+        if (user.id) {
+          this.startFamilyVisitLiveSync(user.id, 'child');
+        }
         if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
           this.checkAndRunOnboardingOrTutorial(Boolean(this._justSignedUp));
         }
@@ -5692,7 +6008,7 @@ class RPGApplication {
       }
 
       // Update Lua Dragon Puzzles (auto-entry detection & step-by-step dragon animation)
-      if (this.luaPuzzleManager) {
+      if (this.luaPuzzleManager && !this.isParentVisitorMode) {
         this.luaPuzzleManager.update(dtSec);
       }
 
@@ -6220,6 +6536,11 @@ class RPGApplication {
         } catch (mpErr) {
           console.error('Error rendering multiplayer entities:', mpErr);
         }
+      }
+
+      // Renderiza visitante familiar (Pai ↔ Filho) em tempo real na ilha
+      if (this.mode === 'play' && this.remoteFamilyVisitor) {
+        this.renderLiveFamilyVisitor(this.ctx);
       }
 
       // Render Local Player Overhead Name Badge (Animal Island UI 3D)
@@ -8348,6 +8669,10 @@ class RPGApplication {
 
   interactWithNPC(npc) {
     if (!npc) return;
+    if (this.isParentVisitorMode) {
+      this.showToast('No modo visitante dos pais você pode passear, entrar em casas/tendas e organizar objetos no chão.', 3800);
+      return;
+    }
 
     // Fase 3: Se o jogador estiver sem roupa, apenas o Cromos conversa (os outros pedem para se vestir!)
     if (this.player?.clothingState === 'undressed' && npc.id !== 'npc_chameleon_magician') {
@@ -9243,6 +9568,13 @@ class RPGApplication {
         if (this.multiplayerClient) {
           this.multiplayerClient.sendChatMessage(text, this.player, this.getLocalPlayerName());
         }
+        if (this._familyVisitChildUid && this.supabaseClient?.sendIslandVisitChat) {
+          this.supabaseClient.sendIslandVisitChat(this._familyVisitChildUid, {
+            senderRole: this._familyVisitRole || (this.isParentVisitorMode ? 'parent' : 'child'),
+            senderName: this.getLocalPlayerName(),
+            text
+          });
+        }
         chatInput.value = '';
         chatBar.style.display = 'none';
         this.canvas.focus();
@@ -9901,6 +10233,12 @@ class RPGApplication {
     };
 
     this.openPlayerProfileModal = () => {
+      if (this.isParentVisitorMode) {
+        this.openCharacterCreator(this.player.customAvatarConfig || { ...DEFAULT_AVATAR_CONFIG, name: 'Responsável' }, {
+          ownedClothes: this.parentVisitChildOwnedOutfits
+        });
+        return;
+      }
       if (!profileModal) return;
       if (this.isAnyModalOpen()) return;
       const cfg = this.player.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
@@ -10130,10 +10468,23 @@ class RPGApplication {
     };
 
     this.handleCustomAvatarSave = (config, wasOnboarding = false) => {
-      const cleanName = (config.name && config.name.trim()) ? config.name.trim() : 'Aventureiro';
+      const cleanName = (config.name && config.name.trim()) ? config.name.trim() : (this.isParentVisitorMode ? 'Responsável' : 'Aventureiro');
       config.name = cleanName;
 
       this.player.setCustomAvatar(config);
+      if (this.isParentVisitorMode) {
+        try {
+          localStorage.setItem(`kidslearn_parent_avatar_${this.supabaseClient?.user?.id || 'default'}`, JSON.stringify(config));
+        } catch (_) {}
+        this.supabaseClient?.saveParentProfile?.({ customAvatar: config });
+        this.updateHeroHeaderBadge?.('custom_avatar');
+        this.player.spawnCraftPoof?.();
+        const tutDone = localStorage.getItem('kidslearn_parent_tutorial_done') === 'true';
+        if (!tutDone) {
+          this.openParentTutorialModal();
+        }
+        return;
+      }
       if (this.player.clothingState && this.player.clothingState !== 'intact') {
         this.player.restoreClothing?.();
       }
@@ -11302,6 +11653,7 @@ class RPGApplication {
     };
 
     this.openBackpackModal = (initialTab = 'items') => {
+      if (this.isParentVisitorMode) return;
       if (!modal) return;
       const inBattle = Boolean(this.battleArena?.isActive());
       if (!inBattle && (this.player?.isMounted || this.dragonManager?.isMounted())) return;
@@ -11733,6 +12085,7 @@ class RPGApplication {
     };
 
     this.toggleQuickMount = () => {
+      if (this.isParentVisitorMode) return;
       if (this.mode !== 'play') return;
       const res = this.dragonManager.toggleMount(this.player, this.tileMap, this.assetLoader);
       if (res.success) {

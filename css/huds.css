@@ -1743,3 +1743,207 @@ header.app-header {
     transform: scale(1, 1);
   }
 }
+
+/* ==========================================================================
+   MODO VISITANTE PARENTAL (PAI VISITANDO A ILHA DO FILHO — ANIMAL ISLAND UI)
+   ========================================================================== */
+body.parent-visit-mode #dragon-quick-hud,
+body.parent-visit-mode #dragon-skill-bar,
+body.parent-visit-mode #btn-quick-mount,
+body.parent-visit-mode #flight-altitude-hud,
+body.parent-visit-mode #btn-flight-ascend,
+body.parent-visit-mode #btn-flight-descend,
+body.parent-visit-mode #dragon-level-selector,
+body.parent-visit-mode #backpack-modal,
+body.parent-visit-mode #ac-dock-collapsed-pill,
+body.parent-visit-mode #header-gold-pill,
+body.parent-visit-mode #btn-p2p-friends,
+body.parent-visit-mode #btn-mode-edit,
+body.parent-visit-mode #btn-mode-play,
+body.parent-visit-mode #hud-playtime-warning {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+body.parent-visit-mode #parent-visit-banner {
+  display: flex !important;
+}
+
+.parent-visit-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 4px 0 0 #5c3c26, 0 12px 26px rgba(45, 30, 15, 0.22);
+  border-radius: 50px;
+  padding: 7px 14px;
+  max-width: calc(100vw - 24px);
+}
+
+.parent-visit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-weight: 900;
+  font-size: 0.86rem;
+  color: var(--animal-text, #794f27);
+  padding: 0 6px;
+}
+
+.parent-visit-badge svg {
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.parent-visit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.parent-visit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 50px;
+  padding: 6px 14px;
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.parent-visit-btn:active {
+  transform: translateY(2px);
+}
+
+.parent-visit-btn-mint {
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 3px 0 0 #0f8e83;
+}
+
+.parent-visit-btn-cream {
+  background: var(--animal-bg-content, #f7f3df);
+  color: var(--animal-text, #794f27);
+  border: 2px solid var(--animal-border, #c4b89e);
+  box-shadow: 0 3px 0 0 #a89878;
+}
+
+.parent-visit-btn-wood {
+  background: var(--animal-accent-wood, #7a583e);
+  color: #ffffff;
+  border: 2px solid #5c3c26;
+  box-shadow: 0 3px 0 0 #5c3c26;
+}
+
+.parent-tutorial-card {
+  max-width: 490px;
+  width: 92%;
+  padding: 36px 26px 26px;
+  position: relative;
+  border-radius: 24px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 3px solid var(--animal-border-wood, #7a583e);
+  box-shadow: 0 6px 0 0 #5c3c26, 0 18px 40px rgba(30, 20, 10, 0.35);
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+}
+
+.parent-tutorial-ribbon {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 0.84rem;
+  padding: 6px 20px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 3px 0 0 #0f8e83;
+  white-space: nowrap;
+}
+
+.parent-tutorial-title {
+  text-align: center;
+  font-size: 1.32rem;
+  font-weight: 900;
+  color: var(--animal-text, #794f27);
+  margin: 4px 0 6px;
+}
+
+.parent-tutorial-subtitle {
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  margin: 0 0 18px;
+  line-height: 1.45;
+}
+
+.parent-tutorial-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 20px;
+}
+
+.parent-tutorial-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--animal-bg, #f8f8f0);
+  border: 2px solid var(--animal-border, #c4b89e);
+  border-radius: 16px;
+  padding: 11px 13px;
+}
+
+.parent-tutorial-step-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--animal-primary-bg, #e6f9f6);
+  border: 2px solid var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parent-tutorial-step strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--animal-text, #794f27);
+  margin-bottom: 2px;
+}
+
+.parent-tutorial-step p {
+  margin: 0;
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--animal-text-body, #725d42);
+  line-height: 1.4;
+}
+
+.parent-tutorial-cta {
+  width: 100%;
+  border-radius: 50px;
+  font-weight: 900;
+  padding: 12px 0;
+  font-size: 0.95rem;
+  cursor: pointer;
+}

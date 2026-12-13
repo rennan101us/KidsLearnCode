@@ -4,8 +4,12 @@
  * Suporta cupom de desconto (ou 100% gratuito) validado server-side via PROMO_COUPONS.
  */
 
-import { evaluateCoupon } from './validate-coupon.js';
-import { recordActivePaymentInFirestore } from './_payment-store.js';
+import { evaluateCoupon, getBasePriceCents } from './validate-coupon.js';
+import {
+  recordActivePaymentInFirestore,
+  recordFamilyPackInFirestore,
+  normalizeFamilyEmails
+} from './_payment-store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -19,6 +23,8 @@ export default async function handler(req, res) {
     name = 'Aventureiro',
     parentEmail = null,
     couponCode = '',
+    planType = 'individual',
+    familyEmails = [],
     returnUrl = 'https://kids-learn-code.vercel.app/play',
     completionUrl = 'https://kids-learn-code.vercel.app/play?payment=success'
   } = req.body || {};
@@ -28,12 +34,23 @@ export default async function handler(req, res) {
     return;
   }
 
-  const basePriceCents = Math.max(100, Number(process.env.ABACATEPAY_PRICE_CENTS || 2990));
+  const normalizedPlan = String(planType || 'individual').toLowerCase() === 'family' ? 'family' : 'individual';
+  const normalizedFamilyEmails = normalizedPlan === 'family' ? normalizeFamilyEmails(familyEmails) : [];
+
+  if (normalizedPlan === 'family' && normalizedFamilyEmails.length === 0) {
+    res.status(400).json({
+      success: false,
+      error: 'Informe pelo menos 1 e-mail válido de filho ou amigo para o Pacote Família.'
+    });
+    return;
+  }
+
+  const basePriceCents = getBasePriceCents(normalizedPlan);
   let finalPriceCents = basePriceCents;
   let appliedCoupon = null;
 
   if (couponCode && String(couponCode).trim()) {
-    const check = evaluateCoupon(couponCode);
+    const check = evaluateCoupon(couponCode, normalizedPlan);
     if (!check.valid) {
       res.status(400).json({ success: false, error: check.error });
       return;
@@ -43,13 +60,24 @@ export default async function handler(req, res) {
 
     if (check.isFree) {
       try {
-        await recordActivePaymentInFirestore({
-          uid,
-          plan: 'coupon',
-          billingId: `COUPON_${appliedCoupon}`,
-          couponCode: appliedCoupon,
-          amountCents: 0
-        });
+        if (normalizedPlan === 'family') {
+          await recordFamilyPackInFirestore({
+            buyerUid: uid,
+            buyerEmail: email,
+            familyEmails: normalizedFamilyEmails,
+            billingId: `COUPON_FAMILY_${appliedCoupon}`,
+            couponCode: appliedCoupon,
+            amountCents: 0
+          });
+        } else {
+          await recordActivePaymentInFirestore({
+            uid,
+            plan: 'coupon',
+            billingId: `COUPON_${appliedCoupon}`,
+            couponCode: appliedCoupon,
+            amountCents: 0
+          });
+        }
       } catch (err) {
         res.status(502).json({
           success: false,
@@ -60,6 +88,8 @@ export default async function handler(req, res) {
       res.status(200).json({
         success: true,
         isFree: true,
+        planType: normalizedPlan,
+        familyEmails: normalizedFamilyEmails,
         couponCode: appliedCoupon,
         discountPercent: check.discountPercent,
         amountCents: 0
@@ -78,7 +108,16 @@ export default async function handler(req, res) {
   }
 
   const frequency = process.env.ABACATEPAY_FREQUENCY || 'ONE_TIME';
-  const productName = process.env.ABACATEPAY_PRODUCT_NAME || 'Passaporte Ilha Lua — KidsLearnCode';
+  const productName = normalizedPlan === 'family'
+    ? 'Pacote Família (4 Acessos) — Ilha Lua'
+    : (process.env.ABACATEPAY_PRODUCT_NAME || 'Passaporte Ilha Lua — KidsLearnCode');
+  const productDesc = normalizedPlan === 'family'
+    ? (appliedCoupon
+      ? `Acesso vitalício para até 4 filhos/amigos (Cupom ${appliedCoupon} aplicado)`
+      : 'Acesso vitalício completo à Ilha Lua para até 4 filhos ou amigos')
+    : (appliedCoupon
+      ? `Acesso completo à Ilha Lua (Cupom ${appliedCoupon} aplicado)`
+      : 'Acesso completo à plataforma educativa KidsLearnCode');
 
   try {
     const response = await fetch('https://api.abacatepay.com/v1/billing/create', {
@@ -92,11 +131,9 @@ export default async function handler(req, res) {
         methods: ['PIX'],
         products: [
           {
-            externalId: `kidslearncode_${uid}`,
+            externalId: normalizedPlan === 'family' ? `kidslearncode_family_${uid}` : `kidslearncode_${uid}`,
             name: productName,
-            description: appliedCoupon
-              ? `Acesso completo à Ilha Lua (Cupom ${appliedCoupon} aplicado)`
-              : 'Acesso completo à plataforma educativa KidsLearnCode',
+            description: productDesc,
             quantity: 1,
             price: finalPriceCents
           }
@@ -108,7 +145,9 @@ export default async function handler(req, res) {
           email: String(email).trim().toLowerCase(),
           parentEmail: parentEmail ? String(parentEmail).trim().toLowerCase() : '',
           name: String(name).trim().slice(0, 60),
-          couponCode: appliedCoupon || ''
+          couponCode: appliedCoupon || '',
+          planType: normalizedPlan,
+          familyEmails: normalizedFamilyEmails.join(',')
         }
       })
     });

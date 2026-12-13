@@ -5,7 +5,11 @@
  */
 
 import { sendResendEmail } from './send-email.js';
-import { recordActivePaymentInFirestore } from './_payment-store.js';
+import {
+  recordActivePaymentInFirestore,
+  recordFamilyPackInFirestore,
+  normalizeFamilyEmails
+} from './_payment-store.js';
 
 function formatBrl(cents) {
   const val = (Number(cents || 0) / 100).toFixed(2).replace('.', ',');
@@ -49,19 +53,32 @@ export default async function handler(req, res) {
   const parentEmail = (metadata.parentEmail || '').trim().toLowerCase();
   const childName = metadata.name || 'Aventureiro';
   const couponCode = metadata.couponCode || '';
+  const planType = String(metadata.planType || 'individual').toLowerCase();
+  const familyEmails = normalizeFamilyEmails(metadata.familyEmails || '');
   const billingId = billing.id || data.id || 'PIX';
-  const amountCents = billing.amount || billing.paidAmount || process.env.ABACATEPAY_PRICE_CENTS || 2990;
+  const amountCents = billing.amount || billing.paidAmount || (planType === 'family' ? 8990 : (process.env.ABACATEPAY_PRICE_CENTS || 2990));
 
   let paymentRecorded = false;
-  if (uid) {
+  if (uid || familyEmails.length > 0) {
     try {
-      await recordActivePaymentInFirestore({
-        uid,
-        plan: 'pix_abacatepay',
-        billingId,
-        couponCode,
-        amountCents
-      });
+      if (planType === 'family' && familyEmails.length > 0) {
+        await recordFamilyPackInFirestore({
+          buyerUid: uid,
+          buyerEmail: parentEmail || childEmail,
+          familyEmails,
+          billingId,
+          couponCode,
+          amountCents
+        });
+      } else if (uid) {
+        await recordActivePaymentInFirestore({
+          uid,
+          plan: 'pix_abacatepay',
+          billingId,
+          couponCode,
+          amountCents
+        });
+      }
       paymentRecorded = true;
     } catch (err) {
       console.error('[abacatepay-webhook] Erro ao registrar pagamento no Firestore:', err);
