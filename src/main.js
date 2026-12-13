@@ -1535,14 +1535,17 @@ class RPGApplication {
           }
 
           // 3b2. Clicar em Mecanismos, Altar da Lua, Caixa de Correio e Placas (máximo 2 tiles de distância!)
+          const clickedAltarCell = ['solid', 'decor', 'overhead']
+            .map(ln => this.tileMap.getTile(ln, clickTx, clickTy))
+            .find(c => c && c.tileId === 'struct_lunar_altar');
           const clickedSolidCell = this.tileMap.getTile('solid', clickTx, clickTy);
-          const maxMechDist = tsFerry * 2.0;
+          const maxMechDist = tsFerry * 2.5;
           const pCenterXMech = this.player.x + 32;
           const pCenterYMech = this.player.y + 40;
 
-          if (clickedSolidCell && clickedSolidCell.tileId === 'struct_lunar_altar') {
-            const aRootX = clickedSolidCell.rootX ?? clickTx;
-            const aRootY = clickedSolidCell.rootY ?? clickTy;
+          if (clickedAltarCell) {
+            const aRootX = clickedAltarCell.rootX ?? clickTx;
+            const aRootY = clickedAltarCell.rootY ?? clickTy;
             const minX = aRootX * tsFerry;
             const maxX = (aRootX + 3) * tsFerry;
             const minY = aRootY * tsFerry;
@@ -1554,7 +1557,7 @@ class RPGApplication {
               this.openLunarAltarModal();
               return;
             } else {
-              this.showToast('Aproxime-se a até 2 tiles do Altar da Lua para interagir!');
+              this.showToast('Aproxime-se do Altar da Lua para interagir!');
               return;
             }
           }
@@ -6328,6 +6331,16 @@ class RPGApplication {
       for (let dx = -2; dx <= 2; dx++) {
         const tx = ptx + dx;
         const ty = pty + dy;
+        // 0. Altar da Lua em qualquer camada (solid, decor ou overhead)
+        const altarAnyLayer = ['solid', 'decor', 'overhead'].some(
+          ln => this.tileMap.getTile(ln, tx, ty)?.tileId === 'struct_lunar_altar'
+        );
+        if (altarAnyLayer) {
+          soundFX.playPop(1.1);
+          this.openLunarAltarModal();
+          return true;
+        }
+
         const cell = this.tileMap.getTile('solid', tx, ty);
         if (!cell) continue;
         const tid = String(cell.tileId || '');
@@ -6860,6 +6873,16 @@ class RPGApplication {
       for (let dx = -2; dx <= 2; dx++) {
         const tx = ptx + dx;
         const ty = pty + dy;
+        // 0. Altar da Lua em qualquer camada (solid, decor ou overhead)
+        const altarAnyLayer = ['solid', 'decor', 'overhead'].some(
+          ln => this.tileMap.getTile(ln, tx, ty)?.tileId === 'struct_lunar_altar'
+        );
+        if (altarAnyLayer) {
+          soundFX.playPop(1.1);
+          this.openLunarAltarModal();
+          return true;
+        }
+
         const cell = this.tileMap.getTile('solid', tx, ty);
         if (!cell || !cell.tileId) continue;
         const rootX = cell.rootX ?? tx;
@@ -7122,60 +7145,63 @@ class RPGApplication {
       const slotsHtml = CRYSTAL_SLOTS.map(c => {
         const inserted = Boolean(sm?.hasInsertedCrystal?.(c.id));
         const owned = Boolean(sm?.hasCrystal?.(c.id));
-        const gemFill = inserted ? c.color : (owned ? c.color : '#d6cbb8');
-        const gemStroke = inserted ? c.dark : (owned ? c.dark : '#8a7b66');
+        const gemFill = inserted ? c.color : '#d6cbb8';
+        const gemStroke = inserted ? c.dark : '#8a7b66';
         const statusText = inserted
-          ? 'Encaixado no Altar'
-          : (owned ? 'Na Mochila — Pronto para Encaixar' : `Faltando (${c.island})`);
-
-        const actionBtn = inserted
-          ? `<span style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:50px;background:#e6f9f6;color:#0f8e83;font-weight:800;font-size:12px;border:2px solid #19c8b9;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              Ativo
-            </span>`
-          : (owned
-              ? `<button class="altar-insert-btn" data-crystal="${c.id}" style="padding:8px 16px;border-radius:50px;border:none;background:${c.color};color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:800;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 ${c.dark};transition:transform .08s,box-shadow .08s;">Inserir Cristal</button>`
-              : `<span style="display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:50px;background:#f3ede0;color:#8a7b66;font-weight:700;font-size:12px;border:2px dashed #c4b89e;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                  Vazio
-                </span>`);
+          ? 'Ativo no Santuário'
+          : (owned ? 'Arraste da bolsa ou clique' : `Faltando (${c.island})`);
 
         return `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:${inserted ? c.bg : '#f8f5ec'};border:2px solid ${inserted ? c.color : '#d8ccb6'};">
-            <div style="display:flex;align-items:center;gap:12px;">
-              <div style="width:42px;height:42px;border-radius:14px;background:${inserted ? '#fdfbf7' : '#ebe3d3'};border:2px solid ${gemStroke};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <polygon points="12,2 20,10 12,22 4,10" fill="${gemFill}" stroke="${gemStroke}" stroke-width="2" stroke-linejoin="round" opacity="${inserted ? '1' : (owned ? '0.85' : '0.45')}"/>
-                  ${inserted ? '<polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.65"/>' : ''}
-                </svg>
-              </div>
-              <div>
-                <div style="font-weight:800;font-size:15px;color:#794f27;">${c.name}</div>
-                <div style="font-size:12px;font-weight:700;color:${inserted ? '#0f8e83' : '#8a7b66'};">${statusText}</div>
-              </div>
+          <div class="altar-pedestal-slot" data-slot-crystal="${c.id}" style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:18px;background:${inserted ? c.bg : '#f8f5ec'};border:2.5px ${inserted ? 'solid' : 'dashed'} ${inserted ? c.color : (owned ? c.dark : '#c4b89e')};box-shadow:${inserted ? `0 0 18px ${c.color}55, inset 0 0 10px ${c.color}25` : 'none'};transition:transform 0.15s,border-color 0.15s,background 0.15s;cursor:${!inserted && owned ? 'var(--animal-cursor-pointer,pointer)' : 'default'};">
+            <div style="width:54px;height:54px;border-radius:50%;background:${inserted ? '#fdfbf7' : '#ebe3d3'};border:3px solid ${gemStroke};display:flex;align-items:center;justify-content:center;box-shadow:${inserted ? `0 4px 12px ${c.color}66` : 'inset 0 2px 5px rgba(0,0,0,0.08)'};">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                <polygon points="12,2 20,10 12,22 4,10" fill="${gemFill}" stroke="${gemStroke}" stroke-width="2" stroke-linejoin="round" opacity="${inserted ? '1' : '0.4'}"/>
+                ${inserted ? '<polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.7"/>' : ''}
+              </svg>
             </div>
-            ${actionBtn}
+            <div style="font-weight:900;font-size:13px;color:#794f27;text-align:center;line-height:1.2;">${c.name}</div>
+            <div style="font-size:11px;font-weight:800;color:${inserted ? '#0f8e83' : '#8a7b66'};text-align:center;">${statusText}</div>
           </div>`;
       }).join('');
+
+      const bagCrystals = CRYSTAL_SLOTS.filter(c => sm?.hasCrystal?.(c.id) && !sm?.hasInsertedCrystal?.(c.id));
+      const bagTrayHtml = bagCrystals.length > 0
+        ? bagCrystals.map(c => `
+            <div class="altar-bag-crystal" draggable="true" data-drag-crystal="${c.id}" title="Arraste para o encaixe ${c.name}" style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:50px;background:#fdfbf7;border:2.5px solid ${c.color};box-shadow:0 4px 0 0 ${c.dark};cursor:var(--animal-cursor-grab,grab);user-select:none;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <polygon points="12,2 20,10 12,22 4,10" fill="${c.color}" stroke="${c.dark}" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.65"/>
+              </svg>
+              <span style="font-weight:800;font-size:12px;color:#794f27;">${c.name}</span>
+            </div>
+          `).join('')
+        : `<span style="font-size:12px;font-weight:700;color:#8a7b66;">${allInserted ? 'Todos os 4 Cristais já estão encaixados no Altar!' : 'Explore as ilhas para encontrar os Cristais restantes.'}</span>`;
 
       const footerAction = astraAwakened
         ? `<div style="padding:12px 16px;border-radius:16px;background:#e6f9f6;border:2px solid #19c8b9;color:#0f8e83;font-weight:800;text-align:center;font-size:14px;">Santuário Lunar restaurado! Astra já acompanha sua jornada.</div>`
         : (allInserted
             ? `<button id="altar-awaken-btn" style="width:100%;padding:13px 20px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Despertar Astra — Script da Lua Plena</button>`
-            : `<div style="text-align:center;font-size:13px;font-weight:700;color:#8a7b66;">Encaixe os 4 Cristais das ilhas no Altar para despertar Astra (${insertedCount}/4).</div>`);
+            : `<div style="text-align:center;font-size:12px;font-weight:700;color:#8a7b66;">Arraste os Cristais da bolsa para os encaixes do Altar (${insertedCount}/4).</div>`);
 
       overlay.innerHTML = `
-        <div style="width:100%;max-width:490px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 12px 0 0 rgba(92,60,38,0.28);font-family:Nunito,sans-serif;color:#794f27;">
+        <div style="width:100%;max-width:540px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:22px 24px;box-shadow:0 12px 0 0 rgba(92,60,38,0.32);font-family:Nunito,Outfit,sans-serif;color:#794f27;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#fef08a"/></svg>
-              <h2 style="margin:0;font-family:var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);font-size:21px;font-weight:800;color:#794f27;">Altar da Lua</h2>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#fef08a"/></svg>
+              <div>
+                <h2 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-size:21px;font-weight:900;color:#794f27;">Santuário do Altar da Lua</h2>
+                <span style="font-size:12px;font-weight:700;color:#8a7b66;">Encaixe os 4 Cristais Elementais (${insertedCount}/4)</span>
+              </div>
             </div>
             <button id="altar-close-btn" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#f3ede0;color:#794f27;font-weight:900;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;display:flex;align-items:center;justify-content:center;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">${slotsHtml}</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;">${slotsHtml}</div>
+          <div style="background:#f7f3df;border:2px solid #c4b89e;border-radius:18px;padding:12px 14px;margin-bottom:14px;">
+            <div style="font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:0.04em;color:#8a7b66;margin-bottom:8px;">Sua Bolsa de Missões (Arraste para o Altar)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">${bagTrayHtml}</div>
+          </div>
           ${footerAction}
         </div>`;
 
@@ -7184,15 +7210,49 @@ class RPGApplication {
         overlay.remove();
       });
 
-      overlay.querySelectorAll('.altar-insert-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cid = btn.getAttribute('data-crystal');
-          if (sm?.insertCrystal?.(cid)) {
-            soundFX.playPop(1.35);
-            const info = CRYSTAL_SLOTS.find(s => s.id === cid);
-            this.showToast(`${info?.name || 'Cristal'} encaixado no Altar da Lua!`, 3500);
-            this.saveProgress?.();
-            renderCard();
+      const tryInsert = (cid) => {
+        if (sm?.insertCrystal?.(cid)) {
+          soundFX.playPop(1.35);
+          const info = CRYSTAL_SLOTS.find(s => s.id === cid);
+          this.showToast(`${info?.name || 'Cristal'} encaixado no Altar da Lua!`, 3500);
+          this.saveProgress?.();
+          renderCard();
+        }
+      };
+
+      overlay.querySelectorAll('.altar-bag-crystal').forEach(el => {
+        el.addEventListener('dragstart', (e) => {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', el.dataset.dragCrystal);
+          el.style.opacity = '0.55';
+        });
+        el.addEventListener('dragend', () => { el.style.opacity = ''; });
+      });
+
+      overlay.querySelectorAll('.altar-pedestal-slot').forEach(slotEl => {
+        const targetId = slotEl.dataset.slotCrystal;
+        slotEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          slotEl.style.transform = 'scale(1.03)';
+          slotEl.style.borderColor = '#19c8b9';
+        });
+        slotEl.addEventListener('dragleave', () => {
+          slotEl.style.transform = '';
+        });
+        slotEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          slotEl.style.transform = '';
+          const droppedId = e.dataTransfer.getData('text/plain');
+          if (droppedId === targetId) {
+            tryInsert(targetId);
+          } else {
+            soundFX.playErrorBuzz?.();
+            this.showToast('Este cristal pertence a outro encaixe do Altar!');
+          }
+        });
+        slotEl.addEventListener('click', () => {
+          if (sm?.hasCrystal?.(targetId) && !sm?.hasInsertedCrystal?.(targetId)) {
+            tryInsert(targetId);
           }
         });
       });
@@ -9854,7 +9914,59 @@ class RPGApplication {
         t.classList.toggle('active', t.dataset.tab === tabName);
       });
 
-      const contents = ['items', 'eggs', 'dragons'];
+      const renderQuestsTab = () => {
+        const questsGrid = document.getElementById('backpack-quests-grid');
+        if (!questsGrid) return;
+        const sm = this.storyManager;
+        const CRYSTAL_META = [
+          { id: 'crystal_code_harmony', name: 'Cristal da Harmonia', desc: 'Relíquia da Ilha Lua. Encaixe no Altar da Lua.', color: '#19c8b9', dark: '#0f8e83' },
+          { id: 'crystal_code_ice', name: 'Cristal de Gelo', desc: 'Relíquia da Ilha Glacial. Encaixe no Altar da Lua.', color: '#38bdf8', dark: '#0284c7' },
+          { id: 'crystal_code_magma', name: 'Cristal de Magma', desc: 'Relíquia da Ilha Vulcânica. Encaixe no Altar da Lua.', color: '#f97316', dark: '#c2410c' },
+          { id: 'crystal_code_thunder', name: 'Cristal do Trovão', desc: 'Relíquia da Ilha Tempestuosa. Encaixe no Altar da Lua.', color: '#f59e0b', dark: '#b45309' }
+        ];
+        const questEntries = [];
+        for (const c of CRYSTAL_META) {
+          if (sm?.hasCrystal?.(c.id)) {
+            const inserted = Boolean(sm?.hasInsertedCrystal?.(c.id));
+            questEntries.push({
+              id: c.id,
+              name: c.name,
+              desc: inserted ? 'Já encaixado no Santuário do Altar da Lua.' : c.desc,
+              badge: inserted ? 'No Altar' : 'Cristal Elemental',
+              iconHtml: `<svg width="30" height="30" viewBox="0 0 24 24" fill="none"><polygon points="12,2 20,10 12,22 4,10" fill="${c.color}" stroke="${c.dark}" stroke-width="2" stroke-linejoin="round"/><polygon points="12,4 8,10 12,11" fill="#ffffff" opacity="0.65"/></svg>`
+            });
+          }
+        }
+        const invQuests = this.inventorySystem?.getQuestItems?.() || [];
+        for (const it of invQuests) {
+          if (questEntries.some(e => e.id === it.id)) continue;
+          questEntries.push({
+            id: it.id,
+            name: it.name || it.id,
+            desc: it.desc || 'Item essencial de missão.',
+            badge: `x${it.count || 1} • Protegido`,
+            iconHtml: this.getInventoryItemVisual(it)
+          });
+        }
+        if (questEntries.length === 0) {
+          questsGrid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#8a7b66;font-weight:700;padding:20px 0;">Nenhum item de missão na bolsa ainda. Complete desafios nas ilhas para coletar os Cristais!</p>`;
+          return;
+        }
+        questsGrid.innerHTML = questEntries.map(q => `
+          <div style="background:#fdfbf7;border:2px solid #c4b89e;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:44px;height:44px;flex-shrink:0;border-radius:12px;background:#f7f3df;border:2px solid #e5dcc5;display:flex;align-items:center;justify-content:center;padding:4px;">${q.iconHtml}</div>
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:0.86rem;color:#794f27;line-height:1.2;">${q.name}</strong>
+                <span style="display:inline-block;font-size:0.68rem;font-weight:800;padding:2px 7px;border-radius:50px;background:#e6f9f6;color:#0f8e83;border:1px solid #19c8b9;margin-top:2px;">${q.badge}</span>
+              </div>
+            </div>
+            <p style="margin:0;font-size:0.75rem;color:#8a7b66;line-height:1.3;">${q.desc}</p>
+          </div>
+        `).join('');
+      };
+
+      const contents = ['items', 'eggs', 'dragons', 'quests'];
       contents.forEach(name => {
         const el = document.getElementById(`tab-content-${name}`);
         if (el) el.style.display = (name === tabName) ? 'flex' : 'none';
@@ -9869,6 +9981,8 @@ class RPGApplication {
       } else if (tabName === 'dragons') {
         renderDragonsTab();
         updateDragonDetailPanel(selectedDragon);
+      } else if (tabName === 'quests') {
+        renderQuestsTab();
       }
     };
 

@@ -14,15 +14,38 @@ export class InventorySystem {
     this.listeners = [];
   }
 
+  isQuestItem(item) {
+    if (!item) return false;
+    if (item.isQuestItem === true || item.category === 'quest') return true;
+    const id = String(item.id || item.tileId || '').toLowerCase();
+    return (
+      id.startsWith('crystal_') ||
+      id.includes('quest_') ||
+      id.includes('_key') ||
+      id.includes('relic') ||
+      id.includes('passport') ||
+      id.includes('pass_ferry')
+    );
+  }
+
   getItems() {
     return this.items;
   }
 
+  getQuestItems() {
+    return this.items.filter(it => this.isQuestItem(it));
+  }
+
+  getRegularItems() {
+    return this.items.filter(it => !this.isQuestItem(it));
+  }
+
   getPocketSlots(minSlots = 20) {
+    const regular = this.getRegularItems();
     const slots = [];
-    const totalSlots = Math.max(minSlots, Math.ceil(Math.max(1, this.items.length + 1) / 5) * 5);
+    const totalSlots = Math.max(minSlots, Math.ceil(Math.max(1, regular.length + 1) / 5) * 5);
     for (let i = 0; i < totalSlots; i++) {
-      slots.push(this.items[i] || null);
+      slots.push(regular[i] || null);
     }
     return slots;
   }

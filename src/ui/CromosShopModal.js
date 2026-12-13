@@ -525,7 +525,8 @@ export class CromosShopModal {
     }
 
     if (this.activeTab === 'sell') {
-      const items = this.game.inventorySystem?.getItems() || [];
+      const inv = this.game.inventorySystem;
+      const items = (inv?.getItems() || []).filter(it => !inv?.isQuestItem?.(it));
       if (items.length === 0) {
         gridEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#8a7b66;font-weight:700;">Sua mochila está vazia. Colete recursos usando os poderes dos dragões para vender aqui!</p>`;
         return;
