@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.3008,
-  "source": "ice_impact_03.png",
+  "source": "ice_impact_03.webp",
   "id": "ice_impact_03",
   "element": "ice",
   "form": "impact",
@@ -86,7 +86,7 @@
       "count": 4,
       "speed": 5.29,
       "color": "#ded7ff",
-      "gravity": 1.0,
+      "gravity": 1,
       "size": 0.238,
       "life": 0.9
     },
@@ -99,11 +99,11 @@
     },
     "light": {
       "color": "#d8d0ff",
-      "intensity": 2.0,
+      "intensity": 2,
       "range": 7.7,
       "curve": [
-        0.0,
-        1.0
+        0,
+        1
       ]
     },
     "trail": null,
@@ -111,7 +111,7 @@
       "amplitude": 0.04,
       "duration": 0.2
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "ice_cast.wav",
       "loop": null,

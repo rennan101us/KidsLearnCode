@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.2773,
-  "source": "dark_impact_03.png",
+  "source": "dark_impact_03.webp",
   "id": "dark_impact_03",
   "element": "dark",
   "form": "impact",
@@ -75,8 +75,8 @@
       "count": 8,
       "speed": 6.61,
       "color": "#e6536e",
-      "gravity": 0.0,
-      "drag": 3.0,
+      "gravity": 0,
+      "drag": 3,
       "size": 0.093,
       "life": 0.6,
       "direction": "up"
@@ -94,8 +94,8 @@
       "intensity": 2.4,
       "range": 7.7,
       "curve": [
-        0.0,
-        1.0
+        0,
+        1
       ]
     },
     "trail": null,
@@ -103,7 +103,7 @@
       "amplitude": 0.04,
       "duration": 0.2
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "dark_cast.wav",
       "loop": null,

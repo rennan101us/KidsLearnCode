@@ -1,3 +1,6 @@
+import { initErrorMonitor } from './engine/ErrorMonitor.js';
+initErrorMonitor();
+
 import { dragonPortraitPath } from './engine/DragonSprites.js';
 import { AssetLoader } from './engine/AssetLoader.js';
 import { getInventoryPlacementTile, getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';

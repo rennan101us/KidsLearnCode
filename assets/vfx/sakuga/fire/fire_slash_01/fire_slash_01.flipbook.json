@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1555,
-  "source": "fire_slash_01.png",
+  "source": "fire_slash_01.webp",
   "id": "fire_slash_01",
   "element": "fire",
   "form": "slash",
@@ -77,14 +77,14 @@
       "intensity": 2.8,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 56,
   "bottom_inset": 0.0278,
-  "source": "light_column_03.png",
+  "source": "light_column_03.webp",
   "id": "light_column_03",
   "element": "light",
   "form": "column",
@@ -75,7 +75,7 @@
       "speed": 7.35,
       "color": "#ffce61",
       "gravity": -0.1,
-      "drag": 2.0,
+      "drag": 2,
       "size": 0.088,
       "life": 0.7,
       "direction": "up"
@@ -94,13 +94,13 @@
       "range": 9.5,
       "curve": [
         -0.1,
-        0.0,
-        0.0,
-        1.0,
+        0,
+        0,
+        1,
         0.94,
         0.6,
         1.87,
-        0.0
+        0
       ]
     },
     "trail": null,
@@ -108,7 +108,7 @@
       "amplitude": 0.138,
       "duration": 0.26
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "light_cast.wav",
       "loop": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1129,
-  "source": "water_impact_02.png",
+  "source": "water_impact_02.webp",
   "id": "water_impact_02",
   "element": "water",
   "form": "impact",
@@ -75,8 +75,8 @@
       "count": 16,
       "speed": 5.81,
       "color": "#59b2e0",
-      "gravity": 1.0,
-      "drag": 2.0,
+      "gravity": 1,
+      "drag": 2,
       "size": 0.093,
       "life": 0.55,
       "direction": "radial"
@@ -86,7 +86,7 @@
     "decal": {
       "texture": "decal_water.png",
       "size": 2.43,
-      "life": 3.0,
+      "life": 3,
       "tint": "#c1e2f3"
     },
     "light": {
@@ -94,14 +94,14 @@
       "intensity": 2.5,
       "range": 5.94,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

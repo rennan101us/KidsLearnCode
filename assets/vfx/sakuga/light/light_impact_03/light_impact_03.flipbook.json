@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.0391,
-  "source": "light_impact_03.png",
+  "source": "light_impact_03.webp",
   "id": "light_impact_03",
   "element": "light",
   "form": "impact",
@@ -75,7 +75,7 @@
       "speed": 5.81,
       "color": "#ffce61",
       "gravity": -0.1,
-      "drag": 2.0,
+      "drag": 2,
       "size": 0.07,
       "life": 0.7,
       "direction": "radial"
@@ -85,22 +85,22 @@
     "decal": {
       "texture": "decal_light.png",
       "size": 2.43,
-      "life": 3.0,
+      "life": 3,
       "tint": "#ffedc4"
     },
     "light": {
       "color": "#ffc23a",
-      "intensity": 5.0,
+      "intensity": 5,
       "range": 5.94,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

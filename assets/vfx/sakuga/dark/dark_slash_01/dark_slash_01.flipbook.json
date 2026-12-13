@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1555,
-  "source": "dark_slash_01.png",
+  "source": "dark_slash_01.webp",
   "id": "dark_slash_01",
   "element": "dark",
   "form": "slash",
@@ -63,8 +63,8 @@
       "count": 16,
       "speed": 5.48,
       "color": "#cf7be0",
-      "gravity": 0.0,
-      "drag": 3.0,
+      "gravity": 0,
+      "drag": 3,
       "size": 0.077,
       "life": 0.6,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 2.1,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

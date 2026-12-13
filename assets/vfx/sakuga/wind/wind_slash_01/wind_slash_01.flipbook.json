@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1508,
-  "source": "wind_slash_01.png",
+  "source": "wind_slash_01.webp",
   "id": "wind_slash_01",
   "element": "wind",
   "form": "slash",
@@ -63,8 +63,8 @@
       "count": 14,
       "speed": 7.67,
       "color": "#72ebd0",
-      "gravity": 0.0,
-      "drag": 3.0,
+      "gravity": 0,
+      "drag": 3,
       "size": 0.077,
       "life": 0.45,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 0.84,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

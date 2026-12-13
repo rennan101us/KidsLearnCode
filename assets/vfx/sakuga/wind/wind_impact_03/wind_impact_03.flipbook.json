@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1328,
-  "source": "wind_impact_03.png",
+  "source": "wind_impact_03.webp",
   "id": "wind_impact_03",
   "element": "wind",
   "form": "impact",
@@ -30,7 +30,7 @@
   "base_id": "wind_impact_01",
   "anchor": "center",
   "orientation": "billboard",
-  "world_size_m": 2.0,
+  "world_size_m": 2,
   "duration_s": 2.13,
   "contact_frame": 0,
   "loop_range": null,
@@ -74,7 +74,7 @@
     },
     "sparks": {
       "count": 14,
-      "speed": 7.0,
+      "speed": 7,
       "color": "#ffa5d3",
       "gravity": 0.15,
       "drag": 1.5,
@@ -87,7 +87,7 @@
     "decal": {
       "texture": "decal_wind.png",
       "size": 1.8,
-      "life": 3.0,
+      "life": 3,
       "tint": "#ffddee"
     },
     "light": {
@@ -95,14 +95,14 @@
       "intensity": 1.2,
       "range": 4.4,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1555,
-  "source": "rock_slash_01.png",
+  "source": "rock_slash_01.webp",
   "id": "rock_slash_01",
   "element": "rock",
   "form": "slash",
@@ -63,8 +63,8 @@
       "count": 10,
       "speed": 4.38,
       "color": "#e1b667",
-      "gravity": 1.0,
-      "drag": 1.0,
+      "gravity": 1,
+      "drag": 1,
       "size": 0.066,
       "life": 0.5,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 1.05,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1555,
-  "source": "thunder_slash_01.png",
+  "source": "thunder_slash_01.webp",
   "id": "thunder_slash_01",
   "element": "thunder",
   "form": "slash",
@@ -64,7 +64,7 @@
       "speed": 9.86,
       "color": "#c49cff",
       "gravity": 0.3,
-      "drag": 4.0,
+      "drag": 4,
       "size": 0.055,
       "life": 0.3,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 4.2,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.2055,
-  "source": "rock_impact_03.png",
+  "source": "rock_impact_03.webp",
   "id": "rock_impact_03",
   "element": "rock",
   "form": "impact",
@@ -73,8 +73,8 @@
       "count": 5,
       "speed": 5.29,
       "color": "#d3ac7b",
-      "gravity": 1.0,
-      "drag": 1.0,
+      "gravity": 1,
+      "drag": 1,
       "size": 0.079,
       "life": 0.5,
       "direction": "up"
@@ -83,7 +83,7 @@
       "count": 6,
       "speed": 6.61,
       "color": "#d0a773",
-      "gravity": 1.0,
+      "gravity": 1,
       "size": 0.331,
       "life": 1.1
     },
@@ -107,13 +107,13 @@
       "range": 7.7,
       "curve": [
         -0.1,
-        0.0,
-        0.0,
-        1.0,
+        0,
+        0,
+        1,
         1.06,
         0.6,
         2.13,
-        0.0
+        0
       ]
     },
     "trail": null,
@@ -121,7 +121,7 @@
       "amplitude": 0.111,
       "duration": 0.25
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "rock_cast.wav",
       "loop": null,

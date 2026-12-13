@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1469,
-  "source": "ice_slash_01.png",
+  "source": "ice_slash_01.webp",
   "id": "ice_slash_01",
   "element": "ice",
   "form": "slash",
@@ -64,7 +64,7 @@
       "speed": 5.48,
       "color": "#a5e9ff",
       "gravity": 1.2,
-      "drag": 2.0,
+      "drag": 2,
       "size": 0.066,
       "life": 0.5,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 1.75,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

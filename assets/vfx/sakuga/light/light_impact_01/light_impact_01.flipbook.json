@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1172,
-  "source": "light_impact_01.png",
+  "source": "light_impact_01.webp",
   "id": "light_impact_01",
   "element": "light",
   "form": "impact",
@@ -30,7 +30,7 @@
   "base_id": "light_impact_01",
   "anchor": "center",
   "orientation": "billboard",
-  "world_size_m": 2.0,
+  "world_size_m": 2,
   "duration_s": 2.13,
   "contact_frame": 2,
   "loop_range": null,
@@ -69,10 +69,10 @@
     },
     "sparks": {
       "count": 20,
-      "speed": 5.0,
+      "speed": 5,
       "color": "#ffe6a1",
       "gravity": -0.1,
-      "drag": 2.0,
+      "drag": 2,
       "size": 0.06,
       "life": 0.7,
       "direction": "radial"
@@ -82,22 +82,22 @@
     "decal": {
       "texture": "decal_light.png",
       "size": 1.8,
-      "life": 3.0,
+      "life": 3,
       "tint": "#ffffff"
     },
     "light": {
       "color": "#ffe08a",
-      "intensity": 5.0,
+      "intensity": 5,
       "range": 4.4,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 40,
   "bottom_inset": 0.1094,
-  "source": "fire_shield_01.png",
+  "source": "fire_shield_01.webp",
   "id": "fire_shield_01",
   "element": "fire",
   "form": "shield",
@@ -85,13 +85,13 @@
       "intensity": 2.4,
       "range": 5.72,
       "curve": [
-        0.0,
-        1.0
+        0,
+        1
       ]
     },
     "trail": null,
     "shake": null,
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "charge.wav",
       "loop": "shield_loop.wav",

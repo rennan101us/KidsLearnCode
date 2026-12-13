@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.2031,
-  "source": "ice_impact_02.png",
+  "source": "ice_impact_02.webp",
   "id": "ice_impact_02",
   "element": "ice",
   "form": "impact",
@@ -75,7 +75,7 @@
       "speed": 6.61,
       "color": "#7fc6ff",
       "gravity": 1.2,
-      "drag": 2.0,
+      "drag": 2,
       "size": 0.079,
       "life": 0.5,
       "direction": "up"
@@ -84,9 +84,9 @@
       "count": 6,
       "speed": 6.61,
       "color": "#77c3ff",
-      "gravity": 1.0,
+      "gravity": 1,
       "size": 0.265,
-      "life": 1.0
+      "life": 1
     },
     "smoke": null,
     "decal": {
@@ -97,17 +97,17 @@
     },
     "light": {
       "color": "#5fb8ff",
-      "intensity": 2.0,
+      "intensity": 2,
       "range": 7.7,
       "curve": [
         -0.1,
-        0.0,
-        0.0,
-        1.0,
+        0,
+        0,
+        1,
         1.06,
         0.6,
         2.13,
-        0.0
+        0
       ]
     },
     "trail": null,
@@ -115,7 +115,7 @@
       "amplitude": 0.04,
       "duration": 0.2
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "ice_cast.wav",
       "loop": null,

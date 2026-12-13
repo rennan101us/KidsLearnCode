@@ -9,7 +9,7 @@
   ],
   "frames": 56,
   "bottom_inset": 0.0483,
-  "source": "water_column_02.png",
+  "source": "water_column_02.webp",
   "id": "water_column_02",
   "element": "water",
   "form": "column",
@@ -75,8 +75,8 @@
       "count": 16,
       "speed": 7.35,
       "color": "#59b2e0",
-      "gravity": 1.0,
-      "drag": 2.0,
+      "gravity": 1,
+      "drag": 2,
       "size": 0.118,
       "life": 0.55,
       "direction": "up"
@@ -95,13 +95,13 @@
       "range": 9.5,
       "curve": [
         -0.1,
-        0.0,
-        0.0,
-        1.0,
+        0,
+        0,
+        1,
         0.94,
         0.6,
         1.87,
-        0.0
+        0
       ]
     },
     "trail": null,
@@ -109,7 +109,7 @@
       "amplitude": 0.141,
       "duration": 0.26
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "water_cast.wav",
       "loop": null,

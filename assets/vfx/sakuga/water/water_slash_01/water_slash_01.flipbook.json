@@ -9,7 +9,7 @@
   ],
   "frames": 64,
   "bottom_inset": 0.1508,
-  "source": "water_slash_01.png",
+  "source": "water_slash_01.webp",
   "id": "water_slash_01",
   "element": "water",
   "form": "slash",
@@ -63,8 +63,8 @@
       "count": 16,
       "speed": 5.48,
       "color": "#72c5ff",
-      "gravity": 1.0,
-      "drag": 2.0,
+      "gravity": 1,
+      "drag": 2,
       "size": 0.088,
       "life": 0.55,
       "direction": "forward"
@@ -77,14 +77,14 @@
       "intensity": 1.75,
       "range": 5.28,
       "curve": [
-        0.0,
-        1.0,
+        0,
+        1,
         0.08,
         0.7,
         0.35,
         0.15,
         0.6,
-        0.0
+        0
       ]
     },
     "trail": null,

@@ -9,7 +9,7 @@
   ],
   "frames": 56,
   "bottom_inset": 0.0425,
-  "source": "wind_vortex_02.png",
+  "source": "wind_vortex_02.webp",
   "id": "wind_vortex_02",
   "element": "wind",
   "form": "vortex",
@@ -67,8 +67,8 @@
       "count": 11,
       "speed": 8.28,
       "color": "#65d9be",
-      "gravity": 0.0,
-      "drag": 3.0,
+      "gravity": 0,
+      "drag": 3,
       "size": 0.083,
       "life": 0.45,
       "direction": "swirl"
@@ -87,13 +87,13 @@
       "range": 6.16,
       "curve": [
         -0.1,
-        0.0,
-        0.0,
-        1.0,
+        0,
+        0,
+        1,
         0.94,
         0.6,
         1.87,
-        0.0
+        0
       ]
     },
     "trail": null,
@@ -101,7 +101,7 @@
       "amplitude": 0.021,
       "duration": 0.19
     },
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "wind_cast.wav",
       "loop": "wind_travel_loop.wav",

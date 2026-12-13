@@ -9,7 +9,7 @@
   ],
   "frames": 40,
   "bottom_inset": 0.1094,
-  "source": "poison_shield_01.png",
+  "source": "poison_shield_01.webp",
   "id": "poison_shield_01",
   "element": "poison",
   "form": "shield",
@@ -72,7 +72,7 @@
       "speed": 3.65,
       "color": "#a9e871",
       "gravity": -1.65,
-      "drag": 1.0,
+      "drag": 1,
       "size": 0.103,
       "life": 0.7,
       "direction": "rise"
@@ -85,13 +85,13 @@
       "intensity": 1.08,
       "range": 5.72,
       "curve": [
-        0.0,
-        1.0
+        0,
+        1
       ]
     },
     "trail": null,
     "shake": null,
-    "hit_stop_s": 0.0,
+    "hit_stop_s": 0,
     "sfx": {
       "cast": "charge.wav",
       "loop": "shield_loop.wav",
