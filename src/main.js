@@ -42,6 +42,8 @@ import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandD
 import { CromosShopModal } from './ui/CromosShopModal.js';
 import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
+import { LuaDragonPuzzleManager } from './engine/LuaDragonPuzzleManager.js';
+import { LuaDragonPuzzleUI } from './ui/LuaDragonPuzzleUI.js';
 
 function waitForGameFrame() {
   return new Promise((resolve) => {
@@ -174,6 +176,11 @@ class RPGApplication {
         this.showToast(`${npc.name}: "${defeatLine}"`, 4500);
       }
     };
+
+    // Sistema de Puzzles Programáveis em Lua (Ice Sliding, Volcanic Boulders & Storm Lightning)
+    this.luaPuzzleUI = new LuaDragonPuzzleUI();
+    this.luaPuzzleManager = new LuaDragonPuzzleManager(this);
+    this.luaPuzzleManager.ui = this.luaPuzzleUI;
     if (this.dragonManager) {
       this.dragonManager.onPlayerHit = (_player, hitRes) => {
         soundFX.playErrorBuzz();
@@ -1688,7 +1695,7 @@ class RPGApplication {
 
           // 3c. Clicar em Pilar Condutivo (struct_thunder_pillar) ou Fonte de Energia (struct_storm_power_source) — máximo 2 tiles!
           const clickedPillarCell = clickedSolidCell;
-          if (clickedPillarCell && (clickedPillarCell.tileId === 'struct_thunder_pillar' || clickedPillarCell.tileId === 'struct_storm_power_source')) {
+          if (!this.luaPuzzleManager?.isActive() && clickedPillarCell && (clickedPillarCell.tileId === 'struct_thunder_pillar' || clickedPillarCell.tileId === 'struct_storm_power_source')) {
             const pRootX = clickedPillarCell.rootX ?? clickTx;
             const pRootY = clickedPillarCell.rootY ?? clickTy;
             const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || clickedPillarCell;
@@ -1707,7 +1714,7 @@ class RPGApplication {
           }
 
           // 3d. Clicar no Totem de Reset Vulcânico — máximo 2 tiles!
-          if (clickedPillarCell && clickedPillarCell.tileId === 'struct_volcanic_reset_totem') {
+          if (!this.luaPuzzleManager?.isActive() && clickedPillarCell && clickedPillarCell.tileId === 'struct_volcanic_reset_totem') {
             const tCx = clickTx * tsFerry + tsFerry * 0.5;
             const tCy = clickTy * tsFerry + tsFerry * 0.5;
             if (Math.hypot(tCx - pCenterXMech, tCy - pCenterYMech) <= maxMechDist) {
@@ -2217,6 +2224,7 @@ class RPGApplication {
       }
 
       this.mode = 'edit';
+      this.luaPuzzleManager?.exitPuzzle({ silent: true });
       this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
       this.editorController.resetKeys();
@@ -5509,12 +5517,18 @@ class RPGApplication {
     if (this.mode === 'play') {
       this.tutorialManager?.update(this.camera, this.player);
 
-      // NPC Dialogue Camera Zoom, Battle Arena Lock, or Normal Follow
+      // NPC Dialogue Camera Zoom, Battle Arena Lock, Lua Puzzle Overview, or Normal Follow
       if (this.battleArena?.isActive()) {
         const arenaCam = this.battleArena.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
         if (arenaCam) {
           this.camera.zoom += (arenaCam.zoom - this.camera.zoom) * 0.1;
           this.camera.follow(arenaCam.x, arenaCam.y, 0.12);
+        }
+      } else if (this.luaPuzzleManager?.isActive()) {
+        const puzzleCam = this.luaPuzzleManager.getCameraTarget(this.canvas.width, this.canvas.height);
+        if (puzzleCam) {
+          this.camera.zoom += (puzzleCam.zoom - this.camera.zoom) * 0.1;
+          this.camera.follow(puzzleCam.x, puzzleCam.y, 0.12);
         }
       } else if (this.player.isDialogueActive && this.activeDialogueNPC) {
         const targetZoom = 1.48;
@@ -5564,13 +5578,18 @@ class RPGApplication {
       this.chestOpeningFX?.update(deltaTime, activeBounds);
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
-      // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s)
-      if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active) {
+      // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
+      if (!this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
         this.updateAreaDiscoveryBanner();
+      }
+
+      // Update Lua Dragon Puzzles (auto-entry detection & step-by-step dragon animation)
+      if (this.luaPuzzleManager) {
+        this.luaPuzzleManager.update(dtSec);
       }
 
       // Update Dragon Manager (Pet Follow AI, Combat, Particles, Defeat to Egg)
@@ -5814,6 +5833,13 @@ class RPGApplication {
                 this.battleArena.renderArenaFloor(this.ctx);
               } catch (arenaFloorErr) {
                 console.error('Error rendering battle arena floor:', arenaFloorErr);
+              }
+            }
+            if (this.luaPuzzleManager?.isActive() && this.mode === 'play') {
+              try {
+                this.luaPuzzleManager.renderFloorOverlay(this.ctx);
+              } catch (puzzleFloorErr) {
+                console.error('Error rendering Lua puzzle floor overlay:', puzzleFloorErr);
               }
             }
             if (this.dragonManager && this.mode === 'play') {
@@ -6180,10 +6206,12 @@ class RPGApplication {
         } catch (itemErr) {
           console.error('Error rendering ground items:', itemErr);
         }
-        try {
-          this.renderNearbyMechanismPrompt(this.ctx);
-        } catch (promptErr) {
-          console.error('Error rendering mechanism [E] prompt:', promptErr);
+        if (!this.luaPuzzleManager?.isActive()) {
+          try {
+            this.renderNearbyMechanismPrompt(this.ctx);
+          } catch (promptErr) {
+            console.error('Error rendering mechanism [E] prompt:', promptErr);
+          }
         }
       }
 
@@ -6675,7 +6703,7 @@ class RPGApplication {
         }
 
         // 6b. Pilares Condutivos & Fontes de Energia Rotativos da Ilha Tempestuosa (tecla E gira a direção do raio elétrico)
-        if (tid === 'struct_thunder_pillar' || tid === 'struct_storm_power_source') {
+        if (!this.luaPuzzleManager?.isActive() && (tid === 'struct_thunder_pillar' || tid === 'struct_storm_power_source')) {
           const pRootX = cell.rootX ?? tx;
           const pRootY = cell.rootY ?? ty;
           const pRoot = this.tileMap.getTile('solid', pRootX, pRootY) || cell;

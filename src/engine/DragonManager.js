@@ -768,6 +768,8 @@ export class DragonManager {
 
     // Tactical Dodge State
     this.isDodging = false;
+    // Lua Dragon Puzzle Control Lock (pauses Pet Follow AI while Lua commands drive the dragon)
+    this.puzzleControlActive = false;
     this.dodgeDuration = 0.8;
     this.dodgeTimer = 0;
     this.dodgeCooldown = 3.0;
@@ -2106,8 +2108,10 @@ export class DragonManager {
     const dragon = this.getActiveDragon();
     if (!dragon || this.mode === 'none') return;
 
-    // 1. Pet Follow AI Logic
-    if (this.mode === 'mounted') {
+    // 1. Pet Follow AI Logic (paused when LuaDragonPuzzleManager is driving the dragon)
+    if (this.puzzleControlActive) {
+      // Position, direction and state are driven directly by LuaDragonPuzzleManager
+    } else if (this.mode === 'mounted') {
       // Rider is positioned on socket
       this.x = player.x;
       this.y = player.y;
