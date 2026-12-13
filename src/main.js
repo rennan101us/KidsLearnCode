@@ -181,6 +181,10 @@ class RPGApplication {
       };
       this.dragonManager.onPlayerFaint = () => {
         soundFX.playErrorBuzz();
+        const wasInBattle = Boolean(this.battleArena?.isActive?.());
+        if (wasInBattle) {
+          this.battleArena.fleeBattle(this.player, this.dragonManager);
+        }
         this.cromosShop?.loseEquippedClothes(this.player?.customAvatarConfig);
         this.indoorSceneManager?.playFadeTransition(() => {
           if (this.indoorSceneManager?.isIndoor) {
@@ -198,7 +202,11 @@ class RPGApplication {
             this.updateHouseExpansionHUD?.();
             this.updateInventoryUI?.();
           }
-          const sp = this.tileMap?.spawnPoint || { x: 1280, y: -192 };
+          // Retorna ao cais (Barnabé) da ilha em que o jogador está atualmente
+          const nearestDock = this.tutorialManager?.findNearestEntityOrTile?.('npc_alligator_ferryman', this.player, false);
+          const sp = nearestDock
+            ? { x: nearestDock.x - 32, y: nearestDock.y + 32 }
+            : (this.tileMap?.spawnPoint || { x: 1280, y: -192 });
           this.player.x = sp.x;
           this.player.y = sp.y;
           this.player.isFainting = false;
@@ -206,10 +214,10 @@ class RPGApplication {
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.triggerAutoSave();
         }, {
-          message: 'Você desmaiou! Retornando em segurança para a Ilha Lua...',
+          message: 'Você desmaiou! Retornando em segurança para o cais da ilha...',
           holdSeconds: 0.75,
           onComplete: () => {
-            this.showToast('Você acordou na Ilha Lua! Passe no Empório do Cromos para trocar de roupa.', 4500);
+            this.showToast('Você acordou no cais da ilha! Passe no Empório do Cromos para trocar de roupa.', 4500);
           }
         });
       };
@@ -6436,6 +6444,7 @@ class RPGApplication {
 
   tryInteractWithWorldStructure() {
     if (!this.tileMap || !this.player) return false;
+    if (this.battleArena?.isActive?.()) return false;
     const ts = this.tileMap.tileSize || 64;
     const ptx = Math.floor((this.player.x + 32) / ts);
     const pty = Math.floor((this.player.y + 40) / ts);
@@ -8455,6 +8464,7 @@ class RPGApplication {
 
   checkAutoEnterHouseOrTent() {
     if (!this.tileMap || !this.player || this.mode !== 'play') return;
+    if (this.battleArena?.isActive?.()) return;
     if (this.player.isDialogueActive || this.dragonManager?.isMounted?.()) return;
     const now = performance.now();
     if (this._indoorAutoEnterCooldownUntil && now < this._indoorAutoEnterCooldownUntil) return;

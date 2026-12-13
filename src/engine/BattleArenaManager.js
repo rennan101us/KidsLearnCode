@@ -506,14 +506,17 @@ export class BattleArenaManager {
     const opp = this.opponentDragon;
     if (opp.hp <= 0) return;
 
-    // Reactive tactical dodge by Hero NPC against heavy/ultimate skills if Slot 4 is ready
+    // Reactive tactical dodge by Hero NPC against heavy/ultimate skills if Slot 4 is unlocked & ready
     const isHeavyOrUlt = slotIndex === 2 || skill?.type === 'ultimate' || slotIndex === 1;
-    if (isHeavyOrUlt && !opp.isDodging && (opp.skillCooldowns[3] || 0) <= 0 && !opp.isTelegraphing) {
+    const oppLvl = opp.level || 1;
+    const dodgeSkill = opp.skills?.[3];
+    const dodgeUnlockLvl = dodgeSkill?.unlockLevel ?? 4;
+    if (isHeavyOrUlt && dodgeSkill && oppLvl >= dodgeUnlockLvl && !opp.isDodging && (opp.skillCooldowns[3] || 0) <= 0 && !opp.isTelegraphing) {
       const willBeHit = affectedTiles.some(t => Math.hypot((opp.x + 32) - t.x, (opp.y + 32) - t.y) < 62);
       if (willBeHit && Math.random() < (slotIndex === 2 ? 0.65 : 0.32)) {
         opp.isDodging = true;
         opp.dodgeTimer = 0.72;
-        opp.skillCooldowns[3] = 4.2;
+        opp.skillCooldowns[3] = Math.max(1.5, dodgeSkill.cooldown || 5.0);
         // Dash perpendicular to player attack
         const dx = (opp.x + 32) - (player.x + 32);
         const dy = (opp.y + 32) - (player.y + 32);
@@ -725,6 +728,22 @@ export class BattleArenaManager {
     this.telegraphs = [];
     this.playerKnockbackVx = 0;
     this.playerKnockbackVy = 0;
+
+    // Limpa todas as partículas, efeitos Sakuga VFX e textos de dano ao encerrar a batalha
+    if (dragonManager) {
+      if (Array.isArray(dragonManager.damageNumbers)) dragonManager.damageNumbers.length = 0;
+      if (Array.isArray(dragonManager.particles)) dragonManager.particles.length = 0;
+      if (Array.isArray(dragonManager.projectiles)) dragonManager.projectiles.length = 0;
+      if (dragonManager.sakugaVfx) {
+        if (typeof dragonManager.sakugaVfx.clear === 'function') {
+          dragonManager.sakugaVfx.clear();
+        } else {
+          if (Array.isArray(dragonManager.sakugaVfx.effects)) dragonManager.sakugaVfx.effects.length = 0;
+          if (Array.isArray(dragonManager.sakugaVfx.activeEffects)) dragonManager.sakugaVfx.activeEffects.length = 0;
+          if (Array.isArray(dragonManager.sakugaVfx.particles)) dragonManager.sakugaVfx.particles.length = 0;
+        }
+      }
+    }
 
     this.onBattleEnd?.({
       result: finalResult,
@@ -1037,16 +1056,22 @@ export class BattleArenaManager {
     const skills = entity.skills || entity.catalog?.skills || [];
     const cds = entity.skillCooldowns || [0, 0, 0, 0];
     const energy = entity.energy ?? 100;
+    const entityLevel = entity.level || 1;
+    const isUnlocked = (sk, idx) => {
+      if (!sk) return false;
+      const req = sk.unlockLevel ?? (idx === 0 ? 1 : (idx === 1 ? 3 : (idx === 2 ? 6 : 4)));
+      return entityLevel >= req;
+    };
 
-    // Priority: Ultimate (slot 2) -> Heavy Terrain (slot 1) -> Basic Attack (slot 0)
+    // Priority: Ultimate (slot 2) -> Heavy Terrain (slot 1) -> Basic Attack (slot 0), respeitando nível e custo/cooldown reais
     const candidates = [];
-    if (skills[2] && (cds[2] || 0) <= 0 && energy >= (skills[2].energyCost || 30) * 0.7 && distToPlayer <= 340) {
+    if (isUnlocked(skills[2], 2) && (cds[2] || 0) <= 0 && energy >= (skills[2].energyCost || 30) && distToPlayer <= 340) {
       candidates.push({ slot: 2, weight: isHero ? 50 : 35 });
     }
-    if (skills[1] && (cds[1] || 0) <= 0 && energy >= (skills[1].energyCost || 15) * 0.7 && distToPlayer <= 290) {
+    if (isUnlocked(skills[1], 1) && (cds[1] || 0) <= 0 && energy >= (skills[1].energyCost || 15) && distToPlayer <= 290) {
       candidates.push({ slot: 1, weight: 40 });
     }
-    if (skills[0] && (cds[0] || 0) <= 0 && distToPlayer <= 250) {
+    if (isUnlocked(skills[0], 0) && (cds[0] || 0) <= 0 && energy >= (skills[0].energyCost || 8) && distToPlayer <= 250) {
       candidates.push({ slot: 0, weight: 30 });
     }
     if (candidates.length === 0) return -1;
@@ -1111,11 +1136,10 @@ export class BattleArenaManager {
       }
     }
 
-    // Set aggressive cooldowns (Hero NPCs slightly faster than wild dragons)
-    const cdScale = isHero ? 0.78 : 0.95;
+    // Usa o cooldown real e o custo de energia real de cada skill (sem reduzir artificialmente)
     if (!caster.skillCooldowns) caster.skillCooldowns = [0, 0, 0, 0];
-    caster.skillCooldowns[slotIndex] = Math.max(1.2, (skill.cooldown || 2.5) * cdScale);
-    caster.energy = Math.max(0, (caster.energy ?? 100) - (skill.energyCost || 12) * 0.6);
+    caster.skillCooldowns[slotIndex] = Math.max(1.0, skill.cooldown || 2.5);
+    caster.energy = Math.max(0, (caster.energy ?? 100) - (skill.energyCost || 12));
     caster.isTelegraphing = true;
 
     const telegraphDuration = slotIndex === 2 ? 0.70 : (slotIndex === 1 ? 0.56 : 0.45);
