@@ -2099,6 +2099,55 @@ export class TileMap {
           let insertedCount = 0;
 
           ctx.save();
+
+          // Aura luminosa celestial pulsante ao redor do Altar da Lua
+          const altarCx = destX + rawW * 0.5;
+          const altarCy = destY + rawH * 0.48;
+          const auraPulse = 0.86 + 0.14 * Math.sin(nowSec * 2.1);
+          const auraR = Math.max(rawW, rawH) * 0.78 * auraPulse;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const auraGrad = ctx.createRadialGradient(altarCx, altarCy, rawW * 0.08, altarCx, altarCy, auraR);
+          auraGrad.addColorStop(0, 'rgba(254, 249, 195, 0.38)');
+          auraGrad.addColorStop(0.42, 'rgba(186, 230, 253, 0.20)');
+          auraGrad.addColorStop(0.75, 'rgba(165, 180, 252, 0.09)');
+          auraGrad.addColorStop(1, 'rgba(165, 180, 252, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.arc(altarCx, altarCy, auraR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 14 estrelinhas de 4 pontas que flutuam suavemente para cima e somem ao redor do Altar
+          const starCount = 14;
+          for (let i = 0; i < starCount; i++) {
+            const seed = i * 2.39996; // ângulo áureo para distribuição orgânica
+            const cycleSpeed = 0.22 + (i % 4) * 0.055;
+            const life = (nowSec * cycleSpeed + (i / starCount)) % 1;
+            const fade = Math.sin(life * Math.PI); // surge suave e some suave
+            if (fade <= 0.02) continue;
+
+            const spreadX = Math.cos(seed) * (rawW * (0.28 + (i % 3) * 0.14));
+            const baseY = altarCy + rawH * 0.18 + Math.sin(seed * 1.7) * (rawH * 0.16);
+            const sx = altarCx + spreadX + Math.sin(life * Math.PI * 2 + seed) * (8 * sxScale);
+            const sy = baseY - life * (rawH * 0.58);
+            const sr = (3.5 + (i % 3) * 1.8) * sxScale * (0.65 + 0.55 * fade);
+
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.globalAlpha = fade * 0.92;
+            ctx.fillStyle = (i % 3 === 0) ? '#e0f2fe' : '#fef9c3';
+            ctx.beginPath();
+            ctx.moveTo(0, -sr);
+            ctx.quadraticCurveTo(0, 0, sr, 0);
+            ctx.quadraticCurveTo(0, 0, 0, sr);
+            ctx.quadraticCurveTo(0, 0, -sr, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -sr);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+
           for (let si = 0; si < sockets.length; si++) {
             const sk = sockets[si];
             const isInserted = Boolean(sm?.hasInsertedCrystal?.(sk.id));
