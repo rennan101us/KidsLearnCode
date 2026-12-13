@@ -551,16 +551,20 @@
         <!-- Rendered dynamically by main.js -->
       </div>
 
-      <!-- Interactive Tile Collider Editor Box -->
-      <div class="collider-panel" id="collider-panel">
-        <div class="collider-panel-header">
-          <h4 id="collider-tile-title">Colisor: Água Animada</h4>
-          <label class="collider-toggle-label">
+      <!-- Interactive Tile Collider Editor Box (Collapsible) -->
+      <div class="collider-panel collapsed" id="collider-panel">
+        <div class="collider-panel-header" id="collider-panel-toggle-header" style="cursor:pointer;">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <svg id="collider-panel-chevron" class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;transition:transform 0.2s;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <h4 id="collider-tile-title">Colisor: Água Animada</h4>
+          </div>
+          <label class="collider-toggle-label" onclick="event.stopPropagation()">
             <input type="checkbox" id="collider-enable-cb" checked>
             <span>Ativar Colisor</span>
           </label>
         </div>
 
+        <div class="collider-panel-body" id="collider-panel-body" style="display: none;">
         <!-- Dynamic Character Scale Control (Visible when character selected) -->
         <div class="character-scale-panel" id="character-scale-panel" style="display: none;">
           <div class="scale-panel-header">
@@ -597,21 +601,23 @@
             <input type="number" id="collider-input-h" value="64" min="4">
           </div>
         </div>
+        </div>
       </div>
 
-      <!-- Play Mode Camera Zoom (Global World Camera Proximity for All Players) -->
-      <div class="camera-settings-panel" id="camera-settings-panel">
-        <div class="camera-settings-header">
+      <!-- Play Mode Camera Zoom & Blur (Collapsible) -->
+      <div class="camera-settings-panel collapsed" id="camera-settings-panel">
+        <div class="camera-settings-header" id="camera-panel-toggle-header" style="cursor:pointer;">
           <div class="camera-settings-title">
+            <svg id="camera-panel-chevron" class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;transition:transform 0.2s;"><polyline points="9 18 15 12 9 6"></polyline></svg>
             <svg class="ui-icon gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
             </svg>
-            <span>Câmera do Jogo (Modo Jogo)</span>
+            <span>Câmera & Desfoque</span>
           </div>
           <span class="camera-zoom-val" id="play-camera-zoom-val">1.0x</span>
         </div>
-        <div class="camera-settings-body">
+        <div class="camera-settings-body" id="camera-settings-body" style="display: none;">
           <!-- Zoom Section -->
           <div class="camera-control-subgroup">
             <div class="camera-subgroup-header">

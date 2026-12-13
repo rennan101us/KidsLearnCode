@@ -920,6 +920,26 @@ class RPGApplication {
           item.style.outline = '';
           item.style.background = '';
 
+          const droppedDrawerTile = e.dataTransfer.getData('application/x-drawer-tile')
+            || (e.dataTransfer.getData('text/plain')?.startsWith('drawer:') ? e.dataTransfer.getData('text/plain').slice(7) : '');
+          if (droppedDrawerTile) {
+            const tileMeta = this.assetLoader.getTileMetadata(droppedDrawerTile);
+            if (tileMeta) {
+              this.editorController.recordState();
+              if ((tileMeta.gridW && tileMeta.gridW > 1) || (tileMeta.gridH && tileMeta.gridH > 1)) {
+                this.tileMap.placeMultiTile(key, x, y, tileMeta, 0);
+              } else {
+                this.tileMap.setTile(key, x, y, tileMeta.id, true, x, y, 0);
+              }
+              soundFX?.playPop(1.15);
+              this.triggerAutoSave();
+              this.editorController.inspectTileAt(x, y);
+              const toLabel = defs[key]?.label || key;
+              this.showToast(`"${tileMeta.name}" colocado na camada ${toLabel}!`);
+            }
+            return;
+          }
+
           const fromLayer = e.dataTransfer.getData('text/plain');
           const toLayer = key;
           if (!fromLayer || fromLayer === toLayer) return;
@@ -2477,6 +2497,24 @@ class RPGApplication {
     const btnLvlInc = document.getElementById('btn-dragon-lvl-inc');
     if (!grid || !tabsContainer) return;
 
+    // Collapsible Collider & Camera/Blur config panels (for more Asset Drawer space)
+    const bindCollapsiblePanel = (headerId, bodyId, chevronId, panelId) => {
+      const header = document.getElementById(headerId);
+      const body = document.getElementById(bodyId);
+      const chevron = document.getElementById(chevronId);
+      const panel = document.getElementById(panelId);
+      if (!header || !body || header.dataset.collapsibleBound) return;
+      header.dataset.collapsibleBound = '1';
+      header.addEventListener('click', () => {
+        const isHidden = body.style.display === 'none';
+        body.style.display = isHidden ? '' : 'none';
+        if (chevron) chevron.style.transform = isHidden ? 'rotate(90deg)' : '';
+        if (panel) panel.classList.toggle('collapsed', !isHidden);
+      });
+    };
+    bindCollapsiblePanel('collider-panel-toggle-header', 'collider-panel-body', 'collider-panel-chevron', 'collider-panel');
+    bindCollapsiblePanel('camera-panel-toggle-header', 'camera-settings-body', 'camera-panel-chevron', 'camera-settings-panel');
+
     // Dragon Level Controls Setup
     const updateDragonLevelUI = (lvl) => {
       const clamped = Math.max(1, Math.min(100, parseInt(lvl, 10) || 1));
@@ -2581,6 +2619,17 @@ class RPGApplication {
           colBadge.innerText = tile.isInvisibleAsset ? 'BARREIRA' : 'COL';
           card.appendChild(colBadge);
         }
+
+        card.draggable = true;
+        card.addEventListener('dragstart', (e) => {
+          e.dataTransfer.effectAllowed = 'copy';
+          e.dataTransfer.setData('application/x-drawer-tile', tile.id);
+          e.dataTransfer.setData('text/plain', `drawer:${tile.id}`);
+          card.style.opacity = '0.6';
+        });
+        card.addEventListener('dragend', () => {
+          card.style.opacity = '';
+        });
 
         card.addEventListener('click', () => {
           document.querySelectorAll('.tile-card').forEach((c) => c.classList.remove('selected'));

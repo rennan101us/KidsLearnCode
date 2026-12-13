@@ -1606,12 +1606,12 @@ export class TileMap {
             }
           }
 
-          // Escadas e rampas sempre permitem passagem livre (remove colisores fixos de falésia/escada de madeira)
+          // Escadas, rampas e arcos florais sempre permitem passagem livre (remove colisores fixos)
           const cellKey = this.getKey(tx, ty);
-          const hasStairAtCell = ['ground', 'decor', 'solid'].some((lName) => {
+          const hasStairAtCell = ['ground', 'decor', 'solid', 'overhead'].some((lName) => {
             const c = this.layers[lName]?.get(cellKey);
             const cid = String(c?.tileId || '').toLowerCase();
-            return cid.includes('stair') || cid.includes('ramp') || cid.includes('escada');
+            return cid.includes('stair') || cid.includes('ramp') || cid.includes('escada') || cid === 'struct_floral_arch';
           });
           if (hasStairAtCell) continue;
 
