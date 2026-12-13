@@ -173,6 +173,35 @@ export class NPCManager {
       }
     }
 
+    // Garante que Barnabé (Barqueiro) esteja presente em TODOS os 4 cais do arquipélago para ninguém ficar preso!
+    const requiredFerryPiers = [
+      [27, -2],
+      [30, 54],
+      [-36, -3],
+      [98, -2]
+    ];
+    for (const [ftx, fty] of requiredFerryPiers) {
+      let hasNearbyBarnabe = false;
+      for (const entity of this.entities.values()) {
+        if (entity.tileId === 'npc_alligator_ferryman') {
+          const etx = Math.round(entity.anchorX / tileSize);
+          const ety = Math.round(entity.anchorY / tileSize);
+          if (Math.hypot(etx - ftx, ety - fty) <= 8) {
+            hasNearbyBarnabe = true;
+            break;
+          }
+        }
+      }
+      if (!hasNearbyBarnabe) {
+        const entityKey = `npc_alligator_ferryman_${ftx}_${fty}`;
+        discoveredKeys.add(entityKey);
+        if (!this.entities.has(entityKey)) {
+          const npcData = getNPCData('npc_alligator_ferryman');
+          this.entities.set(entityKey, new NPCEntity('npc_alligator_ferryman', ftx, fty, npcData));
+        }
+      }
+    }
+
     // Remove entidades que foram apagadas ou movidas de célula pelo editor
     for (const [entityKey] of this.entities.entries()) {
       if (!discoveredKeys.has(entityKey)) {
