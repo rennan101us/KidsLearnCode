@@ -1,5 +1,6 @@
 import { DRAGON_CATALOG, getDragonSpriteLayout, getDragonMountLayout } from './DragonManager.js';
 import { soundFX } from './SoundFX.js';
+import { musicManager } from './MusicManager.js';
 
 /**
  * Mapeamento temático dos Heróis NPCs (char_*) para seus dragões companheiros.
@@ -217,6 +218,7 @@ export class BattleArenaManager {
 
     this._setBanner('BATALHA!', `${wildEntity.name || 'Dragão Selvagem'} (Nv. ${wildEntity.level || 1})`, 'battle', 1.35);
     soundFX.playBattleStart();
+    musicManager.playWildBattleTheme();
     if (camera?.shake) camera.shake(0.28, 7);
 
     this.onBattleStart?.({
@@ -315,6 +317,7 @@ export class BattleArenaManager {
 
     this._setBanner('DUELO DE HERÓIS!', `${npcEntity.name} & ${catalogDragon.name.split(',')[0]} (Nv. ${battleLevel})`, 'battle', 1.55);
     soundFX.playBattleStart();
+    musicManager.playNpcBattleTheme(npcEntity?.tileId || npcEntity?.id);
     if (camera?.shake) camera.shake(0.32, 8);
 
     this.onBattleStart?.({
@@ -625,7 +628,8 @@ export class BattleArenaManager {
     } else if (this.opponentType === 'wild' && this.opponentWild) {
       this._setBanner('VITÓRIA!', `${(this.opponentWild.name || 'Dragão Selvagem').split(',')[0]} derrotado!`, 'victory', 1.5);
     }
-    soundFX.playAchievementFanfare();
+    soundFX.playBattleVictory();
+    musicManager.playBattleResult(true);
   }
 
   /**
@@ -659,6 +663,7 @@ export class BattleArenaManager {
     this.telegraphs = [];
     this._setBanner('DERROTA!', 'Todos os seus dragões ficaram sem forças...', 'defeat', 1.75);
     soundFX.playBattleDefeat();
+    musicManager.playBattleResult(false);
     return false;
   }
 
@@ -670,11 +675,13 @@ export class BattleArenaManager {
     this.telegraphs = [];
     this._setBanner('DERROTA!', 'Você desmaiou na arena!', 'defeat', 1.55);
     soundFX.playBattleDefeat();
+    musicManager.playBattleResult(false);
   }
 
   fleeBattle(player, dragonManager) {
     if (!this.active) return false;
     this.result = 'flee';
+    musicManager.returnToIslandTheme();
     if (this.opponentWild) {
       this.opponentWild.fsmState = 'idle';
       this.opponentWild.stateTimer = 5.0;
@@ -1095,6 +1102,7 @@ export class BattleArenaManager {
     const skills = caster.skills || caster.catalog?.skills || [];
     const skill = skills[slotIndex] || skills[0];
     if (!skill) return false;
+    soundFX.playDragonSkill(skill);
 
     const dx = (player.x + 32) - (caster.x + 32);
     const dy = (player.y + 32) - (caster.y + 32);

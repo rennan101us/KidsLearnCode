@@ -6,7 +6,65 @@
 export class SoundFX {
   constructor() {
     this.ctx = null;
+    this.masterGain = null;
+    this.volume = 0.75;
     this.isMuted = false;
+    this.skillWavOverrides = new Map();
+    this._noiseBuffer = null;
+    this._loadSettings();
+  }
+
+  _loadSettings() {
+    try {
+      const raw = localStorage.getItem('klc_audio_settings_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.sfxVolume === 'number') {
+          this.volume = Math.max(0, Math.min(1, parsed.sfxVolume));
+        }
+        if (typeof parsed.sfxMuted === 'boolean') {
+          this.isMuted = parsed.sfxMuted;
+        }
+      }
+    } catch (_) {}
+  }
+
+  _saveSettings() {
+    try {
+      const existing = JSON.parse(localStorage.getItem('klc_audio_settings_v1') || '{}');
+      localStorage.setItem('klc_audio_settings_v1', JSON.stringify({
+        ...existing,
+        sfxVolume: this.volume,
+        sfxMuted: this.isMuted
+      }));
+    } catch (_) {}
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val) || 0));
+    this._saveSettings();
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+    }
+  }
+
+  setMuted(muted) {
+    this.isMuted = !!muted;
+    this._saveSettings();
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+    }
+  }
+
+  toggleMute() {
+    this.setMuted(!this.isMuted);
+    return this.isMuted;
+  }
+
+  registerSkillWav(skillId, wavUrl) {
+    if (skillId && wavUrl) {
+      this.skillWavOverrides.set(skillId, wavUrl);
+    }
   }
 
   ensureContext() {
@@ -14,12 +72,33 @@ export class SoundFX {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (AudioContext) {
         this.ctx = new AudioContext();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+        this.masterGain.connect(this.ctx.destination);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  _getOut() {
+    return this.masterGain || this.ctx?.destination;
+  }
+
+  _getNoiseBuffer(ctx) {
+    if (this._noiseBuffer && this._noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this._noiseBuffer;
+    }
+    const len = ctx.sampleRate * 1.2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this._noiseBuffer = buf;
+    return buf;
   }
 
   // 1. Som de "Pop" suave para passar o mouse pelos 20 bolsos circulares da Bolsa
@@ -684,6 +763,272 @@ export class SoundFX {
         osc.start(t);
         osc.stop(t + 0.28);
       });
+    } catch (e) {}
+  }
+
+  // 19. Fanfarra procedural de Vitória (usada como feedback imediato / fallback)
+  playBattleVictory() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const out = this._getOut();
+      const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
+      const times = [0, 0.09, 0.18, 0.28, 0.42, 0.54];
+      const durs = [0.11, 0.11, 0.12, 0.16, 0.12, 0.36];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i >= 3 ? 'triangle' : 'sine';
+        const t = now + times[i];
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + durs[i]);
+        osc.connect(gain);
+        gain.connect(out);
+        osc.start(t);
+        osc.stop(t + durs[i] + 0.02);
+      });
+    } catch (e) {}
+  }
+
+  // 20. Som exclusivo para cada uma das 40 Skills dos 10 Dragões (com suporte a override .wav)
+  playDragonSkill(skillOrId, fallbackElement = 'wind', fallbackType = 'attack') {
+    if (this.isMuted) return;
+    const skillId = typeof skillOrId === 'string' ? skillOrId : skillOrId?.id;
+    const element = (typeof skillOrId === 'object' && skillOrId?.element) || fallbackElement || 'wind';
+    const type = (typeof skillOrId === 'object' && skillOrId?.type) || fallbackType || 'attack';
+
+    // Suporte automático a arquivo .wav customizado se registrado
+    if (skillId && this.skillWavOverrides.has(skillId)) {
+      try {
+        const audio = new Audio(this.skillWavOverrides.get(skillId));
+        audio.volume = this.volume;
+        audio.play().catch(() => {});
+        return;
+      } catch (_) {}
+    }
+
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const out = this._getOut();
+
+      // Perfis acústicos únicos por elemento (10 elementos)
+      const ELEMENT_PROFILES = {
+        wind:     { wave: 'sine',     baseFreq: 520, sweep: 1.9,  filter: 'bandpass', q: 4.5, noise: 0.24, shimmer: 1180 },
+        electric: { wave: 'sawtooth', baseFreq: 880, sweep: 0.42, filter: 'highpass', q: 6.0, noise: 0.18, shimmer: 2100 },
+        solar:    { wave: 'triangle', baseFreq: 660, sweep: 1.55, filter: 'bandpass', q: 3.0, noise: 0.12, shimmer: 1560 },
+        earth:    { wave: 'square',   baseFreq: 135, sweep: 0.45, filter: 'lowpass',  q: 2.2, noise: 0.30, shimmer: 280  },
+        fire:     { wave: 'sawtooth', baseFreq: 240, sweep: 0.55, filter: 'lowpass',  q: 3.2, noise: 0.34, shimmer: 620  },
+        nature:   { wave: 'triangle', baseFreq: 420, sweep: 1.45, filter: 'bandpass', q: 3.8, noise: 0.18, shimmer: 990  },
+        water:    { wave: 'sine',     baseFreq: 360, sweep: 1.75, filter: 'bandpass', q: 5.5, noise: 0.22, shimmer: 840  },
+        ice:      { wave: 'triangle', baseFreq: 1120,sweep: 1.35, filter: 'highpass', q: 7.0, noise: 0.16, shimmer: 2640 },
+        shadow:   { wave: 'sawtooth', baseFreq: 185, sweep: 0.58, filter: 'bandpass', q: 4.8, noise: 0.22, shimmer: 490  },
+        stellar:  { wave: 'sine',     baseFreq: 740, sweep: 1.68, filter: 'bandpass', q: 5.0, noise: 0.14, shimmer: 1980 }
+      };
+
+      const p = ELEMENT_PROFILES[element] || ELEMENT_PROFILES.wind;
+      // Assinatura determinística por skillId (s1/s2/s3/s4) para diferenciar ainda mais cada skill
+      const slotSeed = skillId?.endsWith('_s1') ? 1.0
+        : skillId?.endsWith('_s2') ? 0.92
+        : skillId?.endsWith('_s3') ? 0.82
+        : skillId?.endsWith('_s4') ? 1.18
+        : 1.0;
+
+      const isUltimate = type === 'ultimate';
+      const isTerrain = type === 'terrain';
+      const isDodge = type === 'dodge';
+      const duration = isUltimate ? 0.68 : isTerrain ? 0.42 : isDodge ? 0.28 : 0.24;
+
+      // Camada 1: Oscilador principal elemental
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = p.wave;
+      const f0 = p.baseFreq * slotSeed;
+      const f1 = Math.max(45, f0 * (isDodge ? 1.85 : p.sweep));
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f1, now + duration * 0.85);
+
+      filter.type = p.filter;
+      filter.frequency.setValueAtTime(Math.max(120, f0 * 1.8), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(100, f1 * 2.2), now + duration);
+      filter.Q.setValueAtTime(p.q, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(isUltimate ? 0.24 : 0.17, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+
+      // Camada 2: Ruído filtrado (vento, fogo, pedra, água, gelo, raio)
+      if (p.noise > 0) {
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = this._getNoiseBuffer(ctx);
+        const nFilter = ctx.createBiquadFilter();
+        nFilter.type = p.filter;
+        nFilter.frequency.setValueAtTime(p.shimmer * slotSeed, now);
+        nFilter.frequency.exponentialRampToValueAtTime(Math.max(180, p.baseFreq), now + duration);
+        const nGain = ctx.createGain();
+        const peak = p.noise * (isUltimate ? 1.15 : isTerrain ? 0.9 : 0.65);
+        nGain.gain.setValueAtTime(0.001, now);
+        nGain.gain.linearRampToValueAtTime(peak, now + 0.025);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noiseSrc.connect(nFilter);
+        nFilter.connect(nGain);
+        nGain.connect(out);
+        noiseSrc.start(now);
+        noiseSrc.stop(now + duration + 0.02);
+      }
+
+      // Camada 3: Sub-grave épico para Ultimates e Skills de Terreno
+      if (isUltimate || isTerrain) {
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(isUltimate ? 110 : 140, now);
+        sub.frequency.exponentialRampToValueAtTime(38, now + (isUltimate ? 0.55 : 0.32));
+        subGain.gain.setValueAtTime(isUltimate ? 0.28 : 0.16, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + (isUltimate ? 0.58 : 0.34));
+        sub.connect(subGain);
+        subGain.connect(out);
+        sub.start(now);
+        sub.stop(now + (isUltimate ? 0.6 : 0.36));
+      }
+
+      // Camada 4: Brilho harmônico / estalo para Ultimate, Dodge, Electric, Ice, Solar, Stellar
+      if (isUltimate || isDodge || element === 'electric' || element === 'ice' || element === 'solar' || element === 'stellar') {
+        const chime = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        chime.type = element === 'electric' ? 'square' : 'sine';
+        const cFreq = p.shimmer * (isDodge ? 1.25 : 1.0);
+        chime.frequency.setValueAtTime(cFreq, now + 0.03);
+        chime.frequency.exponentialRampToValueAtTime(cFreq * (isDodge ? 1.5 : 0.72), now + duration * 0.9);
+        cGain.gain.setValueAtTime(0.001, now + 0.03);
+        cGain.gain.linearRampToValueAtTime(isUltimate ? 0.14 : 0.09, now + 0.06);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        chime.connect(cGain);
+        cGain.connect(out);
+        chime.start(now + 0.03);
+        chime.stop(now + duration + 0.02);
+      }
+    } catch (e) {}
+  }
+
+  // 21. Rugido característico ao invocar ou encontrar um dragão
+  playDragonRoar(element = 'wind') {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const out = this._getOut();
+      const baseMap = {
+        earth: 115, fire: 145, shadow: 130, water: 195, ice: 240,
+        nature: 210, wind: 270, electric: 320, solar: 290, stellar: 340
+      };
+      const base = baseMap[element] || 220;
+
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const gain = ctx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(base * 1.15, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.65, now + 0.42);
+
+      lfo.frequency.setValueAtTime(28, now);
+      lfoGain.gain.setValueAtTime(22, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(base * 4, now);
+      filter.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.45);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.48);
+      lfo.stop(now + 0.48);
+    } catch (e) {}
+  }
+
+  // 22. Farfalhar sutil da grama alta ao caminhar
+  playTallGrassRustle() {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const out = this._getOut();
+      const src = ctx.createBufferSource();
+      src.buffer = this._getNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2400 + Math.random() * 600, now);
+      filter.Q.setValueAtTime(2.5, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.06, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      src.start(now);
+      src.stop(now + 0.12);
+    } catch (e) {}
+  }
+
+  // 23. Passo sutil adaptado ao bioma da ilha
+  playFootstep(biomeId = 'ilha_lua') {
+    if (this.isMuted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    try {
+      const now = ctx.currentTime;
+      const out = this._getOut();
+      const src = ctx.createBufferSource();
+      src.buffer = this._getNoiseBuffer(ctx);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      const freq = biomeId === 'ilha_glacial' ? 1600
+        : biomeId === 'ilha_vulcanica' ? 750
+        : biomeId === 'ilha_tempestade' ? 1100
+        : 1250;
+      filter.frequency.setValueAtTime(freq + (Math.random() * 180 - 90), now);
+      filter.Q.setValueAtTime(1.8, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(out);
+      src.start(now);
+      src.stop(now + 0.07);
     } catch (e) {}
   }
 }

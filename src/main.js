@@ -23,6 +23,7 @@ import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
+import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
@@ -66,11 +67,16 @@ class RPGApplication {
     this.dayNightSystem = new DayNightSystem();
     this.biomeWeatherController = new BiomeWeatherController({
       onBiomeChange: (biome) => {
-        if (this.mode === 'play' && biome && biome.id !== 'mar_aberto') {
-          this.showToast?.(`${biome.name} — ${biome.subtitle}`, 3200);
+        if (biome && biome.id !== 'mar_aberto') {
+          musicManager.playIslandTheme(biome.id);
+          if (this.mode === 'play') {
+            this.showToast?.(`${biome.name} — ${biome.subtitle}`, 3200);
+          }
         }
       }
     });
+    this.musicManager = musicManager;
+    musicManager.playIslandTheme('ilha_lua');
     this.indoorSceneManager = new IndoorSceneManager();
     this.featureUnlockManager = new FeatureUnlockManager({
       onUnlock: (_id, meta) => {

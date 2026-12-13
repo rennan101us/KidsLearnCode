@@ -1326,6 +1326,7 @@ export class DragonManager {
     dragon.energy = Math.max(0, dragon.energy - (skill.energyCost || 0));
     this.skillCooldowns[slotIndex] = skill.cooldown || 2.0;
     this.skillMaxCooldowns[slotIndex] = skill.cooldown || 2.0;
+    soundFX?.playDragonSkill?.(skill);
 
     const level = dragon.level || 1;
     const dir = player ? (player.direction || 'south') : (this.direction || 'south');

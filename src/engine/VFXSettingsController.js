@@ -1,5 +1,7 @@
 // VFXSettingsController.js
-// Orchestrates VFX UI modals, local persistence and connects TallGrassSystem and CloudShadowsOverlay.
+// Orchestrates VFX & Audio UI modals, local persistence and connects TallGrassSystem, CloudShadowsOverlay, MusicManager and SoundFX.
+import { musicManager } from './MusicManager.js';
+import { soundFX } from './SoundFX.js';
 
 export class VFXSettingsController {
   constructor(gameApp) {
@@ -161,8 +163,62 @@ export class VFXSettingsController {
         this.saveSettings();
         modal.style.display = 'none';
         if (typeof this.gameApp.showToast === 'function') {
-          this.gameApp.showToast('Configurações de VFX salvas com sucesso!');
+          this.gameApp.showToast('Configurações de Áudio e VFX salvas com sucesso!');
         }
+      });
+    }
+
+    // Bind Audio & Music controls
+    const sliderBgm = document.getElementById('slider-audio-bgm-vol');
+    const labelBgm = document.getElementById('label-audio-bgm-vol');
+    const btnBgmMute = document.getElementById('btn-audio-bgm-mute');
+    const sliderSfx = document.getElementById('slider-audio-sfx-vol');
+    const labelSfx = document.getElementById('label-audio-sfx-vol');
+    const btnSfxMute = document.getElementById('btn-audio-sfx-mute');
+
+    const syncMuteBtn = (btn, muted) => {
+      if (!btn) return;
+      btn.textContent = muted ? 'Mudo' : 'Ativo';
+      btn.style.background = muted ? '#fdfbf7' : '#e6f9f6';
+      btn.style.borderColor = muted ? '#c4b89e' : '#19c8b9';
+      btn.style.color = muted ? '#8a7b66' : '#0f8e83';
+    };
+
+    if (sliderBgm) {
+      const pct = Math.round(musicManager.volume * 100);
+      sliderBgm.value = String(pct);
+      if (labelBgm) labelBgm.textContent = `${pct}%`;
+      sliderBgm.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        musicManager.setVolume(val / 100);
+        if (labelBgm) labelBgm.textContent = `${val}%`;
+      });
+    }
+    if (btnBgmMute) {
+      syncMuteBtn(btnBgmMute, musicManager.isMuted);
+      btnBgmMute.addEventListener('click', () => {
+        const muted = musicManager.toggleMute();
+        syncMuteBtn(btnBgmMute, muted);
+      });
+    }
+
+    if (sliderSfx) {
+      const pct = Math.round(soundFX.volume * 100);
+      sliderSfx.value = String(pct);
+      if (labelSfx) labelSfx.textContent = `${pct}%`;
+      sliderSfx.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        soundFX.setVolume(val / 100);
+        if (labelSfx) labelSfx.textContent = `${val}%`;
+        soundFX.playPop(1.1);
+      });
+    }
+    if (btnSfxMute) {
+      syncMuteBtn(btnSfxMute, soundFX.isMuted);
+      btnSfxMute.addEventListener('click', () => {
+        const muted = soundFX.toggleMute();
+        syncMuteBtn(btnSfxMute, muted);
+        if (!muted) soundFX.playPop(1.15);
       });
     }
   }
