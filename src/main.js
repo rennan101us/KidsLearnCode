@@ -5508,7 +5508,7 @@ class RPGApplication {
       // Validate camera numbers
       if (isNaN(this.camera.x) || !isFinite(this.camera.x)) this.camera.x = 0;
       if (isNaN(this.camera.y) || !isFinite(this.camera.y)) this.camera.y = 0;
-      if (isNaN(this.camera.zoom) || this.camera.zoom <= 0.1) this.camera.zoom = 1.0;
+      if (isNaN(this.camera.zoom) || this.camera.zoom <= 0.03) this.camera.zoom = 1.0;
 
       // Apply camera transformation
       this.ctx.scale(this.camera.zoom, this.camera.zoom);

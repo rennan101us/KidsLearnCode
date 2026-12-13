@@ -1607,8 +1607,9 @@ export class TileMap {
           }
 
           // Escadas e rampas sempre permitem passagem livre (remove colisores fixos de falésia/escada de madeira)
+          const cellKey = this.getKey(tx, ty);
           const hasStairAtCell = ['ground', 'decor', 'solid'].some((lName) => {
-            const c = this.layers[lName]?.get(key);
+            const c = this.layers[lName]?.get(cellKey);
             const cid = String(c?.tileId || '').toLowerCase();
             return cid.includes('stair') || cid.includes('ramp') || cid.includes('escada');
           });
