@@ -4929,6 +4929,44 @@
       }
     ]
   },
+  "tile_cliff_lua_left_mid": {
+    "nome": "Penhasco da Ilha Lua (Canto Esq. Meio)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_left_mid",
+        "arquivo": "cenario/tile_cliff_lua_left_mid.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
+  "tile_cliff_lua_right_mid": {
+    "nome": "Penhasco da Ilha Lua (Canto Dir. Meio)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_right_mid",
+        "arquivo": "cenario/tile_cliff_lua_right_mid.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
   "tile_cliff_lua_left_top": {
     "nome": "Penhasco da Ilha Lua (Canto Esq. Topo)",
     "cenario": [
