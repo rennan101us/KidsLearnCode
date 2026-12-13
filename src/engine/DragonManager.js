@@ -1,3 +1,4 @@
+import { drawAstraSparkles } from './vfx/AstraSparkles.js';
 import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonSprites.js';
 import { DragonSkillVFX } from './vfx/DragonSkillVFX.js';
 import { soundFX } from './SoundFX.js';
@@ -22,6 +23,7 @@ export const DRAGON_FOOD_ITEMS = {
 
 // Lateral values align the seated avatar with the saddle in the east-facing art.
 const mountProfiles = {
+  dragon_mythic_lua: { side: 158, front: 120, x: 8, y: 5 },
   dragon_fly_storm: { side: 148, front: 116, x: 6, y: 9 },
   dragon_fly_zephyr: { side: 148, front: 116, x: -3, y: 4 },
   dragon_fly_solar: { side: 158, front: 120, x: 3, y: 8 },
@@ -33,6 +35,7 @@ const mountProfiles = {
 
 // SVG canvas width, canvas height, visible height and baseline in source pixels.
 const dragonArtworkBounds = {
+  dragon_mythic_lua: { side: [440, 440, 327, 384], south: [440, 480, 375, 429], north: [440, 480, 374, 428] },
   dragon_fly_storm: { side: [440, 440, 346, 394], south: [440, 480, 370, 417], north: [440, 480, 370, 417] },
   dragon_fly_zephyr: { side: [440, 440, 415, 439], south: [138, 150, 136, 143], north: [440, 540, 459, 464] },
   dragon_fly_solar: { side: [440, 440, 375, 407], south: [440, 480, 407, 444], north: [440, 480, 407, 444] },
@@ -45,14 +48,12 @@ const dragonArtworkBounds = {
 };
 
 function dragonMountProfile(id) {
-  const artworkId = id === 'dragon_mythic_lua' ? 'dragon_fly_solar' : id;
-  return mountProfiles[artworkId] || mountProfiles.dragon_water_coral;
+  return mountProfiles[id] || mountProfiles.dragon_water_coral;
 }
 
 export function getDragonSpriteLayout(id, direction, mounted = false) {
-  const artworkId = id === 'dragon_mythic_lua' ? 'dragon_fly_solar' : id;
   const view = direction === 'north' || direction === 'south' ? direction : 'side';
-  const bounds = dragonArtworkBounds[artworkId];
+  const bounds = dragonArtworkBounds[id];
   const profile = dragonMountProfile(id);
   const mountedAdjustment = mounted ? 0.9 : 1;
   if (!bounds) {
@@ -86,6 +87,15 @@ export function getDragonMountLayout(id, direction) {
     y: sprite.top + sprite.height * (0.5 + originalY / originalSize),
     scale: 1.03
   };
+}
+
+function drawAstraFlight(ctx, sprite, frame, time, direction) {
+  if (direction === 'north' || direction === 'south') {
+    drawAstraSparkles(ctx, sprite, frame, time, direction);
+  } else {
+    drawAstraSparkles(ctx, sprite, frame, time, 'back');
+    drawAstraSparkles(ctx, sprite, frame, time, 'front');
+  }
 }
 
 export const DRAGON_CATALOG = [
@@ -3144,6 +3154,9 @@ export class DragonManager {
         }
         const sprite = getDragonSpriteLayout(dragonId, dir);
         ctx.drawImage(frameImg, sprite.left, sprite.top, sprite.width, sprite.height);
+        if (dragonId === 'dragon_mythic_lua') {
+          drawAstraFlight(ctx, sprite, frameIdx, entity.animTimer, dir);
+        }
         ctx.restore();
         ctx.restore();
         return;
@@ -3531,12 +3544,14 @@ export class DragonManager {
           ctx.save();
           ctx.translate(dragonCenterX, dragonCenterY);
           ctx.drawImage(frameImg, left, top, width, height);
+          if (dragon.id === 'dragon_mythic_lua') drawAstraFlight(ctx, mount.sprite, frameIdx, this.floatTimer, dir);
           ctx.restore();
         } else if (dir === 'north') {
           // North (voando para o norte / de costas): O Jogador fica NA LAYER À FRENTE do dragão (dragão atrás)
           ctx.save();
           ctx.translate(dragonCenterX, dragonCenterY);
           ctx.drawImage(frameImg, left, top, width, height);
+          if (dragon.id === 'dragon_mythic_lua') drawAstraFlight(ctx, mount.sprite, frameIdx, this.floatTimer, dir);
           ctx.restore();
 
           player.renderAsRider(ctx, assetLoader, riderCenterX, riderCenterY, 'north', riderScale);
@@ -3556,6 +3571,7 @@ export class DragonManager {
               ctx.scale(-1, 1);
             }
             ctx.drawImage(backImg, left, top, width, height);
+            if (dragon.id === 'dragon_mythic_lua') drawAstraSparkles(ctx, mount.sprite, frameIdx, this.floatTimer, 'back');
             ctx.restore();
 
             // 2. Cavaleiro Montado na Sela (Meio)
@@ -3568,6 +3584,7 @@ export class DragonManager {
               ctx.scale(-1, 1);
             }
             ctx.drawImage(frontImg, left, top, width, height);
+            if (dragon.id === 'dragon_mythic_lua') drawAstraSparkles(ctx, mount.sprite, frameIdx, this.floatTimer, 'front');
             ctx.restore();
           } else {
             // Fallback se as imagens de camada ainda estiverem carregando
@@ -3577,6 +3594,7 @@ export class DragonManager {
               ctx.scale(-1, 1);
             }
             ctx.drawImage(frameImg, left, top, width, height);
+            if (dragon.id === 'dragon_mythic_lua') drawAstraFlight(ctx, mount.sprite, frameIdx, this.floatTimer, dir);
             ctx.restore();
 
             player.renderAsRider(ctx, assetLoader, riderCenterX, riderCenterY, dir, riderScale);
@@ -3836,6 +3854,9 @@ export class DragonManager {
         }
         const sprite = getDragonSpriteLayout(dragon.id, dir);
         ctx.drawImage(frameImg, sprite.left, sprite.top, sprite.width, sprite.height);
+        if (dragon.id === 'dragon_mythic_lua') {
+          drawAstraFlight(ctx, sprite, frameIdx, this.floatTimer, dir);
+        }
         ctx.restore();
         ctx.restore();
         return;
