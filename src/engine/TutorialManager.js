@@ -571,7 +571,7 @@ export class TutorialManager {
         this.findNearestEntityOrTile('npc_alligator_ferryman', player, false) ||
         this.findNearestEntityOrTile('struct_barnabe_ferry', player, true);
       if (ferryPos) {
-        return { x: ferryPos.x, y: ferryPos.y, label: 'Barco do Barnabé' };
+        return { x: ferryPos.x, y: ferryPos.y, label: 'Baleia Guardiã (Cais)' };
       }
     }
 

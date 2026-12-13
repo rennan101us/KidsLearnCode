@@ -639,6 +639,49 @@ export class TileMap {
     return false;
   }
 
+  // Retorna true se o ponto (worldX, worldY) estiver sobre o corpo gigante da Baleia Guardiã ancorada nos cais
+  isPointOverGiantWhale(worldX, worldY, pad = 0) {
+    const solidLayer = this.layers?.solid;
+    if (!solidLayer || solidLayer.size === 0) return false;
+    const ts = this.tileSize || 64;
+    // Escaneia uma pequena janela ao redor do ponto (a baleia gigante ocupa ~8.5 x 4.8 tiles)
+    const centerTx = Math.floor(worldX / ts);
+    const centerTy = Math.floor(worldY / ts);
+    const seenRoots = new Set();
+
+    for (let ty = centerTy - 5; ty <= centerTy + 5; ty++) {
+      for (let tx = centerTx - 6; tx <= centerTx + 6; tx++) {
+        const cell = solidLayer.get(this.getKey(tx, ty));
+        if (!cell || !String(cell.tileId || '').startsWith('struct_barnabe_ferry')) continue;
+        const rx = cell.rootX ?? tx;
+        const ry = cell.rootY ?? ty;
+        const rk = `${rx},${ry}`;
+        if (seenRoots.has(rk)) continue;
+        seenRoots.add(rk);
+
+        // Centro do bloco 5x3 original (320x192px)
+        const whaleCx = rx * ts + (5 * ts) / 2;
+        const whaleCy = ry * ts + (3 * ts) / 2;
+        // Corpo gigante (~1.7x: elipse de colisão 248px de semi-eixo X e 112px de semi-eixo Y)
+        const rxSemi = 248 + pad;
+        const rySemi = 112 + pad;
+        const nx = (worldX - whaleCx) / rxSemi;
+        const ny = (worldY - whaleCy) / rySemi;
+        if (nx * nx + ny * ny <= 1.0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  isRectOverGiantWhale(x, y, w, h) {
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
+    const pad = Math.max(w, h) * 0.35;
+    return this.isPointOverGiantWhale(cx, cy, pad);
+  }
+
   // Check if world coordinate is over magma/lava (for fire dragons, heat damage, embers, and physics)
   isMagmaAt(worldX, worldY, assetLoader = null) {
     const tx = Math.floor(worldX / this.tileSize);
@@ -2031,6 +2074,76 @@ export class TileMap {
       return;
     } else if (cell.tileId.startsWith('tile_ice_wall_')) {
       this.drawAutoIceWall(ctx, destX, destY, x, y, this.tileSize);
+      return;
+    } else if (cell.tileId === 'struct_barnabe_ferry') {
+      // Baleia Guardiã gigante (~1.7x do barco antigo) animada no cais
+      const img = assetLoader.getImage(tileMeta.src);
+      if (img) {
+        const nowSec = performance.now() * 0.001;
+        const phase = (x * 0.7 + y * 0.3);
+        const bobY = Math.sin(nowSec * 1.85 + phase) * 6.5;
+        const breatheX = 1 + Math.sin(nowSec * 1.4 + phase) * 0.018;
+        const breatheY = 1 - Math.sin(nowSec * 1.4 + phase) * 0.016;
+        const pitch = Math.sin(nowSec * 1.25 + phase) * 0.024;
+        const whaleW = rawW * 1.72; // ~550px (~8.6 tiles visuais)
+        const whaleH = rawH * 1.62; // ~311px (~4.8 tiles visuais)
+        const cx = destX + occW / 2;
+        const cy = destY + occH / 2;
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+
+        // 1. Ondas e espuma suaves ao redor da baleia gigante na água
+        if (!isReflection) {
+          const wavePulse = (nowSec * 0.55 + phase) % 1;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(224, 247, 250, 0.55)';
+          ctx.lineWidth = 3.5;
+          ctx.globalAlpha = (1 - wavePulse) * 0.65;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 28, whaleW * (0.42 + wavePulse * 0.12), whaleH * (0.28 + wavePulse * 0.09), 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Sombra submersa suave sob o corpo da baleia
+          ctx.globalAlpha = 0.24;
+          ctx.fillStyle = '#183a52';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 36, whaleW * 0.41, whaleH * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 2. Corpo animado da Baleia Guardiã (flutuando, respirando e balançando suavemente)
+        ctx.translate(cx, cy + bobY - 8);
+        ctx.rotate(pitch);
+        if (cell.flipX) ctx.scale(-breatheX, breatheY);
+        else ctx.scale(breatheX, breatheY);
+        ctx.drawImage(img, -whaleW / 2, -whaleH / 2, whaleW, whaleH);
+
+        // 3. Jato suave de névoa do respiradouro a cada ~4.6s
+        if (!isReflection) {
+          const spoutCycle = (nowSec + phase) % 4.6;
+          if (spoutCycle < 1.15) {
+            const st = spoutCycle / 1.15;
+            const spoutX = whaleW * 0.28;
+            const spoutY = -whaleH * 0.26;
+            ctx.fillStyle = '#e6f9f6';
+            for (let i = 0; i < 4; i++) {
+              const p = Math.max(0, st - i * 0.12);
+              if (p <= 0 || p >= 0.9) continue;
+              const alpha = Math.sin((p / 0.9) * Math.PI) * 0.72;
+              const spread = (i % 2 === 0 ? -1 : 1) * (10 + p * 26);
+              const rise = p * 54;
+              ctx.globalAlpha = alpha;
+              ctx.beginPath();
+              ctx.arc(spoutX + spread * 0.5, spoutY - rise, 5 + p * 8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
       return;
     } else {
       // Farol da Tempestade usa o sprite estático (desligado quando !cell.charged, e com a única luz giratória quando energizado)

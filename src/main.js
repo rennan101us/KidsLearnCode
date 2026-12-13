@@ -1708,7 +1708,7 @@ class RPGApplication {
             }
           }
           if (clickedFerry) {
-            this.showToast('Converse com o Barnabé no cais para comprar sua passagem e viajar de barco!');
+            this.showToast('Converse com o Barnabé no cais para viajar com a Baleia Guardiã entre as ilhas!');
             return;
           }
 
@@ -2002,7 +2002,7 @@ class RPGApplication {
         if (e.key === 'q' || e.key === 'Q') {
           if (isInNpcDialogue) return;
           if (this.dragonManager && this.dragonManager.isMounted() && this.dragonManager.canActiveDragonFly()) {
-            this.dragonManager.descendFlight(25);
+            this.dragonManager.descendFlight(25, this.player, this.tileMap);
             this.player.handleKeyDown(e.key);
             return;
           }
@@ -6971,9 +6971,12 @@ class RPGApplication {
       this.dialogueSystem.render(this.ctx, this.camera);
     }
 
-    // 3. Full-Screen Fade Transition Overlay (Indoor scenes & Player Faint)
+    // 3. Full-Screen Fade Transition Overlay (Indoor scenes, Player Faint & Whale Rescue)
     if (this.indoorSceneManager) {
       this.indoorSceneManager.renderOverlay(this.ctx, this.canvas.width, this.canvas.height);
+    }
+    if (this.oceanWhaleGuardian) {
+      this.oceanWhaleGuardian.renderScreenOverlay(this.ctx, this.canvas.width, this.canvas.height);
     }
   }
 
@@ -7303,9 +7306,9 @@ class RPGApplication {
         if (!cell) continue;
         const tid = String(cell.tileId || '');
 
-        // 1. Balsa Real do Barnabé — viagem é contratada conversando com o próprio Barnabé no cais
+        // 1. Baleia Guardiã no cais — viagem é contratada conversando com o próprio Barnabé no cais
         if (tid.startsWith('struct_barnabe_ferry')) {
-          this.showToast('Converse com o Barnabé no cais para comprar sua passagem e viajar de barco!');
+          this.showToast('Converse com o Barnabé no cais para viajar com a Baleia Guardiã entre as ilhas!');
           return true;
         }
 
@@ -8016,7 +8019,7 @@ class RPGApplication {
         return {
           badge: 'Ato 1 — Preparo da Expedição',
           title: 'Inaugurar a Loja com Cromos',
-          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a Balsa Real rumo à Ilha Glacial!',
+          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a travessia com a Baleia Guardiã rumo à Ilha Glacial!',
           hint: 'Siga a seta guia até Cromos na Ilha Lua.',
           progress: inserted,
           targetType: 'npc',
@@ -8035,8 +8038,8 @@ class RPGApplication {
         return {
           badge: 'Ato 2 — Ilha Glacial',
           title: 'Treinar com Pingo dos Icebergs',
-          description: 'Embarque na Balsa Real do Barnabé rumo à Ilha Glacial (30 moedas) e procure Pingo dos Icebergs para dominar os códigos glaciais antes de enfrentar Glacius!',
-          hint: 'Use a Balsa Real no cais leste (30 moedas) e siga a seta até Pingo.',
+          description: 'Viaje com a Baleia Guardiã pelo cais do Barnabé rumo à Ilha Glacial (30 moedas) e procure Pingo dos Icebergs para dominar os códigos glaciais antes de enfrentar Glacius!',
+          hint: 'Fale com Barnabé no cais leste para viajar com a Baleia Guardiã (30 moedas) e siga a seta até Pingo.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_penguin_angler',
@@ -8067,7 +8070,7 @@ class RPGApplication {
           badge: 'Ato 3 — Ilha Vulcânica',
           title: 'Forjar com Brutus da Bigorna',
           description: 'Embarque com Barnabé para a Ilha Vulcânica (50 moedas) e procure Brutus da Bigorna para forjar equipamentos de ferro e fogo!',
-          hint: 'Use a Balsa Real (50 moedas) e siga a seta até Brutus da Bigorna.',
+          hint: 'Viaje com a Baleia Guardiã pelo cais do Barnabé (50 moedas) e siga a seta até Brutus da Bigorna.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_bull_blacksmith',
@@ -8113,7 +8116,7 @@ class RPGApplication {
           badge: 'Ato 4 — Ilha Tempestuosa',
           title: 'Construir com Kai, o Tubarão',
           description: 'Embarque com Barnabé para a Ilha Tempestuosa (75 moedas) e procure Kai para dominar postes, escadas e rampas antes de desafiar Volt!',
-          hint: 'Use a Balsa Real (75 moedas) e siga a seta até Kai.',
+          hint: 'Viaje com a Baleia Guardiã pelo cais do Barnabé (75 moedas) e siga a seta até Kai.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_shark_surfer',
@@ -8805,7 +8808,7 @@ class RPGApplication {
     modal.innerHTML = `
       <div class="ferry-modal-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
-          <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Balsa Real do Barnabé</h3>
+          <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Travessia da Baleia Guardiã</h3>
           <button type="button" id="btn-close-ferry-menu" class="ferry-close-btn" aria-label="Fechar">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
@@ -9047,7 +9050,7 @@ class RPGApplication {
       ctx.fill();
     }
 
-    // 2. Sprite do barco na perspectiva correta (Norte, Sul, Leste ou Oeste espelhado)
+    // 2. Sprite gigante animado da Baleia Guardiã na perspectiva correta (Norte, Sul, Leste ou Oeste espelhado)
     const spriteId =
       v.heading === 'north' ? 'struct_barnabe_ferry_north' :
       v.heading === 'south' ? 'struct_barnabe_ferry_south' :
@@ -9057,18 +9060,20 @@ class RPGApplication {
 
     if (img) {
       const isVertical = v.heading === 'north' || v.heading === 'south';
-      const drawW = (isVertical ? 148 : 220) * zoom;
-      const drawH = (isVertical ? 196 : 132) * zoom;
+      const drawW = (isVertical ? 228 : 365) * zoom;
+      const drawH = (isVertical ? 304 : 206) * zoom;
+      const swimTilt = Math.sin(v.elapsed * 5.2) * (isVertical ? 0.035 : 0.045);
 
       ctx.save();
       ctx.translate(screen.x, screen.y + bobY);
+      ctx.rotate(swimTilt);
       if (v.heading === 'west') ctx.scale(-1, 1);
-      ctx.drawImage(img, -drawW / 2, -drawH * 0.62, drawW, drawH);
+      ctx.drawImage(img, -drawW / 2, -drawH * 0.56, drawW, drawH);
       ctx.restore();
     }
 
     // 3. Banner aconchegante Animal Island UI no topo da tela
-    const label = `Navegando para ${v.dest.name}...`;
+    const label = `Viajando com a Baleia Guardiã para ${v.dest.name}...`;
     ctx.font = '800 15px "Nunito", sans-serif';
     const tw = ctx.measureText(label).width;
     const bw = tw + 44;

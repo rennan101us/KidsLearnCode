@@ -1,14 +1,18 @@
 /**
  * OceanWhaleGuardian.js - Takuna (Ilha Lua)
- * Barreira oceânica viva e acolhedora: quando o jogador tenta nadar ou voar
- * para uma ilha elemental antes de desbloquear o Ato correspondente,
- * a Baleia Fantástica emerge do mar, engole suavemente o jogador e o devolve
- * em segurança para a costa da ilha atual (sem dano ou perda de itens).
+ * Barreira oceânica viva e acolhedora: quando o jogador tenta cruzar o mar aberto
+ * para uma ilha bloqueada ou atinge os limites externos do oceano (voando ou nadando),
+ * a Baleia Guardiã emerge verticalmente de baixo da água de boca aberta, engole
+ * suavemente o jogador e mergulha de volta. Em seguida, executa um fade-out -> teleporte
+ * para a costa segura da ilha atual -> fade-in e abre o diálogo da Baleia Guardiã
+ * avisando que, por conta de Takuna, é perigoso voar fora das ilhas.
  */
 
 import { soundFX } from './SoundFX.js';
 
-const WHALE_SPRITE_PATH = 'assets/ilha-lua/cenario/ocean_guardian_whale.png';
+const WHALE_OPEN_SVG = 'assets/ilha-lua/cenario/whale_guardian_emerge_open.svg';
+const WHALE_CLOSED_SVG = 'assets/ilha-lua/cenario/whale_guardian_emerge_closed.svg';
+const WHALE_PORTRAIT_SVG = 'assets/ilha-lua/icones/whale_guardian_portrait.svg';
 
 const ISLAND_SAFE_FALLBACKS = {
   ilha_lua: { tx: 25, ty: -1 },
@@ -21,34 +25,58 @@ export class OceanWhaleGuardian {
   constructor(game) {
     this.game = game;
     this.active = false;
-    this.phase = 'idle'; // 'idle' | 'emerge' | 'swallow' | 'travel' | 'release'
+    // 'idle' | 'emerge' | 'swallow' | 'submerge' | 'transition'
+    this.phase = 'idle';
     this.timer = 0;
     this.cooldownUntil = 0;
 
     this.lastSafeShorePos = null; // { x, y, island }
     this.startPos = { x: 0, y: 0 };
     this.returnPos = { x: 0, y: 0 };
-    this.whalePos = { x: 0, y: 0 };
-    this.whaleScale = 0.2;
-    this.whaleAlpha = 0;
+    this.capturedFlightAltitude = 0;
+    this.waterLineY = 0;
+    this.whaleEmergeProgress = 0; // 0 = totalmente submersa, 1 = cabeça/boca totalmente fora da água
+    this.whaleMouthOpen = true;
     this.whaleFacingRight = true;
     this.playerHidden = false;
     this.targetIsland = null;
+    this.rescueReason = '';
+    this.wasOuterBoundary = false;
     this.particles = [];
+    this.ripples = [];
 
-    this.sprite = null;
-    this.spriteLoaded = false;
-    this._loadSprite();
+    // Fallback fade caso IndoorSceneManager esteja indisponível
+    this.localFadeAlpha = 0;
+    this.localFadeStage = null; // 'fade_out' | 'hold' | 'fade_in' | null
+    this.localFadeHold = 0;
+
+    this.spriteOpen = null;
+    this.spriteClosed = null;
+    this.spritesLoaded = false;
+    this._loadSprites();
   }
 
-  _loadSprite() {
+  _loadSprites() {
     if (typeof Image === 'undefined') return;
-    const img = new Image();
-    img.onload = () => {
-      this.sprite = img;
-      this.spriteLoaded = true;
+    let loadedCount = 0;
+    const onLoad = () => {
+      loadedCount += 1;
+      if (loadedCount >= 2) this.spritesLoaded = true;
     };
-    img.src = WHALE_SPRITE_PATH;
+
+    const imgOpen = new Image();
+    imgOpen.onload = () => {
+      this.spriteOpen = imgOpen;
+      onLoad();
+    };
+    imgOpen.src = WHALE_OPEN_SVG;
+
+    const imgClosed = new Image();
+    imgClosed.onload = () => {
+      this.spriteClosed = imgClosed;
+      onLoad();
+    };
+    imgClosed.src = WHALE_CLOSED_SVG;
   }
 
   isActive() {
@@ -67,27 +95,45 @@ export class OceanWhaleGuardian {
   }
 
   _detectBlockedIslandApproach(tx, ty) {
-    if (ty >= 34) return 'ilha_glacial';
-    if (tx <= -14) return 'ilha_vulcanica';
-    if (tx >= 72) return 'ilha_tempestade';
+    if (ty >= 34 && tx > -14 && tx < 78) return 'ilha_glacial';
+    if (tx <= -14 && ty < 36) return 'ilha_vulcanica';
+    if (tx >= 72 && ty < 36) return 'ilha_tempestade';
     return null;
   }
 
-  _spawnSplash(x, y, count = 14, tint = '#e0f7fa') {
+  _isAtOuterOceanLimit(tx, ty) {
+    // Bordas externas do arquipélago ou cantos de mar aberto sem ilhas
+    if (ty <= -52 || ty >= 120 || tx <= -114 || tx >= 181) return true;
+    if (ty >= 36 && (tx <= -14 || tx >= 78)) return true;
+    return false;
+  }
+
+  _spawnSplash(x, y, count = 16, tint = '#e0f7fa', upwardBoost = 90) {
     for (let i = 0; i < count; i++) {
       const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const spd = 45 + Math.random() * 115;
+      const spd = 55 + Math.random() * 140;
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 32,
-        y: y + (Math.random() - 0.5) * 20,
+        x: x + (Math.random() - 0.5) * 76,
+        y: y + (Math.random() - 0.5) * 18,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 35,
-        r: 4 + Math.random() * 7,
-        life: 0.45 + Math.random() * 0.45,
-        maxLife: 0.9,
+        vy: Math.sin(ang) * spd * 0.65 - upwardBoost - Math.random() * 70,
+        r: 4 + Math.random() * 7.5,
+        life: 0.45 + Math.random() * 0.55,
+        maxLife: 1.0,
         tint
       });
     }
+  }
+
+  _spawnRipple(x, y, startR = 36, maxR = 195) {
+    this.ripples.push({
+      x,
+      y,
+      r: startR,
+      maxR,
+      life: 0,
+      maxLife: 0.9
+    });
   }
 
   _updateParticles(dt) {
@@ -100,13 +146,25 @@ export class OceanWhaleGuardian {
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 120 * dt;
+      p.vy += 240 * dt;
+    }
+
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.life += dt;
+      if (rp.life >= rp.maxLife) {
+        this.ripples.splice(i, 1);
+        continue;
+      }
+      const p = rp.life / rp.maxLife;
+      rp.r = 36 + (rp.maxR - 36) * (1 - Math.pow(1 - p, 2));
     }
   }
 
-  triggerRescue(targetIsland, reason) {
+  triggerRescue(targetIsland, reason = '', isOuterBoundary = false) {
     const game = this.game;
     const player = game?.player;
+    const dm = game?.dragonManager;
     const ts = game?.tileMap?.tileSize || 64;
     if (!player || this.active) return;
 
@@ -114,7 +172,11 @@ export class OceanWhaleGuardian {
     this.phase = 'emerge';
     this.timer = 0;
     this.targetIsland = targetIsland;
+    this.rescueReason = reason || '';
+    this.wasOuterBoundary = Boolean(isOuterBoundary);
     this.playerHidden = false;
+    this.whaleMouthOpen = true;
+    this.whaleEmergeProgress = 0;
 
     if (player.keys) {
       Object.keys(player.keys).forEach(k => { player.keys[k] = false; });
@@ -122,6 +184,10 @@ export class OceanWhaleGuardian {
     if (Array.isArray(player.moveStack)) player.moveStack.length = 0;
 
     this.startPos = { x: player.x, y: player.y };
+    const isMounted = Boolean(player.isMounted && dm);
+    this.capturedFlightAltitude = isMounted ? Math.max(0, dm.flightAltitude || 0) : 0;
+    // Linha d'água logo abaixo da sombra do player/dragão
+    this.waterLineY = this.startPos.y + 62;
 
     const safeIsland = this.lastSafeShorePos?.island || 'ilha_lua';
     const fallback = ISLAND_SAFE_FALLBACKS[safeIsland] || ISLAND_SAFE_FALLBACKS.ilha_lua;
@@ -129,29 +195,115 @@ export class OceanWhaleGuardian {
       ? { x: this.lastSafeShorePos.x, y: this.lastSafeShorePos.y }
       : { x: fallback.tx * ts, y: fallback.ty * ts };
 
-    const dxReturn = this.returnPos.x - this.startPos.x;
-    this.whaleFacingRight = dxReturn >= 0;
-    this.whalePos = {
-      x: this.startPos.x + (this.whaleFacingRight ? -150 : 150),
-      y: this.startPos.y + 42
-    };
-    this.whaleScale = 0.25;
-    this.whaleAlpha = 0.05;
+    this.whaleFacingRight = (this.returnPos.x - this.startPos.x) >= 0;
 
-    this._spawnSplash(this.whalePos.x + 32, this.whalePos.y + 32, 18, '#b2ebf2');
-    soundFX?.playPop?.(0.75);
-    game.camera?.shake?.(0.28, 6);
+    this._spawnSplash(this.startPos.x + 32, this.waterLineY, 24, '#e0f7fa', 135);
+    this._spawnRipple(this.startPos.x + 32, this.waterLineY, 44, 210);
+    soundFX?.playPop?.(0.72);
+    game.camera?.shake?.(0.32, 7);
+  }
+
+  _teleportPlayerToSafeShore() {
+    const game = this.game;
+    const player = game?.player;
+    const dm = game?.dragonManager;
+    if (!player) return;
+
+    player.x = this.returnPos.x;
+    player.y = this.returnPos.y;
+    this.playerHidden = false;
+
+    if (dm) {
+      dm.x = this.returnPos.x;
+      dm.y = this.returnPos.y;
+      dm.flightAltitude = 0;
+      dm.targetFlightAltitude = 0;
+      if (dm.mode === 'mounted') {
+        dm.mode = 'follow';
+      }
+    }
+    player.isMounted = false;
+
+    game.camera?.follow?.(player.x + 32, player.y + 32, 1.0);
+  }
+
+  _openWhaleWarningDialogue() {
+    const game = this.game;
+    if (!game) return;
 
     const islandNames = {
       ilha_glacial: 'Ilha Glacial',
       ilha_vulcanica: 'Ilha Vulcânica',
       ilha_tempestade: 'Ilha Tempestuosa'
     };
-    const label = islandNames[targetIsland] || 'esta ilha';
-    game.showToast?.(
-      `A Baleia Guardiã dos Mares trouxe você de volta! ${label} ainda está bloqueada: ${reason}`,
-      5200
+
+    const pages = [
+      'Pequeno explorador! Por conta do Takuna, as correntes e os ventos fora das ilhas estão muito perigosos para voar ou nadar sozinho.',
+      'Eu sempre vou te proteger e te trazer de volta em segurança para a ilha quando você chegar ao limite do mar aberto!'
+    ];
+
+    if (!this.wasOuterBoundary && this.targetIsland && this.rescueReason) {
+      const label = islandNames[this.targetIsland] || 'essa ilha';
+      pages.push(`A rota para a ${label} ainda está selada: ${this.rescueReason}. Quando estiver pronto, fale com o Barnabé no cais para viajar comigo!`);
+    } else {
+      pages.push('Sempre que quiser cruzar o oceano para outra ilha desbloqueada, converse com o Barnabé no cais — eu te levo em segurança!');
+    }
+
+    if (game.dialogueSystem?.startNPCDialogue) {
+      game.dialogueSystem.startNPCDialogue(
+        {
+          name: 'Baleia Guardiã',
+          portraitUrl: WHALE_PORTRAIT_SVG
+        },
+        pages,
+        [{ label: 'Obrigado, Baleia Guardiã!', value: 'ok' }],
+        null,
+        {
+          id: 'ocean_whale_guardian',
+          name: 'Baleia Guardiã',
+          worldX: game.player?.x ?? this.returnPos.x,
+          worldY: game.player?.y ?? this.returnPos.y
+        }
+      );
+    } else {
+      game.showToast?.(pages[0], 5200);
+    }
+  }
+
+  _beginFadeReturn() {
+    const game = this.game;
+    this.phase = 'transition';
+    this.timer = 0;
+
+    const finishAfterFadeIn = () => {
+      this.active = false;
+      this.phase = 'idle';
+      this.playerHidden = false;
+      this.whaleEmergeProgress = 0;
+      this.cooldownUntil = Date.now() + 3400;
+      soundFX?.playPop?.(1.15);
+      this._openWhaleWarningDialogue();
+    };
+
+    // Usa o sistema nativo de fade-out -> midpoint (teleporte) -> fade-in
+    const started = game?.indoorSceneManager?.playFadeTransition?.(
+      () => {
+        this._teleportPlayerToSafeShore();
+      },
+      {
+        speed: 2.5,
+        holdSeconds: 0.28,
+        onComplete: finishAfterFadeIn
+      }
     );
+
+    if (!started) {
+      // Fallback local na ordem exata: fade_out -> hold (teleporte) -> fade_in -> diálogo
+      this.localFadeStage = 'fade_out';
+      this.localFadeAlpha = 0;
+      this.localFadeHold = 0.28;
+      this._localOnComplete = finishAfterFadeIn;
+    }
   }
 
   update(dtSec) {
@@ -160,7 +312,32 @@ export class OceanWhaleGuardian {
 
     this._updateParticles(dtSec);
 
-    // Não interfere em interiores, viagens oficiais de balsa, batalhas ou puzzles Lua
+    // Atualiza fallback de fade local se ativo
+    if (this.localFadeStage) {
+      const speed = 2.5;
+      if (this.localFadeStage === 'fade_out') {
+        this.localFadeAlpha = Math.min(1, this.localFadeAlpha + dtSec * speed);
+        if (this.localFadeAlpha >= 1) {
+          this._teleportPlayerToSafeShore();
+          this.localFadeStage = 'hold';
+        }
+      } else if (this.localFadeStage === 'hold') {
+        this.localFadeHold -= dtSec;
+        if (this.localFadeHold <= 0) {
+          this.localFadeStage = 'fade_in';
+        }
+      } else if (this.localFadeStage === 'fade_in') {
+        this.localFadeAlpha = Math.max(0, this.localFadeAlpha - dtSec * speed);
+        if (this.localFadeAlpha <= 0) {
+          this.localFadeStage = null;
+          const cb = this._localOnComplete;
+          this._localOnComplete = null;
+          if (cb) cb();
+        }
+      }
+    }
+
+    // Não interfere em interiores, viagens oficiais, batalhas ou puzzles Lua
     if (
       game.indoorSceneManager?.isInIndoorScene?.() ||
       game.ferryVoyage?.active ||
@@ -178,98 +355,66 @@ export class OceanWhaleGuardian {
       this.timer += dtSec;
 
       if (this.phase === 'emerge') {
-        const t = Math.min(1, this.timer / 0.85);
+        // Baleia sobe verticalmente de baixo da água com a boca aberta até alcançar o player
+        const t = Math.min(1, this.timer / 0.72);
         const ease = 1 - Math.pow(1 - t, 3);
-        this.whaleScale = 0.25 + ease * 0.75;
-        this.whaleAlpha = Math.min(1, t * 1.4);
-        this.whalePos.x = this.startPos.x + (this.whaleFacingRight ? -150 : 150) * (1 - ease * 0.55);
-        this.whalePos.y = this.startPos.y + 42 * (1 - ease);
+        this.whaleEmergeProgress = ease;
+        this.whaleMouthOpen = true;
+
+        if (Math.random() < 0.45) {
+          this._spawnSplash(this.startPos.x + 32, this.waterLineY, 3, '#e0f7fa', 85);
+        }
 
         if (t >= 1) {
           this.phase = 'swallow';
           this.timer = 0;
-          this._spawnSplash(this.startPos.x + 32, this.startPos.y + 32, 22, '#e0f7fa');
-          soundFX?.playPop?.(1.1);
-          game.camera?.shake?.(0.2, 5);
+          this.whaleMouthOpen = false;
+          this.playerHidden = true;
+          this._spawnSplash(
+            this.startPos.x + 32,
+            this.startPos.y - this.capturedFlightAltitude + 18,
+            26,
+            '#ffffff',
+            120
+          );
+          this._spawnRipple(this.startPos.x + 32, this.waterLineY, 52, 230);
+          soundFX?.playPop?.(1.05);
+          game.camera?.shake?.(0.24, 6);
         }
       } else if (this.phase === 'swallow') {
-        const t = Math.min(1, this.timer / 0.65);
+        // Breve pausa no pico com a boca fechada e o player engolido (desaparecido)
+        const t = Math.min(1, this.timer / 0.36);
+        this.whaleEmergeProgress = 1.0 - t * 0.06;
+        this.whaleMouthOpen = false;
+
+        if (t >= 1) {
+          this.phase = 'submerge';
+          this.timer = 0;
+          this._spawnSplash(this.startPos.x + 32, this.waterLineY, 20, '#b2ebf2', 95);
+          this._spawnRipple(this.startPos.x + 32, this.waterLineY, 48, 220);
+        }
+      } else if (this.phase === 'submerge') {
+        // Baleia volta para baixo da água com o player dentro até desaparecer sob a superfície
+        const t = Math.min(1, this.timer / 0.78);
         const ease = t * t * (3 - 2 * t);
-        const fromX = this.startPos.x + (this.whaleFacingRight ? -68 : 68);
-        this.whalePos.x = fromX + (this.startPos.x - fromX) * ease;
-        this.whalePos.y = this.startPos.y - Math.sin(t * Math.PI) * 18;
-        this.whaleScale = 1.0 + Math.sin(t * Math.PI) * 0.14;
-        this.whaleAlpha = 1;
+        this.whaleEmergeProgress = Math.max(0, 0.94 * (1 - ease));
+        this.whaleMouthOpen = false;
 
-        if (t >= 0.45 && !this.playerHidden) {
-          this.playerHidden = true;
-          this._spawnSplash(this.startPos.x + 32, this.startPos.y + 32, 16, '#ffffff');
+        if (Math.random() < 0.38) {
+          this._spawnSplash(this.startPos.x + 32, this.waterLineY, 3, '#b2ebf2', 65);
         }
 
         if (t >= 1) {
-          this.phase = 'travel';
-          this.timer = 0;
-          this._spawnSplash(this.whalePos.x + 32, this.whalePos.y + 32, 14, '#80deea');
-        }
-      } else if (this.phase === 'travel') {
-        const t = Math.min(1, this.timer / 1.05);
-        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const curX = this.startPos.x + (this.returnPos.x - this.startPos.x) * ease;
-        const curY = this.startPos.y + (this.returnPos.y - this.startPos.y) * ease;
-
-        this.whalePos.x = curX;
-        this.whalePos.y = curY + Math.sin(t * Math.PI * 2) * 14;
-        this.whaleScale = 0.85 - Math.sin(t * Math.PI) * 0.2;
-        this.whaleAlpha = 0.92 - Math.sin(t * Math.PI) * 0.35;
-
-        player.x = curX;
-        player.y = curY;
-        if (dm) {
-          dm.x = curX;
-          dm.y = curY;
-          if (dm.mode === 'mounted') {
-            dm.flightAltitude = 0;
-            dm.targetFlightAltitude = 0;
-          }
-        }
-
-        if (Math.random() < 0.35) {
-          this._spawnSplash(curX + 32, curY + 32, 2, '#b2ebf2');
-        }
-
-        if (t >= 1) {
-          this.phase = 'release';
-          this.timer = 0;
-          this.playerHidden = false;
-          player.x = this.returnPos.x;
-          player.y = this.returnPos.y;
-          if (dm) {
-            dm.x = this.returnPos.x;
-            dm.y = this.returnPos.y;
-            dm.flightAltitude = 0;
-            dm.targetFlightAltitude = 0;
-          }
-          this._spawnSplash(this.returnPos.x + 32, this.returnPos.y + 32, 22, '#e0f7fa');
-          soundFX?.playPop?.(1.3);
-          game.camera?.shake?.(0.18, 4);
-        }
-      } else if (this.phase === 'release') {
-        const t = Math.min(1, this.timer / 0.75);
-        this.whaleScale = 0.95 * (1 - t * 0.65);
-        this.whaleAlpha = Math.max(0, 1 - t);
-        this.whalePos.y = this.returnPos.y + t * 44;
-
-        if (t >= 1) {
-          this.active = false;
-          this.phase = 'idle';
-          this.playerHidden = false;
-          this.cooldownUntil = Date.now() + 3200;
+          this.whaleEmergeProgress = 0;
+          this._spawnRipple(this.startPos.x + 32, this.waterLineY, 56, 240);
+          this._beginFadeReturn();
         }
       }
+      // Em 'transition', o fade-out -> teleporte -> fade-in cuida de encerrar a sequência
       return;
     }
 
-    // Monitoramento passivo: salva último tile firme seguro e verifica invasão de ilha bloqueada
+    // Monitoramento passivo: salva último tile firme seguro e verifica limites do mar
     const wx = player.x + 32;
     const wy = player.y + 32;
     const tx = Math.floor(wx / ts);
@@ -294,69 +439,119 @@ export class OceanWhaleGuardian {
 
     if (Date.now() < this.cooldownUntil) return;
 
+    // 1. Verifica limites externos do oceano (voando ou nadando)
+    if (this._isAtOuterOceanLimit(tx, ty)) {
+      this.triggerRescue(null, '', true);
+      return;
+    }
+
+    // 2. Verifica aproximação de ilha elemental ainda bloqueada
     const approaching = this._detectBlockedIslandApproach(tx, ty);
     if (!approaching) return;
 
     const access = game.storyManager.isIslandUnlocked(approaching, ctx);
     if (!access.unlocked) {
-      this.triggerRescue(approaching, access.reason);
+      this.triggerRescue(approaching, access.reason, false);
     }
   }
 
   render(ctx) {
     if (!ctx) return;
-    if (!this.active && this.particles.length === 0) return;
+    if (!this.active && this.particles.length === 0 && this.ripples.length === 0 && this.localFadeAlpha <= 0.001) {
+      return;
+    }
 
     ctx.save();
 
-    // Partículas de água e espuma
-    for (const p of this.particles) {
-      const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.fillStyle = p.tint;
+    const cx = this.startPos.x + 32;
+    const waterY = this.waterLineY;
+
+    // 1. Anéis de onda na linha d'água
+    for (const rp of this.ripples) {
+      const alpha = Math.max(0, 1 - rp.life / rp.maxLife) * 0.65;
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#e0f7fa';
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 2. Cabeça e boca gigante da Baleia emergindo verticalmente de baixo da água
+    if (this.active && this.phase !== 'transition' && this.whaleEmergeProgress > 0.01) {
+      const p = this.whaleEmergeProgress;
+      const drawW = 340;
+      const drawH = 360 + Math.min(180, this.capturedFlightAltitude * 0.95);
+      // Topo da boca alcança acima do player (mesmo voando alto)
+      const peakTopY = (this.startPos.y - this.capturedFlightAltitude) - 115;
+      const submergedTopY = waterY + 12;
+      const currentTopY = submergedTopY + (peakTopY - submergedTopY) * p;
+
+      // Sombra profunda submersa sob a linha d'água
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.42, p * 0.55);
+      ctx.fillStyle = '#183a52';
+      ctx.beginPath();
+      ctx.ellipse(cx, waterY + 6, 138 * (0.55 + p * 0.45), 36 * (0.55 + p * 0.45), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Recorte rigoroso na superfície da água para a baleia sair de baixo d'água para cima!
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cx - drawW, currentTopY - 80, drawW * 2, (waterY + 10) - (currentTopY - 80));
+      ctx.clip();
+
+      const img = this.whaleMouthOpen ? this.spriteOpen : this.spriteClosed;
+      ctx.translate(cx, currentTopY + drawH / 2);
+      if (!this.whaleFacingRight) {
+        ctx.scale(-1, 1);
+      }
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        // Fallback vetorial enquanto SVG carrega
+        ctx.fillStyle = '#415693';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 120, 150, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Colarinho de espuma na linha d'água na frente do corpo emergindo
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.92, p * 1.3);
+      ctx.fillStyle = '#e6f9f6';
+      for (let i = -3; i <= 3; i++) {
+        const fx = cx + i * 32;
+        const fy = waterY + Math.sin(this.timer * 10 + i * 1.4) * 4;
+        const fr = (22 - Math.abs(i) * 3) * (0.65 + p * 0.35);
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, fr * 1.35, fr * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. Partículas de água e espuma
+    for (const pt of this.particles) {
+      const alpha = Math.max(0, Math.min(1, pt.life / pt.maxLife));
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.fillStyle = pt.tint;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    if (this.active && this.whaleAlpha > 0.01) {
-      const cx = this.whalePos.x + 32;
-      const cy = this.whalePos.y + 24;
+    ctx.restore();
+  }
 
-      // Onda circular sob a baleia
-      ctx.globalAlpha = this.whaleAlpha * 0.55;
-      ctx.strokeStyle = '#e0f7fa';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + 44, 118 * this.whaleScale, 34 * this.whaleScale, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.translate(cx, cy);
-      if (this.whaleFacingRight) {
-        // Sprite original olha para a esquerda; inverte horizontalmente quando nada para a direita
-        ctx.scale(-this.whaleScale, this.whaleScale);
-      } else {
-        ctx.scale(this.whaleScale, this.whaleScale);
-      }
-      ctx.globalAlpha = this.whaleAlpha;
-
-      if (this.spriteLoaded && this.sprite) {
-        const drawW = 280;
-        const drawH = (this.sprite.height / this.sprite.width) * drawW;
-        ctx.drawImage(this.sprite, -drawW / 2, -drawH / 2, drawW, drawH);
-      } else {
-        // Fallback vetorial suave enquanto o PNG carrega
-        ctx.fillStyle = '#3f5194';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 110, 56, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f8ebd9';
-        ctx.beginPath();
-        ctx.ellipse(-18, 22, 74, 24, 0, 0, Math.PI);
-        ctx.fill();
-      }
-    }
-
+  renderScreenOverlay(ctx, canvasWidth, canvasHeight) {
+    if (!ctx || this.localFadeAlpha <= 0.001) return;
+    ctx.save();
+    ctx.fillStyle = `rgba(12, 22, 34, ${this.localFadeAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
     ctx.restore();
   }
 }

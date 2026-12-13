@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Retrato da Baleia Guardiã</title>
+  <!-- Cozy ocean medallion backdrop -->
+  <circle cx="64" cy="64" r="62" fill="#e6f9f6"/>
+  <path d="M10 88 Q36 78 64 88 T118 88 L118 122 L10 122 Z" fill="#b8ece5"/>
+
+  <!-- Dorsal plates -->
+  <g id="dorsal-plates">
+    <path d="M56 32 C68 20 84 18 94 24 C86 32 78 38 70 42 Z" fill="#a8bcf0"/>
+    <path d="M36 42 C46 30 60 28 68 34 C62 42 54 46 46 50 Z" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Whale head & shoulders facing right -->
+  <g id="head">
+    <path d="M14 96 C18 60 44 32 82 32 C104 32 118 46 120 66 C122 86 108 104 82 110 C54 116 28 112 14 96 Z" fill="#415693"/>
+    <path d="M38 46 C54 36 74 34 94 38 C76 42 58 48 42 58 Z" fill="#576eb0"/>
+  </g>
+
+  <!-- Cream pleated chin -->
+  <g id="chin">
+    <path d="M120 68 C110 78 94 82 76 80 C62 80 50 92 40 108 C64 116 94 112 112 96 C119 88 121 78 120 68 Z" fill="#f7ecdc"/>
+    <path d="M116 80 C96 92 76 98 52 102" fill="none" stroke="#e3cfb6" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M110 92 C92 104 72 108 54 110" fill="none" stroke="#e3cfb6" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M120 68 C108 78 92 82 76 80" fill="none" stroke="#314275" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Friendly eye & rosy cheek -->
+  <g id="face">
+    <circle cx="76" cy="67" r="10" fill="#1f2b4d"/>
+    <circle cx="73" cy="64" r="3.8" fill="#ffffff"/>
+    <circle cx="79" cy="71" r="1.6" fill="#ffffff"/>
+    <ellipse cx="62" cy="79" rx="7.5" ry="4.5" fill="#f4a7b0"/>
+  </g>
+
+  <!-- Forehead cross scar & barnacles -->
+  <g id="details">
+    <path d="M84 46 L98 56 M96 44 L86 58" stroke="#edd4c1" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="106" cy="44" rx="4.5" ry="2.6" transform="rotate(24 106 44)" fill="#dfd7c5"/>
+    <circle cx="96" cy="39" r="2.4" fill="#c9bfa8"/>
+    <circle cx="48" cy="60" r="3.8" fill="#dfd7c5"/>
+    <circle cx="56" cy="65" r="2.2" fill="#c9bfa8"/>
+  </g>
+</svg>

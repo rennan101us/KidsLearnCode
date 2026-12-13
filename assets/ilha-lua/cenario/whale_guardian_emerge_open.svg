@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 380" width="360" height="380">
+  <title>Baleia Guardiã - Emergindo de Boca Aberta</title>
+  <!-- Dorsal plates peeking behind head -->
+  <g id="dorsal-plates">
+    <path d="M84 188 C58 172 48 148 54 128 C68 140 80 154 90 170 Z" fill="#8fa5d9"/>
+    <path d="M74 244 C48 228 40 206 48 188 C60 200 72 214 82 230 Z" fill="#a8bcf0"/>
+  </g>
+
+  <!-- Upper snout & head tilted upward emerging from the water -->
+  <g id="upper-head">
+    <path d="M82 370 C74 290 76 198 104 118 C126 56 168 24 214 34 C244 40 264 68 258 98 C252 126 226 144 198 162 L180 232 L262 370 Z" fill="#415693"/>
+    <!-- Highlight along dorsal brow -->
+    <path d="M106 126 C128 68 164 38 206 44 C174 56 144 86 122 138 Z" fill="#576eb0"/>
+  </g>
+
+  <!-- Wide-open mouth interior & tongue -->
+  <g id="open-mouth">
+    <!-- Deep rosy mouth cavity -->
+    <path d="M246 84 C264 114 274 166 266 226 C246 254 208 264 186 244 C174 216 178 172 204 134 C220 110 234 94 246 84 Z" fill="#a35568"/>
+    <!-- Soft pink tongue -->
+    <path d="M262 178 C240 182 214 198 200 226 C216 246 248 248 266 226 C270 208 268 192 262 178 Z" fill="#f3a6b2"/>
+    <!-- Upper cream baleen plates (barbatanas bucais) -->
+    <path d="M246 84 C236 62 214 48 194 56 C188 78 182 118 184 156 C206 144 232 114 246 84 Z" fill="#f7ecdc"/>
+    <path d="M234 74 L224 104 M222 66 L210 120 M210 62 L198 136 M198 64 L190 148" stroke="#dfcab0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Lower jaw & cream pleated belly emerging vertically -->
+  <g id="lower-jaw-belly">
+    <path d="M188 232 C218 246 252 246 276 226 C296 208 308 178 306 154 C318 172 320 206 310 242 C298 286 286 332 276 370 L172 370 C176 322 180 274 188 232 Z" fill="#f7ecdc"/>
+    <!-- Vertical belly pleats -->
+    <path d="M294 226 C282 268 270 318 262 370" fill="none" stroke="#e3cfb6" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M268 240 C256 282 244 326 238 370" fill="none" stroke="#e3cfb6" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M240 246 C228 286 220 328 214 370" fill="none" stroke="#e3cfb6" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M214 246 C204 286 196 328 192 370" fill="none" stroke="#e3cfb6" stroke-width="3" stroke-linecap="round"/>
+    <!-- Lower lip edge -->
+    <path d="M188 232 C222 248 258 244 280 222 C296 206 306 182 306 156" fill="none" stroke="#c88392" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Expressive friendly eye & rosy cheek -->
+  <g id="face">
+    <circle cx="154" cy="186" r="18" fill="#1f2b4d"/>
+    <circle cx="148" cy="179" r="6.8" fill="#ffffff"/>
+    <circle cx="161" cy="193" r="2.8" fill="#ffffff"/>
+    <ellipse cx="146" cy="216" rx="12" ry="7.5" fill="#f4a7b0"/>
+  </g>
+
+  <!-- Forehead cross scar & ocean barnacles -->
+  <g id="scars-barnacles">
+    <path d="M134 114 L168 128 M160 104 L144 138" stroke="#edd4c1" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="164" cy="64" rx="8" ry="4.8" transform="rotate(-32 164 64)" fill="#dfd7c5"/>
+    <ellipse cx="182" cy="52" rx="6" ry="3.5" transform="rotate(-20 182 52)" fill="#c9bfa8"/>
+    <circle cx="146" cy="78" r="4" fill="#c9bfa8"/>
+    <circle cx="106" cy="246" r="7" fill="#dfd7c5"/>
+    <circle cx="118" cy="260" r="4.5" fill="#c9bfa8"/>
+  </g>
+
+  <!-- Near pectoral fin tucked along side -->
+  <g id="pectoral-fin">
+    <path d="M148 282 C112 296 74 328 58 364 C84 366 122 346 154 316 Z" fill="#415693"/>
+    <path d="M142 292 C112 306 84 332 70 356 C94 354 122 336 146 312 Z" fill="#8fa5d9"/>
+  </g>
+</svg>

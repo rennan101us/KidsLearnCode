@@ -995,9 +995,24 @@ export class DragonManager {
     return true;
   }
 
-  descendFlight(amount = 25) {
+  descendFlight(amount = 25, player = null, tileMap = null) {
     if (!this.canActiveDragonFly() || this.mode !== 'mounted') return false;
-    this.targetFlightAltitude = Math.max(0, this.targetFlightAltitude - amount);
+    const activePlayer = player || (typeof window !== 'undefined' ? window.game?.player : null);
+    const activeMap = tileMap || this.currentTileMap || (typeof window !== 'undefined' ? window.game?.tileMap : null);
+    const nextAlt = Math.max(0, this.targetFlightAltitude - amount);
+
+    if (activePlayer && activeMap && typeof activeMap.isPointOverGiantWhale === 'function') {
+      const footX = activePlayer.x + 32;
+      const footY = activePlayer.y + 56;
+      if (nextAlt < 35 && activeMap.isPointOverGiantWhale(footX, footY, 22)) {
+        if (typeof window !== 'undefined' && window.game?.showToast) {
+          window.game.showToast('Você não pode descer do voo em cima da Baleia Guardiã!', 2400);
+        }
+        return false;
+      }
+    }
+
+    this.targetFlightAltitude = nextAlt;
     return true;
   }
 
@@ -1005,6 +1020,9 @@ export class DragonManager {
     if (!player || !tileMap) return true;
     const footX = player.x + 32;
     const footY = player.y + 56;
+    if (typeof tileMap.isPointOverGiantWhale === 'function' && tileMap.isPointOverGiantWhale(footX, footY, 22)) {
+      return false;
+    }
     if (tileMap.isWaterAt(footX, footY, assetLoader)) {
       return false;
     }
@@ -1024,10 +1042,14 @@ export class DragonManager {
     if (this.mode === 'mounted') {
       const currentMap = tileMap || this.currentTileMap;
       if (player && currentMap && !this.canDismountAt(player, currentMap, assetLoader)) {
+        const overWhale = typeof currentMap.isPointOverGiantWhale === 'function' &&
+          currentMap.isPointOverGiantWhale(player.x + 32, player.y + 56, 22);
         return { 
           success: false, 
           blocked: true, 
-          reason: 'Você não pode descer do dragão sobre a água ou magma!' 
+          reason: overWhale
+            ? 'Você não pode descer do dragão em cima da Baleia Guardiã!'
+            : 'Você não pode descer do dragão sobre a água ou magma!' 
         };
       }
       this.mode = 'follow';

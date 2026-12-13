@@ -580,6 +580,16 @@ export class Player {
 
     const tileSize = tileMap.tileSize;
 
+    // A Baleia Guardiã gigante ancorada nos cais é sólida: não permite nadar através dela nem voar rasante dentro do corpo dela
+    if (flightAlt < 30 && typeof tileMap.isRectOverGiantWhale === 'function') {
+      if (tileMap.isRectOverGiantWhale(feet.x, feet.y, feet.w, feet.h)) {
+        const curFeetBox = this.getFeetBox(this.x, this.y);
+        if (!tileMap.isRectOverGiantWhale(curFeetBox.x, curFeetBox.y, curFeetBox.w, curFeetBox.h)) {
+          return true;
+        }
+      }
+    }
+
     const padding = 4;
     const startTileX = Math.floor(feet.x / tileSize) - padding;
     const endTileX = Math.ceil((feet.x + feet.w) / tileSize) + padding;
@@ -618,13 +628,16 @@ export class Player {
             }
           }
 
-          // Se montado em dragão aquático, ignora colisores e tiles de água para nadar livremente
+          // Se montado em dragão aquático, ignora colisores e tiles de água para nadar livremente (exceto a Baleia Guardiã gigante!)
           if (isMountedWater) {
-            const isWaterTile = cell.tileId === 'water-animated' || 
-              (cell.tileId && (cell.tileId.includes('water') || cell.tileId.includes('ocean') || cell.tileId.includes('river')));
-            const isCellOnWater = tileMap.isWaterAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader);
-            if (isWaterTile || isCellOnWater) {
-              continue; // Dragão aquático ignora colisão na água
+            const isWhaleStruct = String(cell.tileId || '').startsWith('struct_barnabe_ferry');
+            if (!isWhaleStruct) {
+              const isWaterTile = cell.tileId === 'water-animated' || 
+                (cell.tileId && (cell.tileId.includes('water') || cell.tileId.includes('ocean') || cell.tileId.includes('river')));
+              const isCellOnWater = tileMap.isWaterAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader);
+              if (isWaterTile || isCellOnWater) {
+                continue; // Dragão aquático ignora colisão na água
+              }
             }
           }
 

@@ -765,7 +765,7 @@ export class DialogueAndChatSystem {
         }
         if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
           lockedChoices.push({
-            label: 'Ver Balsa Real',
+            label: 'Ver Baleia Guardiã',
             action: () => {
               this.closeNPCDialogue();
               callbacks.onOpenFerry();
@@ -803,7 +803,7 @@ export class DialogueAndChatSystem {
       }
       if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
         choices.push({
-          label: 'Viajar de Barco',
+          label: 'Viajar com a Baleia',
           action: () => {
             this.closeNPCDialogue();
             callbacks.onOpenFerry();
@@ -909,7 +909,7 @@ export class DialogueAndChatSystem {
           }
         }] : []),
         ...(npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry ? [{
-          label: 'Viajar de Barco',
+          label: 'Viajar com a Baleia',
           action: () => {
             this.closeNPCDialogue();
             callbacks.onOpenFerry();

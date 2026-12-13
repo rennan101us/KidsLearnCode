@@ -1,26 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 192 256" role="img">
-  <title>barnabe royal ferry north</title>
-  <!-- Trailing water wake behind stern -->
-  <ellipse cx="96" cy="226" rx="64" ry="14" fill="#0f766e" opacity=".28"/>
-  <path d="M40 228 Q68 238 96 232 Q124 238 152 228" fill="none" stroke="#e0f7ff" stroke-width="6" stroke-linecap="round" opacity=".88"/>
-  <path d="M56 242 Q96 250 136 242" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linecap="round" opacity=".7"/>
-  <!-- Wooden hull tapered toward north bow -->
-  <path d="M96 42 C136 62 152 126 146 208 L136 226 H56 L46 208 C40 126 56 62 96 42 Z" fill="#c77341" stroke="#713c38" stroke-width="7" stroke-linejoin="round"/>
-  <!-- Outer hull shadow & deck trim -->
-  <path d="M56 206 H136 L132 224 H60 Z" fill="#934a3e" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M96 54 C128 72 140 128 136 198 H56 C52 128 64 72 96 54 Z" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
-  <!-- Deck planks -->
-  <path d="M74 72 V194 M96 58 V194 M118 72 V194" stroke="#934a3e" stroke-width="2.6" opacity=".65"/>
-  <!-- Stern deckhouse cabin (back view with glowing teal cabin windows!) -->
-  <rect x="64" y="168" width="64" height="36" rx="4" fill="#c77341" stroke="#713c38" stroke-width="5.5"/>
-  <rect x="58" y="162" width="76" height="12" rx="3" fill="#eda65a" stroke="#713c38" stroke-width="5"/>
-  <rect x="74" y="180" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="3.8"/>
-  <rect x="102" y="180" width="16" height="12" rx="2" fill="#82ccc7" stroke="#713c38" stroke-width="3.8"/>
-  <!-- Mast & billowing cream + mint-teal sail viewed from stern -->
-  <rect x="90" y="22" width="12" height="118" fill="#934a3e" stroke="#713c38" stroke-width="5"/>
-  <path d="M36 74 Q96 52 156 74 L148 130 Q96 116 44 130 Z" fill="#f9dfb1" stroke="#713c38" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M42 104 Q96 90 150 104 L148 124 Q96 112 44 124 Z" fill="#19c8b9"/>
-  <!-- Crow nest & red pennant flag -->
-  <rect x="76" y="34" width="40" height="12" rx="2" fill="#c77341" stroke="#713c38" stroke-width="4.5"/>
-  <path d="M102 22 Q126 18 144 26 Q124 36 102 33 Z" fill="#d46d53" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
+  <title>Baleia Guardiã - Vista Norte (Subindo)</title>
+  <!-- Pectoral fins spread to sides -->
+  <g id="pectoral-fins">
+    <path d="M74 114 C40 126 16 154 14 176 C14 186 24 188 38 178 C58 164 76 144 88 128 Z" fill="#415693"/>
+    <path d="M68 124 C44 136 24 158 22 174 C36 172 56 154 74 134 Z" fill="#8fa5d9"/>
+    <path d="M166 114 C200 126 224 154 226 176 C226 186 216 188 202 178 C182 164 164 144 152 128 Z" fill="#415693"/>
+    <path d="M172 124 C196 136 216 158 218 174 C204 172 184 154 166 134 Z" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Tail fluke at bottom -->
+  <g id="tail-fluke">
+    <path d="M120 254 C96 262 66 286 52 302 C48 308 56 312 70 306 C90 298 108 286 120 274 C132 286 150 298 170 306 C184 312 192 308 188 302 C174 286 144 262 120 254 Z" fill="#415693"/>
+    <path d="M62 298 C80 284 100 272 114 268 C100 282 82 294 68 300 Z" fill="#8fa5d9"/>
+    <path d="M178 298 C160 284 140 272 126 268 C140 282 158 294 172 300 Z" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Main dorsal body (top-down facing north) -->
+  <g id="body">
+    <path d="M120 22 C74 22 52 64 56 122 C60 176 86 226 108 262 L132 262 C154 226 180 176 184 122 C188 64 166 22 120 22 Z" fill="#415693"/>
+    <path d="M120 34 C90 34 74 68 76 118 C78 164 98 208 114 246 L126 246 C142 208 162 164 164 118 C166 68 150 34 120 34 Z" fill="#576eb0"/>
+  </g>
+
+  <!-- Dorsal spine plates -->
+  <g id="dorsal-plates">
+    <ellipse cx="120" cy="112" rx="12" ry="20" fill="#a8bcf0"/>
+    <ellipse cx="120" cy="146" rx="11" ry="18" fill="#8fa5d9"/>
+    <ellipse cx="120" cy="178" rx="9" ry="15" fill="#a8bcf0"/>
+    <ellipse cx="120" cy="206" rx="7" ry="12" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Scars & barnacles -->
+  <g id="details">
+    <path d="M104 58 L136 74 M134 56 L106 76" stroke="#edd4c1" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="96" cy="44" r="5" fill="#dfd7c5"/>
+    <circle cx="144" cy="46" r="4.5" fill="#c9bfa8"/>
+    <circle cx="102" cy="148" r="5" fill="#dfd7c5"/>
+    <circle cx="142" cy="196" r="4.5" fill="#dfd7c5"/>
+    <!-- Blowhole -->
+    <ellipse cx="115" cy="84" rx="3" ry="5" fill="#233159"/>
+    <ellipse cx="125" cy="84" rx="3" ry="5" fill="#233159"/>
+  </g>
 </svg>

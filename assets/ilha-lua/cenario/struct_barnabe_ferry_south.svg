@@ -1,21 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 192 256" role="img">
-  <title>barnabe royal ferry south</title>
-  <!-- Water spray & foam around bow cutting southward -->
-  <ellipse cx="96" cy="222" rx="68" ry="16" fill="#0f766e" opacity=".28"/>
-  <path d="M34 218 Q64 236 96 238 Q128 236 158 218" fill="none" stroke="#e0f7ff" stroke-width="6.5" stroke-linecap="round" opacity=".9"/>
-  <path d="M48 234 Q96 248 144 234" fill="none" stroke="#bae6fd" stroke-width="4.2" stroke-linecap="round" opacity=".72"/>
-  <!-- Wooden hull pointing South toward camera -->
-  <path d="M52 72 H140 C150 132 140 196 96 226 C52 196 42 132 52 72 Z" fill="#c77341" stroke="#713c38" stroke-width="7" stroke-linejoin="round"/>
-  <path d="M54 156 C62 190 78 212 96 224 C114 212 130 190 138 156 L132 178 C122 198 110 210 96 218 C82 210 70 198 60 178 Z" fill="#934a3e"/>
-  <path d="M60 80 H132 C138 134 128 184 96 208 C64 184 54 134 60 80 Z" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
-  <!-- Bow prow & warm glowing lantern -->
-  <polygon points="88,208 104,208 96,232" fill="#eda65a" stroke="#713c38" stroke-width="5" stroke-linejoin="round"/>
-  <rect x="89" y="196" width="14" height="14" rx="3" fill="#f8bd4d" stroke="#713c38" stroke-width="3.8"/>
-  <!-- Mast & front billowing cream + mint-teal sail -->
-  <rect x="90" y="20" width="12" height="132" fill="#934a3e" stroke="#713c38" stroke-width="5"/>
-  <path d="M32 76 Q96 58 160 76 C156 118 148 146 144 156 Q96 170 48 156 C44 146 36 118 32 76 Z" fill="#f9dfb1" stroke="#713c38" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M38 114 Q96 126 154 114 L148 140 Q96 152 44 140 Z" fill="#19c8b9"/>
-  <!-- Crow nest & red pennant flag -->
-  <rect x="76" y="34" width="40" height="12" rx="2" fill="#c77341" stroke="#713c38" stroke-width="4.5"/>
-  <path d="M102 20 Q126 18 144 26 Q124 35 102 32 Z" fill="#d46d53" stroke="#713c38" stroke-width="4" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
+  <title>Baleia Guardiã - Vista Sul (Descendo)</title>
+  <!-- Pectoral fins spread to sides -->
+  <g id="pectoral-fins">
+    <path d="M74 206 C40 194 16 166 14 144 C14 134 24 132 38 142 C58 156 76 176 88 192 Z" fill="#415693"/>
+    <path d="M68 196 C44 184 24 162 22 146 C36 148 56 166 74 186 Z" fill="#8fa5d9"/>
+    <path d="M166 206 C200 194 224 166 226 144 C226 134 216 132 202 142 C182 156 164 176 152 192 Z" fill="#415693"/>
+    <path d="M172 196 C196 184 216 162 218 146 C204 148 184 166 166 186 Z" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Tail fluke at top -->
+  <g id="tail-fluke">
+    <path d="M120 66 C96 58 66 34 52 18 C48 12 56 8 70 14 C90 22 108 34 120 46 C132 34 150 22 170 14 C184 8 192 12 188 18 C174 34 144 58 120 66 Z" fill="#415693"/>
+    <path d="M62 22 C80 36 100 48 114 52 C100 38 82 26 68 20 Z" fill="#8fa5d9"/>
+    <path d="M178 22 C160 36 140 48 126 52 C140 38 158 26 172 20 Z" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Main body facing south -->
+  <g id="body">
+    <path d="M120 298 C74 298 52 256 56 198 C60 144 86 94 108 58 L132 58 C154 94 180 144 184 198 C188 256 166 298 120 298 Z" fill="#415693"/>
+    <!-- Cream chin peeking at front -->
+    <path d="M68 258 C76 286 96 300 120 300 C144 300 164 286 172 258 C156 276 138 282 120 282 C102 282 84 276 68 258 Z" fill="#f7ecdc"/>
+  </g>
+
+  <!-- Dorsal spine plates -->
+  <g id="dorsal-plates">
+    <ellipse cx="120" cy="204" rx="12" ry="20" fill="#a8bcf0"/>
+    <ellipse cx="120" cy="170" rx="11" ry="18" fill="#8fa5d9"/>
+    <ellipse cx="120" cy="138" rx="9" ry="15" fill="#a8bcf0"/>
+    <ellipse cx="120" cy="110" rx="7" ry="12" fill="#8fa5d9"/>
+  </g>
+
+  <!-- Friendly eyes on front sides + scar + barnacles -->
+  <g id="face-and-details">
+    <circle cx="76" cy="248" r="9.5" fill="#1f2b4d"/>
+    <circle cx="73" cy="245" r="3.5" fill="#ffffff"/>
+    <circle cx="164" cy="248" r="9.5" fill="#1f2b4d"/>
+    <circle cx="161" cy="245" r="3.5" fill="#ffffff"/>
+    <ellipse cx="86" cy="264" rx="7" ry="4" fill="#f4a7b0"/>
+    <ellipse cx="154" cy="264" rx="7" ry="4" fill="#f4a7b0"/>
+    <path d="M104 244 L136 260 M134 242 L106 262" stroke="#edd4c1" stroke-width="3.6" stroke-linecap="round"/>
+    <circle cx="98" cy="274" r="4.5" fill="#dfd7c5"/>
+    <circle cx="144" cy="272" r="4" fill="#c9bfa8"/>
+  </g>
 </svg>

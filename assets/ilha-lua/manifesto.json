@@ -1217,16 +1217,7 @@
       }
     ],
     "icone": "icones/struct_barnabe_ferry.svg",
-    "nome": "Balsa Real do Barnabé",
-    "animacao": {
-      "arquivo": "animacoes/struct_barnabe_ferry.svg",
-      "ordem": "horizontal",
-      "quadro": [
-        320,
-        192
-      ],
-      "quadros": 6
-    }
+    "nome": "Baleia Guardiã"
   },
   "struct_bridge_wood_horiz": {
     "areaVisivelIconePx": [
