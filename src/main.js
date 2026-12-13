@@ -50,6 +50,7 @@ import { getStoryBeatDialogue } from './engine/StoryNarrativeScript.js';
 import { OceanWhaleGuardian } from './engine/OceanWhaleGuardian.js';
 import { EclipseWorldFX } from './engine/EclipseWorldFX.js';
 import { FarmLuaAutomationUI } from './ui/FarmLuaAutomationUI.js';
+import { LuaGrimoireModal } from './ui/LuaGrimoireModal.js';
 import { LuaDragonPuzzleManager } from './engine/LuaDragonPuzzleManager.js';
 import { LuaDragonPuzzleUI } from './ui/LuaDragonPuzzleUI.js';
 import { MobileEnvironment } from './engine/MobileEnvironment.js';
@@ -100,6 +101,17 @@ class RPGApplication {
     this.oceanWhaleGuardian = new OceanWhaleGuardian(this);
     this.eclipseWorldFX = new EclipseWorldFX(this);
     this.farmLuaAutomationUI = new FarmLuaAutomationUI(this);
+    this.luaGrimoireModal = new LuaGrimoireModal(this);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', (e) => {
+        if (this.mode !== 'play') return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'g' || e.key === 'G') {
+          if (this.player?.isDialogueActive || this.battleArena?.isActive?.() || this.luaPuzzleManager?.isActive?.()) return;
+          this.luaGrimoireModal?.toggle();
+        }
+      });
+    }
     this.dialogueSystem = new DialogueAndChatSystem();
     this.inventorySystem = new InventorySystem();
     this.craftingSystem = new CraftingSystem(this.inventorySystem);
@@ -2973,6 +2985,7 @@ class RPGApplication {
         farming: this.farmingSystem?.toJSON?.() || null,
         codingProgress: {
           completedLessons: Array.from(this.blocklySystem.completedLessons),
+          luaMastery: this.blocklySystem.getLuaMasteryReport?.(this.luaPuzzleManager) || null,
           unlockedAssets: Array.from(this.blocklySystem.unlockedAssets),
           unlockedRecipes: Array.from(this.craftingSystem.unlockedRecipeIds),
           playerXP: this.blocklySystem.playerXP,
@@ -9177,6 +9190,9 @@ class RPGApplication {
       },
       onOpenFarmLua: () => {
         this.farmLuaAutomationUI?.open();
+      },
+      onOpenGrimoire: () => {
+        this.luaGrimoireModal?.open();
       },
       onChallengeBattle: (npcData) => {
         this.startHeroNpcBattleFromDialogue(npcData);

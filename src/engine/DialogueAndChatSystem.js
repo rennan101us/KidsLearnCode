@@ -819,6 +819,15 @@ export class DialogueAndChatSystem {
           }
         });
       }
+      if (npcData.id === 'npc_owl_professor' && callbacks.onOpenGrimoire) {
+        choices.push({
+          label: 'Abrir Grimório Lua',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenGrimoire();
+          }
+        });
+      }
       if (callbacks.onOpenCrafting) {
         choices.push({
           label: 'Abrir Bancada de Criação',
@@ -911,6 +920,13 @@ export class DialogueAndChatSystem {
           action: () => {
             this.closeNPCDialogue();
             callbacks.onOpenFarmLua();
+          }
+        }] : []),
+        ...(npcData.id === 'npc_owl_professor' && callbacks.onOpenGrimoire ? [{
+          label: 'Abrir Grimório Lua',
+          action: () => {
+            this.closeNPCDialogue();
+            callbacks.onOpenGrimoire();
           }
         }] : []),
         {

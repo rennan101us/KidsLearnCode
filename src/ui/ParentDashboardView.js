@@ -288,29 +288,63 @@ export class ParentDashboardView {
 
   renderLearning(child) {
     const completed = child.codingProgress?.completedLessons || [];
+    const mastery = child.codingProgress?.luaMastery || null;
+    const totalLessons = mastery?.totalLessons || 42;
+
     const countEl = document.getElementById('dash-lessons-completed-count');
     if (countEl) countEl.innerText = completed.length;
 
     const learnFill = document.getElementById('dash-learning-progress-fill');
     if (learnFill) {
-      learnFill.style.width = `${Math.min(100, Math.round((completed.length / 25) * 100))}%`;
+      learnFill.style.width = `${Math.min(100, Math.round((completed.length / totalLessons) * 100))}%`;
     }
 
-    this.renderConcepts(completed);
+    this.renderConcepts(completed, mastery);
     this.renderUnlockedAssets(child.codingProgress?.unlockedAssets || []);
   }
 
-  renderConcepts(completed) {
-    const concepts = [
-      { id: 'bambu_01_chair', name: 'Variáveis Simples', mentor: 'Bambu, o Engenheiro' },
-      { id: 'bambu_02_table', name: 'Atribuição & Parâmetros', mentor: 'Bambu, o Engenheiro' },
-      { id: 'bambu_03_bridge', name: 'Loops & Repetições', mentor: 'Bambu, o Engenheiro' },
-      { id: 'bambu_04_lamp', name: 'Condicionais IF/ELSE', mentor: 'Bambu, o Engenheiro' },
-      { id: 'bambu_05_fountain', name: 'Funções Avançadas', mentor: 'Bambu, o Engenheiro' }
-    ];
-
+  renderConcepts(completed, mastery = null) {
     const container = document.getElementById('dash-concepts-container');
     if (!container) return;
+
+    if (mastery && Array.isArray(mastery.pillars) && mastery.pillars.length > 0) {
+      const stars = mastery.puzzles?.efficiencyStarsCount || 0;
+      const puzzles = mastery.puzzles?.solvedCount || 0;
+      const headerSummary = `
+        <div class="concept-card completed" style="grid-column: 1 / -1; justify-content: space-between;">
+          <div>
+            <div style="font-weight: 900; font-size: 0.9rem;">Grimório Lua — ${mastery.rank || 'Aprendiz das Estrelas'}</div>
+            <div style="font-size: 0.76rem; color: var(--animal-text-muted);">Puzzles de Dragão: ${puzzles} • Estrelas de Eficiência: ${stars}</div>
+          </div>
+          <span style="padding: 3px 10px; border-radius: 50px; background: #e6f9f6; color: #0f8e83; font-weight: 900; font-size: 0.78rem;">${mastery.overallPercent || 0}%</span>
+        </div>
+      `;
+
+      container.innerHTML = headerSummary + mastery.pillars.map(p => {
+        const isDone = p.percent >= 100;
+        return `
+          <div class="concept-card ${isDone ? 'completed' : ''}">
+            <svg viewBox="0 0 24 24" class="ui-icon" style="color: ${isDone ? '#10b981' : '#c4b89e'};" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <div style="flex:1;">
+              <div style="font-weight: 800; font-size: 0.85rem;">${p.name} (${p.completed}/${p.total})</div>
+              <div style="font-size: 0.74rem; color: var(--animal-text-muted);">${p.status} • ${p.percent}%</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      return;
+    }
+
+    const concepts = [
+      { id: 'bambu_01_chair', name: 'Variáveis Simples (local)', mentor: 'Bambu, o Engenheiro' },
+      { id: 'bambu_03_straw_bed', name: 'Condicionais (if / then)', mentor: 'Bambu, o Engenheiro' },
+      { id: 'bambu_05_tent', name: 'Laços de Repetição (for)', mentor: 'Bambu, o Engenheiro' },
+      { id: 'casco_01_incubator', name: 'Funções & 1º Dragão', mentor: 'Mestre Casco' },
+      { id: 'flora_02_wheat', name: 'Tabelas & Listas Lua', mentor: 'Flora dos Brotos' }
+    ];
+
     container.innerHTML = concepts.map(c => {
       const isDone = completed.includes(c.id);
       return `

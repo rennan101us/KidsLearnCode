@@ -53,6 +53,30 @@ function dragonMountProfile(id) {
   return mountProfiles[id] || mountProfiles.dragon_water_coral;
 }
 
+export const ISLAND_COMBAT_TIERS = {
+  ilha_lua: { min: 1, max: 4 },
+  ilha_glacial: { min: 3, max: 6 },
+  ilha_vulcanica: { min: 6, max: 10 },
+  ilha_tempestade: { min: 9, max: 14 },
+  terran_boss: { min: 12, max: 18 }
+};
+
+export function computeBalancedWildLevel(tx, ty, tileId, refLevel = 1) {
+  const spread = ((Math.abs(tx * 31 + ty * 17) % 4) - 1); // -1, 0, +1, +2
+  let tier = ISLAND_COMBAT_TIERS.ilha_lua;
+  if (tileId === 'dragon_land_boulder' && tx > -24 && ty < 42 && tx < 85) {
+    tier = ISLAND_COMBAT_TIERS.terran_boss;
+  } else if (tx <= -24) {
+    tier = ISLAND_COMBAT_TIERS.ilha_vulcanica;
+  } else if (ty >= 42) {
+    tier = ISLAND_COMBAT_TIERS.ilha_glacial;
+  } else if (tx >= 85) {
+    tier = ISLAND_COMBAT_TIERS.ilha_tempestade;
+  }
+  const raw = Math.max(1, (refLevel || 1) + spread);
+  return Math.max(tier.min, Math.min(tier.max, raw));
+}
+
 export function getDragonSpriteLayout(id, direction, mounted = false) {
   const view = direction === 'north' || direction === 'south' ? direction : 'side';
   const bounds = dragonArtworkBounds[id];
@@ -1813,13 +1837,16 @@ export class DragonManager {
       this.dragonParty[existingIdx].hp = this.dragonParty[existingIdx].maxHp || 100;
       targetDragon = this.dragonParty[existingIdx];
     } else {
+      const isStarterSylva = species.id === 'dragon_land_forest';
+      const startLevel = isStarterSylva ? 2 : 1;
+      const startHp = isStarterSylva ? 165 : 110;
       targetDragon = {
         ...species,
-        level: 1,
+        level: startLevel,
         xp: 0,
         maxXp: 100,
-        hp: 80,
-        maxHp: 80,
+        hp: startHp,
+        maxHp: startHp,
         energy: 100,
         maxEnergy: 100,
         bond: 50,
@@ -2553,8 +2580,7 @@ export class DragonManager {
 
           const [tx, ty] = coordKey.split(',').map(Number);
           const refLevel = this.getReferencePlayerLevel();
-          const lvlOffset = ((Math.abs(tx * 31 + ty * 17) % 4) - 1); // -1, 0, +1, +2 natural spread
-          const scaledLevel = Math.max(1, Math.min(100, refLevel + lvlOffset));
+          const scaledLevel = computeBalancedWildLevel(tx, ty, tileId, refLevel);
           const cellFlip = (typeof cell === 'object' && cell?.flipX) ? cell.flipX : false;
 
           let entity = this.wildDragons.get(uniqueKey);

@@ -17,6 +17,8 @@ import {
   DRAGON_CATALOG,
   getDragonSpriteLayout,
   getDragonMountLayout,
+  ISLAND_COMBAT_TIERS,
+  computeBalancedWildLevel,
 } from '../src/engine/DragonManager.js';
 import { LuaDragonPuzzleManager } from '../src/engine/LuaDragonPuzzleManager.js';
 import { BlocklyLuaSystem, LUA_LESSONS } from '../src/engine/BlocklyLuaSystem.js';
@@ -574,4 +576,40 @@ test('5 Golden Levers: Teach/Test/Twist Bug Hunt, Diff diagnostics, Puzzle Par/S
   const stats = await farmUI.executeBlocks(farmBlocks, { instant: true });
   assert.equal(stats.planted, 3, 'Should plant 3 plots via Lua for loop');
   assert.equal(stats.watered, 3, 'Should water 3 plots via Lua for loop');
+});
+
+// ============================================================================
+// 12. Lua Grimoire Mastery Report & Island Combat Curve Balance
+// ============================================================================
+test('Grimoire Mastery Report & Balanced Combat Tiers', () => {
+  const sys = new BlocklyLuaSystem();
+  sys.completedLessons.add('bambu_01_chair');
+  sys.completedLessons.add('bambu_03_straw_bed');
+  sys.completedLessons.add('bambu_05_tent');
+  sys.completedLessons.add('bambu_06_cottage');
+
+  const pm = new LuaDragonPuzzleManager(null);
+  pm.solvedIds.add('ice_1_1');
+  pm.efficiencyStars.add('ice_1_1');
+
+  const report = sys.getLuaMasteryReport(pm);
+  assert.equal(report.totalLessons, 42);
+  assert.equal(report.completedLessons, 4);
+  assert.equal(report.pillars.length, 6);
+  assert.equal(report.puzzles.solvedCount, 1);
+  assert.equal(report.puzzles.efficiencyStarsCount, 1);
+  assert.ok(report.pillars.find(p => p.id === 'debugging').completed >= 1);
+
+  // Combat curve per island tier
+  const glacialLvl = computeBalancedWildLevel(20, 60, 'dragon_water_frost', 1);
+  assert.ok(glacialLvl >= ISLAND_COMBAT_TIERS.ilha_glacial.min && glacialLvl <= ISLAND_COMBAT_TIERS.ilha_glacial.max);
+
+  const volcLvl = computeBalancedWildLevel(-50, -10, 'dragon_land_magma', 2);
+  assert.ok(volcLvl >= ISLAND_COMBAT_TIERS.ilha_vulcanica.min && volcLvl <= ISLAND_COMBAT_TIERS.ilha_vulcanica.max);
+
+  const stormLvl = computeBalancedWildLevel(110, -5, 'dragon_fly_storm', 4);
+  assert.ok(stormLvl >= ISLAND_COMBAT_TIERS.ilha_tempestade.min && stormLvl <= ISLAND_COMBAT_TIERS.ilha_tempestade.max);
+
+  const terranLvl = computeBalancedWildLevel(17, 9, 'dragon_land_boulder', 5);
+  assert.ok(terranLvl >= ISLAND_COMBAT_TIERS.terran_boss.min && terranLvl <= ISLAND_COMBAT_TIERS.terran_boss.max);
 });

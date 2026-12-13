@@ -9,6 +9,7 @@
 import { soundFX } from './SoundFX.js';
 
 const STORAGE_KEY_SOLVED = 'kidslearncode_solved_lua_puzzles_v1';
+const STORAGE_KEY_STARS = 'kidslearncode_lua_puzzle_stars_v1';
 
 const DIR_VECTORS = {
   up: { dx: 0, dy: -1, facing: 'north', luaFn: 'mover_cima' },
@@ -22,6 +23,7 @@ export class LuaDragonPuzzleManager {
     this.game = game;
     this.puzzles = [];
     this.solvedIds = new Set();
+    this.efficiencyStars = new Set();
     this.activePuzzle = null;
     this.isRunning = false;
     this.activeBlockId = null;
@@ -61,6 +63,15 @@ export class LuaDragonPuzzleManager {
           });
         }
       }
+      const rawStars = localStorage.getItem(STORAGE_KEY_STARS);
+      if (rawStars) {
+        const arrS = JSON.parse(rawStars);
+        if (Array.isArray(arrS)) {
+          arrS.forEach(id => {
+            if (typeof id === 'string' && id) this.efficiencyStars.add(id);
+          });
+        }
+      }
     } catch (_) {
       // Ignore storage errors
     }
@@ -69,9 +80,19 @@ export class LuaDragonPuzzleManager {
   _saveSolvedToStorage() {
     try {
       localStorage.setItem(STORAGE_KEY_SOLVED, JSON.stringify(Array.from(this.solvedIds)));
+      localStorage.setItem(STORAGE_KEY_STARS, JSON.stringify(Array.from(this.efficiencyStars)));
     } catch (_) {
       // Ignore storage errors
     }
+  }
+
+  getStats() {
+    return {
+      solvedCount: this.solvedIds.size,
+      efficiencyStarsCount: this.efficiencyStars.size,
+      solvedIds: Array.from(this.solvedIds),
+      efficiencyStars: Array.from(this.efficiencyStars)
+    };
   }
 
   isSolved(puzzleId) {
@@ -948,6 +969,10 @@ export class LuaDragonPuzzleManager {
 
     const parLimit = puzzle.parBlocks || 5;
     const earnedEfficiencyStar = usedBlockCount <= parLimit;
+    if (earnedEfficiencyStar) {
+      this.efficiencyStars.add(puzzle.id);
+      this._saveSolvedToStorage();
+    }
     const baseXP = puzzle.rewardXP || 90;
     const baseGold = puzzle.rewardGold || 50;
     const finalXP = earnedEfficiencyStar ? Math.round(baseXP * 1.5) : baseXP;

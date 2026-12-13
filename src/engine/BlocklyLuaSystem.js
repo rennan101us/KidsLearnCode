@@ -1036,6 +1036,91 @@ export class BlocklyLuaSystem {
     });
   }
 
+  /**
+   * Gera o relatório consolidado de Maestria em Lua (usado pelo Grimório Lua e pelo Portal dos Pais).
+   */
+  getLuaMasteryReport(puzzleManager = null) {
+    const PILLAR_DEFS = [
+      {
+        id: 'variables',
+        name: 'Variáveis & Dados',
+        syntaxExample: 'local material = "carvalho"',
+        match: (l) => /\blocal\s+[a-zA-Z_]\w*\s*=/.test(l.starterLua || '') && !/\{/.test(l.starterLua || '')
+      },
+      {
+        id: 'conditionals',
+        name: 'Condicionais (if / then)',
+        syntaxExample: 'if energia >= 10 then ... end',
+        match: (l) => /\bif\s+.+\s+then\b/.test(l.starterLua || '')
+      },
+      {
+        id: 'loops',
+        name: 'Laços de Repetição (for)',
+        syntaxExample: 'for i = 1, 4 do ... end',
+        match: (l) => /\bfor\s+[a-zA-Z_]\w*\s*=/.test(l.starterLua || '')
+      },
+      {
+        id: 'functions',
+        name: 'Funções & Retorno',
+        syntaxExample: 'function construir(x) ... end',
+        match: (l) => /\bfunction\s+[a-zA-Z_]\w*\s*\(/.test(l.starterLua || '')
+      },
+      {
+        id: 'tables',
+        name: 'Tabelas & Listas Lua',
+        syntaxExample: 'local itens = {"perola", "ouro"}',
+        match: (l) => /\{[^}]+\}/.test(l.starterLua || '')
+      },
+      {
+        id: 'debugging',
+        name: 'Depuração (Caça ao Bug)',
+        syntaxExample: '-- Encontrar e corrigir bugs',
+        match: (l) => this.getLessonPedagogyMode(l).mode === 'twist'
+      }
+    ];
+
+    const pillars = PILLAR_DEFS.map(def => {
+      const matching = this.lessons.filter(def.match);
+      const total = matching.length;
+      const completed = matching.filter(l => this.completedLessons.has(l.id)).length;
+      const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const status = percent >= 100 ? 'Mestre' : (percent >= 50 ? 'Aprendiz' : 'Iniciante');
+      return {
+        id: def.id,
+        name: def.name,
+        syntaxExample: def.syntaxExample,
+        completed,
+        total,
+        percent,
+        status
+      };
+    });
+
+    const totalLessons = this.lessons.length;
+    const completedLessons = this.completedLessons.size;
+    const overallPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
+    const rank = overallPercent >= 90
+      ? 'Mestre do Código Lunar'
+      : (overallPercent >= 55 ? 'Arquiteto Lua' : (overallPercent >= 20 ? 'Conjurador de Código' : 'Aprendiz das Estrelas'));
+
+    const pStats = puzzleManager?.getStats?.() || {
+      solvedCount: puzzleManager?.solvedIds?.size || 0,
+      efficiencyStarsCount: puzzleManager?.efficiencyStars?.size || 0
+    };
+
+    return {
+      totalLessons,
+      completedLessons,
+      overallPercent,
+      rank,
+      pillars,
+      puzzles: {
+        solvedCount: pStats.solvedCount || 0,
+        efficiencyStarsCount: pStats.efficiencyStarsCount || 0
+      }
+    };
+  }
+
   // Transpiles structured visual blocks to clean, authentic Lua code
   transpileBlocksToLua(blocks) {
     let code = '';
