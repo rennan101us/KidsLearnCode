@@ -2449,6 +2449,17 @@ export class DragonManager {
         // Apenas dragões oficiais do DRAGON_CATALOG (assets/Dragon) — nunca ninhos, ovos ou incubadoras
         const catalogItem = (tileId && typeof tileId === 'string') ? DRAGON_CATALOG.find(d => d.id === tileId) : null;
         if (catalogItem) {
+          // Terran (dragon_land_boulder) só aparece no mundo quando o jogador obtiver os outros 3 cristais
+          if (tileId === 'dragon_land_boulder') {
+            const sm = (typeof window !== 'undefined' && window.game?.storyManager) || null;
+            const hasOther3 = Boolean(
+              sm?.hasCrystal?.('crystal_code_ice') &&
+              sm?.hasCrystal?.('crystal_code_magma') &&
+              sm?.hasCrystal?.('crystal_code_thunder')
+            );
+            if (!hasOther3) continue;
+          }
+
           const uniqueKey = `${layerName}_${coordKey}`;
           currentKeys.add(uniqueKey);
 
