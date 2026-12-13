@@ -4891,6 +4891,25 @@
       }
     ]
   },
+  "tile_cliff_lua_mid": {
+    "nome": "Penhasco da Ilha Lua (Meio)",
+    "cenario": [
+      {
+        "variante": "tile_cliff_lua_mid",
+        "arquivo": "cenario/tile_cliff_lua_mid.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          0,
+          0,
+          64,
+          64
+        ]
+      }
+    ]
+  },
   "tile_cliff_lua_base": {
     "nome": "Penhasco da Ilha Lua (Base)",
     "cenario": [
