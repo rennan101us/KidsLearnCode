@@ -10847,6 +10847,7 @@ class RPGApplication {
             <div class="ac-pocket-slot-icon">${iconHtml}</div>
             ${item.count > 1 ? `<span class="ac-pocket-slot-badge">x${item.count}</span>` : ''}
           `;
+          slotEl.dataset.tooltip = item.name;
           slotEl.title = isDisabledInBattle
             ? `${item.name} (Desabilitado durante a batalha)`
             : (isBattleMode ? `Usar ${item.name} para curar seu dragão (x${item.count})` : `${item.name} (x${item.count})`);
@@ -10986,6 +10987,7 @@ class RPGApplication {
             <div class="ac-pocket-slot-icon" style="color: #f59e0b;">${iconHtml}</div>
             <span class="ac-pocket-slot-badge" style="background: #b45309; border-color: #f59e0b;">${pct}%</span>
           `;
+          slotEl.dataset.tooltip = egg.name || 'Ovo de Dragão';
           slotEl.title = `${egg.name} (Calor: ${pct}%)`;
 
           slotEl.addEventListener('click', () => {
@@ -11367,6 +11369,7 @@ class RPGApplication {
               </div>
               <span class="ac-pocket-slot-badge" style="background: #0369a1; border-color: #38bdf8;">Nv.${drag.level || 1}</span>
             `;
+            slotEl.dataset.tooltip = (drag.name || 'Dragão').split(',')[0];
             slotEl.title = `${drag.name} (Nv.${drag.level || 1})${isActive ? (isMounted ? ' - Montado' : ' - Acompanhando') : ''} (Arraste para a formação)`;
 
             slotEl.addEventListener('dragstart', (e) => {

@@ -731,24 +731,13 @@ function initHomeFeedback() {
     const control = getControl(event.target);
     if (!control || !event.isTrusted) return;
 
-    if (typeof soundFX.playHomeClick === 'function') {
-      soundFX.playHomeClick();
-    } else {
-      soundFX.playPop(1.1);
-    }
+    soundFX.playPop(0.95);
 
     const bounds = control.getBoundingClientRect();
     let { clientX, clientY } = event;
     if (event.detail === 0) {
       clientX = bounds.left + bounds.width / 2;
       clientY = bounds.top + bounds.height / 2;
-    }
-
-    if (!REDUCED_MOTION_MQ.matches) {
-      control.classList.remove('home-click-bounce');
-      void control.offsetWidth;
-      control.classList.add('home-click-bounce');
-      window.setTimeout(() => control.classList.remove('home-click-bounce'), 360);
     }
 
     const dialog = document.querySelector('dialog[open]');
