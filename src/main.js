@@ -902,7 +902,6 @@ class RPGApplication {
 
         item.addEventListener('dragover', (e) => {
           e.preventDefault();
-          e.dataTransfer.dropEffect = 'move';
           item.classList.add('drag-over');
           item.style.outline = '2px dashed #19c8b9';
           item.style.background = '#e6f9f6';
@@ -920,9 +919,11 @@ class RPGApplication {
           item.style.outline = '';
           item.style.background = '';
 
-          const droppedDrawerTile = e.dataTransfer.getData('application/x-drawer-tile')
+          const droppedDrawerTile = this._draggingDrawerTileId
+            || e.dataTransfer.getData('application/x-drawer-tile')
             || (e.dataTransfer.getData('text/plain')?.startsWith('drawer:') ? e.dataTransfer.getData('text/plain').slice(7) : '');
           if (droppedDrawerTile) {
+            this._draggingDrawerTileId = null;
             const tileMeta = this.assetLoader.getTileMetadata(droppedDrawerTile);
             if (tileMeta) {
               this.editorController.recordState();
@@ -2595,6 +2596,7 @@ class RPGApplication {
           if (tile.isIslandArt) img.style.imageRendering = 'auto';
         }
         img.alt = tile.name;
+        img.draggable = false;
         previewBox.appendChild(img);
 
         const name = document.createElement('div');
@@ -2625,12 +2627,14 @@ class RPGApplication {
 
         card.draggable = true;
         card.addEventListener('dragstart', (e) => {
-          e.dataTransfer.effectAllowed = 'copy';
+          e.dataTransfer.effectAllowed = 'copyMove';
           e.dataTransfer.setData('application/x-drawer-tile', tile.id);
           e.dataTransfer.setData('text/plain', `drawer:${tile.id}`);
+          this._draggingDrawerTileId = tile.id;
           card.style.opacity = '0.6';
         });
         card.addEventListener('dragend', () => {
+          this._draggingDrawerTileId = null;
           card.style.opacity = '';
         });
 
