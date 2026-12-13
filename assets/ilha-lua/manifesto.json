@@ -1217,7 +1217,7 @@
       }
     ],
     "icone": "icones/struct_barnabe_ferry.svg",
-    "nome": "Baleia Guardiã"
+    "nome": "Baleio"
   },
   "struct_bridge_wood_horiz": {
     "areaVisivelIconePx": [
@@ -4332,7 +4332,7 @@
     ]
   },
   "struct_barnabe_ferry_north": {
-    "nome": "Baleia Guardiã (Norte)",
+    "nome": "Baleio (Norte)",
     "cenario": [
       {
         "variante": "struct_barnabe_ferry_north",
@@ -4351,7 +4351,7 @@
     ]
   },
   "struct_barnabe_ferry_south": {
-    "nome": "Baleia Guardiã (Sul)",
+    "nome": "Baleio (Sul)",
     "cenario": [
       {
         "variante": "struct_barnabe_ferry_south",

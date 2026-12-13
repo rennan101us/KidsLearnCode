@@ -1,0 +1,378 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1920" viewBox="0 0 960 1280">
+  <title>Baleio • Norte • repouso e embarque</title>
+  <defs>
+    <g id="nadadeira">
+      <path fill="#485F9F" d="M54 113C35 124 1 173 5 204C8 231 54 184 67 155Z" />
+      <path fill="#869DE0" d="M54 124Q19 152 7 204Q17 200 27 180L23 190L53 160Z" />
+      <path fill="#D6DDF7" d="M6 198Q4 219 22 201L33 176L15 193L19 178Z" />
+      <path fill="#E8C3B4" d="M12 176L31 193L24 184L32 181Z" />
+    </g>
+    <g id="nadadeira-dir" transform="translate(240 0) scale(-1 1) ">
+      <path fill="#485F9F" d="M54 113C35 124 1 173 5 204C8 231 54 184 67 155Z" />
+      <path fill="#869DE0" d="M54 124Q19 152 7 204Q17 200 27 180L23 190L53 160Z" />
+      <path fill="#D6DDF7" d="M6 198Q4 219 22 201L33 176L15 193L19 178Z" />
+      <path fill="#E8C3B4" d="M12 176L31 193L24 184L32 181Z" />
+    </g>
+    <g id="corpo">
+      <path fill="#485F9F" d="M120 7C40 7 15 96 54 174C73 211 107 221 110 264H130C133 221 167 211 186 174C225 96 200 7 120 7Z" />
+    </g>
+    <g id="flanco">
+      <path fill="#869DE0" d="M45 80Q37 137 74 184L58 150L69 153Q49 132 45 80Z M72 176Q86 183 92 200Z" />
+    </g>
+    <g id="flanco-dir" transform="translate(240 0) scale(-1 1) ">
+      <path fill="#869DE0" d="M45 80Q37 137 74 184L58 150L69 153Q49 132 45 80Z M72 176Q86 183 92 200Z" />
+    </g>
+    <g id="cauda">
+      <path fill="#485F9F" d="M120 231Q113 249 100 252C73 255 55 285 36 281Q59 320 99 300Q112 294 120 275Q128 294 141 300Q181 320 204 281C185 285 167 255 140 252Q127 249 120 231Z" />
+    </g>
+    <g id="bordas">
+      <path fill="#869DE0" d="M118 264C98 258 85 296 36 281Q54 311 96 301L83 299Q111 289 118 264Z" />
+      <path fill="#B4C6F6" d="M40 284Q58 304 80 301L62 293L93 284Z" />
+      <ellipse fill="#D6DDF7" cx="95" cy="276" rx="10" ry="4" transform="rotate(-37 95 276)" />
+    </g>
+    <g id="bordas-dir" transform="translate(240 0) scale(-1 1) ">
+      <path fill="#869DE0" d="M118 264C98 258 85 296 36 281Q54 311 96 301L83 299Q111 289 118 264Z" />
+      <path fill="#B4C6F6" d="M40 284Q58 304 80 301L62 293L93 284Z" />
+      <ellipse fill="#D6DDF7" cx="95" cy="276" rx="10" ry="4" transform="rotate(-37 95 276)" />
+    </g>
+    <g id="placas">
+      <path fill="#677FC3" d="M120 90q-24.0 16 0 44.8q24.0 -28.8 0 -44.8" />
+      <path fill="#B4C6F6" d="M120 90q-24.0 16 0 44.8q-8.0 -32 0 -44.8" />
+      <path fill="#677FC3" d="M120 124q-19.5 13 0 36.4q19.5 -23.400000000000002 0 -36.4" />
+      <path fill="#B4C6F6" d="M120 124q-19.5 13 0 36.4q-6.5 -26 0 -36.4" />
+      <path fill="#677FC3" d="M120 150q-16.5 11 0 30.799999999999997q16.5 -19.8 0 -30.799999999999997" />
+      <path fill="#B4C6F6" d="M120 150q-16.5 11 0 30.799999999999997q-5.5 -22 0 -30.799999999999997" />
+      <path fill="#677FC3" d="M120 171q-13.5 9 0 25.2q13.5 -16.2 0 -25.2" />
+      <path fill="#B4C6F6" d="M120 171q-13.5 9 0 25.2q-4.5 -18 0 -25.2" />
+      <path fill="#677FC3" d="M120 205q-10.5 7 0 19.599999999999998q10.5 -12.6 0 -19.599999999999998" />
+      <path fill="#B4C6F6" d="M120 205q-10.5 7 0 19.599999999999998q-3.5 -14 0 -19.599999999999998" />
+      <path fill="#677FC3" d="M120 221q-7.5 5 0 14.0q7.5 -9.0 0 -14.0" />
+      <path fill="#B4C6F6" d="M120 221q-7.5 5 0 14.0q-2.5 -10 0 -14.0" />
+    </g>
+    <g id="cracas">
+      <ellipse fill="#C8BDB6" cx="93" cy="31" rx="5" ry="3.8" transform="rotate(17 93 31)" />
+      <ellipse fill="#E3D9CD" cx="92" cy="29.7" rx="3.75" ry="2.0" transform="rotate(17 92 29.7)" />
+      <ellipse fill="#C8BDB6" cx="103" cy="24" rx="3" ry="2.2800000000000002" transform="rotate(17 103 24)" />
+      <ellipse fill="#E3D9CD" cx="102" cy="23.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 102 23.22)" />
+      <ellipse fill="#C8BDB6" cx="87" cy="38" rx="3" ry="2.2800000000000002" transform="rotate(17 87 38)" />
+      <ellipse fill="#E3D9CD" cx="86" cy="37.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 86 37.22)" />
+      <ellipse fill="#C8BDB6" cx="160" cy="102" rx="6" ry="4.5600000000000005" transform="rotate(17 160 102)" />
+      <ellipse fill="#E3D9CD" cx="159" cy="100.44" rx="4.5" ry="2.4000000000000004" transform="rotate(17 159 100.44)" />
+      <ellipse fill="#C8BDB6" cx="154" cy="94" rx="3" ry="2.2800000000000002" transform="rotate(17 154 94)" />
+      <ellipse fill="#E3D9CD" cx="153" cy="93.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 153 93.22)" />
+      <ellipse fill="#C8BDB6" cx="169" cy="109" rx="3" ry="2.2800000000000002" transform="rotate(17 169 109)" />
+      <ellipse fill="#E3D9CD" cx="168" cy="108.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 168 108.22)" />
+      <ellipse fill="#C8BDB6" cx="87" cy="157" rx="5" ry="3.8" transform="rotate(17 87 157)" />
+      <ellipse fill="#E3D9CD" cx="86" cy="155.7" rx="3.75" ry="2.0" transform="rotate(17 86 155.7)" />
+      <ellipse fill="#C8BDB6" cx="95" cy="162" rx="3" ry="2.2800000000000002" transform="rotate(17 95 162)" />
+      <ellipse fill="#E3D9CD" cx="94" cy="161.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 94 161.22)" />
+      <ellipse fill="#C8BDB6" cx="105" cy="215" rx="3" ry="2.2800000000000002" transform="rotate(17 105 215)" />
+      <ellipse fill="#E3D9CD" cx="104" cy="214.22" rx="2.25" ry="1.2000000000000002" transform="rotate(17 104 214.22)" />
+    </g>
+    <g id="cicatrizes">
+      <path fill="#E8C3B4" d="M130 28Q156 45 160 76Q148 46 130 28Z M139 57L168 43L146 51Z M151 175L175 134L165 157L171 162L162 160Z" />
+    </g>
+    <g id="olhos">
+      <ellipse fill="#1D2B52" cx="45" cy="84" rx="5" ry="10" transform="rotate(10 45 84)" />
+      <ellipse fill="#FFFFFF" cx="44" cy="81" rx="2" ry="2" transform="rotate(0 44 81)" />
+    </g>
+    <g id="olhos-dir" transform="translate(240 0) scale(-1 1) ">
+      <ellipse fill="#1D2B52" cx="45" cy="84" rx="5" ry="10" transform="rotate(10 45 84)" />
+      <ellipse fill="#FFFFFF" cx="44" cy="81" rx="2" ry="2" transform="rotate(0 44 81)" />
+    </g>
+  </defs>
+  <g id="quadro-0" transform="translate(0 0)">
+    <use href="#nadadeira" transform="rotate(-0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-1" transform="translate(240 0)">
+    <use href="#nadadeira" transform="rotate(-4.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(4.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(3.50 120 240)" />
+    <use href="#bordas" transform="rotate(3.50 120 240)" />
+    <use href="#bordas-dir" transform="rotate(3.50 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-2" transform="translate(480 0)">
+    <use href="#nadadeira" transform="rotate(-6.93 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(6.93 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(6.06 120 240)" />
+    <use href="#bordas" transform="rotate(6.06 120 240)" />
+    <use href="#bordas-dir" transform="rotate(6.06 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-3" transform="translate(720 0)">
+    <use href="#nadadeira" transform="rotate(-8.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(8.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(7.00 120 240)" />
+    <use href="#bordas" transform="rotate(7.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(7.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-4" transform="translate(0 320)">
+    <use href="#nadadeira" transform="rotate(-6.93 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(6.93 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(6.06 120 240)" />
+    <use href="#bordas" transform="rotate(6.06 120 240)" />
+    <use href="#bordas-dir" transform="rotate(6.06 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-5" transform="translate(240 320)">
+    <use href="#nadadeira" transform="rotate(-4.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(4.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(3.50 120 240)" />
+    <use href="#bordas" transform="rotate(3.50 120 240)" />
+    <use href="#bordas-dir" transform="rotate(3.50 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-6" transform="translate(480 320)">
+    <use href="#nadadeira" transform="rotate(-0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-7" transform="translate(720 320)">
+    <use href="#nadadeira" transform="rotate(4.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(-4.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(-3.50 120 240)" />
+    <use href="#bordas" transform="rotate(-3.50 120 240)" />
+    <use href="#bordas-dir" transform="rotate(-3.50 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-8" transform="translate(0 640)">
+    <use href="#nadadeira" transform="rotate(6.93 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(-6.93 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(-6.06 120 240)" />
+    <use href="#bordas" transform="rotate(-6.06 120 240)" />
+    <use href="#bordas-dir" transform="rotate(-6.06 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-9" transform="translate(240 640)">
+    <use href="#nadadeira" transform="rotate(8.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(-8.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(-7.00 120 240)" />
+    <use href="#bordas" transform="rotate(-7.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(-7.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+  </g>
+  <g id="quadro-10" transform="translate(480 640)">
+    <use href="#nadadeira" transform="rotate(6.93 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(-6.93 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(-6.06 120 240)" />
+    <use href="#bordas" transform="rotate(-6.06 120 240)" />
+    <use href="#bordas-dir" transform="rotate(-6.06 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-11" transform="translate(720 640)">
+    <use href="#nadadeira" transform="rotate(4.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(-4.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(-3.50 120 240)" />
+    <use href="#bordas" transform="rotate(-3.50 120 240)" />
+    <use href="#bordas-dir" transform="rotate(-3.50 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+  </g>
+  <g id="quadro-12" transform="translate(0 960)">
+    <use href="#nadadeira" transform="rotate(0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+    <g id="boca-12" transform="translate(0 322) scale(1 -1)">
+      <path fill="#FFF0E0" d="M48 267Q120 250.5 192 267Q172 315 120 315Q68 315 48 267Z" />
+      <g transform="translate(120 271) scale(1 0.25)">
+        <path fill="#94536B" d="M-63-6C-55-66 55-66 63-6C57 42-57 42-63-6Z" />
+        <path fill="#BF7384" d="M-60-11Q-50-47 0-48Q-44-38-37 4L-26 23Q-62 14-60-11Z" />
+        <path fill="#F49EA5" d="M-52 14C-30-20 35-20 52 14Q0 47-52 14Z" />
+        <path fill="#FFBCB9" d="M-43 18Q-30 0-3 0L-10 6Q20-3 43 18Q0 43-43 18Z" />
+      </g>
+      <path stroke="#E9D1BD" fill="none" d="M84 281.2l6.4799999999999995 24.25" />
+      <path stroke="#E9D1BD" fill="none" d="M103 282.15l3.06 24.25" />
+      <path stroke="#E9D1BD" fill="none" d="M120 283.0l0.0 24.25" />
+      <path stroke="#E9D1BD" fill="none" d="M137 282.15l-3.06 24.25" />
+      <path stroke="#E9D1BD" fill="none" d="M156 281.2l-6.4799999999999995 24.25" />
+    </g>
+  </g>
+  <g id="quadro-13" transform="translate(240 960)">
+    <use href="#nadadeira" transform="rotate(0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+    <g id="boca-13" transform="translate(0 322) scale(1 -1)">
+      <path fill="#FFF0E0" d="M48 267Q120 226.0 192 267Q172 315 120 315Q68 315 48 267Z" />
+      <g transform="translate(120 271) scale(1 0.5)">
+        <path fill="#94536B" d="M-63-6C-55-66 55-66 63-6C57 42-57 42-63-6Z" />
+        <path fill="#BF7384" d="M-60-11Q-50-47 0-48Q-44-38-37 4L-26 23Q-62 14-60-11Z" />
+        <path fill="#F49EA5" d="M-52 14C-30-20 35-20 52 14Q0 47-52 14Z" />
+        <path fill="#FFBCB9" d="M-43 18Q-30 0-3 0L-10 6Q20-3 43 18Q0 43-43 18Z" />
+      </g>
+      <path stroke="#E9D1BD" fill="none" d="M84 286.4l6.4799999999999995 18.5" />
+      <path stroke="#E9D1BD" fill="none" d="M103 288.3l3.06 18.5" />
+      <path stroke="#E9D1BD" fill="none" d="M120 290.0l0.0 18.5" />
+      <path stroke="#E9D1BD" fill="none" d="M137 288.3l-3.06 18.5" />
+      <path stroke="#E9D1BD" fill="none" d="M156 286.4l-6.4799999999999995 18.5" />
+    </g>
+  </g>
+  <g id="quadro-14" transform="translate(480 960)">
+    <use href="#nadadeira" transform="rotate(0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+    <g id="boca-14" transform="translate(0 322) scale(1 -1)">
+      <path fill="#FFF0E0" d="M48 267Q120 201.5 192 267Q172 315 120 315Q68 315 48 267Z" />
+      <g transform="translate(120 271) scale(1 0.75)">
+        <path fill="#94536B" d="M-63-6C-55-66 55-66 63-6C57 42-57 42-63-6Z" />
+        <path fill="#BF7384" d="M-60-11Q-50-47 0-48Q-44-38-37 4L-26 23Q-62 14-60-11Z" />
+        <path fill="#F49EA5" d="M-52 14C-30-20 35-20 52 14Q0 47-52 14Z" />
+        <path fill="#FFBCB9" d="M-43 18Q-30 0-3 0L-10 6Q20-3 43 18Q0 43-43 18Z" />
+      </g>
+      <path stroke="#E9D1BD" fill="none" d="M84 291.6l6.4799999999999995 12.75" />
+      <path stroke="#E9D1BD" fill="none" d="M103 294.45l3.06 12.75" />
+      <path stroke="#E9D1BD" fill="none" d="M120 297.0l0.0 12.75" />
+      <path stroke="#E9D1BD" fill="none" d="M137 294.45l-3.06 12.75" />
+      <path stroke="#E9D1BD" fill="none" d="M156 291.6l-6.4799999999999995 12.75" />
+    </g>
+  </g>
+  <g id="quadro-15" transform="translate(720 960)">
+    <use href="#nadadeira" transform="rotate(0.00 52 135)" />
+    <use href="#nadadeira-dir" transform="rotate(0.00 188 135)" />
+    <use href="#corpo" />
+    <use href="#flanco" />
+    <use href="#flanco-dir" />
+    <use href="#cauda" transform="rotate(0.00 120 240)" />
+    <use href="#bordas" transform="rotate(0.00 120 240)" />
+    <use href="#bordas-dir" transform="rotate(0.00 120 240)" />
+    <use href="#placas" />
+    <use href="#cracas" />
+    <use href="#cicatrizes" />
+    <use href="#olhos" />
+    <use href="#olhos-dir" />
+    <g id="boca-15" transform="translate(0 322) scale(1 -1)">
+      <path fill="#FFF0E0" d="M48 267Q120 177.0 192 267Q172 315 120 315Q68 315 48 267Z" />
+      <g transform="translate(120 271) scale(1 1.0)">
+        <path fill="#94536B" d="M-63-6C-55-66 55-66 63-6C57 42-57 42-63-6Z" />
+        <path fill="#BF7384" d="M-60-11Q-50-47 0-48Q-44-38-37 4L-26 23Q-62 14-60-11Z" />
+        <path fill="#F49EA5" d="M-52 14C-30-20 35-20 52 14Q0 47-52 14Z" />
+        <path fill="#FFBCB9" d="M-43 18Q-30 0-3 0L-10 6Q20-3 43 18Q0 43-43 18Z" />
+      </g>
+      <path stroke="#E9D1BD" fill="none" d="M84 296.8l6.4799999999999995 7.0" />
+      <path stroke="#E9D1BD" fill="none" d="M103 300.6l3.06 7.0" />
+      <path stroke="#E9D1BD" fill="none" d="M120 304.0l0.0 7.0" />
+      <path stroke="#E9D1BD" fill="none" d="M137 300.6l-3.06 7.0" />
+      <path stroke="#E9D1BD" fill="none" d="M156 296.8l-6.4799999999999995 7.0" />
+    </g>
+  </g>
+</svg>

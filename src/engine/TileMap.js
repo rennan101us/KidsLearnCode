@@ -1,3 +1,4 @@
+import { DOCK_SHEETS, dockPose, drawDockFrame } from './WhaleDock.js';
 import { loadDragonFrames } from './DragonSprites.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
@@ -659,12 +660,9 @@ export class TileMap {
         if (seenRoots.has(rk)) continue;
         seenRoots.add(rk);
 
-        // Centro do bloco 5x3 original (320x192px)
-        const whaleCx = rx * ts + (5 * ts) / 2;
-        const whaleCy = ry * ts + (3 * ts) / 2;
-        // Corpo gigante (~1.7x: elipse de colisão 248px de semi-eixo X e 112px de semi-eixo Y)
-        const rxSemi = 248 + pad;
-        const rySemi = 112 + pad;
+        const { cx: whaleCx, cy: whaleCy, width, height } = dockPose(this, rx, ry, cell.flipX, cell.tileId);
+        const rxSemi = width * 0.43 + pad;
+        const rySemi = height * 0.37 + pad;
         const nx = (worldX - whaleCx) / rxSemi;
         const ny = (worldY - whaleCy) / rySemi;
         if (nx * nx + ny * ny <= 1.0) {
@@ -2075,58 +2073,64 @@ export class TileMap {
     } else if (cell.tileId.startsWith('tile_ice_wall_')) {
       this.drawAutoIceWall(ctx, destX, destY, x, y, this.tileSize);
       return;
-    } else if (cell.tileId === 'struct_barnabe_ferry') {
+    } else if (cell.tileId.startsWith('struct_barnabe_ferry')) {
       // Baleia Guardiã gigante (~1.7x do barco antigo) animada no cais
+      const { cx, cy, west, facing, vertical, dx, dy, width: whaleW, height: whaleH } = dockPose(this, x, y, cell.flipX, cell.tileId);
+      const dock = !isEditor && this.whaleDock;
+      const selected = dock && dock.x === x && dock.y === y;
+      if (dock?.departed && (selected || (dock.arrival?.x === x && dock.arrival?.y === y))) return;
+      const opening = selected ? dock.opening : 0;
+      const sheet = assetLoader.getImage(DOCK_SHEETS[facing]);
       const img = assetLoader.getImage(tileMeta.src);
       if (img) {
         const nowSec = performance.now() * 0.001;
         const phase = (x * 0.7 + y * 0.3);
-        const bobY = Math.sin(nowSec * 1.85 + phase) * 6.5;
-        const breatheX = 1 + Math.sin(nowSec * 1.4 + phase) * 0.018;
-        const breatheY = 1 - Math.sin(nowSec * 1.4 + phase) * 0.016;
-        const pitch = Math.sin(nowSec * 1.25 + phase) * 0.024;
-        const whaleW = rawW * 1.72; // ~550px (~8.6 tiles visuais)
-        const whaleH = rawH * 1.62; // ~311px (~4.8 tiles visuais)
-        const cx = destX + occW / 2;
-        const cy = destY + occH / 2;
+        const idle = 1 - opening;
+        const bobY = Math.sin(nowSec * 1.85 + phase) * 6 * idle;
+        const breath = Math.sin(nowSec * 1.4 + phase) * idle;
+        const pitch = Math.sin(nowSec * 1.25 + phase) * 0.024 * idle;
 
         ctx.save();
         ctx.imageSmoothingEnabled = true;
+        ctx.translate(cx + dx * 24 * idle, cy + dy * 24 * idle);
 
         // 1. Ondas e espuma suaves ao redor da baleia gigante na água
         if (!isReflection) {
-          const wavePulse = (nowSec * 0.55 + phase) % 1;
+          const wavePulse = ((nowSec * 0.55 + phase) % 1 + 1) % 1;
           ctx.save();
           ctx.strokeStyle = 'rgba(224, 247, 250, 0.55)';
           ctx.lineWidth = 3.5;
           ctx.globalAlpha = (1 - wavePulse) * 0.65;
           ctx.beginPath();
-          ctx.ellipse(cx, cy + 28, whaleW * (0.42 + wavePulse * 0.12), whaleH * (0.28 + wavePulse * 0.09), 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 28, whaleW * (0.42 + wavePulse * 0.12), whaleH * (0.28 + wavePulse * 0.09), 0, 0, Math.PI * 2);
           ctx.stroke();
 
           // Sombra submersa suave sob o corpo da baleia
           ctx.globalAlpha = 0.24;
           ctx.fillStyle = '#183a52';
           ctx.beginPath();
-          ctx.ellipse(cx, cy + 36, whaleW * 0.41, whaleH * 0.26, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 36, whaleW * 0.41, whaleH * 0.26, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
         // 2. Corpo animado da Baleia Guardiã (flutuando, respirando e balançando suavemente)
-        ctx.translate(cx, cy + bobY - 8);
+        ctx.translate(0, bobY);
         ctx.rotate(pitch);
-        if (cell.flipX) ctx.scale(-breatheX, breatheY);
-        else ctx.scale(breatheX, breatheY);
-        ctx.drawImage(img, -whaleW / 2, -whaleH / 2, whaleW, whaleH);
+        ctx.scale((west ? -1 : 1) * (1 + breath * 0.018), 1 - breath * 0.016);
+        if (sheet?.naturalWidth) {
+          drawDockFrame(ctx, sheet, whaleW, whaleH, nowSec + phase, opening);
+        } else {
+          ctx.drawImage(img, -whaleW / 2, -whaleH / 2, whaleW, whaleH);
+        }
 
         // 3. Jato suave de névoa do respiradouro a cada ~4.6s
         if (!isReflection) {
-          const spoutCycle = (nowSec + phase) % 4.6;
-          if (spoutCycle < 1.15) {
+          const spoutCycle = ((nowSec + phase) % 4.6 + 4.6) % 4.6;
+          if (!opening && spoutCycle < 1.15) {
             const st = spoutCycle / 1.15;
-            const spoutX = whaleW * 0.28;
-            const spoutY = -whaleH * 0.26;
+            const spoutX = vertical ? 0 : whaleW * 0.28;
+            const spoutY = vertical ? (facing === 'north' ? -1 : 1) * whaleH * 0.22 : -whaleH * 0.26;
             ctx.fillStyle = '#e6f9f6';
             for (let i = 0; i < 4; i++) {
               const p = Math.max(0, st - i * 0.12);

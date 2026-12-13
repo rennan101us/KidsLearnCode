@@ -1,3 +1,4 @@
+import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame } from './engine/WhaleDock.js';
 import { initErrorMonitor } from './engine/ErrorMonitor.js';
 initErrorMonitor();
 
@@ -1708,7 +1709,7 @@ class RPGApplication {
             }
           }
           if (clickedFerry) {
-            this.showToast('Converse com o Barnabé no cais para viajar com a Baleia Guardiã entre as ilhas!');
+            this.showToast(this.tileMap.whaleDock ? 'Caminhe até a boca do Baleio para embarcar!' : 'Converse com o Barnabé no cais para viajar com o Baleio entre as ilhas!');
             return;
           }
 
@@ -6283,7 +6284,9 @@ class RPGApplication {
 
       // Update live Ferry Voyage animation (when sailing between islands!)
       if (this.ferryVoyage?.active) {
-        this.updateFerryVoyage(deltaTime);
+        this.updateFerryVoyage(dtSec);
+      } else if (this.tileMap.whaleDock && !this.isPlaytimeLocked) {
+        this.updateWhaleBoarding(dtSec);
       }
 
       // Update Ocean Whale Guardian (living ocean barrier for locked elemental islands)
@@ -6447,6 +6450,7 @@ class RPGApplication {
       const isEditor = this.mode === 'edit';
       const showColliders = isEditor && !!this.editorController?.showColliders;
       let playerRendered = false;
+      const hidePlayer = this.mode === 'play' && (this.ferryVoyage?.active || this.oceanWhaleGuardian?.isPlayerHidden());
 
       const defaultLayerOrder = ['ground', 'decor', 'solid', 'characters', 'overhead'];
       const rawLayerOrder = this.tileMap.layerOrder || defaultLayerOrder;
@@ -6649,7 +6653,7 @@ class RPGApplication {
               try {
                 if (item.type === 'player') {
                   const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
-                  if (isMounted || this.oceanWhaleGuardian?.isPlayerHidden?.()) {
+                  if (isMounted || hidePlayer) {
                     // Unified mount rendering is executed above overhead layers in renderOverlay (or hidden inside Whale)
                     playerRendered = true;
                   } else {
@@ -6663,7 +6667,7 @@ class RPGApplication {
                 } else if (item.type === 'wild_dragon') {
                   this.dragonManager.renderWildDragonEntityBody(this.ctx, item.wildEntity, this.player);
                 } else if (item.type === 'companion_dragon') {
-                  if (!this.oceanWhaleGuardian?.isPlayerHidden?.()) {
+                  if (!hidePlayer) {
                     this.dragonManager.renderDragonEntityBody(this.ctx, item.dragon, this.player);
                   }
                 } else if (item.type === 'tile') {
@@ -6729,7 +6733,7 @@ class RPGApplication {
                 }
               }
               const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
-              if (!isMounted && !this.oceanWhaleGuardian?.isPlayerHidden()) {
+              if (!isMounted && !hidePlayer) {
                 if (this.dragonManager && this.dragonManager.mode === 'follow') {
                   const activeDragon = this.dragonManager.getActiveDragon();
                   if (activeDragon) {
@@ -6750,7 +6754,7 @@ class RPGApplication {
       }
 
       // Safety fallback: if player was not rendered, draw player
-      if (!playerRendered && !this.oceanWhaleGuardian?.isPlayerHidden()) {
+      if (!playerRendered && !hidePlayer) {
         try {
           const isMounted = this.player.isMounted && this.dragonManager?.isMounted();
           if (!isMounted) {
@@ -6776,7 +6780,7 @@ class RPGApplication {
       }
 
       // Render Local Player Overhead Name Badge (Animal Island UI 3D)
-      if (this.mode === 'play' && this.player && !this.oceanWhaleGuardian?.isPlayerHidden?.()) {
+      if (this.mode === 'play' && this.player && !hidePlayer) {
         try {
           const s = this.player.scale || 1.0;
           const drawX = Math.round(this.player.x);
@@ -6847,7 +6851,7 @@ class RPGApplication {
       if (this.dragonManager && this.mode === 'play') {
         this.ctx.save();
         try {
-          this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player, this.oceanWhaleGuardian?.isPlayerHidden());
+          this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player, hidePlayer);
           this.battleArena?.renderArenaOverlay(this.ctx);
         } catch (dragonErr) {
           console.error('Error rendering dragon overlay:', dragonErr);
@@ -6929,6 +6933,11 @@ class RPGApplication {
       // Render Eclipse World FX (Altar da Lua vivo & Silhueta de Takuna no Ato 5)
       if (this.mode === 'play' && this.eclipseWorldFX) {
         this.eclipseWorldFX.render(this.ctx, this.tileMap, this.storyManager);
+      }
+
+      // Keep the avatar at walking scale until the screen is fully dark.
+      if (this.mode === 'play' && this.ferryVoyage?.boarding) {
+        this.player.render(this.ctx, this.assetLoader, false);
       }
 
       // Render Ocean Whale Guardian in world space (above water/entities, below clouds)
@@ -7306,9 +7315,9 @@ class RPGApplication {
         if (!cell) continue;
         const tid = String(cell.tileId || '');
 
-        // 1. Baleia Guardiã no cais — viagem é contratada conversando com o próprio Barnabé no cais
+        // 1. Baleio no cais — viagem é contratada conversando com o próprio Barnabé no cais
         if (tid.startsWith('struct_barnabe_ferry')) {
-          this.showToast('Converse com o Barnabé no cais para viajar com a Baleia Guardiã entre as ilhas!');
+          this.showToast(this.tileMap.whaleDock ? 'Caminhe até a boca do Baleio para embarcar!' : 'Converse com o Barnabé no cais para viajar com o Baleio entre as ilhas!');
           return true;
         }
 
@@ -8019,7 +8028,7 @@ class RPGApplication {
         return {
           badge: 'Ato 1 — Preparo da Expedição',
           title: 'Inaugurar a Loja com Cromos',
-          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a travessia com a Baleia Guardiã rumo à Ilha Glacial!',
+          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a travessia com o Baleio rumo à Ilha Glacial!',
           hint: 'Siga a seta guia até Cromos na Ilha Lua.',
           progress: inserted,
           targetType: 'npc',
@@ -8038,8 +8047,8 @@ class RPGApplication {
         return {
           badge: 'Ato 2 — Ilha Glacial',
           title: 'Treinar com Pingo dos Icebergs',
-          description: 'Viaje com a Baleia Guardiã pelo cais do Barnabé rumo à Ilha Glacial (30 moedas) e procure Pingo dos Icebergs para dominar os códigos glaciais antes de enfrentar Glacius!',
-          hint: 'Fale com Barnabé no cais leste para viajar com a Baleia Guardiã (30 moedas) e siga a seta até Pingo.',
+          description: 'Viaje com o Baleio pelo cais do Barnabé rumo à Ilha Glacial (30 moedas) e procure Pingo dos Icebergs para dominar os códigos glaciais antes de enfrentar Glacius!',
+          hint: 'Fale com Barnabé no cais leste para viajar com o Baleio (30 moedas) e siga a seta até Pingo.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_penguin_angler',
@@ -8070,7 +8079,7 @@ class RPGApplication {
           badge: 'Ato 3 — Ilha Vulcânica',
           title: 'Forjar com Brutus da Bigorna',
           description: 'Embarque com Barnabé para a Ilha Vulcânica (50 moedas) e procure Brutus da Bigorna para forjar equipamentos de ferro e fogo!',
-          hint: 'Viaje com a Baleia Guardiã pelo cais do Barnabé (50 moedas) e siga a seta até Brutus da Bigorna.',
+          hint: 'Viaje com o Baleio pelo cais do Barnabé (50 moedas) e siga a seta até Brutus da Bigorna.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_bull_blacksmith',
@@ -8116,7 +8125,7 @@ class RPGApplication {
           badge: 'Ato 4 — Ilha Tempestuosa',
           title: 'Construir com Kai, o Tubarão',
           description: 'Embarque com Barnabé para a Ilha Tempestuosa (75 moedas) e procure Kai para dominar postes, escadas e rampas antes de desafiar Volt!',
-          hint: 'Viaje com a Baleia Guardiã pelo cais do Barnabé (75 moedas) e siga a seta até Kai.',
+          hint: 'Viaje com o Baleio pelo cais do Barnabé (75 moedas) e siga a seta até Kai.',
           progress: inserted,
           targetType: 'npc',
           targetId: 'npc_shark_surfer',
@@ -8710,7 +8719,8 @@ class RPGApplication {
   }
 
   openFerryPortMenu() {
-    if (typeof document === 'undefined') return;
+    if (this.ferryVoyage?.active || typeof document === 'undefined') return;
+    this.tileMap.whaleDock = null;
     if (!document.getElementById('ferry-port-modal-styles')) {
       const style = document.createElement('style');
       style.id = 'ferry-port-modal-styles';
@@ -8808,7 +8818,7 @@ class RPGApplication {
     modal.innerHTML = `
       <div class="ferry-modal-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
-          <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Travessia da Baleia Guardiã</h3>
+          <h3 style="margin:0;font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);font-size:1.25rem;font-weight:800;color:var(--animal-text,#794f27);">Travessia do Baleio</h3>
           <button type="button" id="btn-close-ferry-menu" class="ferry-close-btn" aria-label="Fechar">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
           </button>
@@ -8894,39 +8904,68 @@ class RPGApplication {
         setTimeout(() => {
           btn.classList.remove('is-pressed');
           modal.style.display = 'none';
-          if (fare > 0 && this.blocklySystem) {
-            this.blocklySystem.playerGold = Math.max(0, (this.blocklySystem.playerGold || 0) - fare);
-            this.updateGlobalWalletPills?.();
-            this.saveProgress?.();
-            this.showToast(`Passagem paga ao Barnabé (-${fare} moedas). Boa viagem para ${name}!`, 3000);
-          }
-          this.startFerryVoyage({ tx, ty, name });
+          this.prepareWhaleBoarding({ tx, ty, name, fare });
         }, 110);
       });
     });
   }
 
-  startFerryVoyage(dest) {
-    if (!dest || !this.tileMap || !this.player) return;
-    const ts = this.tileMap.tileSize || 64;
-    const startX = this.player.x + 32;
-    const startY = this.player.y + 32;
-    const endX = dest.tx * ts + 32;
-    const endY = dest.ty * ts + 32;
-
-    // Se já estiver no mesmo porto, apenas avisa
-    if (Math.hypot(endX - startX, endY - startY) < ts * 4) {
-      this.showToast(`Você já está ancorado em ${dest.name}!`, 2600);
+  prepareWhaleBoarding(dest) {
+    if (!dest || !this.tileMap || !this.player || this.ferryVoyage?.active) return;
+    const dock = nearestDock(this.tileMap, this.player);
+    if (!dock) {
+      this.showToast('Aproxime-se do cais para embarcar.');
       return;
     }
+    this.tileMap.whaleDock = { ...dock, dest, opening: 0 };
+    this.showToast('Caminhe até a boca do Baleio no fim do cais para embarcar.', 4500);
+  }
 
-    // Desmonta dragão com segurança antes de embarcar
-    if (this.player.isMounted && this.dragonManager) {
+  updateWhaleBoarding(dt) {
+    const dock = this.tileMap.whaleDock;
+    const player = this.player;
+    const ts = this.tileMap.tileSize;
+    const distance = Math.hypot(player.x + 32 - dock.entryX, player.y + 56 - dock.entryY);
+    if (distance > ts * 11 || this.oceanWhaleGuardian?.isActive() || this.indoorSceneManager?.isInIndoorScene()) {
+      this.tileMap.whaleDock = null;
+      return;
+    }
+    dock.opening = Math.min(1, dock.opening + dt / 0.48);
+    if (dock.opening < 1 || !atBoardingEdge(dock, player, ts) ||
+        this.indoorSceneManager?.isTransitioning() || player.isDialogueActive) return;
+
+    const { dest } = dock;
+    if (dest.fare > (this.blocklySystem?.playerGold || 0)) {
+      this.tileMap.whaleDock = null;
+      this.showToast('Moedas insuficientes para a passagem.');
+      return;
+    }
+    if (player.isMounted && this.dragonManager) {
       this.dragonManager.mode = 'follow';
       this.dragonManager.flightAltitude = 0;
       this.dragonManager.targetFlightAltitude = 0;
-      this.player.isMounted = false;
+      player.isMounted = false;
     }
+    if (dest.fare > 0) {
+      this.blocklySystem.playerGold -= dest.fare;
+      this.updateGlobalWalletPills?.();
+      this.saveProgress?.();
+    }
+    this.ferryVoyage = {
+      active: true, boarding: true, elapsed: 0, dest, dock,
+      fromX: player.x, fromY: player.y
+    };
+  }
+
+  startFerryVoyage(dest, dock) {
+    const ts = this.tileMap.tileSize;
+    const startX = dock.cx;
+    const startY = dock.cy;
+    dock.arrival = nearestDock(this.tileMap, { x: dest.tx * ts, y: dest.ty * ts });
+    const endX = dock.arrival?.cx ?? dest.tx * ts + 32;
+    const endY = dock.arrival?.cy ?? dest.ty * ts + 32;
+    dock.departed = true;
+    this.player.isMoving = false;
 
     // Curva oceânica suave evitando atravessar o miolo das ilhas
     const midX = (startX + endX) * 0.5;
@@ -8949,7 +8988,7 @@ class RPGApplication {
       y: startY,
       prevX: startX,
       prevY: startY,
-      heading: 'east',
+      heading: dock.facing,
       elapsed: 0,
       duration: 2.6,
       wake: []
@@ -8961,6 +9000,27 @@ class RPGApplication {
     if (!v || !v.active) return;
 
     v.elapsed += dt;
+    if (v.boarding) {
+      const { dock } = v;
+      // Cross the edge of the last board before moving deeper into the mouth.
+      const approach = Math.min(1, v.elapsed / 0.43);
+      const step = Math.min(1, Math.max(0, (v.elapsed - 0.43) / 0.46));
+      this.player.animTimer += dt;
+      this.player.isMoving = step < 1;
+      this.player.x = v.fromX + (dock.lipX - 32 - v.fromX) * approach + (dock.mouthX - dock.lipX) * step;
+      this.player.y = v.fromY + (dock.lipY - 60 - v.fromY) * approach + (dock.mouthY - dock.lipY) * step;
+      if (!v.fading && step >= 0.25) {
+        const depart = () => {
+          if (this.ferryVoyage === v) this.startFerryVoyage(v.dest, dock);
+        };
+        if (this.indoorSceneManager) {
+          v.fading = this.indoorSceneManager.playFadeTransition(depart, { message: 'A bordo do Baleio' });
+        } else if (step >= 1) {
+          depart();
+        }
+      }
+      return;
+    }
     const rawT = Math.min(1, v.elapsed / v.duration);
     // Ease-in-out cúbico suave (zarpa acelerando e atraca desacelerando!)
     const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
@@ -9009,6 +9069,7 @@ class RPGApplication {
       this.player.y = v.dest.ty * ts;
       this.camera?.follow(this.player.x + 32, this.player.y + 32, 1.0);
       this.ferryVoyage = null;
+      this.tileMap.whaleDock = null;
       soundFX.playPop(1.3);
       // Sincroniza bioma e inicia imediatamente a música da ilha de destino
       if (this.biomeWeatherController) {
@@ -9031,7 +9092,7 @@ class RPGApplication {
 
   renderFerryVoyage(ctx) {
     const v = this.ferryVoyage;
-    if (!v || !v.active || !this.camera) return;
+    if (!v || !v.active || v.boarding || !this.camera) return;
 
     const zoom = this.camera.zoom || 1;
     const screen = this.camera.worldToScreen(v.x, v.y);
@@ -9050,7 +9111,7 @@ class RPGApplication {
       ctx.fill();
     }
 
-    // 2. Sprite gigante animado da Baleia Guardiã na perspectiva correta (Norte, Sul, Leste ou Oeste espelhado)
+    // 2. Sprite gigante animado do Baleio na perspectiva correta (Norte, Sul, Leste ou Oeste espelhado)
     const spriteId =
       v.heading === 'north' ? 'struct_barnabe_ferry_north' :
       v.heading === 'south' ? 'struct_barnabe_ferry_south' :
@@ -9068,12 +9129,15 @@ class RPGApplication {
       ctx.translate(screen.x, screen.y + bobY);
       ctx.rotate(swimTilt);
       if (v.heading === 'west') ctx.scale(-1, 1);
-      ctx.drawImage(img, -drawW / 2, -drawH * 0.56, drawW, drawH);
+      const sheet = this.assetLoader.getImage(DOCK_SHEETS[v.heading]);
+      ctx.translate(0, -drawH * 0.06);
+      if (sheet?.naturalWidth) drawDockFrame(ctx, sheet, drawW, drawH, v.elapsed, 0);
+      else ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
 
     // 3. Banner aconchegante Animal Island UI no topo da tela
-    const label = `Viajando com a Baleia Guardiã para ${v.dest.name}...`;
+    const label = `Viajando com o Baleio para ${v.dest.name}...`;
     ctx.font = '800 15px "Nunito", sans-serif';
     const tw = ctx.measureText(label).width;
     const bw = tw + 44;

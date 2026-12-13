@@ -765,7 +765,7 @@ export class DialogueAndChatSystem {
         }
         if (npcData.id === 'npc_alligator_ferryman' && callbacks.onOpenFerry) {
           lockedChoices.push({
-            label: 'Ver Baleia Guardiã',
+            label: 'Ver Baleio',
             action: () => {
               this.closeNPCDialogue();
               callbacks.onOpenFerry();

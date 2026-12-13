@@ -2,9 +2,9 @@
  * OceanWhaleGuardian.js - Takuna (Ilha Lua)
  * Barreira oceânica viva e acolhedora: quando o jogador tenta cruzar o mar aberto
  * para uma ilha bloqueada ou atinge os limites externos do oceano (voando ou nadando),
- * a Baleia Guardiã emerge verticalmente de baixo da água de boca aberta, engole
+ * o Baleio emerge verticalmente de baixo da água de boca aberta, engole
  * suavemente o jogador e mergulha de volta. Em seguida, executa um fade-out -> teleporte
- * para a costa segura da ilha atual -> fade-in e abre o diálogo da Baleia Guardiã
+ * para a costa segura da ilha atual -> fade-in e abre o diálogo do Baleio
  * avisando que, por conta de Takuna, é perigoso voar fora das ilhas.
  */
 
@@ -253,15 +253,15 @@ export class OceanWhaleGuardian {
     if (game.dialogueSystem?.startNPCDialogue) {
       game.dialogueSystem.startNPCDialogue(
         {
-          name: 'Baleia Guardiã',
+          name: 'Baleio',
           portraitUrl: WHALE_PORTRAIT_SVG
         },
         pages,
-        [{ label: 'Obrigado, Baleia Guardiã!', value: 'ok' }],
+        [{ label: 'Obrigado, Baleio!', value: 'ok' }],
         null,
         {
           id: 'ocean_whale_guardian',
-          name: 'Baleia Guardiã',
+          name: 'Baleio',
           worldX: game.player?.x ?? this.returnPos.x,
           worldY: game.player?.y ?? this.returnPos.y
         }

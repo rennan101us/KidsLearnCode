@@ -1006,7 +1006,7 @@ export class DragonManager {
       const footY = activePlayer.y + 56;
       if (nextAlt < 35 && activeMap.isPointOverGiantWhale(footX, footY, 22)) {
         if (typeof window !== 'undefined' && window.game?.showToast) {
-          window.game.showToast('Você não pode descer do voo em cima da Baleia Guardiã!', 2400);
+          window.game.showToast('Você não pode descer do voo em cima do Baleio!', 2400);
         }
         return false;
       }
@@ -1048,7 +1048,7 @@ export class DragonManager {
           success: false, 
           blocked: true, 
           reason: overWhale
-            ? 'Você não pode descer do dragão em cima da Baleia Guardiã!'
+            ? 'Você não pode descer do dragão em cima do Baleio!'
             : 'Você não pode descer do dragão sobre a água ou magma!' 
         };
       }

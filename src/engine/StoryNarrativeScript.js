@@ -39,10 +39,10 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
     beat_act1_ready: {
       id: 'beat_act1_ready',
       speakerId: 'npc_alligator_ferryman',
-      speakerName: 'Barnabé — Guia da Baleia Guardiã',
+      speakerName: 'Barnabé — Guia do Baleio',
       pages: [
         `Ora, ora, ${hero}! Você já tem Mochila, Bancada, Frutas Energéticas, Loja aberta e Sylva ao seu lado!`,
-        'A nevasca do Eclipse já permite nossa travessia com a Baleia Guardiã até a Ilha Glacial. As viagens oceânicas e o modo Jogar com Amigos (Co-op) estão oficialmente liberados!',
+        'A nevasca do Eclipse já permite nossa travessia com o Baleio até a Ilha Glacial. As viagens oceânicas e o modo Jogar com Amigos (Co-op) estão oficialmente liberados!',
         'Me procure no cais leste com 30 moedas quando quiser embarcar. Pingo dos Icebergs está esperando por você nas terras geladas!'
       ],
       buttonLabel: 'Rumo à Ilha Glacial!'
@@ -54,7 +54,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Pingo dos Icebergs — Guia Glacial',
       pages: [
         `SPLASH! Você conseguiu acalmar Glacius e restaurou o Cristal de Gelo (1/4), ${hero}!`,
-        'A tempestade de neve recuou e a Baleia Guardiã dos Mares abriu passagem para a próxima ilha do arquipélago.',
+        'A tempestade de neve recuou e o Baleio dos Mares abriu passagem para a próxima ilha do arquipélago.',
         'Volte ao Barnabé no cais: a rota para a Ilha Vulcânica (50 moedas) está liberada! Brutus da Bigorna e Dr. Arquimedes precisam da sua ajuda perto da caldeira de magma.'
       ],
       buttonLabel: 'Seguir para a Ilha Vulcânica!'
@@ -66,7 +66,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
       pages: [
         `Extraordinário, ${hero}! Ignis recuperou a serenidade e o Cristal de Magma (2/4) voltou a pulsar em harmonia!`,
-        'Sinto o código antigo do arquipélago se realinhando. A Baleia Guardiã liberou a rota marítima para leste: a Ilha Tempestuosa.',
+        'Sinto o código antigo do arquipélago se realinhando. O Baleio liberou a rota marítima para leste: a Ilha Tempestuosa.',
         'Fale com Barnabé no cais (75 moedas) para encontrar Kai, o Tubarão das Ondas, energizar o Farol Principal e acalmar Volt!'
       ],
       buttonLabel: 'Rumo à Ilha Tempestuosa!'
@@ -79,7 +79,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       pages: [
         `WOOHOO! Você dominou os raios, acalmou Volt e restaurou o Cristal do Trovão (3/4), ${hero}!`,
         'Olhe para o horizonte: a energia dos três cristais elementais ecoou até a Ilha Lua e despertou Terran, o Guardião da Rocha!',
-        'Retorne à Ilha Lua com a Baleia Guardiã, enfrente Terran em um Duelo de Sintonia para conquistar o 4º Cristal e suba até o Altar da Lua!'
+        'Retorne à Ilha Lua com o Baleio, enfrente Terran em um Duelo de Sintonia para conquistar o 4º Cristal e suba até o Altar da Lua!'
       ],
       buttonLabel: 'Voltar para a Ilha Lua!'
     },
@@ -152,7 +152,7 @@ export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySys
       npc_turtle_elder: `Os cristais já começam a ressoar no Altar da Lua (${crystals}/4). Continue fortalecendo sua equipe de dragões!`,
       npc_rabbit_farmer: `Com ${crystals} Cristal(is) restaurado(s), até os brotos da horta estão crescendo mais felizes!`,
       npc_chameleon_magician: `As cores estão voltando ao arquipélago (${crystals}/4 Cristais)! Precisa de novos trajes no Empório antes da próxima ilha?`,
-      npc_alligator_ferryman: `A Baleia Guardiã está pronta no cais! Com ${crystals}/4 Cristais restaurados, o mar já se abriu para novas rotas!`
+      npc_alligator_ferryman: `O Baleio está pronto no cais! Com ${crystals}/4 Cristais restaurados, o mar já se abriu para novas rotas!`
     };
     if (midJourney[npcId]) return midJourney[npcId];
   }

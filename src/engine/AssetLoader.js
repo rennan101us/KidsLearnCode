@@ -1,3 +1,4 @@
+import { DOCK_SHEETS } from './WhaleDock.js';
 import { dragonFramePath } from './DragonSprites.js';
 import { WATERFALL_SEGMENTS } from './WaterfallRenderer.js';
 import { ISLAND_ART_DIR, cacheIslandFrames, registerIslandArt } from './IslandArt.js';
@@ -2916,7 +2917,7 @@ export class AssetLoader {
   }
 
   async loadAll(onProgress = () => {}) {
-    const urlsToLoad = [];
+    const urlsToLoad = Object.values(DOCK_SHEETS);
 
     for (const tile of this.overworldTiles) {
       if (tile.isInvisibleAsset && !tile.src) {
