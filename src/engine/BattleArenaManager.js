@@ -729,18 +729,19 @@ export class BattleArenaManager {
     this.playerKnockbackVx = 0;
     this.playerKnockbackVy = 0;
 
-    // Limpa todas as partículas, efeitos Sakuga VFX e textos de dano ao encerrar a batalha
+    // Limpa TODAS as partículas de combate, ações pendentes, efeitos Sakuga VFX e textos de dano ao encerrar a batalha
+    this.hitstopTimer = 0;
     if (dragonManager) {
+      if (Array.isArray(dragonManager.combatParticles)) dragonManager.combatParticles.length = 0;
+      if (Array.isArray(dragonManager.pendingTerrainActions)) dragonManager.pendingTerrainActions.length = 0;
       if (Array.isArray(dragonManager.damageNumbers)) dragonManager.damageNumbers.length = 0;
       if (Array.isArray(dragonManager.particles)) dragonManager.particles.length = 0;
       if (Array.isArray(dragonManager.projectiles)) dragonManager.projectiles.length = 0;
       if (dragonManager.sakugaVfx) {
         if (typeof dragonManager.sakugaVfx.clear === 'function') {
           dragonManager.sakugaVfx.clear();
-        } else {
-          if (Array.isArray(dragonManager.sakugaVfx.effects)) dragonManager.sakugaVfx.effects.length = 0;
-          if (Array.isArray(dragonManager.sakugaVfx.activeEffects)) dragonManager.sakugaVfx.activeEffects.length = 0;
-          if (Array.isArray(dragonManager.sakugaVfx.particles)) dragonManager.sakugaVfx.particles.length = 0;
+        } else if (Array.isArray(dragonManager.sakugaVfx.activeEffects)) {
+          dragonManager.sakugaVfx.activeEffects.length = 0;
         }
       }
     }
