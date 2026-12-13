@@ -2034,6 +2034,11 @@ export class TileMap {
       const img = assetLoader.getImage(framePath) || assetLoader.getImage(tileMeta.src);
 
       if (img) {
+        // Preenche o fundo de falésia atrás de escadas de madeira para que a água do mar nunca vaze nas bordas transparentes
+        if (!isReflection && (cell.tileId.startsWith('struct_stairs_wood') || cell.tileId.startsWith('stairs-'))) {
+          ctx.fillStyle = '#7c563a';
+          ctx.fillRect(destX, destY, rawW, rawH);
+        }
         const smoothing = ctx.imageSmoothingEnabled;
         if (tileMeta.isIslandArt) ctx.imageSmoothingEnabled = true;
         const scaleMultiplier = tileMeta.scale || 1.0;
