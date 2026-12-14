@@ -2,7 +2,7 @@ import { DOCK_SHEETS, dockPose, drawDockFrame } from './WhaleDock.js';
 import { loadDragonFrames } from './DragonSprites.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
-import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
+import { MASTER_NPC_CONFIGS, resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 import { WaterWaveRenderer } from './WaterWaveRenderer.js';
 import { WebGLWaterShader } from './WebGLWaterShader.js';
@@ -1923,7 +1923,7 @@ export class TileMap {
       }
 
       const npcData = getNPCData(cell.tileId);
-      const avatarConfig = npcData?.avatarConfig || MASTER_NPC_CONFIGS[cell.tileId] || (cell.tileId.startsWith('npc_') || cell.tileId.startsWith('char_') ? DEFAULT_AVATAR_CONFIG : null);
+      const avatarConfig = resolveHeroAppearance(cell.tileId, npcData?.avatarConfig) || (cell.tileId.startsWith('npc_') || cell.tileId.startsWith('char_') ? DEFAULT_AVATAR_CONFIG : null);
       if (avatarConfig && this.avatarRenderer) {
         const avatarScale = 0.33;
         const targetX = destX + 32;

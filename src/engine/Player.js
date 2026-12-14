@@ -1,7 +1,7 @@
 import { PLAYABLE_HEROES } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
-import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
+import { resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
 
 export class Player {
   constructor(x = 320, y = 320, heroId = 'custom_avatar') {
@@ -766,10 +766,9 @@ export class Player {
     }
 
     // 2. Se for Avatar Modular (Customizável ou Herói com AvatarConfig), renderiza via Modular Cutout Engine
-    const heroAvatarCfg = this.customAvatarConfig || MASTER_NPC_CONFIGS[this.heroId];
-    const isModular = (this.heroId === 'custom_avatar' || !!this.customAvatarConfig || !!MASTER_NPC_CONFIGS[this.heroId]);
+    const heroAvatarCfg = resolveHeroAppearance(this.heroId, this.customAvatarConfig);
 
-    if (isModular && this.modularAvatarRenderer) {
+    if (heroAvatarCfg && this.modularAvatarRenderer) {
       let animState = 'idle';
       let renderDir = dir;
       let animTime = this.animTimer;
@@ -972,10 +971,9 @@ export class Player {
     const renderH = this.height * s;
 
     // 1. Modular Cutout Avatar (Custom Avatar or Hero with Modular Appearance)
-    const heroAvatarCfg = this.customAvatarConfig || MASTER_NPC_CONFIGS[this.heroId];
-    const isModular = (this.heroId === 'custom_avatar' || !!this.customAvatarConfig || !!MASTER_NPC_CONFIGS[this.heroId]);
+    const heroAvatarCfg = resolveHeroAppearance(this.heroId, this.customAvatarConfig);
 
-    if (isModular && this.modularAvatarRenderer) {
+    if (heroAvatarCfg && this.modularAvatarRenderer) {
       const avatarScale = 0.315 * s;
       const targetX = centerX;
       const targetY = centerY + (20 * s) - (265 * avatarScale);

@@ -6,6 +6,8 @@
  * narizes, bocas, bochechas, roupas e acessórios.
  */
 
+import { islandHairLooks, islandHairStart, islandColorStart } from './Arcos.js';
+import { defaultAdventurerLook, islandOutfits, playerLook } from './ArcosPlayer.js';
 import {
   SKIN_TONES,
   HAIR_COLORS,
@@ -483,6 +485,30 @@ export const MASTER_NPC_CONFIGS = {
     glassesStyle: 'none'
   }
 };
+
+// Os looks oficiais e os trajes da personalização usam as mesmas peças.
+for (const profile of Object.values(MASTER_NPC_CONFIGS)) {
+  const outfit = islandOutfits.find(({ label }) => label === profile.name);
+  const hair = islandHairLooks.find(([label]) => label === profile.name);
+  if (!outfit || !hair) continue;
+  profile.arcos = playerLook({
+    ...outfit.clothes,
+    hair: islandHairStart + hair[1],
+    color: islandColorStart + hair[2],
+    skinHex: profile.skinTone,
+    eyesHex: profile.eyeColor,
+  });
+}
+
+const defaultAdventurerAppearance = {
+  ...DEFAULT_AVATAR_CONFIG,
+  arcos: playerLook(defaultAdventurerLook),
+};
+
+export function resolveHeroAppearance(heroId, customAvatar) {
+  const official = Object.hasOwn(MASTER_NPC_CONFIGS, heroId) ? MASTER_NPC_CONFIGS[heroId] : null;
+  return official || customAvatar || (heroId === 'custom_avatar' ? defaultAdventurerAppearance : null);
+}
 
 /**
  * Gera determinística e consistentemente a configuração de aparência de qualquer NPC.

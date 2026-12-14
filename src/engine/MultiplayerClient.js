@@ -6,7 +6,7 @@ import { loadDragonFrames } from './DragonSprites.js';
  */
 
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
-import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
+import { resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 import { DRAGON_CATALOG, getDragonMountLayout, getDragonSpriteLayout } from './DragonManager.js';
 import { P2PManager } from './P2PManager.js';
@@ -659,7 +659,7 @@ export class MultiplayerClient {
   renderRemoteRider(ctx, player, assetLoader, centerX, centerY, dir = 'south', scaleMultiplier = 0.88) {
     const s = (player.scale || 1.0) * scaleMultiplier;
     const heroId = player.heroId || 'char_wolf_hunter_m';
-    const avatarConfig = player.avatarConfig || MASTER_NPC_CONFIGS[heroId] || DEFAULT_AVATAR_CONFIG;
+    const avatarConfig = resolveHeroAppearance(heroId, player.avatarConfig) || DEFAULT_AVATAR_CONFIG;
 
     if (this.avatarRenderer) {
       const avatarScale = 0.315 * s;
@@ -820,7 +820,7 @@ export class MultiplayerClient {
       }
 
       // 2. Modular Cutout Avatar Engine (Renderiza o avatar fiel do jogador ou herói a pé)
-      const avatarConfig = player.avatarConfig || MASTER_NPC_CONFIGS[heroId] || DEFAULT_AVATAR_CONFIG;
+      const avatarConfig = resolveHeroAppearance(heroId, player.avatarConfig) || DEFAULT_AVATAR_CONFIG;
       if (this.avatarRenderer) {
         let animState = 'idle';
         if (player.isSprinting && player.isMoving) animState = 'run';

@@ -1,11 +1,11 @@
-import { draw, fields, islandClothes, islandTopStart, preset, states, svg } from './Arcos.js';
+import { draw, fields, islandClothes, islandHairLooks, islandHairStart, islandColorStart, islandTopStart, preset, states, svg } from './Arcos.js';
 
 export const playerFields = {
   ...fields,
   glasses: ['Óculos', 'Sem óculos', 'Redondos', 'Retangulares', 'Ovais', 'Óculos escuros'],
   hat: ['Cabeça', 'Sem adereço', 'Boina', 'Faixa com laço', 'Presilhas duplas',
     'Lápis de carpinteiro', 'Presilha de Flora', 'Quepe náutico', 'Gorro com pompom',
-    'Fita de Lyra', 'Laço de meia-lua', 'Asinha dourada', 'Losango lunar'],
+    'Fita de Lyra', 'Laço de meia-lua', 'Asinha dourada', 'Coroa lunar', 'Óculos de surf no cabelo'],
   neckwear: ['Pescoço', 'Sem adereço', 'Lenço', 'Gravata-borboleta', 'Gargantilha com rebites',
     'Cachecol de Pingo', 'Colar de concha', 'Gola rúnica', 'Colar de contas',
     'Ombreira de pelúcia e lenço', 'Gola alta com broche de morcego', 'Gola de renda', 'Lenço com pena'],
@@ -38,6 +38,14 @@ export const islandOutfits = islandClothes.map(([
   label,
   clothes: { top: islandTopStart + index, trousers, bottomHex, laces, shoeHex, ...accessories },
 }));
+
+const adventurerOutfit = islandOutfits.find(({ label }) => label === 'Aventureiro');
+const [, adventurerHair, adventurerHairColor] = islandHairLooks.find(([label]) => label === 'Aventureiro Padrão');
+export const defaultAdventurerLook = {
+  ...adventurerOutfit.clothes,
+  hair: islandHairStart + adventurerHair,
+  color: islandColorStart + adventurerHairColor,
+};
 
 // Only known choices and literal colours may reach inline SVG from a saved profile.
 export function playerLook(saved = {}) {

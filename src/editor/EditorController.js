@@ -1,7 +1,7 @@
 import { waterfallSegment } from '../engine/WaterfallRenderer.js';
 import { UndoRedoManager } from '../engine/UndoRedoManager.js';
 import { getNPCData } from '../engine/CharacterRegistry.js';
-import { MASTER_NPC_CONFIGS } from '../engine/animation/NPCAppearanceGenerator.js';
+import { MASTER_NPC_CONFIGS, resolveHeroAppearance } from '../engine/animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from '../engine/animation/AvatarConfig.js';
 
 export class EditorController {
@@ -1182,7 +1182,7 @@ export class EditorController {
           const avatarScale = 0.33;
           const targetX = dx + 32;
           const targetY = dy + 60 - (265 * avatarScale);
-          const avatarConfig = this.player?.customAvatarConfig || (this.player?.heroId && MASTER_NPC_CONFIGS[this.player.heroId]) || DEFAULT_AVATAR_CONFIG;
+          const avatarConfig = resolveHeroAppearance(this.player?.heroId, this.player?.customAvatarConfig) || DEFAULT_AVATAR_CONFIG;
           this.tileMap.avatarRenderer.render(
             ctx,
             targetX,
@@ -1201,7 +1201,7 @@ export class EditorController {
         const isNpcMeta = dtData.tileId.startsWith('npc_') || dtData.tileId.startsWith('char_') || (meta && (meta.isCharacter && (meta.characterType === 'npc' || meta.characterType === 'hero' || meta.isNPC)));
         if (isNpcMeta && this.tileMap.avatarRenderer) {
           const npcData = getNPCData(dtData.tileId);
-          const avatarConfig = npcData?.avatarConfig || (MASTER_NPC_CONFIGS && MASTER_NPC_CONFIGS[dtData.tileId]?.avatarConfig) || DEFAULT_AVATAR_CONFIG;
+          const avatarConfig = resolveHeroAppearance(dtData.tileId, npcData?.avatarConfig) || DEFAULT_AVATAR_CONFIG;
           const avatarScale = 0.33;
           const targetX = dx + 32;
           const targetY = dy + 60 - (265 * avatarScale);

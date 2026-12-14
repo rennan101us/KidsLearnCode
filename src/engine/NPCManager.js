@@ -14,7 +14,7 @@
 
 import { CharacterRegistry, getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
-import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
+import { MASTER_NPC_CONFIGS, resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 
 export class NPCEntity {
@@ -31,7 +31,7 @@ export class NPCEntity {
     this.data = npcData || getNPCData(tileId);
     this.name = this.data?.name || tileId;
     this.timeOfDay = this.data?.timeOfDay || 'both'; // 'day' | 'night' | 'both'
-    this.avatarConfig = this.data?.avatarConfig || MASTER_NPC_CONFIGS[tileId] || DEFAULT_AVATAR_CONFIG;
+    this.avatarConfig = resolveHeroAppearance(tileId, this.data?.avatarConfig) || DEFAULT_AVATAR_CONFIG;
 
     // Estado da FSM: 'idle' | 'wander' | 'admire' | 'talking' | 'evade'
     this.state = 'idle';
