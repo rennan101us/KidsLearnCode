@@ -282,9 +282,17 @@ export class Minimap {
         if (dragonQuickHud) dragonQuickHud.style.display = 'none';
       } else {
         this.expandedModal.classList.remove('active');
-        if (skillBar) skillBar.style.display = 'flex';
         if (quickHud) quickHud.style.display = 'flex';
-        if (dragonQuickHud) dragonQuickHud.style.display = 'flex';
+        if (window.game?.updateDragonSkillBar) {
+          window.game.updateDragonSkillBar();
+        } else if (skillBar) {
+          skillBar.style.display = 'flex';
+        }
+        if (window.game?.updateDragonQuickHUD) {
+          window.game.updateDragonQuickHUD();
+        } else if (dragonQuickHud) {
+          dragonQuickHud.style.display = 'flex';
+        }
       }
     }
   }

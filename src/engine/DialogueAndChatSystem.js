@@ -667,7 +667,7 @@ export class DialogueAndChatSystem {
   }
 
   // Exibe uma cena narrativa linear da campanha (Prólogo, Marcos de Ato, Cristais e Clímax)
-  playStoryBeat(beatData, onComplete = null) {
+  playStoryBeat(beatData, onComplete = null, anchorNpc = null) {
     if (!beatData || !Array.isArray(beatData.pages) || beatData.pages.length === 0) {
       onComplete?.();
       return;
@@ -699,8 +699,14 @@ export class DialogueAndChatSystem {
       }
     ];
 
-    this.activeNpc = null;
-    this.startNPCDialogue(speakerMeta, beatData.pages, choices, null, null);
+    this.activeNpc = anchorNpc
+      ? {
+          ...anchorNpc,
+          worldX: anchorNpc.worldX ?? anchorNpc.x ?? (anchorNpc.tx ? anchorNpc.tx * 64 : 0),
+          worldY: anchorNpc.worldY ?? anchorNpc.y ?? (anchorNpc.ty ? anchorNpc.ty * 64 : 0)
+        }
+      : null;
+    this.startNPCDialogue(speakerMeta, beatData.pages, choices, null, this.activeNpc);
   }
 
   // Open complete NPC conversation with structured, paginated speech bubbles

@@ -136,6 +136,11 @@ export class FeatureUnlockManager {
     if (mountBtn && isPlay && !this.isUnlocked('dragons')) {
       mountBtn.style.display = 'none';
     }
+
+    const dragonQuickHud = document.getElementById('dragon-quick-hud');
+    if (dragonQuickHud && isPlay && !this.isUnlocked('dragons')) {
+      dragonQuickHud.style.display = 'none';
+    }
   }
 
   exportState() {

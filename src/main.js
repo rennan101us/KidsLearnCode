@@ -423,14 +423,23 @@ class RPGApplication {
         this.setInventoryDockState?.('compact', false);
       }
 
-      if (npc?.id) {
+      if (npc?.entityRef) {
+        npc.entityRef.state = 'talking';
+        npc.entityRef.direction = this.npcManager?.getDirectionTowards?.(npc.entityRef.x, npc.entityRef.y, this.player.x, this.player.y) || npc.entityRef.direction;
+        npc.entityRef.targetX = npc.entityRef.x;
+        npc.entityRef.targetY = npc.entityRef.y;
+      } else if (npc?.id) {
         this.npcManager?.startDialogue(npc.id, this.player.x, this.player.y);
       }
       this.dialogueSystem.setCameraRef?.(this.camera);
       this.tutorialManager?.onNPCDialogueOpened(npc?.id);
     };
     this.dialogueSystem.onDialogueClose = () => {
-      if (this.activeDialogueNPC?.id) {
+      if (this.activeDialogueNPC?.entityRef) {
+        this.activeDialogueNPC.entityRef.state = 'idle';
+        this.activeDialogueNPC.entityRef.pauseAfterDialogueTimer = 2.0;
+        this.activeDialogueNPC.entityRef.stateTimer = 2.5 + Math.random() * 3.0;
+      } else if (this.activeDialogueNPC?.id) {
         this.npcManager?.endDialogue(this.activeDialogueNPC.id);
       }
       this.player.isDialogueActive = false;
@@ -10724,8 +10733,11 @@ class RPGApplication {
 
     this.updateDragonQuickHUD = () => {
       if (!quickHud || !this.dragonManager) return;
-      if (this.mode !== 'play') {
+      const party = this.dragonManager.getParty?.() || [];
+      const dragonsUnlocked = this.featureUnlockManager ? this.featureUnlockManager.isUnlocked('dragons') : true;
+      if (this.mode !== 'play' || party.length === 0 || !dragonsUnlocked) {
         quickHud.style.display = 'none';
+        lastFormationState = '';
         return;
       }
 
@@ -11524,11 +11536,63 @@ class RPGApplication {
         this.player.isDialogueActive = true;
         this.player.resetKeys?.();
       }
+
+      let anchorNpc = null;
+      if (beat.speakerId && this.npcManager?.entities && this.player) {
+        let nearestNpc = null;
+        let nearestDist = Infinity;
+        for (const npc of this.npcManager.entities.values()) {
+          if (npc.id === beat.speakerId || npc.tileId === beat.speakerId) {
+            const dist = Math.hypot((npc.x ?? 0) - this.player.x, (npc.y ?? 0) - this.player.y);
+            if (dist < nearestDist) {
+              nearestDist = dist;
+              nearestNpc = npc;
+            }
+          }
+        }
+
+        if (nearestNpc) {
+          if (beatId === 'prologue_eclipse') {
+            if (typeof nearestNpc.homeX === 'number' && typeof nearestNpc.homeY === 'number') {
+              nearestNpc.x = nearestNpc.homeX;
+              nearestNpc.y = nearestNpc.homeY;
+            }
+            nearestNpc.state = 'talking';
+            nearestNpc.targetX = nearestNpc.x;
+            nearestNpc.targetY = nearestNpc.y;
+            nearestNpc.direction = this.npcManager.getDirectionTowards(
+              nearestNpc.x,
+              nearestNpc.y,
+              this.player.x,
+              this.player.y
+            );
+            this.player.direction = this.npcManager.getDirectionTowards(
+              this.player.x,
+              this.player.y,
+              nearestNpc.x,
+              nearestNpc.y
+            );
+            nearestDist = Math.hypot(nearestNpc.x - this.player.x, nearestNpc.y - this.player.y);
+          }
+
+          if (beatId === 'prologue_eclipse' || nearestDist <= 520) {
+            anchorNpc = {
+              id: nearestNpc.id || beat.speakerId,
+              tileId: nearestNpc.tileId || beat.speakerId,
+              name: nearestNpc.name || beat.speakerName,
+              worldX: nearestNpc.x,
+              worldY: nearestNpc.y,
+              entityRef: nearestNpc
+            };
+          }
+        }
+      }
+
       this.dialogueSystem.playStoryBeat(beat, () => {
         if (this.player) this.player.isDialogueActive = false;
         this.triggerAutoSave?.();
         onComplete?.();
-      });
+      }, anchorNpc);
       return true;
     };
 
