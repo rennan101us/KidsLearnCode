@@ -489,10 +489,17 @@ class RPGApplication {
       // Ativa proteções de segurança
       try { securityManager.init(); } catch (e) { console.warn('SecurityManager init:', e); }
 
-      // Initialize Storage & Supabase in parallel
+      // Initialize Storage & Firebase in parallel (bounded by timeout so Firestore/IndexedDB stalls never freeze boot)
+      const withBootTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((resolve) => setTimeout(() => {
+          console.warn(`[Init] ${label} excedeu ${ms}ms — continuando inicialização.`);
+          resolve(null);
+        }, ms))
+      ]);
       await Promise.allSettled([
-        this.storageManager.init().catch(e => console.warn('StorageManager error:', e)),
-        this.supabaseClient.init().catch(e => console.warn('SupabaseClient error:', e))
+        withBootTimeout(this.storageManager.init().catch(e => console.warn('StorageManager error:', e)), 5000, 'StorageManager.init'),
+        withBootTimeout(this.supabaseClient.init().catch(e => console.warn('SupabaseClient error:', e)), 6000, 'FirebaseClient.init')
       ]);
 
       if (this.multiplayerClient) {
@@ -666,7 +673,15 @@ class RPGApplication {
     const loadingScreen = document.getElementById('loading-screen');
     if (loadingScreen && loadingScreen.style.display !== 'none') {
       clearTimeout(forceHideTimer);
-      await window.pageTransition(hideLoader);
+      if (typeof window.pageTransition === 'function') {
+        try {
+          await window.pageTransition(hideLoader);
+        } catch {
+          hideLoader();
+        }
+      } else {
+        hideLoader();
+      }
     }
   }
 
@@ -3143,7 +3158,14 @@ class RPGApplication {
 
   async loadGameFromStorage() {
     try {
-      let data = await this.storageManager.loadGame();
+      const withLoadTimeout = (promise, ms, label) => Promise.race([
+        promise,
+        new Promise((resolve) => setTimeout(() => {
+          console.warn(`[WorldSync] ${label} excedeu ${ms}ms — usando fallback local.`);
+          resolve(null);
+        }, ms))
+      ]);
+      let data = await withLoadTimeout(this.storageManager.loadGame().catch(() => null), 4000, 'storageManager.loadGame');
 
       // Busca o mapa oficial empacotado (sempre sem cache HTTP) em paralelo com nuvem/Firestore
       let defaultMap = null;
@@ -3158,8 +3180,8 @@ class RPGApplication {
           : null;
         const isUserLoggedIn = Boolean(currentUid);
         const [cloudDataResult, globalMapResult, defaultMapResult] = await Promise.allSettled([
-          isUserLoggedIn ? this.supabaseClient.loadCloudGame() : Promise.resolve(null),
-          this.supabaseClient.loadGlobalWorldMap(),
+          isUserLoggedIn ? withLoadTimeout(this.supabaseClient.loadCloudGame(), 6000, 'loadCloudGame') : Promise.resolve(null),
+          withLoadTimeout(this.supabaseClient.loadGlobalWorldMap(), 6000, 'loadGlobalWorldMap'),
           defaultMapPromise
         ]);
 
@@ -3247,7 +3269,7 @@ class RPGApplication {
           data.map = chosenMap;
           data.savedAt = Math.max(data.savedAt || 0, Date.now());
         }
-        await this.storageManager.saveGame(data);
+        await withLoadTimeout(this.storageManager.saveGame(data).catch(() => null), 4000, 'storageManager.saveGame');
 
         // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore, publica automaticamente na nuvem para todos!
         if (chosenSource === 'default_world_update' && this.supabaseClient?.user?.role === 'admin' && defaultVersion > cloudGlobalVersion) {
