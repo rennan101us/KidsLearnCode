@@ -88,6 +88,16 @@ export class FirebaseClient {
     this._authUnsubscribe = null;
     this._globalMapUnsubscribe = null;
     this._isSigningUp = false;
+    this._isSigningIn = false;
+
+    // Controle de sessão única por conta (1 aparelho ativo por vez)
+    this.SESSION_HEARTBEAT_INTERVAL_MS = 30000;
+    this.SESSION_EXPIRY_MS = 90000;
+    this.localSessionId = this._getOrCreateLocalSessionId();
+    this._sessionHeartbeatTimer = null;
+    this._sessionUnsubscribe = null;
+    this._sessionDisplaced = false;
+    this._pendingSessionConflict = null;
 
     this.onRemotePlayerUpdateCallback = null;
     this.onChatMessageCallback = null;
@@ -107,9 +117,263 @@ export class FirebaseClient {
     this._bindLifecycleFlush();
   }
 
+  _getOrCreateLocalSessionId() {
+    const storageKey = 'klc_active_session_id_v1';
+    try {
+      const existing = window.sessionStorage?.getItem(storageKey);
+      if (existing && existing.length > 8 && existing.length <= 128) {
+        return existing;
+      }
+      const rand = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+      const id = `sess_${rand}`.slice(0, 120);
+      window.sessionStorage?.setItem(storageKey, id);
+      return id;
+    } catch (_) {
+      return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+  }
+
+  _detectSessionDeviceInfo() {
+    if (typeof window === 'undefined') {
+      return { deviceType: 'desktop', platform: 'Web' };
+    }
+    const ua = navigator.userAgent || '';
+    const isMobile = Boolean(
+      document.body?.classList?.contains('is-mobile-device')
+      || /iPhone|iPod|Windows Phone|Android.*Mobile/i.test(ua)
+    );
+    let platform = 'PC Web';
+    if (/iPhone|iPod/i.test(ua)) platform = 'iPhone';
+    else if (/iPad/i.test(ua)) platform = 'iPad';
+    else if (/Android/i.test(ua)) platform = isMobile ? 'Android Mobile' : 'Android Tablet';
+    else if (/Mac/i.test(ua)) platform = 'Mac Web';
+    else if (/Win/i.test(ua)) platform = 'Windows Web';
+    else if (/Linux/i.test(ua)) platform = 'Linux Web';
+    return {
+      deviceType: isMobile ? 'mobile' : 'desktop',
+      platform: platform.slice(0, 64)
+    };
+  }
+
+  hasOtherActiveSession(profile) {
+    const session = profile?.activeSession;
+    if (!session || typeof session !== 'object') return false;
+    if (!session.sessionId || session.sessionId === this.localSessionId) return false;
+    const heartbeatAt = Number(session.heartbeatAt || 0);
+    if (!Number.isFinite(heartbeatAt) || heartbeatAt <= 0) return false;
+    const ageMs = Date.now() - heartbeatAt;
+    // Considera ativa se o heartbeat foi recebido dentro da janela de expiração (90s)
+    // Tolera pequena diferença de relógio de até 15s no futuro
+    return ageMs > -15000 && ageMs < this.SESSION_EXPIRY_MS;
+  }
+
+  async claimActiveSession(uidOverride = null) {
+    const uid = uidOverride || this.user?.uid || this.auth?.currentUser?.uid;
+    if (!uid) return false;
+    this._sessionDisplaced = false;
+    const { deviceType, platform } = this._detectSessionDeviceInfo();
+    const sessionPayload = {
+      sessionId: this.localSessionId,
+      deviceType,
+      platform,
+      heartbeatAt: Math.floor(Date.now()),
+      updatedAt: serverTimestamp()
+    };
+    try {
+      const userRef = doc(this.db, 'users', uid);
+      await updateDoc(userRef, {
+        activeSession: sessionPayload,
+        isOnline: true,
+        lastOnline: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      if (this.profile) {
+        this.profile.activeSession = { ...sessionPayload, updatedAt: Date.now() };
+      }
+      this._startSessionHeartbeat(uid);
+      this._startSessionWatcher(uid);
+      return true;
+    } catch (err) {
+      console.warn('[FirebaseClient] Falha ao registrar activeSession:', err);
+      return false;
+    }
+  }
+
+  _startSessionHeartbeat(uidOverride = null) {
+    this._stopSessionHeartbeat();
+    const uid = uidOverride || this.user?.uid || this.auth?.currentUser?.uid;
+    if (!uid) return;
+    this._sessionHeartbeatTimer = setInterval(async () => {
+      if (this._sessionDisplaced || !this.user?.uid || this.user.uid !== uid) {
+        this._stopSessionHeartbeat();
+        return;
+      }
+      const { deviceType, platform } = this._detectSessionDeviceInfo();
+      try {
+        const userRef = doc(this.db, 'users', uid);
+        await updateDoc(userRef, {
+          activeSession: {
+            sessionId: this.localSessionId,
+            deviceType,
+            platform,
+            heartbeatAt: Math.floor(Date.now()),
+            updatedAt: serverTimestamp()
+          },
+          isOnline: true,
+          lastOnline: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('[FirebaseClient] Heartbeat de sessão falhou:', err?.message || err);
+      }
+    }, this.SESSION_HEARTBEAT_INTERVAL_MS);
+  }
+
+  _stopSessionHeartbeat() {
+    if (this._sessionHeartbeatTimer) {
+      clearInterval(this._sessionHeartbeatTimer);
+      this._sessionHeartbeatTimer = null;
+    }
+  }
+
+  _startSessionWatcher(uidOverride = null) {
+    this._stopSessionWatcher();
+    const uid = uidOverride || this.user?.uid || this.auth?.currentUser?.uid;
+    if (!uid || !this.db) return;
+    const userRef = doc(this.db, 'users', uid);
+    this._sessionUnsubscribe = onSnapshot(userRef, (snap) => {
+      if (!snap.exists() || this._sessionDisplaced) return;
+      const data = snap.data();
+      const remoteSession = data?.activeSession;
+      if (
+        remoteSession
+        && typeof remoteSession === 'object'
+        && remoteSession.sessionId
+        && remoteSession.sessionId !== this.localSessionId
+      ) {
+        this._handleSessionDisplaced(remoteSession);
+      }
+    }, (err) => {
+      console.warn('[FirebaseClient] Listener de sessão única interrompido:', err?.message || err);
+    });
+  }
+
+  _stopSessionWatcher() {
+    if (this._sessionUnsubscribe) {
+      this._sessionUnsubscribe();
+      this._sessionUnsubscribe = null;
+    }
+  }
+
+  async _handleSessionDisplaced(newSession) {
+    if (this._sessionDisplaced) return;
+    this._sessionDisplaced = true;
+    this._stopSessionHeartbeat();
+    this._stopSessionWatcher();
+    this.unsubscribePlaytimeUpdates();
+    if (this._globalMapUnsubscribe) {
+      this._globalMapUnsubscribe();
+      this._globalMapUnsubscribe = null;
+    }
+    try {
+      this.multiplayerClient?.disconnect?.();
+    } catch (_) {}
+    try {
+      await fbSignOut(this.auth);
+    } catch (err) {
+      console.warn('[FirebaseClient] Erro ao encerrar auth após troca de aparelho:', err);
+    }
+    this.user = null;
+    this.profile = null;
+    this.playtimeStatus = null;
+    this.lastSavedFingerprint = null;
+    this.notifyAuthChange('SESSION_KICKED', { newSession });
+  }
+
+  async confirmSessionTakeover() {
+    const pending = this._pendingSessionConflict;
+    const fbUser = this.auth?.currentUser;
+    if (!fbUser) {
+      this._pendingSessionConflict = null;
+      return { success: false, error: 'Sessão expirada. Faça login novamente.' };
+    }
+    this._pendingSessionConflict = null;
+    this._isSigningIn = true;
+    try {
+      const profile = pending?.profile || await this._loadOrEnsureUserProfile(fbUser);
+      const isMinor = Boolean(profile?.isMinor);
+      const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
+      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
+      if (paymentRec?.active && profile) {
+        profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      }
+      const isAdmin = this.isAdminUser(fbUser, profile);
+      const emailVerified = Boolean((!isMinor && fbUser.emailVerified) || fsVerify.fullyVerified || isAdmin);
+
+      this.profile = profile;
+      this.user = {
+        id: fbUser.uid,
+        uid: fbUser.uid,
+        email: fbUser.email,
+        emailVerified,
+        role: profile?.role || 'player',
+        nickname: profile?.nickname || fbUser.displayName || 'Aventureiro',
+        isGuest: false
+      };
+
+      const parentEmail = profile?.parentEmail ? String(profile.parentEmail).trim().toLowerCase() : null;
+      const routedToParent = Boolean(parentEmail);
+      const cleanEmail = String(fbUser.email || '').trim().toLowerCase();
+      const confirmTarget = routedToParent ? parentEmail : cleanEmail;
+      const requiresConfirmation = !isAdmin && !emailVerified;
+      const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
+
+      await this.claimActiveSession(fbUser.uid);
+      const playtimeStatus = await this.fetchPlaytimeStatus();
+      this.notifyAuthChange('SIGNED_IN', {
+        user: this.user,
+        profile: this.profile,
+        playtimeStatus
+      });
+
+      return {
+        success: true,
+        user: this.user,
+        profile: this.profile,
+        playtimeStatus,
+        requiresConfirmation,
+        requiresPayment,
+        confirmTarget,
+        isMinor: Boolean(isMinor || routedToParent),
+        parentEmail
+      };
+    } catch (err) {
+      return { success: false, error: translateFirebaseAuthError(err) };
+    } finally {
+      this._isSigningIn = false;
+    }
+  }
+
+  async cancelSessionTakeover() {
+    this._pendingSessionConflict = null;
+    this._stopSessionHeartbeat();
+    this._stopSessionWatcher();
+    try {
+      await fbSignOut(this.auth);
+    } catch (_) {}
+    this.user = null;
+    this.profile = null;
+    this.playtimeStatus = null;
+    this.notifyAuthChange('SIGNED_OUT', { reason: 'session_conflict_cancelled' });
+    return { success: true };
+  }
+
   _bindLifecycleFlush() {
     if (typeof window === 'undefined') return;
     const flushNow = () => {
+      if (this._sessionDisplaced) return;
       if (this._pendingPlaytimeMinutes > 0 && this.user && !this.user.isGuest) {
         this._flushPlaytimeToFirestore(this._pendingPlaytimeMinutes).catch(() => {});
         this._pendingPlaytimeMinutes = 0;
@@ -134,9 +398,8 @@ export class FirebaseClient {
     this.initPromise = new Promise((resolve) => {
       let resolved = false;
       this._authUnsubscribe = onAuthStateChanged(this.auth, async (fbUser) => {
-        if (this._isSigningUp) {
-          // Evita race condition durante signUp(): o próprio signUp cria o perfil completo
-          // (incluindo isMinor e parentEmail), envia o e-mail para o destino correto e notifica os listeners.
+        if (this._isSigningUp || this._isSigningIn) {
+          // Evita race condition durante signUp()/signIn()
           return;
         }
         if (fbUser) {
@@ -150,6 +413,26 @@ export class FirebaseClient {
               if (!resolved) {
                 resolved = true;
                 resolve({ success: false, user: null, isConfigured: true, error: 'Conta suspensa.' });
+              }
+              return;
+            }
+
+            // Verifica se já existe sessão ativa em outro aparelho antes de assumir a conta
+            if (this.hasOtherActiveSession(profile)) {
+              this._pendingSessionConflict = { uid: fbUser.uid, profile };
+              this.notifyAuthChange('SESSION_CONFLICT', {
+                activeSession: profile.activeSession,
+                profile
+              });
+              if (!resolved) {
+                resolved = true;
+                resolve({
+                  success: false,
+                  user: null,
+                  isConfigured: true,
+                  sessionConflict: true,
+                  activeSession: profile.activeSession
+                });
               }
               return;
             }
@@ -170,8 +453,8 @@ export class FirebaseClient {
               isGuest: false
             };
 
-            // Atualiza presença leve no login
-            this._touchOnlinePresence(true).catch(() => {});
+            // Registra sessão ativa neste aparelho + heartbeat + listener em tempo real
+            await this.claimActiveSession(fbUser.uid);
             this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
 
             if (!resolved) {
@@ -522,7 +805,8 @@ export class FirebaseClient {
     }
   }
 
-  async signIn(email, password) {
+  async signIn(email, password, { forceTakeover = false } = {}) {
+    this._isSigningIn = true;
     try {
       const cleanEmail = String(email || '').trim().toLowerCase();
       const cred = await signInWithEmailAndPassword(this.auth, cleanEmail, password);
@@ -534,6 +818,16 @@ export class FirebaseClient {
         return {
           success: false,
           error: 'Sua conta foi suspensa. Entre em contato com o suporte.'
+        };
+      }
+
+      if (!forceTakeover && this.hasOtherActiveSession(profile)) {
+        this._pendingSessionConflict = { uid: fbUser.uid, profile };
+        return {
+          success: false,
+          sessionConflict: true,
+          activeSession: profile.activeSession,
+          error: 'Sua conta já está ativa em outro aparelho.'
         };
       }
 
@@ -563,7 +857,7 @@ export class FirebaseClient {
       const requiresConfirmation = !isAdmin && !emailVerified;
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
-      this._touchOnlinePresence(true).catch(() => {});
+      await this.claimActiveSession(fbUser.uid);
       const playtimeStatus = await this.fetchPlaytimeStatus();
       this.notifyAuthChange('SIGNED_IN', {
         user: this.user,
@@ -592,6 +886,8 @@ export class FirebaseClient {
         success: false,
         error: translateFirebaseAuthError(err)
       };
+    } finally {
+      this._isSigningIn = false;
     }
   }
 
@@ -813,13 +1109,23 @@ export class FirebaseClient {
     }
   }
 
-  async signOut() {
+  async signOut({ clearRemoteSession = true } = {}) {
+    this._stopSessionHeartbeat();
+    this._stopSessionWatcher();
     try {
-      if (this._pendingPlaytimeMinutes > 0 && this.user?.uid) {
+      if (!this._sessionDisplaced && this._pendingPlaytimeMinutes > 0 && this.user?.uid) {
         await this._flushPlaytimeToFirestore(this._pendingPlaytimeMinutes).catch(() => {});
         this._pendingPlaytimeMinutes = 0;
       }
-      await this._touchOnlinePresence(false).catch(() => {});
+      if (clearRemoteSession && !this._sessionDisplaced && this.user?.uid) {
+        const userRef = doc(this.db, 'users', this.user.uid);
+        await updateDoc(userRef, {
+          activeSession: null,
+          isOnline: false,
+          lastOnline: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
       if (this._globalMapUnsubscribe) {
         this._globalMapUnsubscribe();
         this._globalMapUnsubscribe = null;
@@ -829,6 +1135,7 @@ export class FirebaseClient {
       console.warn('[FirebaseClient] Erro ao sair:', err);
     }
     this.unsubscribePlaytimeUpdates();
+    this._pendingSessionConflict = null;
     this.user = null;
     this.profile = null;
     this.playtimeStatus = null;
@@ -1050,6 +1357,9 @@ export class FirebaseClient {
   }
 
   async saveCloudGame(payload, force = false) {
+    if (this._sessionDisplaced) {
+      return { success: false, reason: 'session_displaced' };
+    }
     if (!this.user?.uid) {
       return { success: false, reason: 'not_authenticated' };
     }

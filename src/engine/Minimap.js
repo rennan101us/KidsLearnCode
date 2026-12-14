@@ -18,8 +18,11 @@ export class Minimap {
 
     // State
     this.isExpanded = false;
+    this.MIN_EXPANDED_ZOOM = 1.0; // Zoom out máximo: mostra todas as 4 ilhas por completo
+    this.MAX_EXPANDED_ZOOM = 6.0;
     this.expandedZoom = 1.0;
     this.expandedPan = { x: 0, y: 0 };
+    this.showMapLabels = true;
     this.isPanningExpanded = false;
     this.panStart = { x: 0, y: 0 };
 
@@ -85,21 +88,31 @@ export class Minimap {
     // Toggle Expand Buttons
     const btnExpand = document.getElementById('btn-minimap-expand');
     const btnCloseExpanded = document.getElementById('btn-close-expanded-map');
+    const btnToggleLabels = document.getElementById('btn-toggle-map-labels');
     const btnZoomIn = document.getElementById('btn-map-zoom-in');
     const btnZoomOut = document.getElementById('btn-map-zoom-out');
     const btnZoomReset = document.getElementById('btn-map-zoom-reset');
 
     btnExpand?.addEventListener('click', () => this.toggleExpand());
     btnCloseExpanded?.addEventListener('click', () => this.setExpanded(false));
+    btnToggleLabels?.addEventListener('click', () => {
+      this.showMapLabels = !this.showMapLabels;
+      btnToggleLabels.classList.toggle('active', this.showMapLabels);
+      btnToggleLabels.setAttribute('aria-pressed', this.showMapLabels ? 'true' : 'false');
+      const iconOn = btnToggleLabels.querySelector('.icon-labels-on');
+      const iconOff = btnToggleLabels.querySelector('.icon-labels-off');
+      if (iconOn) iconOn.style.display = this.showMapLabels ? '' : 'none';
+      if (iconOff) iconOff.style.display = this.showMapLabels ? 'none' : '';
+    });
 
     btnZoomIn?.addEventListener('click', () => {
-      this.expandedZoom = Math.min(3.0, this.expandedZoom + 0.25);
+      this.setExpandedZoom(this.expandedZoom + 0.35);
     });
     btnZoomOut?.addEventListener('click', () => {
-      this.expandedZoom = Math.max(0.5, this.expandedZoom - 0.25);
+      this.setExpandedZoom(this.expandedZoom - 0.35);
     });
     btnZoomReset?.addEventListener('click', () => {
-      this.expandedZoom = 1.0;
+      this.setExpandedZoom(this.MIN_EXPANDED_ZOOM);
       this.expandedPan = { x: 0, y: 0 };
     });
 
@@ -150,7 +163,7 @@ export class Minimap {
         e.preventDefault();
         e.stopPropagation();
         const factor = e.deltaY < 0 ? 1.15 : 0.85;
-        this.expandedZoom = Math.max(0.4, Math.min(3.5, this.expandedZoom * factor));
+        this.setExpandedZoom(this.expandedZoom * factor);
       }, { passive: false });
 
       // Touch pan (1 dedo) e Pinch-to-Zoom (2 dedos) no Mapa Mundi Expandido (iOS Safari + Android)
@@ -189,7 +202,7 @@ export class Minimap {
             e.touches[1].clientY - e.touches[0].clientY
           );
           const ratio = dist / mapTouchPinchDist;
-          this.expandedZoom = Math.max(0.4, Math.min(3.5, mapTouchPinchZoom * ratio));
+          this.setExpandedZoom(mapTouchPinchZoom * ratio);
         }
       }, { passive: false });
 
@@ -216,6 +229,34 @@ export class Minimap {
         this.setExpanded(false);
       }
     });
+
+    window.addEventListener('resize', () => {
+      if (this.isExpanded) {
+        this.syncExpandedCanvasSize();
+      }
+    }, { passive: true });
+  }
+
+  syncExpandedCanvasSize() {
+    if (!this.expandedCanvas) return;
+    const container = this.expandedCanvas.parentElement;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width || 640));
+    const h = Math.max(180, Math.round(rect.height || 640));
+    if (this.expandedCanvas.width !== w || this.expandedCanvas.height !== h) {
+      this.expandedCanvas.width = w;
+      this.expandedCanvas.height = h;
+    }
+  }
+
+  setExpandedZoom(nextZoom) {
+    const clamped = Math.max(this.MIN_EXPANDED_ZOOM, Math.min(this.MAX_EXPANDED_ZOOM, nextZoom));
+    this.expandedZoom = clamped;
+    if (clamped <= this.MIN_EXPANDED_ZOOM + 0.01) {
+      // No limite mínimo de zoom out, mantém o arquipélago completo centralizado
+      this.expandedPan = { x: 0, y: 0 };
+    }
   }
 
   toggleExpand() {
@@ -224,6 +265,7 @@ export class Minimap {
 
   setExpanded(expanded) {
     this.isExpanded = expanded;
+    document.body?.classList.toggle('expanded-map-open', Boolean(this.isExpanded));
     const skillBar = document.getElementById('dragon-skill-bar');
     const quickHud = document.getElementById('quick-actions-hud');
     const dragonQuickHud = document.getElementById('dragon-quick-hud');
@@ -231,7 +273,9 @@ export class Minimap {
     if (this.expandedModal) {
       if (this.isExpanded) {
         this.expandedModal.classList.add('active');
+        this.expandedZoom = Math.max(this.MIN_EXPANDED_ZOOM, this.expandedZoom || 1.0);
         this.expandedPan = { x: 0, y: 0 };
+        requestAnimationFrame(() => this.syncExpandedCanvasSize());
         if (skillBar) skillBar.style.display = 'none';
         if (quickHud) quickHud.style.display = 'none';
         if (dragonQuickHud) dragonQuickHud.style.display = 'none';
@@ -538,37 +582,97 @@ export class Minimap {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Títulos das Ilhas
-      ctx.font = '900 15px "Nunito", "Outfit", sans-serif';
-      for (const isl of ISLAND_TITLES) {
-        const mx = (isl.tx * ts - focusX) * scale;
-        const my = (isl.ty * ts - focusY) * scale;
-        if (Math.abs(mx) > width * 0.65 || Math.abs(my) > height * 0.65) continue;
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = 'rgba(74, 46, 22, 0.92)';
-        ctx.strokeText(isl.name, mx, my);
-        ctx.fillStyle = '#fef3c7';
-        ctx.fillText(isl.name, mx, my);
-      }
+      const isOnScreen = (mx, my, marginX = 140, marginY = 44) => {
+        const sx = centerX + panOffsetX + mx;
+        const sy = centerY + panOffsetY + my;
+        return sx >= -marginX && sx <= width + marginX && sy >= -marginY && sy <= height + marginY;
+      };
 
-      // Pontos de Interesse (Landmarks) com pílula sutil legível sobre qualquer terreno
-      ctx.font = '800 11px "Nunito", "Outfit", sans-serif';
-      for (const lm of LANDMARKS) {
-        const mx = (lm.tx * ts - focusX) * scale;
-        const my = (lm.ty * ts - focusY) * scale;
-        if (Math.abs(mx) > width * 0.55 || Math.abs(my) > height * 0.55) continue;
-        const tw = ctx.measureText(lm.name).width;
+      const drawAnchoredPill = (mx, my, label, { bg = 'rgba(253, 251, 247, 0.94)', border = '#7a583e', text = '#794f27', pin = '#f59e0b', showPin = false } = {}) => {
+        if (!isOnScreen(mx, my)) return;
+        const tw = ctx.measureText(label).width;
         const padX = 7;
         const pillH = 18;
-        ctx.fillStyle = 'rgba(253, 251, 247, 0.88)';
-        ctx.strokeStyle = '#7a583e';
-        ctx.lineWidth = 1.5;
+        const pillY = showPin ? my - 15 : my;
+
+        if (showPin) {
+          // Pino exato sobre a coordenada real do local/NPC
+          ctx.beginPath();
+          ctx.moveTo(mx, pillY + pillH / 2);
+          ctx.lineTo(mx, my);
+          ctx.strokeStyle = border;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = pin;
+          ctx.strokeStyle = '#fdfbf7';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(mx, my, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.roundRect(mx - tw / 2 - padX, my - pillH / 2, tw + padX * 2, pillH, 9);
+        ctx.roundRect(mx - tw / 2 - padX, pillY - pillH / 2, tw + padX * 2, pillH, 9);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#794f27';
-        ctx.fillText(lm.name, mx, my + 0.5);
+        ctx.fillStyle = text;
+        ctx.fillText(label, mx, pillY + 0.5);
+      };
+
+      if (this.showMapLabels) {
+        const isZoomedIn = (this.expandedZoom || 1.0) >= 1.35;
+
+        // Títulos das Ilhas (sempre visíveis na área de visão da tela, mesmo com zoom in)
+        ctx.font = '900 15px "Nunito", "Outfit", sans-serif';
+        for (const isl of ISLAND_TITLES) {
+          const mx = (isl.tx * ts - focusX) * scale;
+          const my = (isl.ty * ts - focusY) * scale;
+          if (!isOnScreen(mx, my, 180, 50)) continue;
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = 'rgba(74, 46, 22, 0.92)';
+          ctx.strokeText(isl.name, mx, my);
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillText(isl.name, mx, my);
+        }
+
+        // Pontos de Interesse (Landmarks) — nunca somem no zoom in; no zoom in exibem pino exato no local
+        ctx.font = '800 11px "Nunito", "Outfit", sans-serif';
+        for (const lm of LANDMARKS) {
+          const mx = ((lm.tx + 0.5) * ts - focusX) * scale;
+          const my = ((lm.ty + 0.5) * ts - focusY) * scale;
+          drawAnchoredPill(mx, my, lm.name, {
+            bg: 'rgba(253, 251, 247, 0.94)',
+            border: '#7a583e',
+            text: '#794f27',
+            pin: '#f59e0b',
+            showPin: isZoomedIn
+          });
+        }
+
+        // NPCs reais do mundo: no zoom in, mostra pílula ancorada exatamente onde o NPC está
+        const npcEntities = (typeof window !== 'undefined') ? window.game?.npcManager?.entities : null;
+        if (isZoomedIn && npcEntities && npcEntities.size > 0) {
+          ctx.font = '800 10.5px "Nunito", "Outfit", sans-serif';
+          for (const npc of npcEntities.values()) {
+            if (!npc) continue;
+            const rawName = String(npc.name || npc.displayName || '').split(',')[0].trim();
+            if (!rawName) continue;
+            const mx = ((npc.x + ts * 0.5) - focusX) * scale;
+            const my = ((npc.y + ts * 0.5) - focusY) * scale;
+            drawAnchoredPill(mx, my, rawName, {
+              bg: 'rgba(230, 249, 246, 0.95)',
+              border: '#0f8e83',
+              text: '#0f8e83',
+              pin: '#19c8b9',
+              showPin: true
+            });
+          }
+        }
       }
 
       // Marcador Pulsante do Objetivo Atual (estilo Zelda Quest Pin)

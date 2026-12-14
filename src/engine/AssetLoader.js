@@ -5,13 +5,6 @@ import { ISLAND_ART_DIR, cacheIslandFrames, registerIslandArt } from './IslandAr
 import { DRAGON_CATALOG } from './DragonManager.js';
 import { PLAYABLE_HEROES, VILLAGE_NPCS, SECONDARY_HERO_NPCS } from './CharacterRegistry.js';
 
-export function generateDragonSVG(dragon) {
-  const body = dragon.color || '#38bdf8';
-  const accent = dragon.secondaryColor || '#fef08a';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="54" rx="20" ry="7" fill="rgba(0,0,0,0.22)"/><ellipse cx="14" cy="28" rx="10" ry="6" fill="${accent}" transform="rotate(-25 14 28)"/><ellipse cx="50" cy="28" rx="10" ry="6" fill="${accent}" transform="rotate(25 50 28)"/><ellipse cx="32" cy="36" rx="18" ry="15" fill="${body}"/><ellipse cx="32" cy="38" rx="11" ry="10" fill="${accent}"/><circle cx="32" cy="22" r="14" fill="${body}"/><polygon points="24,14 20,4 28,12" fill="${accent}"/><polygon points="40,14 44,4 36,12" fill="${accent}"/><circle cx="27" cy="21" r="3.2" fill="#1e293b"/><circle cx="37" cy="21" r="3.2" fill="#1e293b"/><circle cx="26" cy="20" r="1.2" fill="#ffffff"/><circle cx="36" cy="20" r="1.2" fill="#ffffff"/><circle cx="23" cy="25" r="2.5" fill="rgba(244,114,182,0.6)"/><circle cx="41" cy="25" r="2.5" fill="rgba(244,114,182,0.6)"/></svg>`;
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-}
-
 export function generateNestSVG(twigColor = '#854d0e') {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><ellipse cx="32" cy="54" rx="26" ry="9" fill="rgba(0,0,0,0.25)"/><ellipse cx="32" cy="44" rx="24" ry="13" fill="${twigColor}" stroke="#5c3c26" stroke-width="2"/><ellipse cx="32" cy="42" rx="18" ry="8" fill="#a16207"/><path d="M 12 42 Q 32 50 52 42" stroke="#713f12" stroke-width="2" fill="none"/><path d="M 16 38 Q 32 46 48 38" stroke="#451a03" stroke-width="1.5" fill="none"/></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
@@ -1994,7 +1987,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_wolf_hunter_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2013,7 +2006,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_wolf_hunter_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2032,7 +2025,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_bat_vampire_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2051,7 +2044,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_bat_vampire_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2070,7 +2063,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_eagle_archer_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2089,7 +2082,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_eagle_archer_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2108,7 +2101,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_cat_mage_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2127,7 +2120,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_cat_witch_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2147,7 +2140,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_wolf_hunter_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2167,7 +2160,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_wolf_hunter_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2187,7 +2180,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_eagle_archer_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2207,7 +2200,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_cat_witch_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2227,7 +2220,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_cat_mage_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2247,7 +2240,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_bat_vampire_m/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2267,7 +2260,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_eagle_archer_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2287,7 +2280,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_bat_vampire_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2307,7 +2300,7 @@ export class AssetLoader {
             "scale": 1,
             "gridW": 1,
             "gridH": 1,
-            "src": "assets/characters/char_wolf_hunter_f/frames/wolf_hunter_r0_c0.png",
+            "src": null,
             "collider": {
                   "enabled": true,
                   "x": 18,
@@ -2320,7 +2313,7 @@ export class AssetLoader {
 
     // Register 10 Dragons in Overworld Tiles (Category: 'Dragons')
     for (const dragon of DRAGON_CATALOG) {
-      const dragonSrc = dragonFramePath(dragon.id) || generateDragonSVG(dragon);
+      const dragonSrc = dragonFramePath(dragon.id) || dragon.image || dragon.iconPath;
 
       this.overworldTiles.push({
         id: dragon.id,
@@ -2450,7 +2443,7 @@ export class AssetLoader {
             characterType: 'hero',
             npcData: npc,
             timeOfDay: npc.timeOfDay,
-            src: `assets/characters/${npc.id}/frames/wolf_hunter_r0_c0.png`,
+            src: null,
             gridW: 1,
             gridH: 1,
             collider: {
@@ -2923,33 +2916,6 @@ export class AssetLoader {
       if (tile.isInvisibleAsset && !tile.src) {
         tile.src = this.generateInvisibleColliderPreview(tile);
       }
-    }
-
-    // Preload Playable Hero Characters (Portraits & 4-Way Animated Frames)
-    const heroIds = [
-      'char_wolf_hunter_m', 'char_wolf_hunter_f',
-      'char_bat_vampire_m', 'char_bat_vampire_f',
-      'char_eagle_archer_m', 'char_eagle_archer_f',
-      'char_cat_mage_m', 'char_cat_witch_f'
-    ];
-
-    for (const hId of heroIds) {
-      urlsToLoad.push(`assets/characters/${hId}/portrait.jpg`);
-      for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 8; c++) {
-          urlsToLoad.push(`assets/characters/${hId}/frames/wolf_hunter_r${r}_c${c}.png`);
-        }
-      }
-    }
-
-    // Specific Walk_Down and Walk_Up animation frames for char_wolf_hunter_m
-    for (let i = 1; i <= 17; i++) {
-      const idx = String(i).padStart(3, '0');
-      urlsToLoad.push(`assets/characters/char_wolf_hunter_m/Walk_Down/sprite_${idx}.png`);
-    }
-    for (let i = 1; i <= 15; i++) {
-      const idx = String(i).padStart(3, '0');
-      urlsToLoad.push(`assets/characters/char_wolf_hunter_m/Walk_Up/sprite_${idx}.png`);
     }
 
     // Tiles

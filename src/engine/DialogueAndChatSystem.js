@@ -389,7 +389,7 @@ export class DialogueAndChatSystem {
       };
     }
 
-    this.speakerMeta = speakerMeta || { name: 'Morador', portraitUrl: 'assets/characters/char_wolf_hunter_m/portrait.jpg' };
+    this.speakerMeta = speakerMeta || { name: 'Morador', portraitUrl: '' };
     this.dialoguePages = this.splitIntoPages(dialogueInput);
     this.currentPageIndex = 0;
     this.dialogueChoices = choices || [];
@@ -406,9 +406,15 @@ export class DialogueAndChatSystem {
     if (portraitEl) {
       portraitEl.onerror = () => {
         portraitEl.onerror = null;
-        portraitEl.src = 'assets/characters/char_wolf_hunter_m/portrait.jpg';
+        portraitEl.style.display = 'none';
       };
-      portraitEl.src = this.speakerMeta.portraitUrl || 'assets/characters/char_wolf_hunter_m/portrait.jpg';
+      if (this.speakerMeta.portraitUrl) {
+        portraitEl.style.display = '';
+        portraitEl.src = this.speakerMeta.portraitUrl;
+      } else {
+        portraitEl.style.display = 'none';
+        portraitEl.removeAttribute('src');
+      }
     }
 
     // Attach click-to-advance listener to dialogue box
@@ -665,7 +671,7 @@ export class DialogueAndChatSystem {
     }
 
     const fullNpc = beatData.speakerId ? getNPCData(beatData.speakerId) : null;
-    let resolvedPortrait = fullNpc?.portrait || 'assets/characters/char_cat_witch_f/portrait.jpg';
+    let resolvedPortrait = fullNpc?.portrait || '';
     if (fullNpc?.avatarConfig && this.avatarRenderer) {
       try {
         resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(fullNpc.avatarConfig, 128);
@@ -732,7 +738,7 @@ export class DialogueAndChatSystem {
       }
     }
     if (!resolvedPortrait) {
-      resolvedPortrait = 'assets/characters/char_wolf_hunter_m/portrait.jpg';
+      resolvedPortrait = '';
     }
 
     const speakerMeta = {

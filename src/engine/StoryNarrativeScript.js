@@ -16,8 +16,8 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_owl_professor',
       speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
       pages: [
-        `Bem-vindo(a) à Ilha Lua, ${hero}! Que alívio ver um novo Aprendiz de Código desembarcar no Arquipélago Lunar.`,
-        'Há pouco tempo, o lendário dragão marinho Takuna emergiu das profundezas para engolir a Lua, lançando o Eclipse de Código sobre as nossas quatro ilhas.',
+        `Que alívio ver que você sobreviveu à tempestade e chegou à Ilha Lua, ${hero}! Bem-vindo(a) ao Arquipélago Lunar.`,
+        'Segundo as antigas pinturas rupestres, o lendário Dragão Lunar Takuna teria engolido a Lua, lançando o Eclipse de Código e tempestades sobre as nossas quatro ilhas.',
         'Os 4 Cristais Elementais perderam o equilíbrio, os dragões selvagens ficaram agitados e Astra, o Guardião da Lua, caiu em sono profundo no Altar ao norte.',
         'Sua jornada começa agora: fale com Bambu na praça para aprender seus primeiros feitiços em Lua, desperte seu primeiro dragão com Mestre Casco e devolva a luz ao arquipélago!'
       ],
@@ -90,7 +90,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Mestre Casco — Guardião Ancestral',
       pages: [
         `O Cristal da Harmonia (4/4) finalmente brilha em suas mãos, ${hero}!`,
-        'Todos os quatro cristais do Arquipélago Lunar foram restaurados. A sombra de Takuna já começa a recuar diante do brilho da Lua.',
+        'Todos os quatro cristais do Arquipélago Lunar foram restaurados. As nuvens do Eclipse já começam a se abrir diante do brilho da Lua.',
         'Suba até o Altar da Lua no norte da Ilha Lua, encaixe os 4 Cristais nos pedestais e execute o Script Mestre da Lua Plena para despertar Astra!'
       ],
       buttonLabel: 'Ir ao Altar da Lua!'
@@ -101,9 +101,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_turtle_elder',
       speakerName: 'Mestre Casco — Guardião Ancestral',
       pages: [
-        `Um feixe de luz lunar atravessou os céus! O seu Script Mestre restaurou o Código Ancestral, ${hero}!`,
-        'Acalmada pelo brilho da Lua Plena, Takuna mergulhou pacificamente de volta às profundezas do oceano, encerrando o Eclipse de Código.',
-        'Astra, o Dragão Guardião da Lua, despertou e escolheu você como Guardião do Arquipélago Lunar! Agora todas as ilhas, céus e mares são seus para explorar, construir e programar!'
+        `Um feixe de luz lunar atravessou os céus! O seu Script Mestre restaurou o Código Ancestral, ${hero} — e revelou a verdade escondida nas pinturas rupestres!`,
+        'Takuna, o Dragão Lunar, nunca roubou a Lua: ele lutava nos céus para protegê-la! Quem lançou o Eclipse e atacou o seu barco na tempestade foi Kreka, o Kraken das Profundezas!',
+        'Com o brilho da Lua Plena e a luz de Takuna, a sombra de Kreka recuou para o fundo do abismo. Astra, o Dragão Guardião da Lua, despertou e escolheu você como Guardião do Arquipélago Lunar!'
       ],
       buttonLabel: 'Celebrar com Astra!'
     }
@@ -131,7 +131,7 @@ export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySys
       npc_alligator_ferryman: 'Águas calmas em todo o arquipélago! Para qual ilha vamos navegar hoje, grande capitão?',
       npc_penguin_angler: 'Os icebergs refletem a luz da Lua Plena! Você sempre será herói aqui na Ilha Glacial!',
       npc_bull_blacksmith: 'A forja vulcânica nunca trabalhou em tanta harmonia! Excelente trabalho acalmando o arquipélago!',
-      npc_owl_professor: 'Os registros da Academia jamais esquecerão como você usou a lógica Lua para encerrar o Eclipse de Takuna!',
+      npc_owl_professor: 'Os registros da Academia foram reescritos hoje! Jamais esqueceremos como você revelou a inocência de Takuna e afastou o Eclipse de Kreka com a lógica Lua!',
       npc_shark_surfer: 'Céu limpo e ventos perfeitos na Ilha Tempestuosa! Manda ver, Guardião da Lua!'
     };
     return postGame[npcId] || null;
@@ -247,7 +247,7 @@ export const HERO_SIDE_QUEST_DIALOGUES = {
   },
   sq_luna_eclipse_lore: {
     intro: [
-      'Hihi! Você conhece a antiga Lenda de Takuna? Dizem que o dragão dos mares só se acalma quando os Cristais voltam a cantar juntos!',
+      'Hihi! Você conhece a antiga Lenda de Takuna nas pinturas rupestres? Todos dizem que o Dragão Lunar engoliu a Lua, mas eu sempre senti que faltava um pedaço escondido naquela pedra...',
       'Missão — "Lenda de Takuna": Restaure pelo menos 2 Cristais de Código do arquipélago e eu lhe entregarei o Manto Lunar de Astra!'
     ],
     complete: [

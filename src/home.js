@@ -616,6 +616,39 @@ class HomePageController {
       this.submitBtn.disabled = false;
       this.submitBtnLabel.textContent = this.submitLabel;
 
+      if (res.sessionConflict) {
+        const shouldTakeover = await this._promptSessionTakeover(res.activeSession);
+        if (!shouldTakeover) {
+          await this.firebaseClient.cancelSessionTakeover?.();
+          return;
+        }
+        this.submitBtn.disabled = true;
+        this.submitBtnLabel.textContent = 'Conectando...';
+        const takeoverRes = await this.firebaseClient.confirmSessionTakeover();
+        this.submitBtn.disabled = false;
+        this.submitBtnLabel.textContent = this.submitLabel;
+        if (takeoverRes.success) {
+          if (this.mode !== 'signup') {
+            this.persistSavedCredentials(email, password);
+          }
+          if (takeoverRes.requiresConfirmation) {
+            this.showConfirmationView({
+              targetEmail: takeoverRes.confirmTarget || email,
+              isMinor: Boolean(takeoverRes.isMinor),
+              parentEmail: takeoverRes.parentEmail || null
+            });
+            this.showToast(takeoverRes.message || 'Confirme seu e-mail para continuar.', 5500);
+          } else if (takeoverRes.requiresPayment) {
+            this.showPaymentView();
+          } else {
+            redirectToGame();
+          }
+        } else {
+          this.showAuthFormError(takeoverRes.error || 'Falha ao assumir a sessão.');
+        }
+        return;
+      }
+
       if (res.success) {
         if (this.mode !== 'signup') {
           this.persistSavedCredentials(email, password);
@@ -935,6 +968,58 @@ class HomePageController {
           familySubmitLabel.innerText = `Pagar Pacote Família (${priceText} via Pix)`;
         }
       }
+    });
+  }
+
+  _promptSessionTakeover(activeSession = null) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('home-session-conflict-modal');
+      if (existing) existing.remove();
+
+      const deviceLabel = activeSession?.platform
+        ? ` (${activeSession.platform})`
+        : (activeSession?.deviceType === 'mobile' ? ' (Mobile)' : '');
+
+      const overlay = document.createElement('div');
+      overlay.id = 'home-session-conflict-modal';
+      overlay.setAttribute('role', 'alertdialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(40,28,14,0.68);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Nunito,Outfit,sans-serif;';
+
+      overlay.innerHTML = `
+        <div style="width:min(410px,92vw);background:#fdfbf7;border:3px solid #7a583e;border-radius:22px;box-shadow:0 8px 0 0 #5c3c26;overflow:hidden;text-align:center;">
+          <div style="padding:12px 16px;background:#19c8b9;border-bottom:3px solid #0f8e83;color:#fdfbf7;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:0.95rem;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span>Conta Ativa em Outro Aparelho</span>
+          </div>
+          <div style="padding:20px;display:flex;flex-direction:column;gap:16px;">
+            <p style="margin:0;font-size:0.92rem;font-weight:700;color:#794f27;line-height:1.5;">
+              Sua conta está ativa em outro aparelho${deviceLabel}. Deseja desconectar o aparelho anterior e continuar aqui?
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="btn-home-session-cancel" style="flex:1 1 110px;padding:10px 14px;border-radius:50px;border:2px solid #c4b89e;background:#f7f3df;color:#794f27;font-family:Nunito,Outfit,sans-serif;font-weight:800;font-size:0.86rem;box-shadow:0 3px 0 0 #a8997d;cursor:pointer;">
+                Cancelar
+              </button>
+              <button type="button" id="btn-home-session-confirm" style="flex:1.4 1 170px;padding:10px 14px;border-radius:50px;border:2px solid #0f8e83;background:#19c8b9;color:#fdfbf7;font-family:Nunito,Outfit,sans-serif;font-weight:800;font-size:0.86rem;box-shadow:0 4px 0 0 #0b6e66;cursor:pointer;">
+                Desconectar anterior e entrar
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const cleanup = (accepted) => {
+        overlay.remove();
+        resolve(accepted);
+      };
+
+      overlay.querySelector('#btn-home-session-cancel')?.addEventListener('click', () => cleanup(false));
+      overlay.querySelector('#btn-home-session-confirm')?.addEventListener('click', () => cleanup(true));
+      document.body.appendChild(overlay);
     });
   }
 }

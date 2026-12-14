@@ -28,3 +28,6 @@
 - **Fechamento e Balanceamento Obrigatórios**: É expressamente proibido deixar blocos de código com parênteses `()`, chaves `{}`, colchetes `[]`, aspas simples/duplas/crases (`''`, `""`, ```` ````) ou pontos e vírgulas sem o devido fechamento ou balanceamento.
 - **Validação Automática Mandatória**: Sempre após editar qualquer arquivo JavaScript, é obrigatório rodar a validação de sintaxe (`find src -name "*.js" -exec node --check {} +`) para certificar que nenhum `SyntaxError` impeça o carregamento da aplicação ou trave a tela de loading.
 
+## 6. Publicação Automática das Regras do Firestore (`firestore.rules`)
+- **Deploy Obrigatório após Alteração**: Sempre que o arquivo `firestore.rules` for alterado, é obrigatório publicar imediatamente as regras atualizadas no Cloud Firestore do projeto (`kidslearncode-f3a53`) executando `npm run deploy:rules` (ou `node tools/deploy-firestore-rules.mjs`) e confirmar o sucesso da publicação antes de concluir a tarefa.
+

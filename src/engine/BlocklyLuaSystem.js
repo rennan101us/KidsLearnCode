@@ -899,7 +899,7 @@ export const LUA_LESSONS = [
     unlockedAssetId: 'dragon_mythic_lua',
     unlockedAssetName: 'Astra, o Dragão Guardião da Lua',
     unlockedCategory: 'dragons',
-    description: 'Ative os 4 Cristais de Código em sequência para restaurar a Lua Plena, acalmar Takuna e despertar Astra!',
+    description: 'Ative os 4 Cristais de Código em sequência para restaurar a Lua Plena, encerrar o Eclipse e despertar Astra!',
     starterBlocks: [
       { type: 'for_loop', count: 4, action: 'ativar_cristal(i)' },
       { type: 'call_action', action: 'restaurar_lua', param: '"astra"' }

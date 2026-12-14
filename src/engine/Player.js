@@ -902,51 +902,7 @@ export class Player {
     }
 
     let flipX = false;
-    let targetRow = row;
     let sprite = null;
-
-    // Check if hero has dedicated Walk_Down / Walk_Up animations (char_wolf_hunter_m)
-    if (this.heroId === 'char_wolf_hunter_m' && !this.isCrafting && !isLegacyCelebrating) {
-      if (dir === 'south' || (dir === 'north' && !this.isMoving && row === 0)) {
-        if (this.isMoving) {
-          const fps = this.isSprinting ? 18 : 12;
-          const frameNum = (Math.floor(this.animTimer * fps) % 17) + 1;
-          const frameIdx = String(frameNum).padStart(3, '0');
-          sprite = assetLoader.getImage(`assets/characters/char_wolf_hunter_m/Walk_Down/sprite_${frameIdx}.png`);
-        } else {
-          // Idle facing south
-          sprite = assetLoader.getImage(`assets/characters/char_wolf_hunter_m/Walk_Down/sprite_001.png`);
-        }
-      } else if (dir === 'north') {
-        if (this.isMoving) {
-          const fps = this.isSprinting ? 18 : 12;
-          const frameNum = (Math.floor(this.animTimer * fps) % 15) + 1;
-          const frameIdx = String(frameNum).padStart(3, '0');
-          sprite = assetLoader.getImage(`assets/characters/char_wolf_hunter_m/Walk_Up/sprite_${frameIdx}.png`);
-        } else {
-          // Idle facing north
-          sprite = assetLoader.getImage(`assets/characters/char_wolf_hunter_m/Walk_Up/sprite_001.png`);
-        }
-      }
-    }
-
-    if (!sprite) {
-      let frameUrl = `assets/characters/${this.heroId}/frames/wolf_hunter_r${row}_c${col}.png`;
-      sprite = assetLoader.getImage(frameUrl);
-
-      // Se a direção for 'west' e não houver frame específico de west (row 3), usa o frame de 'east' (row 1) espelhado
-      if (!sprite && dir === 'west') {
-        const eastUrl = `assets/characters/${this.heroId}/frames/wolf_hunter_r1_c${col}.png`;
-        sprite = assetLoader.getImage(eastUrl);
-        if (sprite) {
-          flipX = true;
-        }
-      }
-    }
-
-    if (!sprite) {
-      sprite = assetLoader.getImage(`assets/characters/${this.heroId}/portrait.jpg`);
-    }
 
     const finalDrawY = Math.round(drawY);
 
@@ -1033,34 +989,9 @@ export class Player {
       return;
     }
 
-    // 2. Fixed Hero Sprites (Wolf Hunter, etc.) in static riding posture
-    const rowMap = { south: 0, east: 1, north: 2, west: 3 };
-    const row = rowMap[dir] ?? 0;
-    const col = 0; // Static seated frame
-    let flipX = false;
-    let sprite = null;
-
-    if (this.heroId === 'char_wolf_hunter_m') {
-      if (dir === 'south') {
-        sprite = assetLoader.getImage('assets/characters/char_wolf_hunter_m/Walk_Down/sprite_001.png');
-      } else if (dir === 'north') {
-        sprite = assetLoader.getImage('assets/characters/char_wolf_hunter_m/Walk_Up/sprite_001.png');
-      }
-    }
-
-    if (!sprite) {
-      let frameUrl = `assets/characters/${this.heroId}/frames/wolf_hunter_r${row}_c${col}.png`;
-      sprite = assetLoader.getImage(frameUrl);
-      if (!sprite && dir === 'west') {
-        const eastUrl = `assets/characters/${this.heroId}/frames/wolf_hunter_r1_c${col}.png`;
-        sprite = assetLoader.getImage(eastUrl);
-        if (sprite) flipX = true;
-      }
-    }
-
-    if (!sprite) {
-      sprite = assetLoader.getImage(`assets/characters/${this.heroId}/portrait.jpg`);
-    }
+    // 2. Fallback caso o avatar modular ainda não tenha sido inicializado
+    const flipX = false;
+    const sprite = null;
 
     const drawX = Math.round(centerX - renderW / 2);
     const drawY = Math.round(centerY - renderH / 2);

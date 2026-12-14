@@ -200,11 +200,11 @@ body.is-mobile-device #canvas-wrapper {
 }
 
 /* ==========================================================================
-   4. Relógio Miniatura no Topo (ao lado dos botões de Mochila/Chat/Fullscreen)
+   4. Relógio Miniatura no Topo (sem pílula, tipografia nítida sobre o mapa)
    ========================================================================== */
 body.is-mobile-device #ac-time-widget {
   position: fixed !important;
-  top: calc(5px + env(safe-area-inset-top, 0px)) !important;
+  top: calc(7px + env(safe-area-inset-top, 0px)) !important;
   right: calc(168px + env(safe-area-inset-right, 0px)) !important;
   bottom: auto !important;
   left: auto !important;
@@ -212,14 +212,15 @@ body.is-mobile-device #ac-time-widget {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  gap: 5px !important;
-  padding: 3px 8px !important;
-  background: rgba(253, 251, 247, 0.94) !important;
-  border: 2px solid #c4b89e !important;
-  border-radius: 50px !important;
-  box-shadow: 0 3px 0 0 #a8997d !important;
+  gap: 6px !important;
+  padding: 2px 4px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
   transform: none !important;
-  pointer-events: auto;
+  pointer-events: none;
   width: auto !important;
   min-width: 0 !important;
 }
@@ -233,15 +234,26 @@ body.is-mobile-device #ac-time-widget .ac-time-top-row {
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-date-badge {
-  font-size: 0.64rem !important;
-  padding: 1px 5px !important;
+  font-size: 0.7rem !important;
+  font-weight: 900 !important;
+  padding: 0 !important;
   gap: 3px !important;
-  border-width: 1.5px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #794f27 !important;
+  text-shadow:
+    0 1px 0 rgba(253, 251, 247, 0.96),
+    0 -1px 0 rgba(253, 251, 247, 0.96),
+    1px 0 0 rgba(253, 251, 247, 0.96),
+    -1px 0 0 rgba(253, 251, 247, 0.96),
+    0 0 6px rgba(253, 251, 247, 0.9) !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-calendar-icon {
-  width: 10px !important;
-  height: 10px !important;
+  width: 12px !important;
+  height: 12px !important;
+  stroke: #0f8e83 !important;
+  filter: drop-shadow(0 0 2px rgba(253, 251, 247, 0.95)) !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-weekday-badge {
@@ -249,14 +261,24 @@ body.is-mobile-device #ac-time-widget .ac-time-weekday-badge {
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-cycle-icon {
-  width: 20px !important;
-  height: 20px !important;
-  padding: 2px !important;
+  width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  margin-left: 0 !important;
+  filter: drop-shadow(0 0 2px rgba(253, 251, 247, 0.95)) !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-cycle-icon svg {
-  width: 12px !important;
-  height: 12px !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-sun-icon {
+  stroke: #d97706 !important;
+}
+
+body.is-mobile-device #ac-time-widget .ac-time-moon-icon {
+  stroke: #0f8e83 !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-bottom-row {
@@ -268,19 +290,31 @@ body.is-mobile-device #ac-time-widget .ac-time-bottom-row {
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-digits-wrapper {
-  gap: 2px !important;
+  gap: 3px !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-digits {
-  font-size: 0.74rem !important;
+  font-size: 0.86rem !important;
   font-weight: 900 !important;
   line-height: 1 !important;
   color: #794f27 !important;
+  text-shadow:
+    0 1px 0 rgba(253, 251, 247, 0.96),
+    0 -1px 0 rgba(253, 251, 247, 0.96),
+    1px 0 0 rgba(253, 251, 247, 0.96),
+    -1px 0 0 rgba(253, 251, 247, 0.96),
+    0 0 6px rgba(253, 251, 247, 0.9) !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-time-period {
-  font-size: 0.56rem !important;
+  font-size: 0.6rem !important;
   font-weight: 800 !important;
+  color: #725d42 !important;
+  text-shadow:
+    0 1px 0 rgba(253, 251, 247, 0.96),
+    0 -1px 0 rgba(253, 251, 247, 0.96),
+    1px 0 0 rgba(253, 251, 247, 0.96),
+    -1px 0 0 rgba(253, 251, 247, 0.96) !important;
 }
 
 body.is-mobile-device #ac-time-widget .ac-playtime-clock-notice {
@@ -397,6 +431,7 @@ body.is-mobile-device .mobile-joystick-zone {
   bottom: env(safe-area-inset-bottom, 0px);
   width: 40vw;
   max-width: 300px;
+  overflow: visible;
   pointer-events: auto;
   touch-action: none;
 }
@@ -623,46 +658,115 @@ body.is-mobile-device .mobile-skill-cd:empty {
   display: none;
 }
 
-/* Botões Subir / Descer Voo */
+/* Botões Subir / Descer Voo (Animal Island UI, ao lado direito do analógico, acompanhando sua posição) */
 body.is-mobile-device .mobile-flight-controls {
   position: absolute;
-  right: 178px;
-  bottom: 82px;
+  left: 142px;
+  bottom: 66px;
+  transform: translateY(50%);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  align-items: center;
+  gap: 10px;
+  z-index: 12;
   pointer-events: none;
+  transition: left 0.08s cubic-bezier(0.4, 0, 0.2, 1), top 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.is-mobile-device .mobile-flight-controls.following-joystick {
+  transform: translateY(-50%);
+  transition: none;
 }
 
 body.is-mobile-device .mobile-flight-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
-  background: #fdfbf7;
-  border-color: #19c8b9;
-  color: #0f8e83;
-  box-shadow: 0 3px 0 0 #0f8e83;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-primary-dark, #0f8e83);
+  color: var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 4px 0 0 #0b6e66, 0 6px 12px rgba(15, 142, 131, 0.24);
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.12s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.is-mobile-device .mobile-flight-btn.mobile-flight-up {
+  background: var(--animal-primary, #19c8b9);
+  color: #fdfbf7;
+  border-color: var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 4px 0 0 #0b6e66, 0 6px 12px rgba(15, 142, 131, 0.28);
+}
+
+body.is-mobile-device .mobile-flight-btn.mobile-flight-down {
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  border-color: var(--animal-border-wood, #7a583e);
+  box-shadow: 0 4px 0 0 #5c3c26, 0 6px 12px rgba(92, 60, 38, 0.22);
+}
+
+body.is-mobile-device .mobile-flight-btn.pressed {
+  transform: translateY(3px) scale(0.95);
+  box-shadow: 0 1px 0 0 #0b6e66;
+}
+
+body.is-mobile-device .mobile-flight-btn.mobile-flight-down.pressed {
+  background: var(--animal-bg-content, #f7f3df);
+  box-shadow: 0 1px 0 0 #5c3c26;
 }
 
 body.is-mobile-device .mobile-flight-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
 }
 
 /* ==========================================================================
-   8. Modais 100% Proporcionais e Roláveis no Mobile (Paisagem & Retrato)
+   8. Modais 100% Proporcionais, Roláveis e Acima de Todos os HUDs no Mobile
    ========================================================================== */
+
+/* Oculta HUDs e controles touch quando qualquer modal ou Mapa Mundi estiver aberto no mobile */
+body.is-mobile-device.mobile-modal-open .app-header,
+body.is-mobile-device.mobile-modal-open #ac-time-widget,
+body.is-mobile-device.mobile-modal-open #minimap-hud,
+body.is-mobile-device.mobile-modal-open #mobile-touch-layer,
+body.is-mobile-device.mobile-modal-open #mobile-touch-controls,
+body.is-mobile-device.mobile-modal-open #dragon-quick-hud,
+body.is-mobile-device.mobile-modal-open #dragon-skill-bar,
+body.is-mobile-device.mobile-modal-open #game-chat-bar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Garante que todos os modais e o Mapa Mundi fiquem SEMPRE acima de qualquer HUD */
 body.is-mobile-device .crafting-modal,
 body.is-mobile-device .hero-selection-modal,
 body.is-mobile-device .expanded-map-modal,
 body.is-mobile-device .ac-dialogue-modal,
 body.is-mobile-device .cromos-shop-modal,
-body.is-mobile-device .character-creator-overlay {
+body.is-mobile-device .character-creator-overlay,
+body.is-mobile-device .modal-backdrop,
+body.is-mobile-device .lua-grimoire-modal,
+body.is-mobile-device .lua-puzzle-modal,
+body.is-mobile-device .farm-lua-modal,
+body.is-mobile-device #backpack-modal.state-expanded {
+  z-index: 3000 !important;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)) !important;
   box-sizing: border-box !important;
 }
 
-/* Cartões de modal genéricos (Auth, Perfil, P2P, Configs, Logout, Novo Item, Crafting, Coding) */
+/* Modais críticos de confirmação/sessão ficam acima dos demais modais */
+body.is-mobile-device #logout-confirm-modal,
+body.is-mobile-device #session-conflict-modal,
+body.is-mobile-device #session-kicked-modal {
+  z-index: 100020 !important;
+}
+
+/* Cartões de modal genéricos 100% proporcionais à viewport (Paisagem & Retrato) */
 body.is-mobile-device .crafting-card,
 body.is-mobile-device .coding-modal-card,
 body.is-mobile-device .hero-selection-card,
@@ -670,7 +774,12 @@ body.is-mobile-device .expanded-map-card,
 body.is-mobile-device #backpack-modal.state-expanded .ac-pocket-card,
 body.is-mobile-device #backpack-modal.state-expanded .ac-dock-shell,
 body.is-mobile-device .cromos-shop-card,
-body.is-mobile-device .character-creator-card {
+body.is-mobile-device .character-creator-card,
+body.is-mobile-device .modal-backdrop > div,
+body.is-mobile-device .lua-grimoire-card,
+body.is-mobile-device .lua-puzzle-card,
+body.is-mobile-device .farm-lua-card {
+  width: min(680px, calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
   max-width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
   max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
   border-radius: 18px !important;
@@ -680,39 +789,75 @@ body.is-mobile-device .character-creator-card {
   box-sizing: border-box !important;
 }
 
-/* Modais full-screen ocupam largura e altura completas disponíveis */
+/* Mapa Mundi e modais de tela cheia ocupam área útil proporcional sem estourar a tela */
 body.is-mobile-device #coding-modal .crafting-card,
 body.is-mobile-device #coding-modal .coding-modal-card,
 body.is-mobile-device #crafting-modal .crafting-card,
 body.is-mobile-device #expanded-map-modal .expanded-map-card,
-body.is-mobile-device #backpack-modal.state-expanded .ac-dock-shell {
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-shell,
+body.is-mobile-device .cromos-shop-card,
+body.is-mobile-device .character-creator-card {
   width: calc(100dvw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
   height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
 }
 
-/* Cabeçalhos de modais compactos para sobrar altura útil em paisagem */
+/* Cabeçalhos de modais compactos, fixos no topo, com botão fechar sempre acessível */
 body.is-mobile-device .crafting-header,
 body.is-mobile-device .expanded-map-header,
-body.is-mobile-device .hero-selection-header {
-  padding: 8px 14px !important;
-  min-height: 40px !important;
+body.is-mobile-device .hero-selection-header,
+body.is-mobile-device .cromos-shop-header,
+body.is-mobile-device .ac-dock-header {
+  padding: 6px 12px !important;
+  min-height: 38px !important;
   flex: none !important;
+  position: relative !important;
+  z-index: 30 !important;
 }
 
 body.is-mobile-device .crafting-title,
-body.is-mobile-device .expanded-map-title {
-  font-size: 0.92rem !important;
+body.is-mobile-device .expanded-map-title,
+body.is-mobile-device .hero-selection-header h2,
+body.is-mobile-device .cromos-shop-header h2 {
+  font-size: 0.88rem !important;
+  line-height: 1.2 !important;
 }
 
-/* Corpos de modais sempre roláveis verticalmente */
+/* Botões de fechar sempre visíveis, clicáveis e com área de toque confortável */
+body.is-mobile-device .modal-close-btn,
+body.is-mobile-device .modal-close-pill-btn,
+body.is-mobile-device .cromos-close-btn,
+body.is-mobile-device #btn-close-expanded-map,
+body.is-mobile-device #btn-close-backpack {
+  position: relative !important;
+  z-index: 40 !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0 !important;
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+}
+
+/* Corpos de modais sempre roláveis verticalmente e proporcionais em telas baixas */
 body.is-mobile-device .crafting-body,
 body.is-mobile-device .hero-selection-body,
-body.is-mobile-device .ac-dock-expanded-body {
+body.is-mobile-device .ac-dock-expanded-body,
+body.is-mobile-device .cromos-shop-body,
+body.is-mobile-device .character-creator-body {
   flex: 1 1 auto !important;
   min-height: 0 !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  padding: 10px 14px !important;
+  padding: 10px 12px !important;
+  font-size: 0.84rem !important;
+}
+
+body.is-mobile-device .expanded-map-canvas-container {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  height: auto !important;
 }
 
 /* Caixa de diálogo NPC compacta na parte inferior */

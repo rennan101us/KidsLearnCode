@@ -369,7 +369,7 @@ export class StoryProgressionManager {
       success: true,
       dragonId: 'dragon_mythic_lua',
       adopted,
-      message: 'A luz da Lua Plena acalmou Takuna! Astra, o Dragão Guardião da Lua, despertou e entrou na sua equipe!'
+      message: 'A luz da Lua Plena revelou a verdade: Takuna era inocente e o Eclipse era obra de Kreka! Astra, o Dragão Guardião da Lua, despertou e entrou na sua equipe!'
     };
   }
 

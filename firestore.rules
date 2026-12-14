@@ -68,6 +68,28 @@ service cloud.firestore {
             || (data.chat is list && data.chat.size() <= 100));
     }
 
+    function isValidActiveSession(session) {
+      return session == null
+        || (
+          session is map
+          && session.keys().hasOnly(['sessionId', 'deviceType', 'platform', 'updatedAt', 'heartbeatAt'])
+          && 'sessionId' in session
+          && session.sessionId is string
+          && session.sessionId.size() > 0
+          && session.sessionId.size() <= 128
+          && (!('deviceType' in session)
+              || (session.deviceType is string && session.deviceType.size() <= 32))
+          && (!('platform' in session)
+              || (session.platform is string && session.platform.size() <= 64))
+          && (!('updatedAt' in session)
+              || session.updatedAt is timestamp
+              || session.updatedAt is int
+              || (session.updatedAt is string && session.updatedAt.size() <= 64))
+          && (!('heartbeatAt' in session)
+              || session.heartbeatAt is int)
+        );
+    }
+
     // =========================================================================
     // 1. Perfis de Usuários (/users/{uid})
     // =========================================================================
@@ -103,6 +125,7 @@ service cloud.firestore {
           'customAvatar',
           'lastOnline',
           'isOnline',
+          'activeSession',
           'updatedAt'
         ])
         && (!('playtimeByDay' in request.resource.data)
@@ -112,6 +135,8 @@ service cloud.firestore {
             || request.resource.data.customAvatar == null
             || (request.resource.data.customAvatar is map
                 && request.resource.data.customAvatar.size() <= 64))
+        && (!('activeSession' in request.resource.data)
+            || isValidActiveSession(request.resource.data.activeSession))
       )
       // Atualização pelo Responsável (Portal dos Pais) com e-mail verificado
       || (

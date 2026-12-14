@@ -144,6 +144,67 @@ export class MobileEnvironment {
 
     // 6. Checagem inicial de orientação e altura de viewport
     this.updateLayoutState();
+
+    // 7. Observa abertura de modais/mapa mundi para ocultar HUDs sobrepostos no mobile
+    this._setupModalStateObserver();
+  }
+
+  _hasVisibleBlockingModal() {
+    const selectors = [
+      '#expanded-map-modal.active',
+      '#backpack-modal.state-expanded',
+      '.crafting-modal',
+      '.hero-selection-modal',
+      '.cromos-shop-modal',
+      '.character-creator-overlay',
+      '.ac-dialogue-modal',
+      '.modal-backdrop',
+      '.lua-grimoire-modal',
+      '.lua-puzzle-modal',
+      '.farm-lua-modal',
+      '#session-conflict-modal',
+      '#session-kicked-modal'
+    ];
+    for (const sel of selectors) {
+      const nodes = document.querySelectorAll(sel);
+      for (const el of nodes) {
+        if (!el || !el.isConnected) continue;
+        if (sel === '#expanded-map-modal.active' || sel === '#backpack-modal.state-expanded') {
+          return true;
+        }
+        const style = window.getComputedStyle(el);
+        if (style.display !== 'none' && style.visibility !== 'hidden' && parseFloat(style.opacity || '1') > 0.05) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  syncModalOpenState() {
+    if (!this.isMobile || !document.body) return;
+    const hasOpen = this._hasVisibleBlockingModal();
+    document.body.classList.toggle('mobile-modal-open', hasOpen);
+  }
+
+  _setupModalStateObserver() {
+    if (this._modalObserver || !document.body) return;
+    let rafId = null;
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        this.syncModalOpenState();
+      });
+    };
+    this._modalObserver = new MutationObserver(scheduleSync);
+    this._modalObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['style', 'class', 'hidden'],
+      childList: true,
+      subtree: true
+    });
+    this.syncModalOpenState();
   }
 
   canUseFullscreenApi() {

@@ -652,51 +652,7 @@ export class MultiplayerClient {
       return;
     }
 
-    // 4. Fallback Vetorial com Asas Batendo
-    ctx.save();
-    if (isWest) {
-      ctx.translate(drawX + 64, dgDrawY);
-      ctx.scale(-1, 1);
-    } else {
-      ctx.translate(drawX, dgDrawY);
-    }
-    const bodyColor = dragonData?.color || '#38bdf8';
-    const accentColor = dragonData?.secondaryColor || '#fef08a';
-    const flapFreq = alt > 10 ? 14 : 7;
-    const flapAmp = alt > 10 ? 9 : 5;
-    const wingFlap = Math.sin((animTimer || 0) * flapFreq) * flapAmp;
-
-    // Asas
-    ctx.fillStyle = accentColor;
-    ctx.beginPath();
-    ctx.ellipse(22, 28 - wingFlap, 14, 8, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(42, 28 + wingFlap, 14, 8, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Corpo
-    ctx.fillStyle = bodyColor;
-    ctx.beginPath();
-    ctx.ellipse(32, 34, 18, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cabeça
-    ctx.beginPath();
-    ctx.arc(42, 26, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Olho
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(45, 24, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#794f27';
-    ctx.beginPath();
-    ctx.arc(46, 24, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+    // Se os frames SVG ainda estiverem carregando, aguarda sem desenhar fallback geométrico
   }
 
   // Renderiza o Cavaleiro Remoto encaixado exatamente no socket da sela do dragão
@@ -721,16 +677,6 @@ export class MultiplayerClient {
         avatarScale
       );
       return;
-    }
-
-    const rowMap = { south: 0, east: 1, north: 2, west: 3 };
-    const row = rowMap[dir] ?? 0;
-    const frameUrl = `assets/characters/char_wolf_hunter_m/frames/wolf_hunter_r${row}_c0.png`;
-    const sprite = assetLoader?.getImage(frameUrl);
-    if (sprite) {
-      const renderW = 64 * s;
-      const renderH = 64 * s;
-      ctx.drawImage(sprite, Math.round(centerX - renderW / 2), Math.round(centerY - renderH / 2), renderW, renderH);
     }
   }
 
@@ -894,16 +840,6 @@ export class MultiplayerClient {
           avatarConfig,
           avatarScale
         );
-      } else {
-        // Fallback simples
-        const rowMap = { south: 0, east: 1, north: 2, west: 3 };
-        const row = rowMap[dir] ?? 0;
-        let col = player.isMoving ? 2 : 0;
-        const frameUrl = `assets/characters/char_wolf_hunter_m/frames/wolf_hunter_r${row}_c${col}.png`;
-        const sprite = assetLoader?.getImage(frameUrl);
-        if (sprite) {
-          ctx.drawImage(sprite, drawX, drawY, 64 * s, 64 * s);
-        }
       }
     }
 

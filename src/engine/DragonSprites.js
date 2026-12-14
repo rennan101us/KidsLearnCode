@@ -34,7 +34,7 @@ export function dragonFramePath(id, series = 'flying_side', frame = 1) {
 }
 
 export function dragonPortraitPath(id, frame = 1) {
-  return dragonFramePath(id, id === 'dragon_fly_storm' ? 'flying_side' : 'flying_south', frame);
+  return dragonFramePath(id, 'flying_south', frame);
 }
 
 export function dragonStampPath(id) {

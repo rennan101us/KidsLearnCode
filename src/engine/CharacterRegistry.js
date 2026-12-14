@@ -14,7 +14,6 @@ export const PLAYABLE_HEROES = [
     category: "hunter",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_wolf_hunter_m,
-    portrait: "assets/characters/char_wolf_hunter_m/portrait.jpg",
     greeting: "Saudações, jovem aventureiro! Os ventos da manhã trazem o rastro de feras e minérios raros. Mantenha os olhos abertos na vegetação!"
   },
   {
@@ -24,7 +23,6 @@ export const PLAYABLE_HEROES = [
     category: "hunter",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_wolf_hunter_f,
-    portrait: "assets/characters/char_wolf_hunter_f/portrait.jpg",
     greeting: "Olá! A floresta desperta com a luz do sol. Cada pegada na terra conta uma história para quem sabe observar!"
   },
   {
@@ -34,7 +32,6 @@ export const PLAYABLE_HEROES = [
     category: "vampire",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_bat_vampire_m,
-    portrait: "assets/characters/char_bat_vampire_m/portrait.jpg",
     greeting: "A noite é calma e cheia de mistérios... Quando a lua sobe aos céus, as energias secretas da ilha se revelam."
   },
   {
@@ -44,7 +41,6 @@ export const PLAYABLE_HEROES = [
     category: "vampire",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_bat_vampire_f,
-    portrait: "assets/characters/char_bat_vampire_f/portrait.jpg",
     greeting: "Boa noite, viajante. O silêncio da escuridão guarda os melhores pensamentos para criar e contemplar o luar."
   },
   {
@@ -54,7 +50,6 @@ export const PLAYABLE_HEROES = [
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_eagle_archer_m,
-    portrait: "assets/characters/char_eagle_archer_m/portrait.jpg",
     greeting: "O ar matutino é perfeito para mirar longe! As montanhas e falésias da ilha guardam vistas espetaculares."
   },
   {
@@ -64,7 +59,6 @@ export const PLAYABLE_HEROES = [
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_eagle_archer_f,
-    portrait: "assets/characters/char_eagle_archer_f/portrait.jpg",
     greeting: "Bom dia! Com precisão e calma, nenhuma distância é grande demais para alcançar seus objetivos!"
   },
   {
@@ -74,7 +68,6 @@ export const PLAYABLE_HEROES = [
     category: "mage",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_cat_mage_m,
-    portrait: "assets/characters/char_cat_mage_m/portrait.jpg",
     greeting: "As constelações noturnas revelam fórmulas fascinantes de código e lógica... Observe as estrelas com atenção!"
   },
   {
@@ -84,7 +77,6 @@ export const PLAYABLE_HEROES = [
     category: "witch",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_cat_witch_f,
-    portrait: "assets/characters/char_cat_witch_f/portrait.jpg",
     greeting: "Hihi! A lua cheia é a melhor conselheira para quem busca inspiração nos feitiços da ilha!"
   }
 ];
@@ -98,7 +90,6 @@ export const VILLAGE_NPCS = [
     role: "Mestre Construtor, Mobília & Casas",
     category: "furniture",
     avatarConfig: MASTER_NPC_CONFIGS.npc_monkey_builder,
-    portrait: "assets/characters/char_wolf_hunter_m/portrait.jpg",
     questIds: [
       'bambu_01_chair',
       'bambu_02_table',
@@ -116,7 +107,6 @@ export const VILLAGE_NPCS = [
     role: "Ferreiro Real, Metal & Fogo",
     category: "forge",
     avatarConfig: MASTER_NPC_CONFIGS.npc_bull_blacksmith,
-    portrait: "assets/characters/char_wolf_hunter_f/portrait.jpg",
     questIds: [
       'brutus_01_training_dummy',
       'brutus_02_warmer',
@@ -132,7 +122,6 @@ export const VILLAGE_NPCS = [
     role: "Herbalista, Frutas & Flora da Ilha",
     category: "nature",
     avatarConfig: MASTER_NPC_CONFIGS.npc_rabbit_farmer,
-    portrait: "assets/characters/char_eagle_archer_f/portrait.jpg",
     questIds: [
       'flora_01_energy_berry',
       'flora_02_wheat',
@@ -149,7 +138,6 @@ export const VILLAGE_NPCS = [
     role: "Cercados, Portões & Pontes de Travessia",
     category: "structures",
     avatarConfig: MASTER_NPC_CONFIGS.npc_alligator_ferryman,
-    portrait: "assets/characters/char_bat_vampire_m/portrait.jpg",
     questIds: [
       'barnabe_01_fence',
       'barnabe_02_gate',
@@ -165,7 +153,6 @@ export const VILLAGE_NPCS = [
     role: "Guia Glacial, Gelo & Elementos Aquáticos",
     category: "animated",
     avatarConfig: MASTER_NPC_CONFIGS.npc_penguin_angler,
-    portrait: "assets/characters/char_bat_vampire_f/portrait.jpg",
     questIds: [
       'pingo_01_ice_tile',
       'pingo_02_snow_pine',
@@ -181,7 +168,6 @@ export const VILLAGE_NPCS = [
     role: "Pisos, Pavimentações & Terrenos",
     category: "ground",
     avatarConfig: MASTER_NPC_CONFIGS.npc_chameleon_magician,
-    portrait: "assets/characters/char_cat_mage_m/portrait.jpg",
     questIds: [
       'cromos_01_dirt_track',
       'cromos_02_cobblestone',
@@ -199,7 +185,6 @@ export const VILLAGE_NPCS = [
     role: "Infraestrutura da Vila, Desníveis & Poços",
     category: "structures",
     avatarConfig: MASTER_NPC_CONFIGS.npc_shark_surfer,
-    portrait: "assets/characters/char_eagle_archer_m/portrait.jpg",
     questIds: [
       'kai_01_lantern_post',
       'kai_02_water_well',
@@ -215,7 +200,6 @@ export const VILLAGE_NPCS = [
     role: "Grão-Mestre da Academia, Fogo & Terminal",
     category: "magic",
     avatarConfig: MASTER_NPC_CONFIGS.npc_owl_professor,
-    portrait: "assets/characters/char_cat_witch_f/portrait.jpg",
     questIds: [
       'arquimedes_01_terminal',
       'arquimedes_02_campfire',
@@ -230,7 +214,6 @@ export const VILLAGE_NPCS = [
     role: "Guardião Ancestral, Ovos & Ninhos de Dragão",
     category: "dragons",
     avatarConfig: MASTER_NPC_CONFIGS.npc_turtle_elder,
-    portrait: "assets/characters/char_wolf_hunter_m/portrait.jpg",
     questIds: [
       'casco_01_incubator',
       'casco_02_whistle',

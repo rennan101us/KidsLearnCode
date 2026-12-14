@@ -211,7 +211,7 @@ class RPGApplication {
       this.updateDragonSkillBar?.();
     };
     this.battleArena.onBattleEnd = ({ result, opponentType, npc, defeatLine }) => {
-      if (this.camera) this.camera.zoom = 1.0;
+      if (this.camera) this.camera.zoom = this.getPlatformPlayCameraZoom();
       document.body.classList.remove('battle-mode-active');
       document.getElementById('battle-arena-hud')?.classList.remove('visible');
       document.getElementById('battle-low-hp-vignette')?.classList.remove('active');
@@ -607,9 +607,8 @@ class RPGApplication {
     if ((this.player.x === undefined || this.player.y === undefined || isNaN(this.player.x) || isNaN(this.player.y)) && this.tileMap.spawnPoint) {
       this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
     }
-    if (this.mobileEnv?.isMobile && this.camera) {
-      this.camera.zoom = 0.72;
-      if (this.tileMap) this.tileMap.playCameraZoom = 0.72;
+    if (this.camera) {
+      this.camera.zoom = this.getPlatformPlayCameraZoom();
     }
     this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
 
@@ -1331,6 +1330,54 @@ class RPGApplication {
     });
   }
 
+  getPlatformPlayCameraZoom() {
+    const isMobile = Boolean(this.mobileEnv?.isMobile);
+    const storageKey = isMobile ? 'klc_play_zoom_mobile' : 'klc_play_zoom_desktop';
+    const defaultZoom = isMobile ? 0.72 : 1.0;
+    const minZoom = isMobile ? 0.45 : 0.4;
+    const maxZoom = isMobile ? 1.6 : 3.0;
+
+    try {
+      const saved = parseFloat(localStorage.getItem(storageKey));
+      if (Number.isFinite(saved) && saved >= minZoom && saved <= maxZoom) {
+        return Math.round(saved * 100) / 100;
+      }
+    } catch (_) {}
+
+    if (isMobile) {
+      return defaultZoom;
+    }
+
+    // No PC Web, usa o zoom do mapa se for válido e não for um vazamento antigo de mobile (<= 0.75)
+    const mapZoom = Number(this.tileMap?.playCameraZoom);
+    if (Number.isFinite(mapZoom) && mapZoom > 0.75 && mapZoom <= maxZoom) {
+      return Math.round(mapZoom * 100) / 100;
+    }
+    return defaultZoom;
+  }
+
+  setPlatformPlayCameraZoom(zoom, { persistToTileMap = false } = {}) {
+    const isMobile = Boolean(this.mobileEnv?.isMobile);
+    const storageKey = isMobile ? 'klc_play_zoom_mobile' : 'klc_play_zoom_desktop';
+    const minZoom = isMobile ? 0.45 : 0.4;
+    const maxZoom = isMobile ? 1.6 : 3.0;
+    const clamped = Math.max(minZoom, Math.min(maxZoom, Math.round((Number(zoom) || (isMobile ? 0.72 : 1.0)) * 100) / 100));
+
+    try {
+      localStorage.setItem(storageKey, String(clamped));
+    } catch (_) {}
+
+    // Nunca sobrescreve tileMap.playCameraZoom a partir do mobile (evita vazar zoom para PC Web na nuvem)
+    if (!isMobile && persistToTileMap && this.tileMap) {
+      this.tileMap.setPlayCameraZoom(clamped);
+    }
+
+    if (this.mode === 'play' && this.camera) {
+      this.camera.zoom = clamped;
+    }
+    return clamped;
+  }
+
   setupPlayCameraZoomPanel() {
     // 1. Camera Zoom Controls
     const zoomValEl = document.getElementById('play-camera-zoom-val');
@@ -1348,13 +1395,11 @@ class RPGApplication {
     };
 
     const applyZoom = (zoom) => {
-      const clamped = Math.max(0.4, Math.min(3.0, zoom));
-      this.tileMap.setPlayCameraZoom(clamped);
+      const clamped = this.setPlatformPlayCameraZoom(zoom, { persistToTileMap: !this.mobileEnv?.isMobile });
       this.updatePlayCameraZoomUI(clamped);
-      if (this.mode === 'play') {
-        this.camera.zoom = clamped;
+      if (!this.mobileEnv?.isMobile) {
+        this.triggerAutoSave();
       }
-      this.triggerAutoSave();
     };
 
     zoomSlider?.addEventListener('input', (e) => {
@@ -1409,8 +1454,8 @@ class RPGApplication {
       });
     });
 
-    // Initialize camera settings from tileMap state
-    this.updatePlayCameraZoomUI(this.tileMap.playCameraZoom || 1.0);
+    // Initialize camera settings from platform-isolated zoom
+    this.updatePlayCameraZoomUI(this.getPlatformPlayCameraZoom());
     applyTiltShift(this.tileMap.tiltShiftBlur !== undefined ? this.tileMap.tiltShiftBlur : 5);
   }
 
@@ -1659,11 +1704,11 @@ class RPGApplication {
             }
           }
 
-          // 2. Interagir com NPCs próximos
+          // 2. Interagir com NPCs próximos (precisa estar encostado)
           const clickedNpc = this.findNearbyNPC(worldPos.x - 32, worldPos.y - 32, 60);
           if (clickedNpc) {
             const pDist = Math.hypot(clickedNpc.worldX - this.player.x, clickedNpc.worldY - this.player.y);
-            if (pDist <= 140) {
+            if (pDist <= 78) {
               this.interactWithNPC(clickedNpc);
               return;
             } else {
@@ -1828,11 +1873,11 @@ class RPGApplication {
 
           const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
 
-          // A tecla de interação continua disponível para ninhos instalados pelo jogador.
+          // A tecla de interação continua disponível para ninhos instalados pelo jogador (precisa estar encostado).
           const clickedNest = !movable?.inventoryItem && this.findNearbyPlacedNest(worldPos.x - 32, worldPos.y - 32, 60);
           if (clickedNest) {
             const pDist = Math.hypot(clickedNest.worldX - this.player.x, clickedNest.worldY - this.player.y);
-            if (pDist <= 140) {
+            if (pDist <= 78) {
               this.interactWithPlacedNest(clickedNest);
               return;
             } else {
@@ -2016,15 +2061,15 @@ class RPGApplication {
             return;
           }
 
-          // 1. Check proximity to placed NPCs on TileMap ('characters' layer)
-          const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 90);
+          // 1. Check proximity to placed NPCs on TileMap ('characters' layer — precisa estar encostado)
+          const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 72);
           if (nearbyNpc) {
             this.interactWithNPC(nearbyNpc);
             return;
           }
 
           // 3. Check proximity to placed dragon nests, incubators or eggs on TileMap
-          const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 90);
+          const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 72);
           if (nearbyNest) {
             this.interactWithPlacedNest(nearbyNest);
             return;
@@ -2045,15 +2090,15 @@ class RPGApplication {
             return;
           }
 
-          // 1. Check proximity to placed NPCs on TileMap ('characters' layer)
-          const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 90);
+          // 1. Check proximity to placed NPCs on TileMap ('characters' layer — precisa estar encostado)
+          const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 72);
           if (nearbyNpc) {
             this.interactWithNPC(nearbyNpc);
             return;
           }
 
           // 2. Check proximity to placed dragon nests, incubators or eggs on TileMap
-          const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 90);
+          const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 72);
           if (nearbyNest) {
             this.interactWithPlacedNest(nearbyNest);
             return;
@@ -2313,8 +2358,8 @@ class RPGApplication {
         document.activeElement.blur();
       }
 
-      // Apply the configured Play Mode camera zoom (mais afastado no mobile para visão ampla)
-      this.camera.zoom = this.mobileEnv?.isMobile ? 0.72 : (this.tileMap.playCameraZoom || 1.0);
+      // Apply the configured Play Mode camera zoom isolated per platform (PC Web vs Mobile)
+      this.camera.zoom = this.getPlatformPlayCameraZoom();
 
       btnPlay.classList.add('active');
       btnEdit.classList.remove('active');
@@ -3212,10 +3257,10 @@ class RPGApplication {
         this._canonicalWorldMap = defaultMap || globalOnlineMap?.map || null;
         if (this.tileMap.fromJSON(mapPayload)) {
           if (this.updatePlayCameraZoomUI) {
-            this.updatePlayCameraZoomUI(this.tileMap.playCameraZoom || 1.0);
+            this.updatePlayCameraZoomUI(this.getPlatformPlayCameraZoom());
           }
           if (this.mode === 'play') {
-            this.camera.zoom = this.tileMap.playCameraZoom || 1.0;
+            this.camera.zoom = this.getPlatformPlayCameraZoom();
           }
           if (this.npcManager) {
             this.npcManager.syncFromTileMap(this.tileMap);
@@ -5352,8 +5397,105 @@ class RPGApplication {
 
     this.resetToLoginModal = () => this.openAuthModal('login');
 
-    // Ouvinte automático para ativação de conta via confirmação de e-mail ou redefinição de senha
+    const sessionConflictModal = document.getElementById('session-conflict-modal');
+    const sessionConflictMessage = document.getElementById('session-conflict-message');
+    const btnConfirmSessionTakeover = document.getElementById('btn-confirm-session-takeover');
+    const btnCancelSessionTakeover = document.getElementById('btn-cancel-session-takeover');
+    const btnCloseSessionConflict = document.getElementById('btn-close-session-conflict');
+    const sessionKickedModal = document.getElementById('session-kicked-modal');
+    const sessionKickedMessage = document.getElementById('session-kicked-message');
+    const btnSessionKickedOk = document.getElementById('btn-session-kicked-ok');
+
+    let pendingConflictCreds = null;
+
+    const showSessionConflictModal = (activeSession = null, creds = null) => {
+      pendingConflictCreds = creds;
+      if (sessionConflictMessage) {
+        const deviceLabel = activeSession?.platform
+          ? ` (${activeSession.platform})`
+          : (activeSession?.deviceType === 'mobile' ? ' (Mobile)' : '');
+        sessionConflictMessage.textContent = `Sua conta está ativa em outro aparelho${deviceLabel}. Deseja desconectar o aparelho anterior e continuar aqui?`;
+      }
+      if (btnConfirmSessionTakeover) {
+        btnConfirmSessionTakeover.disabled = false;
+        btnConfirmSessionTakeover.textContent = 'Desconectar anterior e entrar';
+      }
+      if (sessionConflictModal) {
+        sessionConflictModal.style.display = 'flex';
+      }
+    };
+
+    const handleCancelSessionConflict = async () => {
+      pendingConflictCreds = null;
+      if (sessionConflictModal) sessionConflictModal.style.display = 'none';
+      await this.supabaseClient.cancelSessionTakeover?.();
+      refreshAuthUI();
+      if (modal) modal.style.display = 'flex';
+    };
+
+    btnCancelSessionTakeover?.addEventListener('click', handleCancelSessionConflict);
+    btnCloseSessionConflict?.addEventListener('click', handleCancelSessionConflict);
+
+    btnConfirmSessionTakeover?.addEventListener('click', async () => {
+      btnConfirmSessionTakeover.disabled = true;
+      btnConfirmSessionTakeover.textContent = 'Conectando...';
+      const res = await this.supabaseClient.confirmSessionTakeover();
+      btnConfirmSessionTakeover.disabled = false;
+      btnConfirmSessionTakeover.textContent = 'Desconectar anterior e entrar';
+      if (sessionConflictModal) sessionConflictModal.style.display = 'none';
+
+      if (res.success) {
+        if (pendingConflictCreds?.email && pendingConflictCreds?.password) {
+          persistSavedLogin(pendingConflictCreds.email, pendingConflictCreds.password);
+        }
+        pendingConflictCreds = null;
+        if (res.requiresConfirmation) {
+          showConfirmationView({
+            targetEmail: res.confirmTarget || res.user?.email || '',
+            isMinor: Boolean(res.isMinor),
+            parentEmail: res.parentEmail || null
+          });
+          refreshAuthUI();
+        } else if (res.requiresPayment) {
+          showPaymentView();
+          refreshAuthUI();
+        } else {
+          refreshAuthUI();
+          await this.loadGameFromStorage();
+          if (modal) modal.style.display = 'none';
+          this.initPlaytimeController?.();
+          this.checkAndRunOnboardingOrTutorial(false);
+        }
+      } else {
+        pendingConflictCreds = null;
+        this.showToast(res.error || 'Não foi possível assumir a sessão.');
+      }
+    });
+
+    btnSessionKickedOk?.addEventListener('click', () => {
+      if (sessionKickedModal) sessionKickedModal.style.display = 'none';
+      this.openAuthModal('login');
+    });
+
+    // Ouvinte automático para ativação de conta via confirmação de e-mail, redefinição de senha ou sessão única
     this.supabaseClient.onAuthChange(async (user, profile, event) => {
+      if (event === 'SESSION_CONFLICT') {
+        showSessionConflictModal(profile?.activeSession || null, null);
+        return;
+      }
+      if (event === 'SESSION_KICKED') {
+        this.isAutoSavePaused = true;
+        if (this.player) this.player.resetKeys?.();
+        if (sessionKickedMessage) {
+          const newPlatform = profile?.newSession?.platform ? ` (${profile.newSession.platform})` : '';
+          sessionKickedMessage.textContent = `Sua conta foi conectada em outro aparelho${newPlatform}. Para proteger seu progresso, esta sessão foi desconectada.`;
+        }
+        if (sessionKickedModal) {
+          sessionKickedModal.style.display = 'flex';
+        }
+        refreshAuthUI();
+        return;
+      }
       if (event === 'PASSWORD_RECOVERY') {
         if (confirmationNotice) confirmationNotice.style.display = 'none';
         if (formContainer) formContainer.style.display = 'none';
@@ -5749,6 +5891,12 @@ class RPGApplication {
       submitBtn.disabled = false;
       if (submitBtnLabel) submitBtnLabel.innerText = mode === 'signup' ? 'Criar Conta' : 'Entrar na Ilha';
 
+      if (res.sessionConflict) {
+        this._justSignedUp = false;
+        showSessionConflictModal(res.activeSession, { email, password });
+        return;
+      }
+
       if (res.success) {
         if (mode !== 'signup') {
           persistSavedLogin(email, password);
@@ -5989,10 +6137,10 @@ class RPGApplication {
             }
           }
           if (this.updatePlayCameraZoomUI) {
-            this.updatePlayCameraZoomUI(this.tileMap.playCameraZoom || 1.0);
+            this.updatePlayCameraZoomUI(this.getPlatformPlayCameraZoom());
           }
           if (this.mode === 'play') {
-            this.camera.zoom = this.tileMap.playCameraZoom || 1.0;
+            this.camera.zoom = this.getPlatformPlayCameraZoom();
           }
           this.minimap.tileMap = this.tileMap;
           if (this.npcManager) {
@@ -6173,7 +6321,7 @@ class RPGApplication {
         this.camera.follow(midX, midY, 0.08);
         this.dialogueSystem.updateDialoguePosition(this.camera, { x: targetWorldX, y: targetWorldY });
       } else {
-        const baseZoom = this.tileMap.playCameraZoom || 1.0;
+        const baseZoom = this.getPlatformPlayCameraZoom();
         if (Math.abs(this.camera.zoom - baseZoom) > 0.005) {
           this.camera.zoom += (baseZoom - this.camera.zoom) * 0.08;
         }
@@ -7294,13 +7442,46 @@ class RPGApplication {
     if (!this.tileMap || !this.player) return false;
     if (this.battleArena?.isActive?.()) return false;
     const ts = this.tileMap.tileSize || 64;
-    const ptx = Math.floor((this.player.x + 32) / ts);
-    const pty = Math.floor((this.player.y + 40) / ts);
+    const px = this.player.x + 32;
+    const py = this.player.y + 40;
+    const ptx = Math.floor(px / ts);
+    const pty = Math.floor(py / ts);
 
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
+    // Vetor de direção do olhar do jogador para priorizar o objeto exatamente à sua frente
+    const dirVec = {
+      north: { x: 0, y: -1 },
+      south: { x: 0, y: 1 },
+      east: { x: 1, y: 0 },
+      west: { x: -1, y: 0 }
+    }[this.player.direction || 'south'] || { x: 0, y: 1 };
+
+    // Apenas tiles imediatamente encostados (3x3 com distância até a borda <= 44px), ordenados pelo mais próximo
+    const maxEdgeDist = 44;
+    const adjacentTiles = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
         const tx = ptx + dx;
         const ty = pty + dy;
+        const minX = tx * ts;
+        const maxX = (tx + 1) * ts;
+        const minY = ty * ts;
+        const maxY = (ty + 1) * ts;
+        const nearX = Math.max(minX, Math.min(px, maxX));
+        const nearY = Math.max(minY, Math.min(py, maxY));
+        const edgeDist = Math.hypot(px - nearX, py - nearY);
+        if (edgeDist > maxEdgeDist) continue;
+        const cx = minX + ts / 2;
+        const cy = minY + ts / 2;
+        const centerDist = Math.hypot(cx - px, cy - py);
+        const isFrontTile = (dx === dirVec.x && dy === dirVec.y);
+        const score = edgeDist + centerDist * 0.25 - (isFrontTile ? 18 : 0);
+        adjacentTiles.push({ tx, ty, score });
+      }
+    }
+    adjacentTiles.sort((a, b) => a.score - b.score);
+
+    for (const { tx, ty } of adjacentTiles) {
+      {
         // 0. Altar da Lua em qualquer camada (solid, decor ou overhead)
         const altarAnyLayer = ['solid', 'decor', 'overhead'].some(
           ln => this.tileMap.getTile(ln, tx, ty)?.tileId === 'struct_lunar_altar'
@@ -7843,13 +8024,13 @@ class RPGApplication {
     const py = this.player.y + 40;
     const ptx = Math.floor(px / ts);
     const pty = Math.floor(py / ts);
-    const maxDist = ts * 2.0;
+    const maxDist = 44;
 
     let best = null;
     const seenRoots = new Set();
 
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
         const tx = ptx + dx;
         const ty = pty + dy;
         const cell = this.tileMap.getTile('solid', tx, ty);
@@ -11574,101 +11755,14 @@ class RPGApplication {
           }
         }, 100);
       } else {
-        const canvas = document.createElement('canvas');
-        canvas.width = 96;
-        canvas.height = 96;
-        canvas.style.width = '84px';
-        canvas.style.height = '84px';
-        const ctx = canvas.getContext('2d');
-
-        dragonDetailIcon.innerHTML = '';
-        const stage = document.createElement('div');
-        stage.className = 'dragon-highlight-stage';
-        stage.appendChild(canvas);
-        dragonDetailIcon.appendChild(stage);
-
-        const bodyColor = drag.color || '#38bdf8';
-        const accentColor = drag.secondaryColor || '#fef08a';
-
-        let t = 0;
-        const renderCanvasFrame = () => {
-          t += 0.15;
-          ctx.clearRect(0, 0, 96, 96);
-
-          ctx.save();
-          ctx.translate(48, 48);
-
-          // 1. Soft Shadow
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-          ctx.beginPath();
-          ctx.ellipse(0, 36, 26, 8, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 2. Wings Flapping
-          const wingFlap = Math.sin(t * 3) * 8;
-          ctx.fillStyle = accentColor;
-          ctx.beginPath();
-          ctx.ellipse(-24, -4 + wingFlap, 16, 9, -Math.PI / 4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(24, -4 - wingFlap, 16, 9, Math.PI / 4, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 3. Body & Belly
-          ctx.fillStyle = bodyColor;
-          ctx.beginPath();
-          ctx.ellipse(0, 8, 22, 18, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = accentColor;
-          ctx.beginPath();
-          ctx.ellipse(0, 10, 13, 11, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 4. Head & Horns
-          ctx.fillStyle = bodyColor;
-          ctx.beginPath();
-          ctx.arc(0, -12, 16, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = accentColor;
-          ctx.beginPath();
-          ctx.moveTo(-9, -22);
-          ctx.lineTo(-15, -34);
-          ctx.lineTo(-3, -24);
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.moveTo(9, -22);
-          ctx.lineTo(15, -34);
-          ctx.lineTo(3, -24);
-          ctx.fill();
-
-          // 5. Cute Eyes & Sparkles
-          ctx.fillStyle = '#1e293b';
-          ctx.beginPath();
-          ctx.arc(-6, -13, 3.6, 0, Math.PI * 2);
-          ctx.arc(6, -13, 3.6, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(-7, -14, 1.3, 0, Math.PI * 2);
-          ctx.arc(5, -14, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-
-          // 6. Rosy Cheeks
-          ctx.fillStyle = 'rgba(244, 114, 182, 0.7)';
-          ctx.beginPath();
-          ctx.arc(-11, -8, 3, 0, Math.PI * 2);
-          ctx.arc(11, -8, 3, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.restore();
-        };
-
-        renderCanvasFrame();
-        dragonDetailAnimInterval = setInterval(renderCanvasFrame, 60);
+        const fallbackSrc = drag.iconPath || drag.image || '';
+        dragonDetailIcon.innerHTML = fallbackSrc
+          ? `
+            <div class="dragon-highlight-stage">
+              <img src="${fallbackSrc}" alt="${drag.name}" style="width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.22));" />
+            </div>
+          `
+          : '';
       }
     };
 
@@ -12441,7 +12535,7 @@ class RPGApplication {
         console.warn('Erro ao gerar retrato modular do NPC:', e);
       }
     }
-    return npcData?.portrait || 'assets/characters/char_wolf_hunter_m/portrait.jpg';
+    return npcData?.portrait || '';
   }
 
   setupCodingStudioUI() {
@@ -12559,7 +12653,7 @@ class RPGApplication {
       if (helpAvatar) {
         const npcId = lesson.npcId || 'npc_monkey_builder';
         const npcPortrait = this.getNpcPortrait(npcId);
-        helpAvatar.innerHTML = `<img src="${npcPortrait}" onerror="this.src='assets/characters/char_wolf_hunter_m/portrait.jpg'" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="Mentor">`;
+        helpAvatar.innerHTML = npcPortrait ? `<img src="${npcPortrait}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="Mentor">` : '';
       }
 
       if (helpStepBox) {

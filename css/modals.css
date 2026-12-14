@@ -217,12 +217,32 @@
 .expanded-map-modal {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 9500 !important;
   display: none;
   align-items: center;
   justify-content: center;
   opacity: 0;
   transition: opacity 0.25s ease;
+}
+
+/* Quando o Mapa Mundi está aberto, todas as demais UIs do jogo ficam em segundo plano */
+body.expanded-map-open #dragon-skill-bar,
+body.expanded-map-open #dragon-quick-hud,
+body.expanded-map-open #quick-actions-hud,
+body.expanded-map-open #flight-controls-hud,
+body.expanded-map-open #flight-altitude-hud,
+body.expanded-map-open #ac-time-widget,
+body.expanded-map-open #minimap-hud,
+body.expanded-map-open #mobile-touch-layer,
+body.expanded-map-open .app-header,
+body.expanded-map-open #backpack-modal:not(.state-expanded),
+body.expanded-map-open #game-chat-bar,
+body.expanded-map-open #play-hint,
+body.expanded-map-open footer.status-bar {
+  z-index: 1 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 .expanded-map-modal.active {
@@ -293,6 +313,48 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.modal-map-labels-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 50px;
+  border: 2px solid #0f8e83;
+  background: #19c8b9;
+  color: #fdfbf7;
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 800;
+  box-shadow: 0 3px 0 0 #0b6e66;
+  cursor: pointer;
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.12s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
+}
+
+.modal-map-labels-btn .ui-icon {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+.modal-map-labels-btn:not(.active) {
+  background: #fdfbf7;
+  border-color: #c4b89e;
+  color: #794f27;
+  box-shadow: 0 3px 0 0 #a8997d;
+}
+
+.modal-map-labels-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0b6e66;
+}
+
+.modal-map-labels-btn:not(.active):active {
+  box-shadow: 0 1px 0 0 #a8997d;
 }
 
 .modal-close-pill-btn {
@@ -695,7 +757,7 @@
 .crafting-modal, .dragon-party-modal, .backpack-modal {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: 2200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1533,11 +1595,43 @@
   box-shadow: 0 4px 10px rgba(25, 200, 185, 0.25);
 }
 
+.ac-pocket-slot:hover,
+.ac-pocket-slot.filled:hover {
+  transform: scale(1.1) translateY(-2px);
+  border-color: var(--animal-primary-dark, #0f8e83);
+  background: #e6f9f6;
+  box-shadow: 0 4px 0 0 #0f8e83, 0 8px 16px rgba(15, 142, 131, 0.28);
+  z-index: 40;
+}
+
+.ac-pocket-slot:hover .ac-pocket-slot-icon,
+.ac-pocket-slot.filled:hover .ac-pocket-slot-icon {
+  transform: scale(1.12);
+}
+
 .ac-pocket-slot.selected {
   border-color: var(--animal-accent-gold);
   background: #fffbeb;
   box-shadow: 0 0 14px rgba(245, 158, 11, 0.6);
   transform: scale(1.12);
+}
+
+.ac-pocket-slot.selected:hover {
+  transform: scale(1.14) translateY(-2px);
+  border-color: #d97706;
+  background: #fef3c7;
+  box-shadow: 0 4px 0 0 #d97706, 0 8px 16px rgba(245, 158, 11, 0.35);
+}
+
+/* Evita corte do tooltip na primeira fileira dentro do container rolável */
+.ac-pocket-slot:nth-child(-n+5)[data-tooltip]::before {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.ac-pocket-slot:nth-child(-n+5)[data-tooltip]:hover::before {
+  transform: translateX(-50%) translateY(0);
 }
 
 .ac-pocket-slot-icon {
@@ -1547,6 +1641,8 @@
   align-items: center;
   justify-content: center;
   color: #794f27;
+  pointer-events: none;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .ac-pocket-slot-icon svg {

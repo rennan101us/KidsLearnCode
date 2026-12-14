@@ -78,6 +78,7 @@ export class MobileTouchControls {
 
     this.joystickZoneEl.addEventListener('pointerdown', (e) => {
       if (!this.enabled || this._isUiBlocked()) return;
+      if (e.target && e.target.closest('#mobile-flight-controls')) return;
       if (this.joystickPointerId !== null) return;
 
       e.preventDefault();
@@ -102,6 +103,14 @@ export class MobileTouchControls {
       this.joystickBaseEl.style.top = `${localY}px`;
       this.joystickBaseEl.style.bottom = 'auto';
       this.joystickBaseEl.classList.add('active');
+
+      // Faz as setas de voo acompanharem o lado direito do analógico
+      if (this.flightControlsEl) {
+        this.flightControlsEl.style.left = `${localX + 70}px`;
+        this.flightControlsEl.style.top = `${localY}px`;
+        this.flightControlsEl.style.bottom = 'auto';
+        this.flightControlsEl.classList.add('following-joystick');
+      }
 
       this._updateJoystickFromPoint(e.clientX, e.clientY);
     }, { passive: false });
@@ -193,6 +202,12 @@ export class MobileTouchControls {
       this.joystickBaseEl.style.top = '';
       this.joystickBaseEl.style.bottom = '';
     }
+    if (this.flightControlsEl) {
+      this.flightControlsEl.classList.remove('following-joystick');
+      this.flightControlsEl.style.left = '';
+      this.flightControlsEl.style.top = '';
+      this.flightControlsEl.style.bottom = '';
+    }
   }
 
   _bindActionButtons() {
@@ -209,6 +224,9 @@ export class MobileTouchControls {
           return;
         }
         this.app.toggleQuickMount?.();
+        // Atualiza imediatamente visibilidade das setas de voo ao montar/desmontar
+        this._lastSyncTime = 0;
+        requestAnimationFrame(() => this.syncUI(performance.now()));
       }, { passive: false });
 
       const unpressMount = () => this.btnMount.classList.remove('pressed');
@@ -394,9 +412,10 @@ export class MobileTouchControls {
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         const ratio = dist / this.pinchStartDist;
         const nextZoom = Math.max(0.45, Math.min(1.6, this.pinchStartZoom * ratio));
-        this.app.camera.zoom = nextZoom;
-        if (this.app.tileMap) {
-          this.app.tileMap.playCameraZoom = nextZoom;
+        if (typeof this.app.setPlatformPlayCameraZoom === 'function') {
+          this.app.setPlatformPlayCameraZoom(nextZoom);
+        } else {
+          this.app.camera.zoom = nextZoom;
         }
       }
     }, { passive: false });
@@ -533,23 +552,28 @@ export class MobileTouchControls {
     const px = player.x + 32;
     const py = player.y + 44;
 
-    // 1. Itens caídos no chão
+    // 1. Itens caídos no chão (precisa estar encostado — escolhe o estritamente mais próximo)
     const groundDrops = tileMap.groundItems || tileMap.groundDrops || [];
+    let bestDrop = null;
+    let bestDropDist = 72;
     for (let i = 0; i < groundDrops.length; i++) {
       const item = groundDrops[i];
       if (!item) continue;
       const ix = (item.x ?? (item.tx * (tileMap.tileSize || 64) + 32));
       const iy = (item.y ?? (item.ty * (tileMap.tileSize || 64) + 32));
-      if (Math.hypot(ix - px, iy - py) <= 105) {
-        return { kind: 'pickup', label: 'Coletar', worldX: ix, worldY: iy };
+      const d = Math.hypot(ix - px, iy - py);
+      if (d <= bestDropDist) {
+        bestDropDist = d;
+        bestDrop = { kind: 'pickup', label: 'Coletar', worldX: ix, worldY: iy };
       }
     }
+    if (bestDrop) return bestDrop;
 
-    // 2. NPCs vivos próximos
+    // 2. NPCs vivos encostados (estritamente mais próximo)
     const npcEntities = this.app.npcManager?.entities;
     if (npcEntities) {
       let bestNpc = null;
-      let bestDist = 115;
+      let bestDist = 74;
       for (const npc of npcEntities.values()) {
         if (!npc) continue;
         const d = Math.hypot((npc.x + 32) - px, (npc.y + 32) - py);
@@ -589,7 +613,11 @@ export class MobileTouchControls {
     const dm = this.app.dragonManager;
     const isMounted = Boolean(this.app.player?.isMounted || dm?.isMounted?.());
     const inCombat = Boolean(this.app.battleArena?.isActive?.() || dm?.state === 'combat');
-    const canFly = Boolean(isMounted && dm?.canActiveDragonFly?.());
+    const activeDragon = dm?.getActiveDragon?.();
+    const canFly = Boolean(
+      isMounted &&
+      (dm?.canActiveDragonFly?.() || activeDragon?.category === 'fly' || activeDragon?.category === 'mythic')
+    );
 
     // Montar / Desmontar
     if (this.btnMount) {
@@ -671,7 +699,7 @@ export class MobileTouchControls {
 
         if (iconEl && iconEl.dataset.renderedKey !== `d_${slotDragon.id || idx}`) {
           iconEl.dataset.renderedKey = `d_${slotDragon.id || idx}`;
-          iconEl.innerHTML = getDragonAvatarSvg ? getDragonAvatarSvg(slotDragon.id, 26) : '';
+          iconEl.innerHTML = getDragonAvatarSvg ? getDragonAvatarSvg(slotDragon, 26) : '';
         }
       }
     });

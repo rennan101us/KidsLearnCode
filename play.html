@@ -429,6 +429,18 @@
               <span>Mapa Mundi</span>
             </div>
             <div class="expanded-map-actions">
+              <button id="btn-toggle-map-labels" class="modal-map-labels-btn active" type="button" title="Mostrar ou esconder nomes no mapa" aria-pressed="true">
+                <svg class="ui-icon icon-labels-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="ui-icon icon-labels-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+                <span id="btn-toggle-map-labels-text">Nomes</span>
+              </button>
               <button id="btn-close-expanded-map" class="modal-close-pill-btn" title="Fechar">
                 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -2367,9 +2379,67 @@
     </div>
   </div>
 
+  <!-- Session Conflict Confirmation Modal (Single Active Device - Animal Island UI) -->
+  <div class="crafting-modal" id="session-conflict-modal" role="alertdialog" aria-modal="true" style="display: none; z-index: 100020;">
+    <div class="crafting-card ac-pocket-card" style="width: 410px; max-width: 92vw; text-align: center;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title" style="margin: 0 auto;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Conta Ativa em Outro Aparelho</span>
+        </div>
+        <button id="btn-close-session-conflict" class="modal-close-btn" title="Cancelar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; align-items: center;">
+        <p id="session-conflict-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.92rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
+          Sua conta está ativa em outro aparelho. Deseja desconectar o aparelho anterior e continuar aqui?
+        </p>
+
+        <div style="display: flex; gap: 10px; width: 100%; flex-wrap: wrap;">
+          <button type="button" id="btn-cancel-session-takeover" class="codekit-btn-secondary" style="flex: 1 1 120px; border-radius: 50px; font-weight: 800; padding: 10px 14px; font-size: 0.86rem;">
+            Cancelar
+          </button>
+          <button type="button" id="btn-confirm-session-takeover" style="flex: 1.4 1 170px; border-radius: 50px; font-weight: 800; padding: 10px 14px; font-size: 0.86rem; background: #19c8b9; color: #fdfbf7; border: 2px solid #0f8e83; box-shadow: 0 4px 0 0 #0b6e66; cursor: pointer; transition: all 0.15s ease;">
+            Desconectar anterior e entrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Kicked Notice Modal (Disconnected Because Account Opened Elsewhere - Animal Island UI) -->
+  <div class="crafting-modal" id="session-kicked-modal" role="alertdialog" aria-modal="true" style="display: none; z-index: 100030;">
+    <div class="crafting-card ac-pocket-card" style="width: 390px; max-width: 92vw; text-align: center;">
+      <div class="crafting-header ac-header-mint">
+        <div class="crafting-title" style="margin: 0 auto;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>Sessão Encerrada</span>
+        </div>
+      </div>
+
+      <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; align-items: center;">
+        <p id="session-kicked-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.92rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
+          Sua conta foi conectada em outro aparelho. Para proteger seu progresso, esta sessão foi desconectada.
+        </p>
+
+        <button type="button" id="btn-session-kicked-ok" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 16px; font-size: 0.9rem; background: #19c8b9; color: #fdfbf7; border: 2px solid #0f8e83; box-shadow: 0 4px 0 0 #0b6e66; cursor: pointer; transition: all 0.15s ease;">
+          Voltar ao Login
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Multi-Touch Controls Layer (Active ONLY in smartphone Play Mode) -->
   <div id="mobile-touch-layer" class="mobile-touch-layer" aria-hidden="true">
-    <!-- Left Floating Virtual Analog Stick Zone -->
+    <!-- Left Floating Virtual Analog Stick Zone + Companion Flight Arrows -->
     <div id="mobile-joystick-zone" class="mobile-joystick-zone">
       <div id="mobile-joystick-base" class="mobile-joystick-base">
         <div class="mobile-joystick-dir mobile-dir-n" aria-hidden="true"></div>
@@ -2378,24 +2448,24 @@
         <div class="mobile-joystick-dir mobile-dir-w" aria-hidden="true"></div>
         <div id="mobile-joystick-knob" class="mobile-joystick-knob"></div>
       </div>
-    </div>
 
-    <!-- Right RPG Multi-Touch Action Arc -->
-    <div id="mobile-action-cluster" class="mobile-action-cluster">
-      <!-- Dynamic Flight Ascend / Descend (Visible when flying) -->
+      <!-- Dynamic Flight Ascend / Descend Arrows (Right of Analog Stick, follows its position) -->
       <div id="mobile-flight-controls" class="mobile-flight-controls" style="display: none;">
-        <button type="button" id="btn-mobile-fly-up" class="mobile-action-btn mobile-flight-btn" aria-label="Subir Voo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="btn-mobile-fly-up" class="mobile-action-btn mobile-flight-btn mobile-flight-up" aria-label="Voar para cima" title="Subir voo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="18 15 12 9 6 15"></polyline>
           </svg>
         </button>
-        <button type="button" id="btn-mobile-fly-down" class="mobile-action-btn mobile-flight-btn" aria-label="Descer Voo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" id="btn-mobile-fly-down" class="mobile-action-btn mobile-flight-btn mobile-flight-down" aria-label="Voar para baixo" title="Descer voo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
       </div>
+    </div>
 
+    <!-- Right RPG Multi-Touch Action Arc -->
+    <div id="mobile-action-cluster" class="mobile-action-cluster">
       <!-- 4 Arc Skill / Dragon Quick-Switch Buttons -->
       <div id="mobile-skill-arc" class="mobile-skill-arc">
         <button type="button" class="mobile-skill-btn mobile-arc-0" data-slot="0" aria-label="Habilidade 1">
