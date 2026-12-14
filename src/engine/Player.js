@@ -801,6 +801,10 @@ export class Player {
       if (this.clothingState === 'undressed') {
         renderAvatarCfg = {
           ...renderAvatarCfg,
+          ...(renderAvatarCfg.arcos && { arcos: {
+            ...renderAvatarCfg.arcos, top: 0, topHex: '#f5efe2', trimHex: '#e2d8c3',
+            trousers: 0, bottomHex: '#e2d8c3'
+          } }),
           topStyle: 'top_sleeveless',
           topColorPrimary: '#f5efe2',
           topColorSecondary: '#e2d8c3',

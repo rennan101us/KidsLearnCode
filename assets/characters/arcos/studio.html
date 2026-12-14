@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arcos · Estúdio de personagens</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 3vw;
+      max-width: 1440px;
+      background: #f6f2e7;
+      color: #203f39;
+      font: 16px system-ui;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: -0.05em;
+      margin: 0 0 20px;
+    }
+    nav,
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #d4dbcd;
+      border-radius: 12px;
+      padding: 9px 12px;
+      background: #fffdf7;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'],
+    #save,
+    #animate {
+      background: #135950;
+      color: white;
+      border-color: #135950;
+    }
+    nav button {
+      flex: 1;
+      min-width: 64px;
+      padding: 5px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    nav svg {
+      max-height: 88px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 285px;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    section,
+    aside {
+      background: #fffdf8;
+      border-radius: 24px;
+      padding: 20px;
+    }
+    aside {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    select {
+      width: 100%;
+      padding: 7px 2px;
+      font-size: 14px;
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    #views,
+    #small,
+    .labels {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      text-align: center;
+    }
+    #views {
+      margin-top: 32px;
+    }
+    #small svg {
+      width: 64px;
+      margin: auto;
+    }
+    .labels,
+    small {
+      font-size: 13px;
+      color: #557168;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #eae2d2;
+      margin: 22px 0;
+    }
+    #save,
+    #animate {
+      grid-column: span 2;
+    }
+    a {
+      color: #135950;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      nav button {
+        flex: 1 0 20%;
+      }
+      section {
+        padding: 10px;
+      }
+    }
+  </style>
+  <h1>Arcos · Estúdio de personagens</h1>
+  <nav aria-label="Modelos"></nav>
+  <main>
+    <section>
+      <div class="row" id="actions">
+        <button>Repouso</button><button>Andar</button><button>Montaria</button
+        ><button id="pause">Pausar</button>
+      </div>
+      <div id="views"></div>
+      <div class="labels">
+        <span>Frente</span><span>Direita</span><span>Costas</span
+        ><span>Esquerda</span>
+      </div>
+      <hr />
+      <small>Escala de jogo · 64 px</small>
+      <div id="small"></div>
+      <hr />
+      <div class="row">
+        <button id="reset">Restaurar modelo</button
+        ><a href="catalogo.svg">Ver catálogo</a
+        ><a href="index.html">Ciclos e Forest</a>
+      </div>
+    </section>
+    <aside></aside>
+  </main>
+  <p>
+    <small
+      >Selecione um modelo para começar. Exporte a pose exibida ou o ciclo
+      completo em quatro vistas. A montaria usa uma pose fixa.</small
+    >
+  </p>
+  <script type="module">
+    // Paletas e curvas das três vistas de docs/art/arcos/azul-piloto*.svg.
+const ramps = {
+  face: [
+    'radialGradient',
+    'cx=".51" cy=".57" r=".56"',
+    ['#ffc589', '#febf82', '#febc7e', '#f7a267'],
+  ],
+  rim: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#fda568', '#f6975d', '#f99153'],
+  ],
+  ear: [
+    'radialGradient',
+    'cx=".32" cy=".27" r=".85"',
+    ['#ffcd96', '#ffb778', '#f6a065'],
+  ],
+  neck: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#be562c', '#ed8547', '#fda764'],
+  ],
+  arm: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#f59a64', '#ffbf84', '#ffc285', '#ffb773', '#f4995b'],
+  ],
+  palm: [
+    'radialGradient',
+    'cx=".50" cy=".44" r=".64"',
+    ['#ffc889', '#ffc183', '#ffb877', '#f99a5c'],
+  ],
+  cheek: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#ff7650', '#fc5939'],
+  ],
+  mouth: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#471409', '#692315', '#85271a'],
+  ],
+  tongue: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#ff7450', '#f75534'],
+  ],
+  white: [
+    'radialGradient',
+    'cx=".47" cy=".38" r=".66"',
+    ['#fffef1', '#fff9e9', '#fbf0de'],
+  ],
+  iris: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#4d220e', '#622d16', '#70371b'],
+  ],
+  hair: [
+    'radialGradient',
+    'cx=".49" cy=".37" r=".7"',
+    ['#7b361a', '#6a2e16', '#51200f'],
+  ],
+  root: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#903e1e', '#6b2e17', '#532111'],
+  ],
+  strand: [
+    'linearGradient',
+    'x1=".33" y1="0" x2=".5" y2="1"',
+    ['#b3572d', '#9c4925', '#783217'],
+  ],
+  highlight: [
+    'radialGradient',
+    'cx=".42" cy=".38" r=".72"',
+    ['#c06637', '#b6572b', '#a64823'],
+  ],
+  forelock: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#a14a23', '#873b1b', '#662b14'],
+  ],
+  sleeve: [
+    'radialGradient',
+    'cx=".47" cy=".38" r=".66"',
+    ['#1eb9a9', '#1bb1a0', '#14a99b', '#098a82'],
+  ],
+  cotton: [
+    'radialGradient',
+    'cx=".48" cy=".38" r=".69"',
+    ['#1db4a4', '#1db1a1', '#21b1a1', '#19ac9d'],
+  ],
+  cloth: [
+    'radialGradient',
+    'cx=".42" cy=".75" r=".64"',
+    ['#22b2a6', '#1da699', '#12988e'],
+  ],
+  hem: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#2cbcae', '#54cfbd', '#68d2be'],
+  ],
+  rib: [
+    'linearGradient',
+    'x1="0" y1="0" x2="0" y2="1"',
+    ['#117d77', '#299e90', '#4bbaaa'],
+  ],
+  denim: [
+    'radialGradient',
+    'cx=".46" cy=".62" r=".63"',
+    ['#1b5966', '#164f5c', '#0e424e', '#08343d'],
+  ],
+  leather: [
+    'radialGradient',
+    'cx=".46" cy=".38" r=".65"',
+    ['#934c28', '#894223', '#753317', '#552610'],
+  ],
+  sole: [
+    'radialGradient',
+    'cx=".43" cy=".14" r=".8"',
+    ['#60331e', '#492515', '#381b0e'],
+  ],
+  welt: [
+    'linearGradient',
+    'x1="0" y1="0" x2="1" y2="0"',
+    ['#a65524', '#dd843c', '#cb702e', '#9c4517'],
+  ],
+}
+export function pilotLocks(m, side, back) {
+  if (side)
+    return `<path fill="${m.hair}" d="M128 239L126 231Q96 221 83 206L86 216C48 194 37 142 55 120L31 122Q48 83 85 72L52 50Q84 32 130 42L113 18Q165 15 197 49Q199 41 196 22Q233 40 229 72C253 78 260 109 242 130Q239 110 226 94Q215 120 186 132Q180 145 168 157L166 178L147 197L149 235Q137 233 128 239"/>
+<path fill="${m.root}" d="M227 73Q266 87 242 130Q239 105 223 94Z"/>
+<path fill="${m.strand}" d="M196 22Q230 39 229 72L195 52Q201 37 196 22"/>
+<path fill="#7d3114" d="M196 22Q211 36 206 58L197 50Z" opacity="0.6"/>
+<path fill="${m.strand}" d="M113 18C154 14 210 44 228 72L134 48Z"/>
+<path fill="#783217" d="M113 18Q154 32 167 50L130 42Z" opacity="0.63"/>
+<path fill="${m.root}" d="M52 50Q103 20 228 72L133 83Z"/>
+<path fill="${m.strand}" d="M52 50Q88 27 195 52L228 72Q120 72 52 50"/>
+<path fill="${m.root}" d="M32 122Q52 71 108 71L159 90Q101 119 32 122"/>
+<path fill="${m.forelock}" d="M105 107Q133 65 228 72Q194 118 105 107"/>
+<path fill="${m.strand}" d="M143 108Q162 72 228 72Q189 107 143 108"/>
+<path fill="${m.root}" d="M165 108Q226 83 229 72Q218 127 157 141Q193 123 203 99Z" opacity="0.7"/>
+<path fill="${m.highlight}" d="M103 49Q155 28 228 72Q170 73 103 49"/>
+<path fill="${m.highlight}" d="M143 108C164 61 204 61 228 72Q214 88 192 87L147 86L156 95Z" opacity="0.48"/>`
+  if (back)
+    return `<path fill="${m.hair}" d="M139 233Q81 219 70 167L59 159Q49 135 65 114H50Q62 87 93 79Q79 48 114 22Q114 44 118 53Q143 14 195 18L179 43Q220 32 253 50Q239 57 226 70Q268 73 286 108L252 111Q274 136 252 161L246 165Q230 215 174 233V227L157 240L139 227Z"/>
+<path fill="${m.root}" d="M50 114Q65 84 93 79L88 109Z"/>
+<path fill="${m.root}" d="M226 70Q270 74 286 108L252 111Q273 136 251 159Q238 182 204 172L183 166Q140 159 128 136Q125 152 142 178Q99 155 103 85Z"/>
+<path fill="${m.strand}" d="M94 80Q73 49 114 22L116 66Z"/>
+<path fill="${m.strand}" d="M116 57C134 24 171 15 195 18Q177 41 174 55L115 76Z"/>
+<path fill="${m.root}" d="M114 73Q100 111 128 136Q125 152 143 180C104 166 73 118 94 80Z"/>
+<path fill="${m.forelock}" d="M115 73C164 38 232 40 253 50L225 70Q193 71 183 83L221 130Q136 122 115 73"/>
+<path fill="${m.highlight}" d="M115 73Q195 20 253 50Q216 51 190 74Z"/>
+<path fill="${m.strand}" d="M115 73C171 51 218 90 221 125Q130 115 115 73"/>
+<path fill="#c56335" d="M115 73Q156 55 180 74Q202 86 213 101Q147 105 115 73" opacity="0.3"/>`
+  return `<path fill="${m.hair}" d="M78 172Q70 154 63 157Q47 137 66 111Q53 108 38 109Q53 77 93 70Q77 57 61 50Q92 31 144 47L123 18Q170 14 202 54Q210 43 205 22Q244 44 225 79Q256 86 269 116L252 113Q274 131 254 159Q246 160 243 171L234 144Q210 122 196 94Q178 120 137 132Q141 116 149 104Q126 126 107 134L111 118Q82 146 78 172"/>
+<path fill="${m.root}" d="M77 169Q66 148 89 123L127 92Q114 121 87 149Z"/>
+<path fill="${m.root}" d="M201 78Q257 90 269 116Q247 109 230 119Q240 136 255 144Q245 145 240 158Q202 109 201 78"/>
+<path fill="${m.strand}" d="M205 22Q242 45 225 79L200 76Q211 52 205 22"/>
+<path fill="${m.dark}" d="M205 22Q219 55 201 75Q212 46 205 22"/>
+<path fill="${m.strand}" d="M123 18Q172 13 202 54L205 72Q169 61 143 46Q132 28 123 18"/>
+<path fill="${m.dark}" d="M123 18Q153 28 166 52L142 45Z" opacity="0.63"/>
+<path fill="${m.strand}" d="M62 50C109 25 173 46 205 72Q143 61 95 75Q77 57 62 50"/>
+<path fill="${m.root}" d="M62 50Q106 47 135 70L93 70Q77 57 62 50"/>
+<path fill="${m.highlight}" d="M62 50Q124 23 205 72L162 63Q109 40 62 50"/>
+<path fill="${m.root}" d="M38 109Q63 64 133 70Q105 93 92 111Q61 107 38 109"/>
+<path fill="${m.base}" d="M39 107Q64 67 125 71Q80 79 39 107" opacity="0.45"/>
+<path fill="${m.forelock}" d="M107 134Q109 83 205 72Q173 103 107 134"/>
+<path fill="${m.strand}" d="M92 103C113 70 135 61 205 72Q161 102 92 103"/>
+<path fill="${m.root}" d="M92 103Q106 82 160 83Q148 92 145 98Z"/>
+<path fill="${m.forelock}" d="M137 132C148 87 178 78 205 72Q200 112 137 132"/>
+<path fill="${m.strand}" d="M142 116Q161 71 205 72Q181 99 142 116"/>
+<path fill="${m.dark}" d="M137 132Q173 115 198 87Q182 116 137 132" opacity="0.46"/>
+<path fill="${m.highlight}" d="M115 77Q153 54 205 72Q164 85 115 77"/>
+<path fill="${m.lit}" d="M119 76Q149 58 184 68Q136 71 119 76" opacity="0.43"/>`
+}
+export function pilotShirt(m, side) {
+  if (side)
+    return `<path fill="${m.cloth}" d="M115 351C125 309 130 275 141 253Q161 242 193 262Q207 285 216 351Q217 357 212 357Q161 361 118 356Q113 355 115 351"/>
+<path fill="${m.cotton}" d="M147 256L193 262Q205 281 212 328Q175 310 147 256"/>
+<path fill="${m.shadow}" d="M135 303C132 240 182 256 182 306L178 355H135Z" opacity="0.42"/>
+
+<path fill="${m.shadow}" d="M141 255Q145 244 182 254L196 269Z" opacity="0.7"/>
+<path fill="${m.rib}" d="M141 253Q141 245 150 247Q190 250 194 264Z"/>`
+  return `<path fill="${m.cloth}" d="M105 350C110 327 117 295 115 261C128 245 190 245 207 260Q208 311 217 349Q217 354 211 354Q160 364 111 354Q105 353 105 350"/>
+<path fill="${m.cotton}" d="M115 261Q152 243 207 261Q205 304 214 327C202 342 119 335 115 261"/>
+<path fill="${m.shadow}" d="M107 345Q105 351 119 353Q161 360 215 350Q204 361 136 358Q100 356 107 345" opacity="0.24"/>
+<path fill="${m.shadow}" d="M114 261Q149 234 208 261Q170 278 114 261" opacity="0.62"/>
+<path fill="${m.rib}" d="M134 251Q160 244 189 251C184 275 136 272 134 251"/>`
+}
+export function pilotShoes(m, side) {
+  if (side)
+    return `<path fill="${m.sole}" d="M128 473Q127 479 130 486Q133 491 139 491H212Q224 490 223 473Z"/>
+<path fill="${m.leather}" d="M130 475L130 458Q130 447 139 447L203 448Q222 448 221 466V475Z"/>
+<path fill="#9c4b23" d="M147 448H201Q217 447 220 460Q183 469 147 448" opacity="0.44"/>
+<path fill="${m.welt}" d="M129 472Q176 474 222 472L223 478H128Z"/>`
+  return `<path fill="${m.sole}" d="M87 473Q88 470 91 470H156Q160 470 160 474V480Q159 490 150 491H97Q86 491 87 481Z"/>
+<path fill="${m.leather}" d="M88 474L89 461Q89 448 102 447L146 448Q157 448 158 460L159 475Z"/>
+<path fill="#ad6338" d="M91 457Q93 448 104 449H143C141 457 126 464 106 463Q95 462 91 457" opacity="0.22"/>
+<path fill="#6a2f14" d="M89 468Q125 473 158 462V474H88Z" opacity="0.3"/>
+<path fill="${m.welt}" d="M87 472Q123 473 159 472V478Q124 479 87 478Z"/>`
+}
+// Cada prancha recebe apenas as tintas usadas. A chave inclui os tons para
+// distinguir personagens sem duplicar definições em cada quadro do ciclo.
+const paints = new Map()
+function paint(name, colors = ramps[name][2]) {
+  const [kind, attrs] = ramps[name]
+  const key = name + '-' + colors.map((c) => c.slice(1)).join('')
+  if (!paints.has(key)) {
+    const stops = colors
+      .map(
+        (c, i) =>
+          `<stop offset="${(i / (colors.length - 1)).toFixed(3)}" stop-color="${c}"/>`,
+      )
+      .join('')
+    paints.set(key, (id) => `<${kind} id="${id}" ${attrs}>${stops}</${kind}>`)
+  }
+  return 'url(#paint-' + key + ')'
+}
+export function resolveMaterials(art, prefix) {
+  const defs = new Map()
+  const body = art.replace(/url\(#paint-([a-zA-Z0-9-]+)\)/g, (_, key) => {
+    if (!defs.has(key)) {
+      const id = prefix + '-paint-' + defs.size
+      defs.set(key, { id, xml: paints.get(key)(id) })
+    }
+    return 'url(#' + defs.get(key).id + ')'
+  })
+  if (!defs.size) return body
+  return (
+    '<defs>' +
+    Array.from(defs.values(), (d) => d.xml).join('') +
+    '</defs>' +
+    body
+  )
+}
+export function materials(
+  cfg,
+  skinColors,
+  hairColors,
+  shirtColors,
+  pants,
+  shoe,
+  mix,
+) {
+  const [skin, shade] = skinColors
+  const [dark, base, lit] = hairColors
+  const [fabric, shadow, trim] = shirtColors
+  const warm = (c, t) => mix(c, '#ffe3b6', t)
+  const deep = (c, t) => mix(c, '#24121d', t)
+  const tone = (index, name, ...colors) =>
+    index === 0 ? paint(name) : paint(name, colors)
+  return {
+    face: tone(
+      cfg.skin,
+      'face',
+      warm(skin, 0.18),
+      skin,
+      mix(skin, shade, 0.12),
+      mix(skin, shade, 0.66),
+    ),
+    rim: tone(cfg.skin, 'rim', mix(skin, shade, 0.6), shade, deep(shade, 0.08)),
+    ear: tone(cfg.skin, 'ear', warm(skin, 0.24), skin, mix(skin, shade, 0.7)),
+    neck: tone(
+      cfg.skin,
+      'neck',
+      deep(shade, 0.28),
+      shade,
+      mix(shade, skin, 0.5),
+    ),
+    arm: tone(cfg.skin, 'arm', shade, skin, warm(skin, 0.1), skin, shade),
+    palm: tone(
+      cfg.skin,
+      'palm',
+      warm(skin, 0.17),
+      skin,
+      mix(skin, shade, 0.14),
+      shade,
+    ),
+    hair: tone(
+      cfg.color,
+      'hair',
+      mix(base, dark, 0.62),
+      dark,
+      deep(dark, 0.24),
+    ),
+    root: tone(
+      cfg.color,
+      'root',
+      mix(base, dark, 0.32),
+      dark,
+      deep(dark, 0.21),
+    ),
+    strand: tone(
+      cfg.color,
+      'strand',
+      mix(base, lit, 0.43),
+      base,
+      mix(dark, base, 0.33),
+    ),
+    highlight: tone(cfg.color, 'highlight', lit, mix(lit, base, 0.41), base),
+    forelock: tone(cfg.color, 'forelock', base, mix(base, dark, 0.5), dark),
+    sleeve: tone(
+      cfg.top,
+      'sleeve',
+      warm(fabric, 0.13),
+      fabric,
+      mix(fabric, shadow, 0.23),
+      shadow,
+    ),
+    cotton: tone(
+      cfg.top,
+      'cotton',
+      warm(fabric, 0.13),
+      warm(fabric, 0.04),
+      fabric,
+      mix(fabric, shadow, 0.15),
+    ),
+    cloth: tone(cfg.top, 'cloth', fabric, mix(shadow, fabric, 0.56), shadow),
+    hem: tone(cfg.top, 'hem', mix(shadow, trim, 0.48), trim, warm(trim, 0.1)),
+    rib: tone(cfg.top, 'rib', shadow, mix(trim, shadow, 0.48), trim),
+    denim: tone(
+      cfg.bottom,
+      'denim',
+      warm(pants, 0.1),
+      pants,
+      deep(pants, 0.14),
+      deep(pants, 0.34),
+    ),
+    leather: tone(
+      cfg.shoe,
+      'leather',
+      warm(shoe, 0.2),
+      shoe,
+      deep(shoe, 0.12),
+      deep(shoe, 0.39),
+    ),
+    sole: tone(
+      cfg.shoe,
+      'sole',
+      deep(shoe, 0.33),
+      deep(shoe, 0.58),
+      deep(shoe, 0.74),
+    ),
+    welt: tone(
+      cfg.shoe,
+      'welt',
+      deep(shoe, 0.06),
+      warm(shoe, 0.48),
+      warm(shoe, 0.22),
+      deep(shoe, 0.23),
+    ),
+    white: paint('white'),
+    iris: paint('iris'),
+    cheek: paint('cheek'),
+    mouth: paint('mouth'),
+    tongue: paint('tongue'),
+    dark,
+    base,
+    lit,
+    shadow,
+  }
+}
+
+
+const dirs = ['south', 'east', 'north', 'west']
+const svg = (body, w = 256, h = 256, prefix = 'arcos') => {
+  let n = 0
+  const art = body.replace(
+    /<g ([^>]*?)data-part="([^"]+)"/g,
+    (_, attrs, key) =>
+      `<g id="${prefix}-${key}-${++n}" ${attrs}data-part="${key}"`,
+  )
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>Arcos · Personagens</title>${resolveMaterials(art, prefix)}</svg>`
+}
+const group = (transform, content, name = '') =>
+  `<g transform="${transform}" data-part="${name}">${content}</g>`
+const move = (x, y, body, name) => group(`translate(${x} ${y})`, body, name)
+const path = (fill, d) => `<path fill="${fill}" d="${d}"/>`
+const rect = (x, y, w, h, r, c) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
+const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+const line = (d, c, w) =>
+  `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`
+const ink = '#462112'
+// Local coordinates relative to the animated head. Width and height are
+// the maximum drawing area of each part, including its stroke.
+const slots = {
+  ear: [-10, 8, 22, 24],
+  eye: [25, 0, 20, 22],
+  nose: [41, 8, 10, 10],
+  cheek: [16, 17, 13, 9],
+  mouth: [34, 21, 14, 15],
+}
+function place(name, art, w, h) {
+  const [x, y, mw, mh] = slots[name]
+  const k = Math.min(1, mw / w, mh / h)
+  return group(`translate(${x} ${y}) scale(${k})`, art, name)
+}
+const sideSkull =
+  'M-42 0C-42 -28 -23 -42 2 -42Q39 -42 41 -11Q42 -6 42 7L42 16Q41 37 17 39L-7 39Q-42 36 -42 0Z'
+const skins = [
+  ['#ffbf89', '#ea9059'],
+  ['#efa36e', '#d57849'],
+  ['#a95331', '#80391f'],
+  ['#ffc28c', '#e68c57'],
+  ['#f4a66a', '#db7943'],
+  ['#c16a38', '#98401c'],
+  ['#eaa364', '#cc7341'],
+  ['#bc6133', '#913b20'],
+]
+const colors = [
+  ['#602a17', '#9c441c', '#c46026'],
+  ['#59202e', '#862e3a', '#af4450'],
+  ['#2c1713', '#40221c', '#553129'],
+  ['#863516', '#c3531c', '#eb782a'],
+  ['#211b35', '#362e50', '#494168'],
+  ['#783013', '#a94216', '#ca5a20'],
+  ['#45231c', '#57332c', '#734339'],
+  ['#281327', '#401f39', '#572943'],
+]
+const shirts = [
+  ['#00afa9', '#058a87', '#6dd8c5'],
+  ['#ffbf1c', '#e99a16', '#ffda49'],
+  ['#f8ad15', '#de8211', '#146c70'],
+  ['#379784', '#24766c', '#ffedc6'],
+  ['#ee634f', '#d74435', '#ffdea6'],
+  ['#9eda93', '#72ad76', '#96ce89'],
+  ['#813146', '#5b2035', '#a74854'],
+  ['#ffdc8c', '#efb660', '#ffe8ad'],
+]
+const shorts = ['#064556', '#2b3852', '#b34620', '#e3b170']
+const shoes = ['#753718', '#e4931b', '#cf3925', '#f37850']
+const presets = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0],
+  [2, 2, 2, 0, 0, 0, 1, 0, 2, 0, 1],
+  [3, 3, 3, 0, 0, 1, 2, 1, 3, 2, 0],
+  [4, 4, 4, 0, 0, 0, 3, 0, 4, 1, 2],
+  [5, 5, 5, 0, 0, 0, 1, 0, 5, 1, 1],
+  [6, 6, 6, 1, 1, 1, 3, 0, 6, 3, 0],
+  [7, 7, 7, 0, 0, 0, 0, 0, 7, 0, 3],
+]
+const fields = {
+  skin: [
+    'Pele',
+    'Pêssego',
+    'Damasco',
+    'Cacau',
+    'Mel claro',
+    'Dourado',
+    'Canela',
+    'Mel',
+    'Bronze',
+  ],
+  hair: [
+    'Cabelo',
+    'Topete',
+    'Mechas baixas',
+    'Coque crespo',
+    'Franja lateral',
+    'Longo',
+    'Cachos',
+    'Rente',
+    'Tranças',
+  ],
+  color: [
+    'Cor do cabelo',
+    'Castanho',
+    'Ameixa',
+    'Café',
+    'Cobre',
+    'Índigo',
+    'Ruivo',
+    'Chocolate',
+    'Berinjela',
+  ],
+  eyes: ['Olhos', 'Redondos', 'Semicerrados', 'Arcos'],
+  nose: ['Nariz', 'Arco', 'Botão'],
+  cheek: ['Bochechas', 'Risquinhos', 'Sardas', 'Lisas'],
+  mouth: ['Boca', 'Aberta', 'Dentinho', 'Dois dentes', 'Sorriso'],
+  glasses: ['Óculos', 'Sem óculos', 'Redondos'],
+  top: [
+    'Roupa',
+    'Broto verde',
+    'Broto amarelo',
+    'Faixa azul',
+    'Listras',
+    'Gola coral',
+    'Jardineira',
+    'Capuz',
+    'Flor',
+  ],
+  bottom: ['Short', 'Petróleo', 'Marinho', 'Ferrugem', 'Areia'],
+  shoe: ['Sapatos', 'Castanhos', 'Mostarda', 'Vermelhos', 'Salmão'],
+}
+const preset = (i) =>
+  Object.fromEntries(Object.keys(fields).map((key, j) => [key, presets[i][j]]))
+const pair = (f) => f(-1) + f(1)
+const mirror = (i, body) => group('scale(' + i + ' 1)', body)
+// Blend two palette entries once, then paint with an opaque solid.
+function mix(a, b, t = 0.5) {
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) =>
+        Math.round(
+          parseInt(a.slice(i, i + 2), 16) * (1 - t) +
+            parseInt(b.slice(i, i + 2), 16) * t,
+        )
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
+}
+function hairParts(style, palette, side, back, shade, skin, m) {
+  const [dark, base, lit] = palette
+  const mid = mix(dark, base),
+    high = mix(base, lit)
+  const sheen = mix(high, lit, 0.35)
+  const rear =
+    path(m.hair, 'M-48 1C-52 -66 51 -67 48 1C48 28 29 39 0 39S-47 28 -48 1') +
+    path(
+      mix(dark, mid),
+      'M-47 3C-51 -53 26 -71 47 -12Q50 26 12 33Q-33 33 -47 3',
+    ) +
+    path(m.forelock, 'M-46 -10C-35 -53 36 -66 48 -4C49 32 -28 23 -46 -10') +
+    path(m.root, 'M-38 -29C-10 -68 49 -43 47 -1C30 20 -28 0 -38 -29') +
+    path(m.strand, 'M-22 -43C6 -57 40 -38 44 -16C36 0 -13 -19 -22 -43')
+  const nape = path(
+    m.hair,
+    'M-11 38Q-16 38 -21 34L-18 38C-38 30 -47 18 -49 2C-55 -31 -29 -50 -5 -48Q20 -51 34 -32C13 -29 4 -13 0 6L-11 8Q-18 28 -11 38',
+  )
+  const swept =
+    path(
+      m.hair,
+      'M-46 8C-61 -64 54 -75 47 3L39 -5C15 -6 4 -20 0 -31C-10 -16 -33 -10 -40 3L-41 7Z',
+    ) +
+    path(m.forelock, 'M-47 0C-56 -28 -29 -50 0 -49C-2 -25 -33 -17 -47 0') +
+    path(
+      m.root,
+      'M-47 -6C-54 -23 -27 -52 -2 -48Q-12 -27 -30 -21Q-43 -16 -47 -6',
+    ) +
+    path(m.strand, 'M-40 -28Q-26 -47 -8 -48Q-12 -26 -40 -28') +
+    path(m.forelock, 'M-6 -47C11 -59 50 -35 47 0C23 -5 2 -20 -6 -47') +
+    path(m.strand, 'M-6 -47C15 -59 48 -32 47 -7Q11 -14 -6 -47') +
+    path(m.highlight, 'M-6 -47C10 -57 40 -39 46 -17C31 -8 2 -25 -6 -47') +
+    path(sheen, 'M-5 -47Q24 -57 41 -28Q11 -25 -5 -47')
+  const sideCap =
+    nape +
+    path(
+      m.forelock,
+      'M-49 8C-58 -32 -15 -63 23 -40C23 -22 5 -20 0 4Q-15 -9 -30 10Q-42 15 -49 8',
+    ) +
+    path(
+      m.root,
+      'M-49 -4C-47 -39 -15 -62 24 -39Q17 -21 -12 -14Q-38 -13 -49 -4',
+    ) +
+    path(m.strand, 'M-46 -15C-38 -43 -11 -58 19 -42Q9 -30 -22 -24Z') +
+    path(m.highlight, 'M-38 -31Q-23 -48 8 -46C-4 -36 -24 -29 -38 -31') +
+    path(m.hair, 'M21 -42Q46 -36 43 -12Q29 -15 21 -42') +
+    path(m.forelock, 'M22 -42Q41 -36 43 -15C38 -25 29 -23 22 -42')
+  // A curl turns back into its neighbour. Vary the inner bend with the tilt.
+  const curl = (x, y, k, a = 0) =>
+    group(
+      `translate(${x} ${y}) rotate(${a}) scale(${k})`,
+      path(
+        mix(dark, mid),
+        'M-16 1C-20 -17 5 -23 14 -9C24 6 7 20 -8 13Q-15 10 -16 1',
+      ) +
+        path(
+          m.root,
+          'M-17 -1C-16 -22 17 -22 16 -2C15 11 3 16 -8 10Q4 11 3 4Q-1 -5 -8 -2Q-15 1 -17 -1',
+        ) +
+        path(
+          m.strand,
+          'M-16 0C-19 -14 6 -25 15 -7C10 -12 2 -8 7 -1C12 7 2 12 -4 9C5 6 1 -5 -7 -3Q-13 1 -16 0',
+        ) +
+        path(
+          m.highlight,
+          a > 0
+            ? 'M-15 -6Q-7 -22 10 -13Q-1 -15 -3 -8Q-10 -9 -15 -6'
+            : 'M-16 -4Q-12 -17 3 -16Q-4 -13 -5 -6Q-11 -8 -16 -4',
+        ),
+    )
+  let under = '',
+    over = '',
+    fringe = ''
+  if (style === 0) {
+    // Alinhar a linha dos olhos do piloto (y 164) com o pivô da cabeça.
+    over = group(
+      'scale(.48) translate(-161 -164)',
+      pilotLocks(m, side, back),
+      'forelock',
+    )
+    if (!side && !back)
+      fringe =
+        'M-40 3Q-34 -9 -24 -18L-25 -13L-9 -24L-12 -14Q9 -20 17 -32Q28 -18 38 -10L25 -40L-32 -32Z'
+  } else if (style === 3) {
+    const copper =
+      path(
+        m.hair,
+        'M-47 -25Q-40 -23 -35 -27Q-43 -33 -39 -42Q-35 -36 -18 -40Q-16 -43 -26 -50C-10 -54 7 -47 16 -40Q24 -40 27 -45Q34 -42 33 -35C42 -34 51 -25 49 -15Q32 -16 25 -28C17 -15 8 -11 -7 -13L-3 -20C-17 -8 -45 -5 -47 -25',
+      ) +
+      path(
+        m.forelock,
+        'M23 -35Q47 -38 49 -15Q31 -18 23 -35M11 -35Q-5 -10 -23 -9Q-15 -16 -19 -21Q-33 -15 -47 -25Q-35 -20 -24 -31Z',
+      ) +
+      path(
+        m.strand,
+        'M-26 -50C-5 -54 9 -46 20 -36Q5 -33 -26 -50M25 -34Q42 -36 49 -15C40 -19 38 -30 25 -34',
+      ) +
+      path(m.highlight, 'M-26 -50Q-5 -54 11 -42Q-6 -49 -18 -46Z') +
+      path(
+        m.strand,
+        'M-39 -42C-30 -34 -9 -48 17 -36Q7 -23 -21 -25Q-41 -24 -39 -42',
+      ) +
+      path(
+        m.highlight,
+        'M-39 -42C-26 -32 -9 -48 13 -37C-11 -42 -24 -20 -39 -42',
+      ) +
+      path(m.strand, 'M-47 -25C-27 -18 -15 -41 10 -35C-8 -29 -24 -6 -47 -25') +
+      path(mix(mid, base), 'M-24 -11Q-18 -28 11 -35Q-3 -18 -24 -11') +
+      path(m.strand, 'M-8 -13C-1 -19 4 -29 21 -36C19 -23 10 -12 -8 -13') +
+      path(m.highlight, 'M-17 -19C-11 -33 10 -38 21 -36Q-6 -29 -17 -19') +
+      path(m.forelock, 'M16 -36Q23 -38 27 -45Q34 -40 28 -30Q25 -34 16 -36')
+    const tuft = group('translate(0 -3) scale(1 1.06)', copper, 'forelock')
+    if (back) {
+      over =
+        path(
+          m.hair,
+          'M-44 -9Q-46 -44 0 -43Q48 -45 46 -4Q47 21 23 32L25 27L3 39L-3 34L-7 38Q-45 28 -44 -9',
+        ) +
+        mirror(-1, tuft) +
+        path(
+          m.forelock,
+          'M-22 -36Q0 -37 23 -25Q41 -13 40 5Q22 24 2 19Q-26 13 -22 -36',
+        ) +
+        path(m.hair, 'M-23 -32C-16 -11 -6 -1 25 2Q17 -14 -23 -32') +
+        path(m.strand, 'M-23 -33C-8 -32 16 -25 25 -3C4 -4 -20 -15 -23 -33') +
+        path(m.highlight, 'M-23 -33Q4 -30 16 -16Q-11 -18 -23 -33')
+    } else if (side) {
+      over =
+        nape +
+        path(
+          m.forelock,
+          'M-49 4Q-49 -41 16 -34Q13 -16 0 -8L-2 4Q-9 -8 -25 -2Q-33 3 -32 17Q-42 18 -49 4',
+        ) +
+        path(m.hair, 'M0 -9Q18 -15 24 -32Q39 -20 40 -9Q49 -29 21 -37H-1Z') +
+        group('translate(-4 0) scale(.96 1)', tuft)
+    } else {
+      fringe =
+        'M-39 -10Q-32 -12 -26 -16L-28 -11L-10 -20L-13 -13Q10 -16 21 -29L39 -7L28 -36L-33 -28Z'
+      over =
+        path(
+          m.hair,
+          'M-40 3Q-56 -30 -13 -38Q50 -50 41 4Q37 -12 19 -29L-34 -14Z',
+        ) + tuft
+    }
+  } else if (style === 1 || style === 7) {
+    const leaf =
+      path(m.hair, 'M0 0C-24 -1 -29 18 -23 33Q0 28 2 7Z') +
+      path(m.forelock, 'M-22 33Q-14 11 1 5Q-3 29 -22 33') +
+      path(m.strand, 'M1 0C-16 -8 -33 7 -33 20Q-14 26 1 0') +
+      path(m.highlight, 'M-32 20Q-29 1 -4 0Q-25 8 -32 20')
+    const braid =
+      [0, 1, 2]
+        .map((i) =>
+          move(
+            -i * 4,
+            11 + i * 14,
+            path(m.hair, 'M-9 -7Q-3 -16 8 -8Q16 3 1 12Q-17 9 -9 -7') +
+              path(m.forelock, 'M-10 6Q-15 -1 -5 -9Q9 -9 9 3L1 10Q-2 6 -10 6') +
+              path(m.strand, 'M-10 4Q-13 -5 -5 -9L6 -6Q4 2 -10 4') +
+              path(m.highlight, 'M-10 1Q-9 -7 -4 -7L2 -6Q-6 -4 -10 1'),
+          ),
+        )
+        .join('') +
+      path(m.hair, 'M-18 44Q-32 64 -16 64Q-5 62 -6 48Z') +
+      line('M-20 44q7 5 15 5', '#ce4537', 5) +
+      line('M-20 43q7 5 15 5', '#ff896e', 3.5)
+    const tail =
+      style === 7
+        ? group('scale(1 1.08)', braid)
+        : group('scale(1.06 1.13)', leaf)
+    under = side
+      ? move(-32, 21, tail)
+      : pair((i) => mirror(i, move(-34, 21, tail)))
+    over = back ? rear : side ? sideCap : swept
+    fringe = 'M-40 -6Q-12 -11 0 -29Q15 -9 39 -6L30 -29L-8 -39Z'
+    if (back && style === 7)
+      over += path(
+        m.forelock,
+        'M0 -48Q-8 -27 -46 -12Q-24 -11 0 -30Q23 -9 45 -11Q9 -24 0 -48',
+      )
+  } else if (style === 2) {
+    const puff = group(
+      'translate(' + (side ? -23 : 0) + ' -43) scale(1.13 .91)',
+      dot(0, 0, 25, m.hair) +
+        [
+          [-23, 6, 0.77],
+          [-21, -6, 0.82],
+          [-10, -13, 0.76],
+          [3, -15, 0.78],
+          [18, -10, 0.85],
+          [24, 3, 0.8],
+          [10, 7, 0.92],
+          [-8, 4, 1],
+        ]
+          .map((a) => curl(...a))
+          .join(''),
+    )
+    const band = path(
+      '#f9ba24',
+      side
+        ? 'M-42 -21Q-30 -48 1 -47Q-26 -40 -42 -21'
+        : 'M-34 -27Q0 -61 34 -27Q0 -48 -34 -27',
+    )
+    under = back ? '' : puff
+    over = back
+      ? rear + path('#ffbe2a', 'M-33 -30Q0 -9 33 -30Q0 -17 -33 -30') + puff
+      : (side ? sideCap : swept) + band
+    if (!back) {
+      const tendril = path(
+        m.hair,
+        'M-41 -12Q-32 -8 -38 0Q-44 5 -38 9Q-32 14 -39 18Q-44 21 -38 25Q-34 30 -41 32Q-37 28 -42 25Q-49 19 -42 14Q-39 12 -44 8Q-50 2 -44 -4Z',
+      )
+      over += side
+        ? move(41, -2, tendril)
+        : pair(
+            (i) =>
+              mirror(i, tendril) +
+              mirror(i, curl(9, -27, 0.62) + curl(27, -21, 0.56)),
+          )
+    }
+    if (!back && !side)
+      over += band + path('#ffcf48', 'M-32 -29Q0 -59 32 -29Q0 -53 -32 -29')
+  } else if (style === 4) {
+    const long = path(
+      m.hair,
+      'M-46 -8Q-42 -52 0 -51Q46 -51 47 -5C44 66 72 104 41 103Q30 110 0 106Q-32 111 -43 104C-68 100 -45 60 -46 -8',
+    )
+    const flow = pair((i) =>
+      mirror(
+        i,
+        path(
+          m.forelock,
+          'M-42 -12C-42 49 -68 99 -38 103C-50 90 -31 25 -42 -12',
+        ) + path(m.root, 'M-44 27C-44 55 -57 87 -46 97C-50 82 -39 53 -44 27'),
+      ),
+    )
+    if (back) {
+      over =
+        long +
+        flow +
+        path(
+          m.forelock,
+          'M-33 -30Q0 -55 33 -30C28 67 50 110 20 105Q-4 99 -27 105C-45 108 -22 62 -33 -30',
+        ) +
+        path(
+          m.strand,
+          'M-24 -36Q0 -57 24 -36C17 44 43 105 0 102C-43 106 -16 37 -24 -36',
+        ) +
+        path(m.highlight, 'M-36 -32C-14 -61 26 -57 41 -26Q15 -2 -36 -32') +
+        pair((i) =>
+          mirror(
+            i,
+            path(
+              m.hair,
+              'M-23 8C-20 51 -39 97 -17 105Q-26 99 -22 71Q-16 35 -23 8',
+            ),
+          ),
+        )
+    } else if (side) {
+      under =
+        path(m.hair, 'M-47 -10C-37 43 -77 104 -18 108Q-14 75 -8 6Z') +
+        path(m.forelock, 'M-42 4C-47 53 -65 100 -34 104Q-46 94 -34 4Z') +
+        path(m.strand, 'M-35 -2C-22 38 -54 104 -21 105Q-27 74 -10 3Z')
+      over =
+        nape +
+        path(
+          m.strand,
+          'M-47 0C-54 -68 39 -76 46 -16L15 -15L12 -24L10 -14Q2 -11 -2 -4Q-25 -16 -47 0',
+        ) +
+        path(m.highlight, 'M-47 -13C-41 -50 -4 -64 23 -45Q-3 -24 -47 -13') +
+        path(m.highlight, 'M-44 -23Q-28 -57 11 -50Q-11 -48 -44 -23') +
+        path(m.forelock, 'M24 -39Q32 -27 29 -16L33 -16Z')
+    } else {
+      under = long + flow
+      over =
+        path(
+          m.forelock,
+          'M-47 0C-51 -73 52 -73 47 0L38 -14L18 -13L15 -25L14 -13H-14L-16 -25L-19 -14L-38 -13Z',
+        ) +
+        path(
+          m.strand,
+          'M-43 -14C-38 -53 -3 -58 16 -51C5 -50 -7 -48 -13 -43Q-23 -32 -23 -15Z',
+        ) +
+        path(m.highlight, 'M-42 -17Q-36 -51 1 -54Q-6 -35 -42 -17') +
+        path(m.root, 'M-14 -14Q-14 -50 0 -53Q12 -51 14 -14Z') +
+        path(m.strand, 'M-14 -18Q-11 -50 0 -53Q10 -48 13 -18Z') +
+        path(m.root, 'M18 -14Q17 -40 9 -51Q29 -45 34 -14Z') +
+        path(
+          m.hair,
+          'M-32 -14Q-32 -27 -25 -34Q-30 -22 -30 -14ZM31 -14Q30 -24 26 -30Q32 -25 33 -14Z',
+        )
+    }
+    fringe = 'M-38 -21H38V-12H-38Z'
+  } else if (style === 5) {
+    const mass =
+      dot(0, 0, 52, m.hair) +
+      [
+        [0, -45, 1.12],
+        [-22, -39, 1],
+        [-40, -27, 1.1],
+        [-51, -7, 0.97],
+        [-49, 14, 1.06],
+        [-36, 33, 1.05],
+        [-16, 38, 1],
+        [4, 41, 1],
+        [28, 36, 1.13],
+        [47, 20, 1],
+        [51, -3, 0.92],
+        [42, -24, 1.04],
+        [23, -40, 0.98],
+      ]
+        .map((a, i) => curl(...a, i * 32))
+        .join('')
+    under = side ? group('translate(-16 0) scale(.88 1)', mass) : mass
+    over = back
+      ? mass +
+        curl(1, 14, 1.48, 65) +
+        curl(-20, -7, 1.54, -25) +
+        curl(20, -13, 1.35, 23) +
+        curl(-3, -29, 1.18)
+      : side
+        ? curl(-32, 9, 1.26, 120) +
+          curl(-25, -16, 1.25, -40) +
+          curl(-9, -28, 1.22) +
+          curl(10, -39, 1.05) +
+          curl(30, -31, 0.87, 29)
+        : curl(-41, -10, 0.8, -45) +
+          curl(-30, -25, 0.95) +
+          curl(-11, -30, 1.06, -38) +
+          curl(10, -41, 0.9) +
+          curl(29, -30, 0.93, 48) +
+          curl(41, -12, 0.77, 57)
+  } else {
+    over = back ? path(shade, 'M-42 0Q0 -43 42 0Q43 37 0 39Q-43 37 -42 0Z') : ''
+    over += path(
+      mix(dark, shade, 0.65),
+      back
+        ? 'M-42 -5Q0 10 42 -5L40 10Q0 28 -40 10Z'
+        : side
+          ? 'M-42 -5L31 -29L25 -15L-1 -8L-2 6L-14 -2L-40 7Z'
+          : 'M-42 1Q-41 -30 -32 -17L-36 4ZM42 1Q41 -30 32 -17L36 4Z',
+    )
+    over += path(
+      m.strand,
+      back
+        ? 'M-42 0C-47 -60 47 -60 42 0Q0 23 -42 0'
+        : side
+          ? 'M-43 -3Q-40 -47 1 -46Q30 -46 39 -21L29 -24L27 -18L23 -23Z'
+          : 'M-42 -2Q-40 -46 0 -46Q40 -46 42 -2L34 -20H-18L-21 -26L-22 -20H-34Z',
+    )
+  }
+  if (style === 6)
+    over += path(
+      mix(base, lit, 0.45),
+      side
+        ? 'M-39 -10Q-22 -58 20 -38Q-10 -29 -39 -10'
+        : 'M-39 -15Q-26 -55 16 -42Q-11 -42 -39 -15',
+    )
+  const contact =
+    !back && fringe
+      ? path(
+          mix(shade, skin, 0.34),
+          side ? 'M-1 -9Q16 -12 22 -27L33 -30L17 -35Z' : fringe,
+        )
+      : ''
+  return {
+    under: group('', under, 'hair-back'),
+    over: group('', contact + over, 'hair-top'),
+  }
+}
+function headParts(cfg, side, back, blink, m) {
+  const [skin, shade] = skins[cfg.skin]
+  const palette = colors[cfg.color]
+  const { under, over } = hairParts(
+    cfg.hair,
+    palette,
+    side,
+    back,
+    shade,
+    skin,
+    m,
+  )
+  const skull = path(
+    m.face,
+    side
+      ? cfg.hair === 0
+        ? 'M-24 -12Q-15 -40 24 -38Q40 -35 41 4L42 16Q41 37 17 39L-7 39Q-15 36 -24 -12Z'
+        : sideSkull
+      : 'M-42 0C-42 -32 -22 -41 0 -41S42 -32 42 0Q46 39 0 39Q-46 39 -42 0',
+  )
+  const jaw = path(
+    m.rim,
+    side
+      ? cfg.hair === 0
+        ? 'M-8 31Q1 37 17 36Q34 36 40 26Q35 40 13 39L-7 39Z'
+        : 'M-17 29Q-6 37 17 36Q34 36 40 26Q35 40 13 39L-7 39Q-14 39 -17 35'
+      : 'M-41 11Q-36 36 0 36Q36 36 41 11Q38 39 0 39Q-38 39 -41 11',
+  )
+  const ear =
+    dot(0, 0, 12, m.ear) +
+    path(
+      mix(skin, shade, 0.45),
+      'M-11 -4Q-10 9 6 7L9 -6Q14 11 0 12Q-14 10 -11 -4',
+    ) +
+    (back ? '' : path(shade, 'M-7 -4Q0 -9 6 4Q0 -2 -1 4Q-1 -3 -7 -4'))
+  const ears = side
+    ? place('ear', ear, 24, 24)
+    : pair((i) => mirror(i, move(-43, 8, ear)))
+  if (back) return { under: '', head: skull + ears + under + over }
+  const closed = blink || cfg.eyes === 2
+  const eye = (i) => {
+    const iris = dot(side ? 3 : -i * 1.2, 0, 6, m.iris)
+    const open =
+      cfg.eyes === 1
+        ? path(ink, 'M-11 -1H11A11 13 0 0 1 -11 -1') +
+          path('#fff8e7', 'M-10 0H10A10 11 0 0 1 -10 0') +
+          dot(side ? 4 : 0, 2.5, 5.6, ink) +
+          line('M-11 -1H11', ink, 2)
+        : dot(0, 0, 10.5, ink) + dot(0, 0, 9.7, m.white) + iris
+    return closed ? line('M-9 1Q0 -12 9 1', ink, 2.6) : open
+  }
+  const brow = path(
+    mix(palette[0], skin, side ? 0.24 : 0.61),
+    'M-6 -15Q-1 -21 6 -15Q6 -13 4 -14Q0 -16 -5 -14Z',
+  )
+  const cheek = [
+    line('M-3 2l2 -4M2 2l2 -4', m.cheek, 2),
+    dot(-4, 0, 1.4, '#ac4923') +
+      dot(0, 3, 1.5, '#ac4923') +
+      dot(4, -1, 1.3, '#ac4923'),
+    '',
+  ][cfg.cheek]
+  const nose = cfg.nose
+    ? dot(0, 0, 4, '#e66d36') + dot(-1, -1, 2, '#ff9650')
+    : side
+      ? path('#eb673a', 'M-1 -3Q5 -5 5 0Q5 4 -1 4Z') +
+        path('#ff945e', 'M-1 -3Q5 -5 5 0L-1 2Z')
+      : line('M-3 2Q0 -7 3 2', m.cheek, 2.5)
+  const teeth =
+    cfg.mouth === 1
+      ? rect(-3, -5, 6, 4, 1.5, '#fff9ea')
+      : cfg.mouth === 2
+        ? pair((i) => rect(i * 3 - 2.8, -5, 5.6, 6, 1, '#fff9ea'))
+        : ''
+  const mouth =
+    cfg.mouth === 3
+      ? line('M-9 -3Q0 9 9 -3', '#702518', 2)
+      : path(m.mouth, 'M-11 -6Q0 -3 11 -6C10 13 -10 13 -11 -6') +
+        path(m.tongue, 'M-8 4Q0 -3 8 4Q0 12 -8 4') +
+        teeth
+  const face = side
+    ? place('eye', group('scale(.73 .96)', eye(1)), 19, 21) +
+      move(25, 0, brow) +
+      place('cheek', cheek, 10, 9) +
+      place('nose', nose, 10, 10) +
+      place('mouth', mouth, 22, 15)
+    : pair(
+        (i) =>
+          move(
+            20 * i,
+            0,
+            eye(i) + (cfg.hair === 0 && i < 0 ? '' : brow),
+            'eye',
+          ) + move(29 * i, 18, cheek, 'cheek'),
+      ) +
+      move(0, 8, nose, 'nose') +
+      move(0, 22, mouth, 'mouth')
+  const rim = '<circle r="14" fill="none" stroke="#104054" stroke-width="2.2"/>'
+  const glasses = side
+    ? line('M-8 -2H14', '#104054', 2) +
+      group('translate(25 0) scale(.8 1)', rim)
+    : line('M-43 -1H-34M-6 0Q0 -4 6 0M34 -1H43', '#104054', 2) +
+      pair((i) => move(i * 20, 0, rim))
+  return {
+    under,
+    head:
+      (side ? '' : ears) +
+      skull +
+      jaw +
+      over +
+      (side ? ears : '') +
+      face +
+      (cfg.glasses ? group('', glasses, 'glasses') : ''),
+  }
+}
+function outfit(top, side, back, m) {
+  const [shirt, shadow, trim] = shirts[top]
+  const deep = mix(shadow, '#4b241e', 0.17)
+  const sprout =
+    path('#82ad39', 'M0 5C-6 4 -8 1 -7 -5Q0 -5 0 5') +
+    path('#b3d54a', 'M0 4Q0 -4 7 -5Q8 1 0 4') +
+    line('M0 5v1', '#567737', 1)
+  const bib = '#273756'
+  // A mesma camiseta recebe gola, listras, jardineira ou capuz em camadas.
+  const cloth = mix(shadow, shirt, 0.65)
+  const seam = mix(shadow, deep, 0.55)
+  const body = group(
+    'scale(.5) translate(-161 0)',
+    pilotShirt(m, side, back),
+    'fabric',
+  )
+  if (side)
+    return group(
+      '',
+      body +
+        (top <= 2
+          ? path('#b3d54a', 'M20 143Q22 146 21 148Q19 147 20 143')
+          : '') +
+        (top === 3
+          ? path(
+              trim,
+              'M-11 139L19 142L21 150L-13 147ZM-19 159L24 161L26 169L-21 167Z',
+            )
+          : '') +
+        (top === 5
+          ? path(
+              m.denim,
+              'M-20 157L-7 127L1 128L-13 158H12V128L17 133L21 147L27 181H-22Z',
+            )
+          : '') +
+        (top === 6 ? path(m.cloth, 'M-20 142Q-36 119 -10 121L15 131Z') : '') +
+        (top === 4
+          ? path(trim, 'M11 127L15 129Q21 134 21 139Q15 140 11 127')
+          : '') +
+        (top === 7
+          ? [-16, -6, 4, 14, 24].map((x) => dot(x, 176, 5, shirt)).join('')
+          : ''),
+      'top',
+    )
+  const folds =
+    path(
+      mix(cloth, shadow),
+      'M-26 166Q-23 161 -14 160Q-23 162 -25 172ZM25 154Q23 160 19 163Q25 161 26 165Z',
+    ) + path(mix(cloth, shirt), 'M-25 173Q-21 162 -12 163Q-21 165 -25 173')
+  let chest = body + (top === 5 || top < 3 ? '' : folds)
+  if (top === 3) {
+    chest +=
+      path(
+        mix(trim, shadow, 0.18),
+        'M-25 139Q1 144 25 139V147Q0 152 -25 147ZM-25 158Q0 162 25 158L26 166Q0 171 -26 166',
+      ) +
+      path(
+        trim,
+        'M-21 140Q0 144 25 139V147Q0 152 -17 148ZM-21 158Q3 162 25 158L26 166Q0 170 -19 167Z',
+      )
+  }
+  if (top === 2) chest += path(trim, 'M-13 125Q0 133 13 125Q9 137 -8 133Z')
+  if (!side && !back && top <= 3) chest += move(8, 145, sprout, 'badge')
+  if (top === 4 && !back)
+    chest += side
+      ? path(trim, 'M12 126Q20 126 24 138Q13 139 12 126')
+      : pair((i) =>
+          mirror(
+            i,
+            path('#f6ba8c', 'M0 130Q-10 148 -20 129L-12 125Z') +
+              path('#ffebc6', 'M0 130Q-10 144 -20 128L-12 124Q-8 129 0 130'),
+          ),
+        )
+  if (top === 5) {
+    chest +=
+      path(bib, 'M-25 157Q0 161 25 157L26 184Q0 188 -26 184Z') +
+      path('#314563', 'M-24 158Q3 165 24 158L24 181Q-15 184 -24 158')
+    const strap = back
+      ? 'M-19 128L10 159H19L-12 125Z'
+      : 'M-20 128L-17 151H-10L-13 125Z'
+    if (side)
+      chest += path(
+        bib,
+        'M-25 158L-12 127L-3 126L-19 157L13 158L11 126L19 129L20 143L25 144V173H-25Z',
+      )
+    else
+      chest += pair((i) =>
+        mirror(
+          i,
+          (back
+            ? ''
+            : path(mix(shadow, bib), 'M-20 129L-19 150L-13 149L-16 128Z')) +
+            path(bib, strap) +
+            path(
+              '#384e6b',
+              back
+                ? 'M-17 127L12 159H16L-13 126Z'
+                : 'M-19 127L-16 147H-12L-14 126Z',
+            ),
+        ),
+      )
+    if (!side && !back)
+      chest +=
+        path('#304464', 'M-18 144Q0 146 18 144L23 174Q4 181 -23 174Z') +
+        path('#354a67', 'M-17 145Q0 148 18 145L21 171Q-12 173 -17 145') +
+        pair(
+          (i) =>
+            dot(i * 13, 149, 4, '#192c47') +
+            dot(i * 13, 148, 3.4, '#ca8226') +
+            dot(i * 13, 147, 2.6, '#f8bd4c'),
+        ) +
+        path('#243758', 'M-10 156H10V166Q0 177 -10 166Z') +
+        path('#48617e', 'M-10 155H10V164Q0 175 -10 164Z') +
+        rect(-10, 155, 20, 2, 1, '#5a7490')
+  }
+  if (top === 6) {
+    if (back)
+      chest +=
+        path(deep, 'M-26 125Q0 113 26 125Q25 145 0 149Q-24 145 -26 125') +
+        path(shirt, 'M-26 123Q0 130 26 123Q19 142 0 144Q-19 142 -26 123') +
+        path(trim, 'M-25 123Q0 129 25 123Q3 137 -25 123')
+    else if (side)
+      chest +=
+        path(deep, 'M-25 145C-45 146 -40 116 -14 121L19 131Z') +
+        path(shirt, 'M-36 139Q-42 116 -9 122L17 131C-18 125 -23 135 -36 139') +
+        path(trim, 'M-36 134C-36 123 -24 118 -10 124C-19 124 -31 128 -36 134')
+    else
+      chest +=
+        path(deep, 'M-23 131Q-28 115 0 123Q30 116 23 131Q0 146 -23 131') +
+        path(
+          shirt,
+          'M-24 128Q-20 115 -11 120Q0 129 11 120Q20 115 24 128Q0 141 -24 128',
+        ) +
+        path(
+          trim,
+          'M-23 126Q-18 122 -8 126Q-1 130 8 126Q18 122 23 126Q0 137 -23 126',
+        ) +
+        pair(
+          (i) =>
+            dot(5 * i, 133, 2, deep) +
+            line(`M${5 * i} 133l${i} 10`, '#fed592', 1.5) +
+            dot(6 * i, 143, 1.6, '#fed592'),
+        ) +
+        path(deep, 'M-12 155H12L19 170Q0 173 -19 170Z') +
+        path(cloth, 'M-12 155H12Q13 161 18 169Q0 172 -18 169Q-13 161 -12 155') +
+        path(shirt, 'M-11 155H11Q12 161 16 167Q-7 170 -11 155') +
+        pair((i) =>
+          mirror(i, path(trim, 'M11 155L12 155L18 168Q13 163 11 155')),
+        ) +
+        path(seam, 'M-27 173Q0 176 27 173V177Q0 181 -27 177Z')
+  }
+  if (top === 7) {
+    for (let x = -21; x <= 21; x += 10.5) chest += dot(x, 176, 5.5, shirt)
+    chest +=
+      path(shirt, 'M-27 176L-26 168Q0 173 26 168L27 176Z') +
+      path(shadow, 'M-26 168Q0 172 26 168V169Q0 173 -26 169Z')
+    if (!side && !back)
+      chest += move(
+        0,
+        145,
+        line('M0 3V20', '#669447', 2) +
+          move(0, 16, sprout) +
+          Array.from({ length: 5 }, (_, i) =>
+            group('rotate(' + 72 * i + ')', dot(0, -5, 4, '#f26c42')),
+          ).join('') +
+          dot(0, 0, 3, '#ffcb39'),
+      )
+  }
+  return group(side ? 'scale(.88 1)' : '', chest, 'top')
+}
+function sleeve(top, m) {
+  const [, shadow, trim] = shirts[top]
+  const edge = top === 3 ? shadow : trim
+  const cuff =
+    top === 7
+      ? [-7, 0, 7].map((x) => dot(x, 18, 3.8, trim)).join('')
+      : path(
+          mix(edge, shadow, 0.34),
+          'M-11.5 16Q0 14 11.5 16L12 20Q0 18 -12 20Z',
+        ) +
+        path(
+          top === 3 ? edge : m.hem,
+          'M-10 16Q0 14 11.5 16L12 19Q0 17 -10 19Z',
+        )
+  const fabric = path(
+    m.sleeve,
+    'M-11 18L-10 0C-9 -14 10 -12 10 1L12 19Q0 16 -11 18',
+  )
+  return group(
+    '',
+    fabric +
+      (top === 3 ? path(trim, 'M-10 7Q0 5 11 7L11 14Q0 12 -10 14Z') : '') +
+      cuff,
+    'sleeve',
+  )
+}
+function draw(config, dir, state, t = 0) {
+  const cfg = typeof config === 'number' ? preset(config) : config
+  const [skin, shade] = skins[cfg.skin]
+
+  const navy = shorts[cfg.bottom]
+  const m = materials(
+    cfg,
+    skins[cfg.skin],
+    colors[cfg.color],
+    shirts[cfg.top],
+    navy,
+    shoes[cfg.shoe],
+    mix,
+  )
+  const side = ['east', 'west'].includes(dir),
+    back = dir === 'north',
+    ride = state === 'riding',
+    walk = state === 'walk'
+  const phase = 2 * Math.PI * t,
+    s = Math.sin(phase),
+    c = Math.cos(phase)
+  const dy = ride ? 0 : walk ? -3 * s * s : 1.4 * Math.sin(phase * 2)
+  const blink = state === 'idle' && t >= 0.73 && t < 0.78
+  const { under, head } = headParts(cfg, side, back, blink, m)
+  const headX = ride && side ? 9 : 0
+  const headY = ride ? 80 : 80 + dy * 1.45
+  const tilt = ride ? (side ? 5 : 0) : walk ? 0.85 * c : 1.1 * s
+  const rotateHead = (art) => group(`rotate(${tilt} 0 35) scale(1.04)`, art)
+  const face = move(ride && side ? 9 : 0, headY, rotateHead(head), 'head')
+  const arm = (i) => {
+    const rot = side
+      ? ride
+        ? -54
+        : walk
+          ? i * 34 * c
+          : 6
+      : -i * (ride ? 15 : 32 + (walk ? 4 * c * i : 2 * s))
+    const length = side ? 44 : 45 + (walk ? i * c * (back ? -5 : 5) : 0)
+    const hand = move(
+      0,
+      length,
+      mirror(
+        i,
+        path(
+          mix(skin, shade, 0.68),
+          'M-9 -12C-16 -1 -11 11 0 11C13 11 15 -3 9 -12Z',
+        ) +
+          path(mix(skin, shade, 0.4), 'M-9 -12C-19 6 4 15 12 -1L9 -12Z') +
+          path(m.palm, 'M-9 -14L-12 -3C-10 5 8 8 12 -2L9 -14Z') +
+          path(
+            mix(skin, shade, 0.34),
+            'M-9 -11C-4 -8 -5 -1 -11 0Q-16 -3 -9 -11Z',
+          ),
+      ),
+      'hand',
+    )
+    const parts =
+      rect(-9, 0, 18, length, 9, m.arm) +
+      mirror(
+        i,
+        path(
+          mix(skin, shade, 0.24),
+          `M-9 19L-9 ${length - 9}Q-6 ${length - 18} -7 19Z`,
+        ),
+      ) +
+      path(mix(skin, shade, 0.3), 'M-9 16H9V24Q-1 20 -9 25Z') +
+      path(mix(skin, shade, 0.68), 'M-9 17H9V21Q0 19 -9 22Z') +
+      sleeve(cfg.top, m) +
+      hand
+    return group(
+      `translate(${side ? 0 : 19 * i} ${136 + dy}) rotate(${rot})`,
+      parts,
+      'arm' + i,
+    )
+  }
+  const leg = (i) => {
+    const x = side ? 0 : 14 * i
+    const lift = walk ? Math.max(0, i * s) * (side ? 16 : 11) : 0
+    const footX = ride
+      ? side
+        ? 19
+        : i * 36
+      : x + (side && walk ? i * c * 24 : 0)
+    const footY = ride ? 224 : 230 - lift
+    const kneeX = ride
+      ? side
+        ? 27
+        : i * 35
+      : (x + footX) / 2 + (side ? lift * 0.85 : 0)
+    const kneeY = ride ? 192 : 207 + dy - lift * 0.6
+    const color = side && i < 0 ? shade : skin
+    const limb =
+      line(`M${x} 184L${kneeX} ${kneeY}L${footX} ${footY}`, color, 18) +
+      path(
+        side && i < 0 ? color : m.palm,
+        `M${x - 8} 185L${kneeX - 8} ${kneeY}L${footX - 8} ${footY}h16L${kneeX + 8} ${kneeY}L${x + 8} 185Z`,
+      )
+    const pants =
+      side && !ride
+        ? move(
+            (footX - x) * 0.26,
+            -lift * 0.35,
+            path(mix(skin, shade, 0.7), 'M-9 193H9V200L-9 201Z') +
+              path(m.denim, 'M-16 175H16L18 195Q0 197 -18 195Z') +
+              path(
+                mix(navy, ink, 0.18),
+                'M-16 178Q-5 193 18 192V195Q0 197 -18 195Z',
+              ) +
+              (cfg.top === 5
+                ? rect(-18, 191, 36, 5, 1, mix(navy, '#8799b4', 0.35))
+                : ''),
+            'short',
+          )
+        : !ride && !side
+          ? move(
+              x,
+              -lift * 0.3,
+              path(mix(skin, shade, 0.66), 'M-9 193H9V200Q0 198 -9 201Z') +
+                path(m.denim, 'M-12 174H12L13 195Q2 198 -13 195Z') +
+                path(
+                  mix(navy, '#bdd7e1', 0.06),
+                  'M-9 181H8L11 193Q-6 195 -9 181',
+                ) +
+                path(
+                  mix(navy, ink, 0.23),
+                  'M-12 178Q-4 193 13 192V195Q2 198 -13 195Z',
+                ) +
+                (cfg.top === 5
+                  ? rect(-13, 191, 26, 5, 1, mix(navy, '#8799b4', 0.35))
+                  : ''),
+              'short',
+            )
+          : line(
+              `M${x} 178L${ride ? (x + kneeX) * 0.5 : x + (footX - x) * 0.23} ${ride ? kneeY : 189}`,
+              navy,
+              23,
+            )
+    const boot = group(
+      side
+        ? 'scale(.5) translate(-176 -463)'
+        : 'scale(.49) translate(-123 -462)',
+      pilotShoes(m, side),
+      'shoe',
+    )
+    return group(
+      '',
+      limb + pants + move(footX + (side ? 4 : i * 3.5), footY, boot),
+      'leg' + i,
+    )
+  }
+  const torso = move(
+    0,
+    dy,
+    rect(-10, 109, 20, 23, 5, m.neck) +
+      path(m.neck, 'M-10 110H10V123Q0 126 -10 123Z') +
+      rect(side ? -18 : -25, 170, side ? 36 : 50, 20, 5, m.denim) +
+      outfit(cfg.top, side, back, m) +
+      (cfg.top === 6
+        ? ''
+        : path(m.neck, 'M-10 120H10V126Q0 133 -10 126Z') +
+          path(mix(shade, skin, 0.18), 'M-10 120H10V123Q-3 126 -10 123Z')),
+    'torso',
+  )
+  const body = side
+    ? leg(-1) + arm(-1) + leg(1) + torso + arm(1)
+    : leg(-1) +
+      leg(1) +
+      (ride ? torso + arm(-1) + arm(1) : arm(-1) + arm(1) + torso)
+  return group(
+    'translate(128 0) scale(' + (dir === 'west' ? -1 : 1) + ' 1)',
+    move(headX, headY, rotateHead(under)) + body + face,
+    'avatar',
+  )
+}
+const states = { idle: [48, 4.2], walk: [24, Math.PI / 4], riding: [1, 0] }
+// Uma sequência compartilhada pelo estúdio e pelo exportador de arquivos.
+// Um grupo por instante mantém as quatro vistas no mesmo passo.
+function cycle(config, mode, directions = dirs) {
+  const [count, duration] = states[mode]
+  const frames = Array.from({ length: count }, (_, k) =>
+    directions
+      .map((d, i) => {
+        const pose = draw(config, d, mode, k / count)
+        return directions.length === 1 ? pose : move(i * 256, 0, pose)
+      })
+      .join(''),
+  )
+  if (count === 1) return { art: frames[0], frames }
+  const art = frames
+    .map((frame, k) => {
+      const times = Array.from(new Set([0, k / count, (k + 1) / count, 1]))
+      const values = times.map((t) => Number(t === k / count))
+      return `<g opacity="${values[0]}"><animate attributeName="opacity" calcMode="discrete" dur="${duration}s" repeatCount="indefinite" keyTimes="${times.join(';')}" values="${values.join(';')}"/>${frame}</g>`
+    })
+    .join('\n')
+  return { art, frames }
+}
+export {
+  cycle,
+  dirs,
+  svg,
+  move,
+  slots,
+  sideSkull,
+  path,
+  dot,
+  rect,
+  group,
+  draw,
+  fields,
+  preset,
+  states,
+  presets,
+}
+
+    const $ = (s) => document.querySelector(s)
+    const names = ['Azul', 'Amarelo', '01', '02', '03', '04', '05', '06']
+    let model = 0,
+      config = preset(0),
+      mode = 'idle',
+      phaseTime = 0,
+      playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      last = performance.now()
+    let frames
+    function render() {
+      const phase = (phaseTime / 1000 / states[mode][1]) % 1 || 0
+      frames = dirs.map((d) => draw(config, d, mode, phase))
+      for (const id of ['views', 'small']) {
+        $('#' + id).innerHTML = frames
+          .map((art, i) => svg(art, 256, 256, id + '-' + dirs[i]))
+          .join('')
+      }
+    }
+    function choose(i) {
+      model = i
+      config = preset(i)
+      for (const key in fields) $('#' + key).value = config[key]
+      document
+        .querySelectorAll('nav button')
+        .forEach((b, j) => b.setAttribute('aria-pressed', i === j))
+      render()
+    }
+    names.forEach((name, i) => {
+      const b = document.createElement('button')
+      b.innerHTML = svg(draw(i, 'south', 'idle'), 256, 256, 'model-' + i) + name
+      b.onclick = () => choose(i)
+      $('nav').append(b)
+    })
+    for (const [key, [label, ...opts]] of Object.entries(fields)) {
+      const l = document.createElement('label')
+      l.textContent = label
+      const s = document.createElement('select')
+      s.id = key
+      opts.forEach((o, j) => s.add(new Option(o, j)))
+      s.onchange = () => {
+        config[key] = Number(s.value)
+        render()
+      }
+      l.append(s)
+      $('aside').append(l)
+    }
+    const save = document.createElement('button')
+    save.textContent = 'Baixar SVG das quatro vistas'
+    save.id = 'save'
+    function download(animated) {
+      const a = document.createElement('a')
+      const body = animated
+        ? cycle(config, mode).art
+        : frames.map((art, i) => move(i * 256, 0, art)).join('')
+      a.href = URL.createObjectURL(
+        new Blob([svg(body, 1024, 256)], { type: 'image/svg+xml' }),
+      )
+      a.download =
+        'arcos-' +
+        names[model] +
+        '-' +
+        mode +
+        (animated ? '-ciclo' : '') +
+        '.svg'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    }
+    save.onclick = () => download(false)
+    const animate = document.createElement('button')
+    animate.id = 'animate'
+    animate.textContent = 'Baixar ciclo animado'
+    animate.onclick = () => download(true)
+    $('aside').append(save, animate)
+    const buttons = [
+      ...document.querySelectorAll('#actions button:not(#pause)'),
+    ]
+    buttons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          mode = Object.keys(states)[i]
+          animate.hidden = mode === 'riding'
+          phaseTime = 0
+          buttons.forEach((el) => el.setAttribute('aria-pressed', el === b))
+          $('#pause').disabled = mode === 'riding'
+          render()
+        }),
+    )
+    $('#reset').onclick = () => choose(model)
+    const pauseLabel = () =>
+      ($('#pause').textContent = playing ? 'Pausar' : 'Animar')
+    $('#pause').onclick = () => {
+      playing = !playing
+      pauseLabel()
+    }
+    choose(0)
+    buttons[0].click()
+    pauseLabel()
+    setInterval(() => {
+      const now = performance.now()
+      if (playing && mode !== 'riding' && !document.hidden) {
+        phaseTime += now - last
+        render()
+      }
+      last = now
+    }, 33)
+  </script>
+</html>
+

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arcos · Estúdio de personagens</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 3vw;
+      max-width: 1440px;
+      background: #f6f2e7;
+      color: #203f39;
+      font: 16px system-ui;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: -0.05em;
+      margin: 0 0 20px;
+    }
+    nav,
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #d4dbcd;
+      border-radius: 12px;
+      padding: 9px 12px;
+      background: #fffdf7;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'],
+    #save,
+    #animate {
+      background: #135950;
+      color: white;
+      border-color: #135950;
+    }
+    nav button {
+      flex: 1;
+      min-width: 64px;
+      padding: 5px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    nav svg {
+      max-height: 88px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 285px;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    section,
+    aside {
+      background: #fffdf8;
+      border-radius: 24px;
+      padding: 20px;
+    }
+    aside {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+    }
+    label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    select {
+      width: 100%;
+      padding: 7px 2px;
+      font-size: 14px;
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    #views,
+    #small,
+    .labels {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      text-align: center;
+    }
+    #views {
+      margin-top: 32px;
+    }
+    #small svg {
+      width: 64px;
+      margin: auto;
+    }
+    .labels,
+    small {
+      font-size: 13px;
+      color: #557168;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #eae2d2;
+      margin: 22px 0;
+    }
+    #save,
+    #animate {
+      grid-column: span 2;
+    }
+    a {
+      color: #135950;
+    }
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      nav button {
+        flex: 1 0 20%;
+      }
+      section {
+        padding: 10px;
+      }
+    }
+  </style>
+  <h1>Arcos · Estúdio de personagens</h1>
+  <nav aria-label="Modelos"></nav>
+  <main>
+    <section>
+      <div class="row" id="actions">
+        <button>Repouso</button><button>Andar</button><button>Montaria</button
+        ><button id="pause">Pausar</button>
+      </div>
+      <div id="views"></div>
+      <div class="labels">
+        <span>Frente</span><span>Direita</span><span>Costas</span
+        ><span>Esquerda</span>
+      </div>
+      <hr />
+      <small>Escala de jogo · 64 px</small>
+      <div id="small"></div>
+      <hr />
+      <div class="row">
+        <button id="reset">Restaurar modelo</button
+        ><a href="catalogo.svg">Ver catálogo</a
+        ><a href="index.html">Ciclos e Forest</a>
+      </div>
+    </section>
+    <aside></aside>
+  </main>
+  <p>
+    <small
+      >Selecione um modelo para começar. Exporte a pose exibida ou o ciclo
+      completo em quatro vistas. A montaria usa uma pose fixa.</small
+    >
+  </p>
+  <script type="module">
+    /* SOURCE */
+    const $ = (s) => document.querySelector(s)
+    const names = ['Azul', 'Amarelo', '01', '02', '03', '04', '05', '06']
+    let model = 0,
+      config = preset(0),
+      mode = 'idle',
+      phaseTime = 0,
+      playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+      last = performance.now()
+    let frames
+    function render() {
+      const phase = (phaseTime / 1000 / states[mode][1]) % 1 || 0
+      frames = dirs.map((d) => draw(config, d, mode, phase))
+      for (const id of ['views', 'small']) {
+        $('#' + id).innerHTML = frames
+          .map((art, i) => svg(art, 256, 256, id + '-' + dirs[i]))
+          .join('')
+      }
+    }
+    function choose(i) {
+      model = i
+      config = preset(i)
+      for (const key in fields) $('#' + key).value = config[key]
+      document
+        .querySelectorAll('nav button')
+        .forEach((b, j) => b.setAttribute('aria-pressed', i === j))
+      render()
+    }
+    names.forEach((name, i) => {
+      const b = document.createElement('button')
+      b.innerHTML = svg(draw(i, 'south', 'idle'), 256, 256, 'model-' + i) + name
+      b.onclick = () => choose(i)
+      $('nav').append(b)
+    })
+    for (const [key, [label, ...opts]] of Object.entries(fields)) {
+      const l = document.createElement('label')
+      l.textContent = label
+      const s = document.createElement('select')
+      s.id = key
+      opts.forEach((o, j) => s.add(new Option(o, j)))
+      s.onchange = () => {
+        config[key] = Number(s.value)
+        render()
+      }
+      l.append(s)
+      $('aside').append(l)
+    }
+    const save = document.createElement('button')
+    save.textContent = 'Baixar SVG das quatro vistas'
+    save.id = 'save'
+    function download(animated) {
+      const a = document.createElement('a')
+      const body = animated
+        ? cycle(config, mode).art
+        : frames.map((art, i) => move(i * 256, 0, art)).join('')
+      a.href = URL.createObjectURL(
+        new Blob([svg(body, 1024, 256)], { type: 'image/svg+xml' }),
+      )
+      a.download =
+        'arcos-' +
+        names[model] +
+        '-' +
+        mode +
+        (animated ? '-ciclo' : '') +
+        '.svg'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    }
+    save.onclick = () => download(false)
+    const animate = document.createElement('button')
+    animate.id = 'animate'
+    animate.textContent = 'Baixar ciclo animado'
+    animate.onclick = () => download(true)
+    $('aside').append(save, animate)
+    const buttons = [
+      ...document.querySelectorAll('#actions button:not(#pause)'),
+    ]
+    buttons.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          mode = Object.keys(states)[i]
+          animate.hidden = mode === 'riding'
+          phaseTime = 0
+          buttons.forEach((el) => el.setAttribute('aria-pressed', el === b))
+          $('#pause').disabled = mode === 'riding'
+          render()
+        }),
+    )
+    $('#reset').onclick = () => choose(model)
+    const pauseLabel = () =>
+      ($('#pause').textContent = playing ? 'Pausar' : 'Animar')
+    $('#pause').onclick = () => {
+      playing = !playing
+      pauseLabel()
+    }
+    choose(0)
+    buttons[0].click()
+    pauseLabel()
+    setInterval(() => {
+      const now = performance.now()
+      if (playing && mode !== 'riding' && !document.hidden) {
+        phaseTime += now - last
+        render()
+      }
+      last = now
+    }, 33)
+  </script>
+</html>

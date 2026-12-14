@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <title>Arcos · Revisão de arte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 24px auto;
+      padding: 0 16px;
+      max-width: 1100px;
+      background: #f5f0e4;
+      color: #184740;
+      font: 16px system-ui;
+    }
+    h1 {
+      margin: 0 0 8px;
+    }
+    p {
+      line-height: 1.5;
+    }
+    label {
+      display: inline-block;
+      margin: 0 16px 12px 0;
+    }
+    select {
+      padding: 8px;
+      border: 1px solid #9aaba3;
+      border-radius: 8px;
+      color: inherit;
+      background: white;
+      font: inherit;
+    }
+    article {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: #fff7e8;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    figure {
+      margin: 0;
+      overflow: auto;
+    }
+    figcaption {
+      padding: 8px;
+      text-align: center;
+      background: #14594e;
+      color: white;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      margin: auto;
+    }
+    body.dark article {
+      background: #15333b;
+    }
+    a {
+      color: inherit;
+    }
+  </style>
+  <h1>Arcos · Revisão de arte</h1>
+  <p>
+    Compare a silhueta, a luz e os encaixes. As vistas usam o mesmo eixo dos pés
+    e a mesma escala por modelo. O fundo da ilustração é fixo.
+  </p>
+  <label
+    >Vista
+    <select id="view">
+      <option>Frente</option>
+      <option>Perfil</option>
+      <option>Costas</option>
+    </select></label
+  >
+  <label
+    >Tamanho
+    <select id="zoom">
+      <option value="0">Ajustar</option>
+      <option>64</option>
+      <option>256</option>
+      <option>512</option>
+      <option>1024</option>
+    </select></label
+  >
+  <label><input type="checkbox" id="dark" /> Fundo escuro no vetor</label>
+  <a href="../../../assets/characters/arcos/studio.html">Personalizar</a>
+  <main></main>
+  <script type="module">
+    const $ = (s) => document.querySelector(s)
+    const refs = [
+      'turnaround-b-a',
+      'personalizacao-01-03',
+      'personalizacao-04-06',
+    ].map((name) => name + '.png')
+    const names = ['Azul', 'Amarelo', '01', '02', '03', '04', '05', '06']
+    // Reference sheet, foot axes in the source, baseline and pixels per SVG unit.
+    const anchors = [
+      [0, [360, 762, 1179], 487, 2.02],
+      [0, [368, 764, 1175], 984, 2.02],
+      [1, [221, 543, 830], 512, 1.99],
+      [1, [221, 547, 832], 996, 1.95],
+      [1, [221, 544, 832], 1491, 1.95],
+      [2, [210, 538, 839], 502, 2.04],
+      [2, [210, 538, 839], 993, 2.04],
+      [2, [210, 538, 839], 1508, 2.04],
+    ]
+    const load = async (src) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      return img
+    }
+    const images = await Promise.all(refs.map(load))
+    const vectors = await Promise.all(
+      names.map((name) =>
+        load(
+          '../../../assets/characters/arcos/modelos/' +
+            name.toLowerCase() +
+            '.svg',
+        ),
+      ),
+    )
+    function render() {
+      const j = $('#view').selectedIndex
+      const size = Number($('#zoom').value)
+      $('main').replaceChildren()
+      anchors.forEach(([n, x, y, k], i) => {
+        const row = document.createElement('article')
+        for (const vector of [false, true]) {
+          const fig = document.createElement('figure')
+          const label = document.createElement('figcaption')
+          label.textContent = names[i] + ' · ' + (vector ? 'SVG' : 'Referência')
+          const c = document.createElement('canvas')
+          const w = (c.width = c.height = size || 512)
+          if (size) c.style.width = w + 'px'
+          const ctx = c.getContext('2d')
+          if (vector)
+            ctx.drawImage(vectors[i], 256 * j, 0, 256, 256, 0, 0, w, w)
+          else {
+            // Crop adjacent cells without altering the scale or alignment.
+            const radius = n === 0 ? 183 : j === 1 ? 144 : 151
+            const top = [0, 509, 0, 533, 1018, 0, 533, 1024][i]
+            const height = Math.min(y + 10, images[n].height) - top
+            const unit = w / 256
+            ctx.fillStyle = '#fff6e6'
+            ctx.fillRect(0, 0, w, w)
+            ctx.drawImage(
+              images[n],
+              x[j] - radius,
+              top,
+              2 * radius,
+              height,
+              (128 - radius / k) * unit,
+              (244 - (y - top) / k) * unit,
+              ((2 * radius) / k) * unit,
+              (height / k) * unit,
+            )
+          }
+          fig.append(label, c)
+          row.append(fig)
+        }
+        $('main').append(row)
+      })
+    }
+    $('#dark').onchange = (e) =>
+      document.body.classList.toggle('dark', e.target.checked)
+    $('#view').onchange = $('#zoom').onchange = render
+    render()
+  </script>
+</html>

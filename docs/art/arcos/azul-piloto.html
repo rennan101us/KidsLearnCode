@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Azul · Estudo de luz</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 16px system-ui;
+      background: #fbf5e9;
+      color: #134845;
+      margin: 0 auto;
+      max-width: 1200px;
+    }
+    main {
+      display: flex;
+      max-width: 100%;
+      margin: auto;
+    }
+    figure {
+      margin: 0;
+      flex: 1;
+    }
+    figcaption {
+      text-align: center;
+      padding: 12px 0;
+      background: #135650;
+      color: white;
+      font-weight: 600;
+      font-size: clamp(10px, 2vw, 17px);
+    }
+    .art {
+      aspect-ratio: 320/512;
+      overflow: hidden;
+      position: relative;
+      background: #fff4e2;
+    }
+    img {
+      display: block;
+      position: absolute;
+    }
+    #ref {
+      width: 480%;
+      left: -62.5%;
+    }
+    #old {
+      width: 646.4%;
+      left: -30.8%;
+      top: -1%;
+    }
+    #new {
+      width: 100%;
+    }
+    header {
+      padding: 20px 3%;
+    }
+    select,
+    button,
+    a {
+      background: #15574f;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      display: inline-block;
+      padding: 10px 16px;
+      text-decoration: none;
+      font: inherit;
+      cursor: pointer;
+      margin: 4px;
+    }
+    body.dark .art {
+      background: #23313b;
+    }
+    body.small main {
+      max-width: 480px;
+    }
+    body.small .art {
+      margin: auto;
+      width: 40px;
+      height: 64px;
+    }
+    body.small figcaption {
+      font-size: 13px;
+    }
+  </style>
+  <header>
+    <select aria-label="Direção">
+      <option>Frente</option>
+      <option>Direita</option>
+      <option>Costas</option>
+      <option>Esquerda</option>
+    </select>
+    <button onclick="document.body.classList.toggle('dark')">
+      Alternar fundo</button
+    ><button onclick="document.body.classList.toggle('small')">
+      Ver a 64 px</button
+    ><a href="azul-piloto.svg" download>Baixar vista</a
+    ><a href="azul-piloto-turnaround.svg" download>Baixar quatro vistas</a>
+  </header>
+  <main>
+    <figure>
+      <figcaption>Ficha aprovada</figcaption>
+      <div class="art">
+        <img id="ref" src="turnaround-b-a.png" alt="Referência" />
+      </div>
+    </figure>
+    <figure>
+      <figcaption>SVG atual</figcaption>
+      <div class="art">
+        <img
+          id="old"
+          src="../../../assets/characters/arcos/modelos/azul.svg"
+          alt="Base modular"
+        />
+      </div>
+    </figure>
+    <figure>
+      <figcaption>Piloto com gradientes</figcaption>
+      <div class="art">
+        <img id="new" src="azul-piloto.svg" alt="Estudo de volume" />
+      </div>
+    </figure>
+  </main>
+  <script>
+    const view = document.querySelector("select");
+    function update() {
+      const i = view.selectedIndex;
+      const ref = document.querySelector("#ref");
+      ref.style.left = (-[200, 602, 1019, 602][i] / 320) * 100 + "%";
+      ref.parentElement.style.transform = i === 3 ? "scaleX(-1)" : "";
+      document.querySelector("#old").style.left = -30.8 - 161.6 * i + "%";
+      const file =
+        "azul-piloto" + ["", "-direita", "-costas", "-esquerda"][i] + ".svg";
+      document.querySelector("#new").src = file;
+      document.querySelector("a").href = file;
+      document.querySelector("figcaption").textContent =
+        i === 3 ? "Ficha espelhada" : "Ficha aprovada";
+    }
+    view.onchange = update;
+    update();
+  </script>
+</html>

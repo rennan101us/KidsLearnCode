@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Azul · Estudo de movimento</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f6f1e6;
+      color: #163f38;
+      margin: 0 auto;
+      padding: 20px 3%;
+      max-width: 1000px;
+      font: 16px system-ui;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      background: #f6f1e6;
+      padding: 12px 0;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button,
+    select {
+      border: none;
+      padding: 11px 14px;
+      background: #13594d;
+      border-radius: 12px;
+      font: inherit;
+      color: white;
+      cursor: pointer;
+    }
+    section,
+    aside {
+      padding: 20px;
+      margin: 12px 0;
+      border-radius: 22px;
+      background: #fffaf0;
+    }
+    div {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+    figure {
+      margin: 0;
+      text-align: center;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: auto;
+    }
+    aside svg {
+      max-width: 470px;
+    }
+    a {
+      color: #176052;
+    }
+    .compact figure svg {
+      width: 40px;
+    }
+    .compact aside svg {
+      width: 132px;
+    }
+    @media (max-width: 530px) {
+      div {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      button,
+      select {
+        font-size: 14px;
+      }
+    }
+  </style>
+  <h1>Azul · Estudo de movimento</h1>
+  <header>
+    <button id="play">Pausar</button><button id="step">Próximo quadro</button>
+    <select aria-label="Velocidade">
+      <option value="1">1×</option>
+      <option value=".5">0,5×</option>
+      <option value=".25">0,25×</option>
+    </select>
+    <button id="size">Ver a 64 px</button>
+  </header>
+  <p>
+    Selecione uma direção para baixar o SVG. A pose de montaria é fixa e
+    acompanha a sela durante o voo.
+  </p>
+  <!-- poses -->
+  <aside>
+    <h2>Voo com Forest</h2>
+    <!-- forest --><a download href="forest.svg">Baixar voo animado</a>
+  </aside>
+  <a href="../azul-piloto.html">Voltar ao estudo de luz</a>
+  <script>
+    const all = [...document.querySelectorAll("svg")];
+    const play = document.querySelector("#play"),
+      size = document.querySelector("#size");
+    let running = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let last = performance.now();
+    const speed = document.querySelector("select");
+
+    function toggle(active) {
+      running = active;
+      play.textContent = active ? "Pausar" : "Animar";
+    }
+    for (const el of all) {
+      el.pauseAnimations();
+      el.setCurrentTime(0);
+    }
+    toggle(running);
+    play.onclick = () => toggle(!running);
+    document.querySelector("#step").onclick = () => {
+      toggle(false);
+      for (const el of all) {
+        const anim = el.querySelector("animate");
+        if (!anim) continue;
+        const n = el.querySelectorAll("animate").length;
+        const dt = parseFloat(anim.getAttribute("dur")) / n;
+        el.setCurrentTime(el.getCurrentTime() + dt + 0.000001);
+      }
+    };
+    size.onclick = () => {
+      size.textContent = document.body.classList.toggle("compact")
+        ? "Ampliar"
+        : "Ver a 64 px";
+    };
+    function tick(now) {
+      if (running) {
+        const dt = (Math.min(100, now - last) * Number(speed.value)) / 1000;
+        for (const el of all) el.setCurrentTime(el.getCurrentTime() + dt);
+      }
+      last = now;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</html>

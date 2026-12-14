@@ -505,3 +505,17 @@
   transform: translateY(3px);
   box-shadow: 0 1px 0 #0f8e83;
 }
+
+.cc-swatches-grid input[type="color"] {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cc-swatches-grid input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.cc-swatches-grid input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}

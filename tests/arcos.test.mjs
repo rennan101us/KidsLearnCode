@@ -1,0 +1,163 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import {
+  draw,
+  svg,
+  cycle,
+  dirs,
+  fields,
+  presets,
+  preset,
+  states,
+} from '../src/engine/animation/Arcos.js'
+
+test('Arcos: catálogo e configurações exportadas correspondem à base modular', () => {
+  const out = JSON.parse(
+    readFileSync(
+      new URL('../assets/characters/arcos/modelos.json', import.meta.url),
+    ),
+  )
+  assert.deepEqual(
+    out,
+    presets.map((_, i) => preset(i)),
+  )
+  assert.equal(out.length, 8)
+  for (const cfg of out)
+    for (const [key, options] of Object.entries(fields))
+      assert.ok(options[cfg[key] + 1])
+})
+test('Arcos: quatro direções, poses e camadas', () => {
+  for (const i of presets.keys())
+    for (const dir of dirs)
+      for (const [state, [count]] of Object.entries(states)) {
+        for (let k = 0; k < count; k++) {
+          const body = draw(i, dir, state, k / count)
+          assert.doesNotMatch(body, /NaN|undefined|Infinity/)
+          for (const part of [
+            'head',
+            'top',
+            'torso',
+            'arm1',
+            'arm-1',
+            'leg1',
+            'leg-1',
+            'hair-top',
+            'hair-back',
+          ])
+            assert.ok(body.includes('data-part="' + part + '"'), part)
+          assert.equal(body.includes('data-part="eye"'), dir !== 'north')
+          assert.equal(
+            body.includes('data-part="glasses"'),
+            i === 3 && dir !== 'north',
+          )
+        }
+      }
+})
+test('Arcos: cabelos e roupas independentes, espelhamento e ciclos', () => {
+  for (let hair = 0; hair < 8; hair++)
+    for (let top = 0; top < 8; top++) {
+      const cfg = { ...preset(3), hair, top }
+      for (const state of Object.keys(states)) {
+        const east = draw(cfg, 'east', state, 0)
+        assert.equal(
+          east.replace('scale(1 1)', 'scale(-1 1)'),
+          draw(cfg, 'west', state, 0),
+        )
+        assert.equal(
+          east === draw(cfg, 'east', state, 0.125),
+          state === 'riding',
+        )
+      }
+    }
+})
+
+test('Arcos: SVGs editáveis com camadas únicas e gradientes locais', () => {
+  for (const name of ['azul', 'amarelo', '01', '02', '03', '04', '05', '06']) {
+    const art = readFileSync(
+      new URL(
+        '../assets/characters/arcos/modelos/' + name + '.svg',
+        import.meta.url,
+      ),
+      'utf8',
+    )
+    const ids = Array.from(art.matchAll(/ id="([^"]+)"/g), (match) => match[1])
+    assert.equal(new Set(ids).size, ids.length)
+    for (const part of ['hair-top', 'sleeve', 'top', 'shoe', 'avatar'])
+      assert.ok(ids.some((id) => id.startsWith('arcos-' + part + '-')))
+    checkPaint(art)
+  }
+})
+
+function checkPaint(art) {
+  assert.match(art, /<linearGradient /)
+  assert.match(art, /<radialGradient /)
+  assert.doesNotMatch(
+    art,
+    /<(image|filter|script)\b|NaN|undefined|url\(#paint-/,
+  )
+  const ids = new Set([...art.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]))
+  for (const [, id] of art.matchAll(/url\(#([^)]+)\)/g))
+    assert.ok(ids.has(id), id)
+}
+
+test('Arcos: ciclos reutilizam gradientes e mantêm as quatro vistas', () => {
+  const cfg = { ...preset(4), color: 3, top: 6, glasses: 1 }
+  for (const state of Object.keys(states)) {
+    const { art, frames } = cycle(cfg, state)
+    assert.equal(frames.length, states[state][0])
+    const sheet = svg(art, 1024, 256, 'ciclo')
+    checkPaint(sheet)
+    assert.equal(sheet.match(/data-part="avatar"/g).length, frames.length * 4)
+    assert.equal(
+      sheet.match(/<animate /g)?.length || 0,
+      frames.length === 1 ? 0 : frames.length,
+    )
+    assert.equal(
+      sheet.match(/Gradient id=/g).length,
+      svg(frames[0]).match(/Gradient id=/g).length,
+    )
+  }
+})
+
+test('Arcos: as mechas longas aparecem atrás do tronco e as paletas podem ser trocadas', () => {
+  const art = draw(preset(4), 'south', 'idle')
+  assert.match(art, /data-part="hair-back"><path/)
+  for (const hair of presets.keys()) {
+    const config = { ...preset(0), hair, color: hair, skin: hair, top: hair }
+    const original = svg(draw(config, 'east', 'idle'))
+    const changed = svg(
+      draw({ ...config, color: (hair + 1) % 8 }, 'east', 'idle'),
+    )
+    checkPaint(original)
+    checkPaint(changed)
+    assert.notEqual(original, changed)
+    assert.deepEqual(
+      original.match(/ d="[^"]+"/g),
+      changed.match(/ d="[^"]+"/g),
+    )
+  }
+})
+
+import { playerLook, randomLook } from '../src/engine/animation/ArcosPlayer.js'
+
+test('Arcos preserva modelos e escolhas ao reabrir o criador', () => {
+  for (const i of presets.keys()) {
+    const cfg = playerLook(preset(i))
+    for (const dir of dirs) assert.equal(draw(cfg, dir, 'idle'), draw(i, dir, 'idle'))
+  }
+  const cfg = playerLook({ ...randomLook(), trousers: 1, laces: 1, glasses: 2,
+    colorHex: '#51b1b2', skinHex: '#613123', lensHex: '#654942', opacity: .45 })
+  assert.deepEqual(playerLook(JSON.parse(JSON.stringify(cfg))), cfg)
+  for (const dir of dirs) for (const pose of Object.keys(states)) {
+    assert.doesNotMatch(svg(draw(cfg, dir, pose)), /undefined|NaN/)
+  }
+})
+
+test('Arcos filtra opções inválidas e cores recebidas de outros jogadores', () => {
+  const cfg = playerLook({hair: 99, mouth: -1, glasses: 1, glassesHex: '" onload="x', opacity: 2})
+  assert.equal(cfg.hair, 0)
+  assert.equal(cfg.mouth, 0)
+  assert.equal(cfg.opacity, 1)
+  assert.doesNotMatch(svg(draw(cfg, 'south', 'idle')), /onload/)
+})

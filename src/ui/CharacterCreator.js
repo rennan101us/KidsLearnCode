@@ -1,3 +1,5 @@
+import { renderArcosOptions } from './ArcosOptions.js';
+import { playerLook, randomLook } from '../engine/animation/ArcosPlayer.js';
 /**
  * CharacterCreator.js - KidsLearnCode
  * Controlador da interface de criação e customização de personagens em tela cheia.
@@ -116,6 +118,11 @@ export class CharacterCreator {
       this.currentConfig = createDefaultAvatarConfig();
     }
 
+    this.arcosDraft = null;
+    if (initialConfig?.arcos || !initialConfig || initialConfig === DEFAULT_AVATAR_CONFIG ||
+        (options.isOnboarding && initialConfig?.visualStyle !== 'classic')) {
+      this.currentConfig.arcos = playerLook(initialConfig?.arcos);
+    }
     this.isOnboarding = Boolean(options.isOnboarding);
     this.ownedClothesOverride = options.ownedClothes || null;
     if (options.initialCategory) {
@@ -297,9 +304,9 @@ export class CharacterCreator {
     overlay.querySelector('#cc-btn-close')?.addEventListener('click', () => this.close());
 
     // Direções
-    overlay.querySelectorAll('.cc-dir-btn').forEach(btn => {
+    overlay.querySelectorAll('.cc-dir-btn[data-dir]').forEach(btn => {
       btn.addEventListener('click', () => {
-        overlay.querySelectorAll('.cc-dir-btn').forEach(b => b.classList.remove('active'));
+        overlay.querySelectorAll('.cc-dir-btn[data-dir]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.currentDirection = btn.dataset.dir;
       });
@@ -319,6 +326,11 @@ export class CharacterCreator {
     overlay.querySelector('#cc-btn-random')?.addEventListener('click', () => {
       const nameInput = overlay.querySelector('#cc-name-input');
       const currentName = nameInput ? nameInput.value : this.currentConfig.name;
+      if (this.currentConfig.arcos) {
+        this.currentConfig.arcos = playerLook(randomLook());
+        this.renderCategoryContent();
+        return;
+      }
       this.currentConfig = randomizeAvatarConfig(currentName, {
         allowedTops: this.getAvailableTops().map(t => t.id),
         allowedBottoms: this.getAvailableBottoms().map(b => b.id)
@@ -332,6 +344,7 @@ export class CharacterCreator {
         overlay.querySelectorAll('.cc-tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         this.currentCategory = btn.dataset.cat;
+        overlay.querySelector('#cc-tab-content').scrollTop = 0;
         this.renderCategoryContent();
       });
     });
@@ -345,6 +358,8 @@ export class CharacterCreator {
     // Botão Salvar
     overlay.querySelector('#cc-btn-save')?.addEventListener('click', () => {
       const finalName = nameInput ? nameInput.value.trim() : this.currentConfig.name;
+      if (this.currentConfig.arcos) this.currentConfig.arcos = playerLook(this.currentConfig.arcos);
+      this.currentConfig.visualStyle = this.currentConfig.arcos ? 'arcos' : 'classic';
       this.currentConfig.name = finalName || 'Aventureiro';
       const wasOnboarding = this.isOnboarding;
 
@@ -361,9 +376,11 @@ export class CharacterCreator {
 
     container.innerHTML = '';
 
+    if (this.currentConfig.arcos) return renderArcosOptions(this, container);
     switch (this.currentCategory) {
       case 'skin':
         this.renderSkinTab(container);
+        renderArcosOptions(this, container);
         break;
       case 'head':
       case 'hair':
