@@ -1,8 +1,10 @@
-import { draw, svg, preset, skins, colors, shirts, shorts, shoes, islandHairLooks, islandHairStart, islandColorStart, islandHatColors, islandNeckColors, islandWaistColors, islandBadgeColors, islandWristColors } from '../engine/animation/Arcos.js';
-import { playerFields, playerLook, stylePresets, islandOutfits } from '../engine/animation/ArcosPlayer.js';
+import { draw, svg, skins, colors, shirts, shorts, shoes, islandHatColors, islandNeckColors, islandWaistColors, islandBadgeColors, islandWristColors } from '../engine/animation/Arcos.js';
+import { playerFields } from '../engine/animation/ArcosPlayer.js';
 import { CLOTH_PALETTES, HAIR_COLORS, EYE_COLORS, SKIN_TONES } from '../engine/animation/AvatarConfig.js';
 
 const cloth = CLOTH_PALETTES.map(p => p.primary);
+const EYEDROPPER_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="cc-picker-icon" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>`;
+
 const iconParts = {
   hair: ['hair-back', 'hair-top'],
   eyes: ['eye'],
@@ -21,18 +23,23 @@ const iconParts = {
   wrists: ['island-wrists'],
 };
 
+function getContrastColor(hex) {
+  if (typeof hex !== 'string' || !/^#[a-f0-9]{6}$/i.test(hex)) return '#5c3c26';
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? '#5c3c26' : '#ffffff';
+}
+
 function showOptionIcon(button, key, index, option, name) {
   const dir = key === 'laces' ? 'east' : key === 'bag' && index === 1 ? 'north' : 'south';
-  const markup = svg(draw(option, dir, 'idle', 0, { isolated: key !== 'model' }), 256, 256, `cc-${key}-${index}`);
+  const markup = svg(draw(option, dir, 'idle', 0, { isolated: true }), 256, 256, `cc-${key}-${index}`);
   const template = document.createElement('template');
   template.innerHTML = markup;
   const icon = template.content.firstElementChild;
   icon.setAttribute('class', 'cc-preview-icon');
   icon.setAttribute('aria-hidden', 'true');
-  if (key === 'model') {
-    button.append(icon);
-    return;
-  }
 
   const layerNames = key === 'laces' && index >= 5 ? ['footwear-profile'] : iconParts[key];
   const selector = layerNames.map(part => `[data-part="${part}"]`).join(',');
@@ -71,120 +78,82 @@ function showOptionIcon(button, key, index, option, name) {
 export function renderArcosOptions(creator, container) {
   const cfg = creator.currentConfig;
   const look = cfg.arcos;
+  if (!look) return;
+
   const refresh = () => {
     const scroll = container.scrollTop;
     creator.renderCategoryContent();
     container.scrollTop = scroll;
   };
-  if (creator.currentCategory === 'skin') {
-    const row = document.createElement('div');
-    row.className = 'cc-direction-pills';
-    row.style.gridTemplateColumns = '1fr 1fr';
-    row.innerHTML = ['Arcos', 'Clássico'].map((name, i) =>
-      `<button class="cc-dir-btn ${!!look === !i ? 'active' : ''}" data-mode="${name}">${name}</button>`).join('');
-    row.onclick = e => {
-      const mode = e.target.dataset.mode;
-      if (!mode) return;
-      if (mode === 'Arcos') cfg.arcos = look || creator.arcosDraft || playerLook();
-      else {
-        if (look) creator.arcosDraft = look;
-        delete cfg.arcos;
-      }
-      refresh();
-    };
-    container.prepend(row);
-  }
-  if (!look) return;
+
   const panel = document.createElement('div');
+  panel.className = 'cc-options-stack';
   container.append(panel);
-  function section(title, grid) {
+
+  function optionGroup(build) {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'cc-option-group';
+    panel.append(groupEl);
+    build(groupEl);
+    return groupEl;
+  }
+
+  function choices(key, parent = panel) {
+    const [title, ...names] = playerFields[key];
     const heading = document.createElement('div');
     heading.className = 'cc-section-title';
-    heading.style.marginTop = '18px';
     heading.textContent = title;
-    const group = document.createElement('div');
-    group.className = grid ? 'cc-items-grid' : 'cc-swatches-grid';
-    panel.append(heading, group);
-    return group;
-  }
-  function choices(key, models = false) {
-    const [title, ...names] = models ? ['Começar com um modelo','Azul','Amarelo','01','02','03','04','05','06', ...stylePresets.map(style => style.label)] : playerFields[key];
-    const group = section(title, true);
+    const grid = document.createElement('div');
+    grid.className = 'cc-items-grid';
+    parent.append(heading, grid);
+
     names.forEach((name, i) => {
-      const option = models ? (stylePresets[i - 8]?.look || preset(i)) : { ...look, [key]: i };
+      const option = { ...look, [key]: i };
       if (key === 'top') { delete option.topHex; delete option.trimHex; }
       if (key === 'eyes' || key === 'nose') option.glasses = 0;
       const btn = document.createElement('button');
-      btn.className = 'cc-item-card' + (!models && look[key] === i ? ' active' : '');
+      btn.className = 'cc-item-card' + (look[key] === i ? ' active' : '');
       btn.title = name;
-      if (!models) btn.setAttribute('aria-pressed', String(look[key] === i));
+      btn.setAttribute('aria-pressed', String(look[key] === i));
       btn.setAttribute('aria-label', name);
       btn.dataset[key] = i;
-      group.append(btn);
+      grid.append(btn);
       showOptionIcon(btn, key, i, option, name);
       btn.onclick = () => {
-        if (models) cfg.arcos = playerLook(option);
-        else {
-          look[key] = i;
-          if (key === 'top') { delete look.topHex; delete look.trimHex; }
-        }
-        refresh();
-      };
-    });
-  }
-  function islandChoices() {
-    const group = section('Trajes dos Mestres e Heróis', true);
-    islandOutfits.forEach(({ label, clothes }, i) => {
-      const option = { ...look };
-      const colorsToReset = ['top', 'trim', 'bottom', 'shoe', 'laces', 'hat', 'neckwear',
-        'bag', 'glasses', 'lens', 'waist', 'badge', 'wrists'];
-      colorsToReset.forEach(key => delete option[key + 'Hex']);
-      Object.assign(option, { hat: 0, neckwear: 0, bag: 0, glasses: 0, opacity: 0,
-        waist: 0, badge: 0, wrists: 0 }, clothes);
-      const button = document.createElement('button');
-      button.className = 'cc-item-card';
-      button.title = label;
-      button.setAttribute('aria-label', label);
-      button.dataset.islandOutfit = i;
-      group.append(button);
-      showOptionIcon(button, 'model', i + 100, option, label);
-      button.onclick = () => {
-        cfg.arcos = playerLook(option);
+        look[key] = i;
+        if (key === 'top') { delete look.topHex; delete look.trimHex; }
         refresh();
       };
     });
   }
 
-  function islandHairChoices() {
-    const group = section('Cabelos dos Mestres e Heróis', true);
-    islandHairLooks.forEach(([label, style, color], i) => {
-      const option = { ...look, hair: islandHairStart + style, color: islandColorStart + color };
-      delete option.colorHex;
-      const button = document.createElement('button');
-      const active = look.hair === option.hair && look.color === option.color && !look.colorHex;
-      button.className = 'cc-item-card' + (active ? ' active' : '');
-      button.title = label;
-      button.setAttribute('aria-label', label);
-      button.setAttribute('aria-pressed', String(active));
-      button.dataset.islandHair = i;
-      group.append(button);
-      showOptionIcon(button, 'hair', i + 100, option, label);
-      button.onclick = () => {
-        cfg.arcos = playerLook(option);
-        refresh();
-      };
-    });
-  }
+  function palette(key, label, initial, values = cloth, indexed = [], parent = panel, isPrimary = false) {
+    const wrapper = document.createElement('div');
+    wrapper.className = isPrimary ? 'cc-primary-palette' : 'cc-color-block';
 
-  function palette(key, label, initial, values = cloth, indexed = []) {
-    const group = section(label, false);
-    const field = key+'Hex';
-    const selected = look[field] || indexed[look[key]] || initial;
-    for (const value of new Set([...indexed, ...values])) {
+    const heading = document.createElement('div');
+    heading.className = isPrimary ? 'cc-section-title' : 'cc-color-title';
+    heading.textContent = label;
+
+    const group = document.createElement('div');
+    group.className = 'cc-swatches-grid';
+    wrapper.append(heading, group);
+    parent.append(wrapper);
+
+    const field = key + 'Hex';
+    const selected = look[field] || indexed[look[key]] || initial || '#ffffff';
+    const selectedLower = selected.toLowerCase();
+    const swatches = Array.from(new Set([...indexed, ...values]));
+    let matchedPreset = false;
+
+    for (const value of swatches) {
+      const isSelected = selectedLower === value.toLowerCase();
+      if (isSelected) matchedPreset = true;
       const btn = document.createElement('button');
-      btn.className = 'cc-swatch' + (selected === value ? ' active' : '');
+      btn.className = 'cc-swatch' + (isSelected ? ' active' : '');
       btn.style.background = value;
       btn.title = label + ' ' + value;
+      btn.setAttribute('aria-label', label + ' ' + value);
       btn.onclick = () => {
         const i = indexed.indexOf(value);
         if (i >= 0) { look[key] = i; delete look[field]; }
@@ -193,78 +162,127 @@ export function renderArcosOptions(creator, container) {
       };
       group.append(btn);
     }
+
+    const pickerWrap = document.createElement('label');
+    pickerWrap.className = 'cc-swatch cc-swatch-picker' + (!matchedPreset ? ' active' : '');
+    pickerWrap.style.background = selected;
+    pickerWrap.style.color = getContrastColor(selected);
+    pickerWrap.title = label + ' personalizada (conta-gotas)';
+    pickerWrap.innerHTML = EYEDROPPER_ICON_SVG;
+
     const picker = document.createElement('input');
     picker.type = 'color';
-    picker.className = 'cc-swatch';
-    picker.title = label + ' personalizada';
-    picker.setAttribute('aria-label', picker.title);
+    picker.className = 'cc-swatch-picker-input';
+    picker.setAttribute('aria-label', label + ' personalizada');
     picker.value = selected;
-    picker.oninput = () => { look[field] = picker.value; };
+    picker.oninput = () => {
+      look[field] = picker.value;
+      pickerWrap.style.background = picker.value;
+      pickerWrap.style.color = getContrastColor(picker.value);
+    };
     picker.onchange = refresh;
-    group.append(picker);
+
+    pickerWrap.append(picker);
+    group.append(pickerWrap);
   }
+
   switch (creator.currentCategory) {
     case 'skin':
-      palette('skin','Tom de pele',null,SKIN_TONES.map(p => p.color),skins.map(p => p[0]));
-      choices('model', true);
-      break;
     case 'head':
     case 'hair':
-      islandHairChoices();
-      palette('color','Cor do cabelo',null,HAIR_COLORS.map(p => p.color),colors.map(p => p[1]));
-      choices('hair');
+      optionGroup(g => {
+        palette('skin', 'Tom de pele', '#f6dab9', SKIN_TONES.map(p => p.color), skins.map(p => p[0]), g, true);
+      });
+      optionGroup(g => {
+        choices('hair', g);
+        palette('color', 'Cor do cabelo', '#9c441c', HAIR_COLORS.map(p => p.color), colors.map(p => p[1]), g);
+      });
       break;
     case 'face':
-      choices('eyes');
-      if (look.eyes !== 2) palette('eyes','Cor dos olhos','#622d16',EYE_COLORS.map(p => p.color));
-      choices('nose');
-      palette('nose','Cor do nariz','#e66d36');
-      choices('mouth');
-      palette('mouth','Cor da boca','#702518');
-      choices('cheek');
-      if (look.cheek !== 2) palette('cheek','Cor das bochechas','#eb673a');
+      optionGroup(g => {
+        choices('eyes', g);
+        if (look.eyes !== 2) palette('eyes', 'Cor dos olhos', '#622d16', EYE_COLORS.map(p => p.color), [], g);
+      });
+      optionGroup(g => {
+        choices('nose', g);
+        palette('nose', 'Cor do nariz', '#e66d36', cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('mouth', g);
+        palette('mouth', 'Cor da boca', '#702518', cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('cheek', g);
+        if (look.cheek !== 2) palette('cheek', 'Cor das bochechas', '#eb673a', cloth, [], g);
+      });
       break;
     case 'top':
-      islandChoices();
-      choices('top');
-      palette('top','Cor da roupa',shirts[look.top][0]);
-      palette('trim','Detalhes',shirts[look.top][2]);
+      optionGroup(g => {
+        choices('top', g);
+        palette('top', 'Cor da roupa', shirts[look.top][0], cloth, [], g);
+        palette('trim', 'Detalhes', shirts[look.top][2], cloth, [], g);
+      });
       break;
     case 'bottom':
-      choices('trousers');
-      palette('bottom','Cor da peça',null,cloth,shorts);
+      optionGroup(g => {
+        choices('trousers', g);
+        palette('bottom', 'Cor da peça', '#064556', cloth, shorts, g);
+      });
       break;
     case 'shoes':
-      choices('laces');
-      palette('shoe','Cor do calçado',null,cloth,shoes);
-      if (look.laces === 1) palette('laces','Cadarços','#fff5df');
-      if (look.laces >= 2) palette('laces','Detalhes do calçado','#e5be8d');
+      optionGroup(g => {
+        choices('laces', g);
+        palette('shoe', 'Cor do calçado', '#753718', cloth, shoes, g);
+        if (look.laces === 1) palette('laces', 'Cadarços', '#fff5df', cloth, [], g);
+        if (look.laces >= 2) palette('laces', 'Detalhes do calçado', '#e5be8d', cloth, [], g);
+      });
       break;
     case 'glasses':
-      choices('hat');
-      if (look.hat) palette('hat','Cor do adereço de cabeça',islandHatColors[look.hat - 4] || (look.hat === 3 ? '#e998be' : '#8d4940'));
-      choices('neckwear');
-      if (look.neckwear) palette('neckwear','Cor do adereço de pescoço',islandNeckColors[look.neckwear - 4] || (look.neckwear === 3 ? '#403242' : '#d08648'));
-      choices('waist');
-      if (look.waist) palette('waist','Cor do cinto ou avental',islandWaistColors[look.waist - 1]);
-      choices('badge');
-      if (look.badge) palette('badge','Cor do broche',islandBadgeColors[look.badge - 1]);
-      choices('wrists');
-      if (look.wrists) palette('wrists','Cor dos punhos',islandWristColors[look.wrists - 1]);
-      choices('bag');
-      if (look.bag) palette('bag','Cor da bolsa','#9c6444');
-      choices('glasses');
-      if (look.glasses) {
-        palette('glasses','Armação','#104054');
-        palette('lens','Lentes','#18334a');
-        const group = section('Intensidade das lentes', false);
-        const range = document.createElement('input');
-        range.type = 'range';
-        range.title = 'Intensidade das lentes';
-        range.value = look.opacity * 100;
-        range.oninput = () => { look.opacity = range.value / 100; look.lensHex ||= '#18334a'; };
-        range.onchange = refresh;
-        group.append(range);
-      }
+      optionGroup(g => {
+        choices('hat', g);
+        if (look.hat) palette('hat', 'Cor do adereço de cabeça', islandHatColors[look.hat - 4] || (look.hat === 3 ? '#e998be' : '#8d4940'), cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('neckwear', g);
+        if (look.neckwear) palette('neckwear', 'Cor do adereço de pescoço', islandNeckColors[look.neckwear - 4] || (look.neckwear === 3 ? '#403242' : '#d08648'), cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('waist', g);
+        if (look.waist) palette('waist', 'Cor do cinto ou avental', islandWaistColors[look.waist - 1], cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('badge', g);
+        if (look.badge) palette('badge', 'Cor do broche', islandBadgeColors[look.badge - 1], cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('wrists', g);
+        if (look.wrists) palette('wrists', 'Cor dos punhos', islandWristColors[look.wrists - 1], cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('bag', g);
+        if (look.bag) palette('bag', 'Cor da bolsa', '#9c6444', cloth, [], g);
+      });
+      optionGroup(g => {
+        choices('glasses', g);
+        if (look.glasses) {
+          palette('glasses', 'Armação', '#104054', cloth, [], g);
+          palette('lens', 'Lentes', '#18334a', cloth, [], g);
+          const sliderBlock = document.createElement('div');
+          sliderBlock.className = 'cc-color-block';
+          const heading = document.createElement('div');
+          heading.className = 'cc-color-title';
+          heading.textContent = 'Intensidade das lentes';
+          const range = document.createElement('input');
+          range.type = 'range';
+          range.className = 'cc-range-input';
+          range.title = 'Intensidade das lentes';
+          range.value = look.opacity * 100;
+          range.oninput = () => { look.opacity = range.value / 100; look.lensHex ||= '#18334a'; };
+          range.onchange = refresh;
+          sliderBlock.append(heading, range);
+          g.append(sliderBlock);
+        }
+      });
+      break;
   }
 }

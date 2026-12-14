@@ -1,5 +1,5 @@
 import { renderArcosOptions } from './ArcosOptions.js';
-import { playerLook, randomLook } from '../engine/animation/ArcosPlayer.js';
+import { defaultAdventurerLook, playerLook, randomLook } from '../engine/animation/ArcosPlayer.js';
 /**
  * CharacterCreator.js - KidsLearnCode
  * Controlador da interface de criação e customização de personagens em tela cheia.
@@ -51,7 +51,7 @@ export class CharacterCreator {
     this.ctx = null;
     this.renderer = new ModularAvatarRenderer();
     this.currentConfig = { ...DEFAULT_AVATAR_CONFIG };
-    this.currentCategory = 'skin';
+    this.currentCategory = 'head';
     this.currentDirection = 'south';
     this.currentAnimation = 'idle'; // 'idle' | 'walk' | 'riding' | 'celebrate'
     this.animTime = 0;
@@ -119,14 +119,13 @@ export class CharacterCreator {
     }
 
     this.arcosDraft = null;
-    if (initialConfig?.arcos || !initialConfig || initialConfig === DEFAULT_AVATAR_CONFIG ||
-        (options.isOnboarding && initialConfig?.visualStyle !== 'classic')) {
-      this.currentConfig.arcos = playerLook(initialConfig?.arcos);
-    }
+    this.currentConfig.arcos = playerLook(initialConfig?.arcos ?? defaultAdventurerLook);
     this.isOnboarding = Boolean(options.isOnboarding);
     this.ownedClothesOverride = options.ownedClothes || null;
     if (options.initialCategory) {
-      this.currentCategory = options.initialCategory;
+      this.currentCategory = options.initialCategory === 'skin' ? 'head' : options.initialCategory;
+    } else if (this.currentCategory === 'skin') {
+      this.currentCategory = 'head';
     }
     this.isOpen = true;
     this.renderModal();
@@ -378,8 +377,6 @@ export class CharacterCreator {
     const container = this.container?.querySelector('#cc-tab-content');
     if (!container) return;
 
-    const accessoriesLabel = this.container.querySelector('[data-cat="glasses"] .cc-tab-label');
-    accessoriesLabel.textContent = this.currentConfig.arcos ? 'Acessórios' : 'Óculos';
     container.innerHTML = '';
 
     if (this.currentConfig.arcos) return renderArcosOptions(this, container);

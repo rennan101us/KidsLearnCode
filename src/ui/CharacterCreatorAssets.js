@@ -28,11 +28,6 @@ import { SVG_TOPS } from '../engine/animation/SvgAssetCatalog.js';
 
 export const CREATOR_CATEGORIES = [
   {
-    id: 'skin',
-    label: 'Pele & Corpo',
-    iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`
-  },
-  {
     id: 'head',
     label: 'Cabeça & Cabelo',
     iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><path d="M4 14c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M12 2v4"/><path d="M8 6C6 9 5 13 5 18"/><path d="M16 6c2 3 3 7 3 12"/></svg>`
@@ -59,7 +54,7 @@ export const CREATOR_CATEGORIES = [
   },
   {
     id: 'glasses',
-    label: 'Óculos',
+    label: 'Acessórios',
     iconSvg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/><line x1="10" y1="12" x2="14" y2="12"/><line x1="2" y1="12" x2="2" y2="10"/><line x1="22" y1="12" x2="22" y2="10"/></svg>`
   }
 ];
