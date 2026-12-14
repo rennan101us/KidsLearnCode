@@ -605,6 +605,15 @@ const shirts = [
   ['#86739f', '#59496d', '#ebc17c'],
   ['#4e334b', '#271c30', '#e88ab1'],
   ['#414345', '#20222c', '#ddac65'],
+  ['#63558e', '#392956', '#ffcf80'],
+  ['#278779', '#155c58', '#f5d068'],
+  ['#dd6858', '#983e42', '#ffe2af'],
+  ['#a87c6b', '#6d423e', '#f5ddbd'],
+  ['#405781', '#243452', '#a8e5a3'],
+  ['#824462', '#4c2d49', '#fff0cf'],
+  ['#c68e48', '#80562d', '#f9d697'],
+  ['#df8caa', '#9b4e73', '#fff0d9'],
+  ['#5962a2', '#333668', '#83e5cf'],
 ]
 const shorts = ['#064556', '#2b3852', '#b34620', '#e3b170']
 const shoes = ['#753718', '#e4931b', '#cf3925', '#f37850']
@@ -680,6 +689,15 @@ const fields = {
     'Pulôver de tricô',
     'Moletom Coração',
     'Jaqueta Rebite',
+    'Vestido Constelação',
+    'Regata Solar',
+    'Casaco Puffer',
+    'Cardigan',
+    'Camiseta Pixel',
+    'Jaqueta College',
+    'Poncho de Trilha',
+    'Vestido Polo',
+    'Regata Arcade',
   ],
   bottom: ['Short', 'Petróleo', 'Marinho', 'Ferrugem', 'Areia'],
   shoe: ['Sapatos', 'Castanhos', 'Mostarda', 'Vermelhos', 'Salmão'],
@@ -1269,7 +1287,7 @@ function headParts(cfg, side, back, blink, m, isolated) {
       (cfg.glasses ? group('', glasses, 'glasses') : ''),
   }
 }
-function outerwear(top, side, back, m) {
+function outerwear(top, side, back, m, ride) {
   const [fabric, shadow, trim] = m.shirtPalette
   const half = side ? 23 : 30
   const center = side ? 14 : 0
@@ -1280,6 +1298,72 @@ function outerwear(top, side, back, m) {
   const highlight = path(m.cotton,
     `M-${half - 4} 138Q-12 125 7 128Q-2 143 ${half - 3} ${hem - 12}Q-8 ${hem - 4} -${half - 4} 138Z`)
   const band = line(`M-${half - 2} ${hem - 5}Q0 ${hem} ${half - 2} ${hem - 5}`, shadow, 3)
+  if (top === 13 || top === 20) {
+    const polo = top === 20
+    const dressHem = ride ? 194 : 207
+    const skirt = path(m.cloth,
+      `M-18 157Q0 164 18 157L${side ? 25 : 38} ${dressHem}Q0 ${dressHem + 9} ${side ? -25 : -38} ${dressHem}Z`)
+    const pleats = [-.7, -.35, 0, .35, .7].map(t =>
+      line(`M${t * 16} 162L${t * (side ? 19 : 31)} ${dressHem}`, shadow, 1.5)).join('')
+    const bodice = path(m.cotton,
+      'M-18 126Q0 119 18 126L14 161Q0 167 -14 161Z')
+    const belt = line('M-16 158Q0 164 16 158', trim, 3)
+    const stars = back ? '' : [-8, 0, 8].map((x, i) =>
+      move(side ? 10 : x, 139 + (i % 2) * 8,
+        path(trim, 'M0 -3L1 -1L3 0L1 1L0 3L-1 1L-3 0L-1 -1Z'))).join('')
+    const collar = path(trim, 'M-14 123L0 131L14 123L9 137L0 133L-9 137Z')
+    const poloHem = line(`M${side ? -21 : -33} ${dressHem - 8}Q0 ${dressHem + 1} ${side ? 21 : 33} ${dressHem - 8}`, trim, 3)
+    return group('', skirt + pleats + bodice + belt +
+      (polo ? collar + poloHem : stars), 'top')
+  }
+  if (top === 14 || top === 21) {
+    const tank = path(m.cloth, side
+      ? 'M-9 124H5Q10 141 19 145L23 176Q0 183 -22 176L-17 145Q-10 141 -9 124Z'
+      : 'M-19 124H-10Q0 143 10 124H19Q17 144 24 148L26 176Q0 184 -26 176L-24 148Q-17 144 -19 124Z')
+    const edge = line('M-20 174Q0 180 20 174', trim, 3)
+    const arcade = back ? '' : move(side ? 8 : 0, 153,
+      path(trim, 'M-10 -5H10L13 5Q9 8 5 3H-5Q-9 8 -13 5Z') +
+      line('M-8 0h5M-5.5 -2.5v5', shadow, 1.4) +
+      dot(5, 0, 1.25, shadow) + dot(8, -1.7, 1.25, shadow))
+    const sun = back ? '' : move(side ? 8 : 0, 153, dot(0, 0, 4.5, trim) +
+      line('M-9 0h2M7 0h2M0 -9v2M0 7v2', trim, 1.6))
+    return group('', tank + edge + (top === 21 ? arcade : sun), 'top')
+  }
+  if (top === 15) {
+    const puffs = path(m.cotton, side
+      ? 'M-22 133Q-26 128 -17 125L-7 126L-8 171Q-15 178 -22 170Z'
+      : 'M-29 143Q-29 130 -21 125L-16 128L-16 169Q-22 176 -28 170ZM16 128L21 125Q29 130 29 143L28 170Q22 176 16 169Z')
+    const ribs = [132, 145, 159, 173].map(y =>
+      line(`M-22 ${y}Q0 ${y+5} 22 ${y}`, shadow, 1.3)).join('')
+    return group('', body + puffs + ribs +
+      (back ? '' : line('M0 130V177', trim, 2) + rect(0, 144, 3, 5, 1, trim)), 'top')
+  }
+  if (top === 16) {
+    return group('', body + path(shadow, 'M-7 123L-1 131L-4 170L-12 177L-18 132Z') +
+      path(trim, 'M-8 125L0 133L8 125L13 175L0 179L-13 175Z') +
+      line('M-5 136L0 143L5 136', m.hem, 2) +
+      [151, 160, 169].map(y => dot(3, y, 1.7, trim)).join(''), 'top')
+  }
+  if (top === 17) {
+    const pixel = back ? '' : move(side ? 8 : 0, 149,
+      path(trim, 'M-9 -8H-5V-4H5V-8H9V0H12V8H6V5H-6V8H-12V0H-9Z') +
+      rect(-6, -1, 3, 3, .5, shadow) + rect(3, -1, 3, 3, .5, shadow))
+    return group('', body + pixel, 'top')
+  }
+  if (top === 18) {
+    const stripe = path(trim, 'M-23 130Q0 139 23 130V136Q0 145 -23 136Z') +
+      path(trim, 'M-25 159Q0 166 25 159V165Q0 172 -25 165Z')
+    const badge = move(side ? 9 : 10, 148, path(m.hem, 'M0 -7L5 5H-5Z') +
+      line('M0 -3V1', trim, 1.7))
+    return group('', body + stripe + (back ? '' : badge), 'top')
+  }
+  if (top === 19) {
+    const drape = path(m.cloth,
+      `M-26 128Q0 118 26 128L${side ? 30 : 34} 180Q0 189 ${side ? -30 : -34} 180Z`)
+    const edge = path(trim, 'M-25 130Q0 140 25 130L28 177Q0 186 -28 177Z')
+    const opening = back ? '' : path(shadow, 'M0 137Q4 151 0 181H-4Q0 153 -4 137Z')
+    return group('', drape + edge + opening, 'top')
+  }
   if (top === 11) {
     const heart = 'M0 8C-3 5 -11 0 -9 -5Q-6 -10 0 -4Q6 -10 9 -5C11 0 3 6 0 8Z'
     const decoration = back
@@ -1397,8 +1481,8 @@ function bagArt(cfg, side, back) {
     move(side ? -15 : back ? -23 : 23, 174, pouch), 'satchel') }
 }
 
-function outfit(top, side, back, m) {
-  if (top >= 8) return outerwear(top, side, back, m)
+function outfit(top, side, back, m, ride) {
+  if (top >= 8) return outerwear(top, side, back, m, ride)
   const [shirt, shadow, trim] = m.shirtPalette
   const deep = mix(shadow, '#4b241e', 0.17)
   const sprout =
@@ -1570,7 +1654,8 @@ function outfit(top, side, back, m) {
 }
 function sleeve(top, m, length) {
   const [, shadow, trim] = m.shirtPalette
-  if (top === 8 || top >= 10) {
+  if ([13, 14, 19, 21].includes(top)) return ''
+  if ([8, 10, 11, 12, 15, 16, 18].includes(top)) {
     const end = length - 9
     const stripes = top === 11
       ? [13, 24].map(y => line(`M-9 ${y}Q0 ${y + 3} 9 ${y}`, trim, 3.6)).join('')
@@ -1668,6 +1753,26 @@ function footwear(cfg, back, m) {
     (back ? '' : line('M-7 3Q0 -2 7 3', detail, 2)), 'sandal')
 }
 
+function skirtArt(style, side, back, ride, sway, color, m) {
+  const flare = (style === 5 ? 34 : 28) * (side ? .76 : 1)
+  const hem = ride ? 200 : style === 5 ? 215 : 203
+  const shift = side ? sway : 0
+  const shadow = mix(color, ink, .32)
+  const trim = mix(color, '#fff2d4', .38)
+  const hemLeft = shift - flare
+  const hemRight = shift + flare
+  const panel = path(m.denim,
+    `M-18 172Q0 178 18 172L${hemRight} ${hem}Q${shift} ${hem + 8} ${hemLeft} ${hem}Z`)
+  const folds = style === 5
+    ? [-.75, -.4, 0, .4, .75].map(t =>
+      line(`M${t * 15} 178Q${t * flare * .7} 195 ${shift + t * flare} ${hem + 1}`, shadow, 1.4)).join('')
+    : back ? '' : line(`M-2 178L${shift - 7} ${hem + 2}`, shadow, 2)
+  return group('', panel + folds +
+    line('M-17 174Q0 179 17 174', shadow, 2.5) +
+    line(`M${hemLeft + 2} ${hem - 2}Q${shift} ${hem + 6} ${hemRight - 2} ${hem - 2}`, trim, 1.5),
+    'trouser-leg')
+}
+
 function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   const source = typeof config === 'number' ? preset(config) : config
   const cfg = { ...source }
@@ -1684,6 +1789,8 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   }
   if (cfg.trimHex) shirt[2] = cfg.trimHex
   const navy = cfg.bottomHex || shorts[cfg.bottom]
+  const dress = cfg.top === 13 || cfg.top === 20
+  const skirt = cfg.trousers === 5 || cfg.trousers === 6
   const m = materials(
     cfg,
     cfg.skinPalette,
@@ -1848,12 +1955,19 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
       ? line(`M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`, navy, 21) +
         line(`M${x - 4} 184L${kneeX - 4} ${kneeY}L${footX - 4} ${footY - 7}`, mix(navy, '#fff5da', .14), 7)
       : limb
+    const wideLeg = path(m.denim,
+      `M${x - 10} 179H${x + 10}L${kneeX + 11} ${kneeY}L${footX + 14} ${footY - 2}
+        Q${footX} ${footY + 2} ${footX - 14} ${footY - 2}L${kneeX - 11} ${kneeY}Z`) +
+      line(`M${x - 6} 185L${kneeX - 6} ${kneeY}L${footX - 8} ${footY - 4}`, mix(navy, '#fff3db', .23), 1.5)
     let dressedLeg
     if (isolated) {
-      const trouserArt = [pants, plainLeg + pants, fullLeg + cargoPocket, bermuda, tartan][cfg.trousers || 0]
-      dressedLeg = group('', trouserArt, 'trouser-leg')
+      const options = [pants, plainLeg + pants, fullLeg + cargoPocket, bermuda, tartan, '', '', wideLeg]
+      dressedLeg = group('', options[cfg.trousers || 0], 'trouser-leg')
     } else {
-      dressedLeg = cfg.trousers === 4 ? limb + group('', tartan, 'tartan')
+      dressedLeg = dress || cfg.trousers === 5 ? limb
+        : cfg.trousers === 6 ? limb + pants
+        : cfg.trousers === 7 ? wideLeg
+        : cfg.trousers === 4 ? limb + group('', tartan, 'tartan')
         : cfg.trousers === 2 ? fullLeg + cargoPocket
         : cfg.trousers === 3 ? limb + bermuda
         : plainLeg + pants
@@ -1867,8 +1981,10 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
     dy,
     rect(-10, 109, 20, 23, 5, m.neck) +
       path(m.neck, 'M-10 110H10V123Q0 126 -10 123Z') +
-      (isolated ? group('', waist, 'waistband') : waist) +
-      outfit(cfg.top, side, back, m) +
+      (skirt && (!dress || isolated)
+        ? skirtArt(cfg.trousers, side, back, ride, walk ? 4 * s : 0, navy, m)
+        : isolated ? group('', waist, 'waistband') : dress ? '' : waist) +
+      outfit(cfg.top, side, back, m, ride) +
       (cfg.top === 6
         ? ''
         : path(m.neck, 'M-10 120H10V126Q0 133 -10 126Z') +

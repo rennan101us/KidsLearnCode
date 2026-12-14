@@ -6,7 +6,7 @@ export const playerFields = {
   hat: ['Cabeça', 'Sem adereço', 'Boina', 'Faixa com laço', 'Presilhas duplas'],
   neckwear: ['Pescoço', 'Sem adereço', 'Lenço', 'Gravata-borboleta', 'Gargantilha com rebites'],
   bag: ['Bolsas', 'Sem bolsa', 'Mochila', 'Bolsa tiracolo'],
-  trousers: ['Modelo', 'Shorts', 'Calça', 'Calça cargo', 'Bermuda dobrada', 'Bermuda xadrez'],
+  trousers: ['Modelo', 'Shorts', 'Calça', 'Calça cargo', 'Bermuda dobrada', 'Bermuda xadrez', 'Saia Plissada', 'Shorts-Saia', 'Calça Ampla'],
   laces: ['Modelo', 'Sapato', 'Tênis', 'Bota de trilha', 'Sandália', 'Coturno plataforma'],
 };
 
