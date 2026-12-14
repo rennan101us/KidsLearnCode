@@ -5,6 +5,8 @@ import { CLOTH_PALETTES, HAIR_COLORS, EYE_COLORS, SKIN_TONES } from '../engine/a
 const cloth = CLOTH_PALETTES.map(p => p.primary);
 const EYEDROPPER_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="cc-picker-icon" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>`;
 
+const RESET_ICON_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="cc-picker-icon" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>`;
+
 const iconParts = {
   hair: ['hair-back', 'hair-top'],
   eyes: ['eye'],
@@ -32,7 +34,55 @@ function getContrastColor(hex) {
   return luminance > 0.6 ? '#5c3c26' : '#ffffff';
 }
 
+const iconCache = new Map();
+const ICON_CACHE_MAX = 900;
+
+const ICON_CACHE_DEPS = {
+  hair: ['color', 'colorHex'],
+  eyes: ['eyesHex'],
+  cheek: ['cheekHex', 'skin', 'skinHex'],
+  mouth: ['mouthHex'],
+  nose: ['noseHex', 'skin', 'skinHex'],
+  glasses: ['glassesHex', 'lensHex', 'opacity'],
+  hat: ['hatHex', 'hair'],
+  neckwear: ['neckwearHex'],
+  bag: ['bagHex'],
+  top: ['topHex', 'trimHex'],
+  trousers: ['bottom', 'bottomHex'],
+  laces: ['shoe', 'shoeHex', 'lacesHex'],
+  waist: ['waistHex'],
+  badge: ['badgeHex'],
+  wrists: ['wristsHex'],
+};
+
+function getIconCacheKey(key, index, option) {
+  const deps = ICON_CACHE_DEPS[key];
+  if (!deps) return key + '|' + index + '|' + JSON.stringify(option);
+  let out = key + '|' + index;
+  for (let i = 0; i < deps.length; i++) {
+    const dep = deps[i];
+    if (dep === 'hair' && key === 'hat' && index !== 1) continue;
+    out += '|' + (option[dep] ?? '');
+  }
+  return out;
+}
+
 function showOptionIcon(button, key, index, option, name) {
+  const cacheKey = getIconCacheKey(key, index, option);
+  const cached = iconCache.get(cacheKey);
+  if (cached !== undefined) {
+    if (cached === '') {
+      const empty = document.createElement('span');
+      empty.className = 'cc-empty-option';
+      empty.textContent = name;
+      button.append(empty);
+    } else {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = cached;
+      button.append(tpl.content.firstElementChild);
+    }
+    return;
+  }
   const dir = key === 'laces' ? 'east' : key === 'bag' && index === 1 ? 'north' : 'south';
   const markup = svg(draw(option, dir, 'idle', 0, { isolated: true }), 256, 256, `cc-${key}-${index}`);
   const template = document.createElement('template');
@@ -50,6 +100,7 @@ function showOptionIcon(button, key, index, option, name) {
     empty.className = 'cc-empty-option';
     empty.textContent = name;
     button.append(empty);
+    iconCache.set(cacheKey, '');
     return;
   }
 
@@ -73,6 +124,8 @@ function showOptionIcon(button, key, index, option, name) {
   const { x, y, width, height } = icon.getBBox();
   const size = Math.max(width, height) * 1.32;
   icon.setAttribute('viewBox', `${x + (width - size) / 2} ${y + (height - size) / 2} ${size} ${size}`);
+  if (iconCache.size >= ICON_CACHE_MAX) iconCache.delete(iconCache.keys().next().value);
+  iconCache.set(cacheKey, icon.outerHTML);
 }
 
 export function renderArcosOptions(creator, container) {
@@ -132,8 +185,10 @@ export function renderArcosOptions(creator, container) {
     wrapper.className = isPrimary ? 'cc-primary-palette' : 'cc-color-block';
 
     const heading = document.createElement('div');
-    heading.className = isPrimary ? 'cc-section-title' : 'cc-color-title';
-    heading.textContent = label;
+    heading.className = (isPrimary ? 'cc-section-title' : 'cc-color-title') + ' cc-has-reset';
+    const headingText = document.createElement('span');
+    headingText.textContent = label;
+    heading.append(headingText);
 
     const group = document.createElement('div');
     group.className = 'cc-swatches-grid';
@@ -141,6 +196,32 @@ export function renderArcosOptions(creator, container) {
     parent.append(wrapper);
 
     const field = key + 'Hex';
+
+    // Restaura a cor original: para peças/feições volta à cor padrão do item;
+    // para paletas indexadas (pele, cabelo, calça, calçado) volta ao visual inicial.
+    const original = creator.arcosOriginal || {};
+    const isOriginal = indexed.length
+      ? look[field] === original[field] && look[key] === original[key]
+      : !look[field];
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'cc-color-reset';
+    resetBtn.title = 'Restaurar cor original';
+    resetBtn.setAttribute('aria-label', 'Restaurar cor original: ' + label);
+    resetBtn.disabled = isOriginal;
+    resetBtn.innerHTML = RESET_ICON_SVG;
+    resetBtn.onclick = () => {
+      if (indexed.length) {
+        if (original[field]) look[field] = original[field];
+        else delete look[field];
+        if (original[key] !== undefined) look[key] = original[key];
+      } else {
+        delete look[field];
+      }
+      refresh();
+    };
+    heading.append(resetBtn);
+
     const selected = look[field] || indexed[look[key]] || initial || '#ffffff';
     const selectedLower = selected.toLowerCase();
     const swatches = Array.from(new Set([...indexed, ...values]));

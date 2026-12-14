@@ -1445,7 +1445,7 @@ function islandNeck(index, cfg, side, back) {
     path(color,'M-23 -4Q0 0 18 -6L23 6Q3 17 -15 9L-20 21L-25 17Z') +
       (back ? '' : path(light,'M8 4Q14 -4 20 -2Q18 5 8 4Z')),
   ][index]
-  return move(side ? 5 : 0,124,group(side ? 'scale(.82 1)' : '',art),'island-neck')
+  return move(side ? 1 : 0,124,group(side ? 'scale(.9 1)' : '',art),'island-neck')
 }
 
 function islandTorsoAccessories(cfg, side, back) {
@@ -1512,22 +1512,27 @@ function neckwear(cfg, side, back) {
   const color = cfg.neckwearHex || (cfg.neckwear === 3 ? '#403242' : '#d08648')
   const shade = mix(color, '#402333', .42)
   const light = mix(color, '#ffe4b0', .31)
-  const x = side ? 11 : 0
+  // De lado, a faixa envolve o pescoço inteiro (centrado nele); a parte pendente fica à frente.
+  const wrap = side ? 'scale(.9 1)' : ''
+  const bandX = side ? 1 : 0
+  const hangX = side ? 8 : 0
   if (cfg.neckwear === 3) {
-    return move(x, 124, group('',
+    return move(bandX, 124, group(wrap,
       path(shade, 'M-13 -3Q0 1 13 -3V4Q0 9 -13 4Z') +
       line('M-11 0Q0 5 11 0', color, 3) +
       [-8, 0, 8].map(x => dot(x, x === 0 ? 4 : 2.5, 1.6, '#f3d8aa')).join('')), 'stud-collar')
   }
-  return move(x, 124, group('',
+  const band = move(bandX, 124, group(wrap,
     path(color, 'M-14 -2Q0 3 14 -2L13 7Q0 12 -14 6Z') +
-    path(light, 'M-13 -1Q0 3 13 -1L12 2Q0 6 -13 3Z') +
-    (back ? '' : cfg.neckwear === 1
-      ? path(shade, 'M-8 6Q3 3 10 6L8 20L1 26L-7 17Z') +
-        path(color, 'M-7 7Q3 4 9 7L5 18L1 22Z')
-      : path(shade, 'M0 8Q-14 0 -15 5L-14 17Q-7 18 0 12Q7 18 14 17L15 5Q14 0 0 8Z') +
-        path(light, 'M-13 6Q-8 4 -3 9Q-8 10 -13 8ZM13 6Q8 4 3 9Q8 10 13 8Z') +
-        rect(-3, 6, 6, 8, 2, color)), 'neckwear'))
+    path(light, 'M-13 -1Q0 3 13 -1L12 2Q0 6 -13 3Z')))
+  const hang = back ? '' : move(hangX, 124, cfg.neckwear === 1
+    ? path(shade, 'M-8 6Q3 3 10 6L8 20L1 26L-7 17Z') +
+      path(color, 'M-7 7Q3 4 9 7L5 18L1 22Z')
+    : group(side ? 'scale(.6 1)' : '',
+      path(shade, 'M0 8Q-14 0 -15 5L-14 17Q-7 18 0 12Q7 18 14 17L15 5Q14 0 0 8Z') +
+      path(light, 'M-13 6Q-8 4 -3 9Q-8 10 -13 8ZM13 6Q8 4 3 9Q8 10 13 8Z') +
+      rect(-3, 6, 6, 8, 2, color)))
+  return group('', band + hang, 'neckwear')
 }
 
 function bagArt(cfg, side, back) {

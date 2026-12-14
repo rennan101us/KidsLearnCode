@@ -594,3 +594,49 @@
   line-height: 1.15;
   text-align: center;
 }
+
+/* Botão para restaurar a cor original de cada paleta */
+.cc-has-reset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cc-color-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 2px solid #c4b89e;
+  border-radius: 50px;
+  background: #fdfbf7;
+  color: #794f27;
+  cursor: var(--animal-cursor-pointer, pointer);
+  box-shadow: 0 3px 0 0 #c4b89e;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+}
+
+.cc-color-reset .cc-picker-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.cc-color-reset:hover:not(:disabled) {
+  border-color: #19c8b9;
+  color: #0f8e83;
+  box-shadow: 0 3px 0 0 #0f8e83;
+}
+
+.cc-color-reset:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #c4b89e;
+}
+
+.cc-color-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

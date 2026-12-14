@@ -114,14 +114,15 @@ function touchLRU(map, key, value, maxSize) {
   map.set(key, value);
 }
 
-function scheduleFrameDecode(key, saved, canonicalDir, pose, progress, bitmapSize) {
-  if (pendingFrames.has(key) || pendingFrames.size >= MAX_CONCURRENT_DECODES) return;
+function scheduleFrameDecode(key, saved, canonicalDir, pose, progress, bitmapSize, force = false) {
+  if (pendingFrames.has(key) || frames.has(key)) return;
+  if (!force && pendingFrames.size >= MAX_CONCURRENT_DECODES) return;
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (now - decodeTickTime > 12) {
     decodeTickTime = now;
     decodesThisTick = 0;
   }
-  if (decodesThisTick >= MAX_DECODES_PER_TICK) return;
+  if (!force && decodesThisTick >= MAX_DECODES_PER_TICK) return;
   decodesThisTick++;
   pendingFrames.add(key);
 
@@ -161,7 +162,36 @@ export function arcosHeadPortrait(saved) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
 }
 
-export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
+// Prévia do personalizador: mantém o último quadro visível enquanto o novo visual é rasterizado
+// (evita piscar/sumir) e pré-aquece os quadros da pose atual em pequenos lotes.
+const stickyLast = new Map();
+let stickyAny = null;
+let stickyId = null;
+let prewarmToken = 0;
+
+export function resetArcosPreview() {
+  stickyLast.clear();
+  stickyAny = null;
+  stickyId = null;
+  prewarmToken++;
+}
+
+function prewarmPose(id, saved, canonicalDir, pose, count, start, bitmapSize) {
+  const token = ++prewarmToken;
+  const snapshot = { ...saved };
+  let i = 0;
+  const step = () => {
+    if (token !== prewarmToken) return;
+    for (let n = 0; n < 2 && i < count; n++, i++) {
+      const f = (start + i) % count;
+      scheduleFrameDecode(`${id}:${canonicalDir}:${pose}:${f}:${bitmapSize}`, snapshot, canonicalDir, pose, f / count, bitmapSize, true);
+    }
+    if (i < count) setTimeout(step, 0);
+  };
+  step();
+}
+
+export function renderArcos(ctx, x, y, direction, state, time, saved, scale, sticky = false) {
   const pose = state === 'run' ? 'walk' : Object.hasOwn(RUNTIME_STATES, state) ? state : 'idle';
   const [count, duration] = RUNTIME_STATES[pose];
   const frame = duration ? Math.floor(time * (state === 'run' ? 1.5 : 1) / duration * count) % count : 0;
@@ -179,9 +209,18 @@ export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
     frames.set(key, bitmap);
     touchLRU(lastReady, `${id}:${canonicalDir}`, bitmap, 128);
     touchLRU(lastReady, id, bitmap, 64);
+    if (sticky) {
+      stickyLast.set(`${canonicalDir}:${pose}`, bitmap);
+      stickyAny = bitmap;
+    }
   } else {
-    scheduleFrameDecode(key, saved, canonicalDir, pose, frame / count, bitmapSize);
+    scheduleFrameDecode(key, saved, canonicalDir, pose, frame / count, bitmapSize, sticky);
     bitmap = lastReady.get(`${id}:${canonicalDir}`) || lastReady.get(id);
+    if (!bitmap && sticky) bitmap = stickyLast.get(`${canonicalDir}:${pose}`) || stickyAny;
+  }
+  if (sticky && stickyId !== `${id}:${canonicalDir}:${pose}`) {
+    stickyId = `${id}:${canonicalDir}:${pose}`;
+    if (count > 1) prewarmPose(id, saved, canonicalDir, pose, count, frame, bitmapSize);
   }
   if (!bitmap) return;
 

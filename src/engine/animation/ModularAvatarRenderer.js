@@ -120,7 +120,7 @@ export class ModularAvatarRenderer {
    * @param {number} scale - Escala global do avatar
    */
   render(ctx, x, y, direction = 'south', state = 'idle', time = 0, config = DEFAULT_AVATAR_CONFIG, scale = 1.0) {
-    if (config?.arcos) return renderArcos(ctx, x, y, direction, state, time, config.arcos, scale);
+    if (config?.arcos) return renderArcos(ctx, x, y, direction, state, time, config.arcos, scale, this.stickyPreview === true);
     const isWest = direction === 'west';
     const effectiveDir = isWest ? 'east' : direction;
     const pose = this.rig.evaluate(state, direction, time);

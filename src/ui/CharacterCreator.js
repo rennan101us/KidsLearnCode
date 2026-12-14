@@ -1,5 +1,5 @@
 import { renderArcosOptions } from './ArcosOptions.js';
-import { defaultAdventurerLook, playerLook, randomLook } from '../engine/animation/ArcosPlayer.js';
+import { defaultAdventurerLook, playerLook, randomLook, resetArcosPreview } from '../engine/animation/ArcosPlayer.js';
 /**
  * CharacterCreator.js - KidsLearnCode
  * Controlador da interface de criação e customização de personagens em tela cheia.
@@ -50,6 +50,7 @@ export class CharacterCreator {
     this.canvas = null;
     this.ctx = null;
     this.renderer = new ModularAvatarRenderer();
+    this.renderer.stickyPreview = true;
     this.currentConfig = { ...DEFAULT_AVATAR_CONFIG };
     this.currentCategory = 'head';
     this.currentDirection = 'south';
@@ -119,7 +120,9 @@ export class CharacterCreator {
     }
 
     this.arcosDraft = null;
+    resetArcosPreview();
     this.currentConfig.arcos = playerLook(initialConfig?.arcos ?? defaultAdventurerLook);
+    this.arcosOriginal = { ...this.currentConfig.arcos };
     this.isOnboarding = Boolean(options.isOnboarding);
     this.ownedClothesOverride = options.ownedClothes || null;
     if (options.initialCategory) {
@@ -203,7 +206,6 @@ export class CharacterCreator {
           <div class="cc-title-group">
             <div>
               <h2 class="cc-title">Personalizar Personagem</h2>
-              <p class="cc-subtitle">Personalize seu avatar de corpo inteiro com animações automáticas por recorte 2D</p>
             </div>
           </div>
           <button class="cc-close-btn" id="cc-btn-close" title="Fechar" style="${this.isOnboarding ? 'display: none;' : ''}">
