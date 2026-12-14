@@ -31,7 +31,7 @@ import {
   writeBatch
 } from '../config/firebase.js';
 
-const MAP_CHUNK_SIZE = 200_000; // 200 KB por chunk (muito abaixo do limite de 1 MB do Firestore)
+const MAP_CHUNK_SIZE = 750_000; // 750 KB por chunk (abaixo do limite de 1 MB do Firestore; ~4x menos writes/reads)
 const PLAYTIME_FLUSH_MINUTES = 2;
 
 function getTodayDateKey() {
@@ -91,8 +91,8 @@ export class FirebaseClient {
     this._isSigningIn = false;
 
     // Controle de sessão única por conta (1 aparelho ativo por vez)
-    this.SESSION_HEARTBEAT_INTERVAL_MS = 30000;
-    this.SESSION_EXPIRY_MS = 90000;
+    this.SESSION_HEARTBEAT_INTERVAL_MS = 60000;
+    this.SESSION_EXPIRY_MS = 180000;
     this.localSessionId = this._getOrCreateLocalSessionId();
     this._sessionHeartbeatTimer = null;
     this._sessionUnsubscribe = null;
@@ -208,6 +208,9 @@ export class FirebaseClient {
     this._sessionHeartbeatTimer = setInterval(async () => {
       if (this._sessionDisplaced || !this.user?.uid || this.user.uid !== uid) {
         this._stopSessionHeartbeat();
+        return;
+      }
+      if (typeof document !== 'undefined' && document.hidden) {
         return;
       }
       const { deviceType, platform } = this._detectSessionDeviceInfo();

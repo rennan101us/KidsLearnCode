@@ -639,12 +639,21 @@ class RPGApplication {
     // Sincroniza visibilidade de controles admin e modo
     this.updateAdminAndModeUI();
 
-    // Periodic background auto-save (every 10 seconds) non-blocking via IndexedDB + Cloud DB Sync
-    setInterval(() => this.saveGameToStorage(true), 10000);
+    // Periodic background auto-save (every 60 seconds, non-forced so cloud only writes when state actually changed)
+    setInterval(() => this.saveGameToStorage(false), 60000);
 
-    // Auto-save on page unload/close/hide
-    window.addEventListener('beforeunload', () => this.saveGameToStorage(true));
-    window.addEventListener('pagehide', () => this.saveGameToStorage(true));
+    // Auto-save on page unload/close/hide (also flushes any pending debounced Admin global map publish)
+    const flushOnLeave = () => {
+      if (this._pendingGlobalMapData && this.isAdminUser?.()) {
+        clearTimeout(this._globalMapPublishTimer);
+        const pendingMap = this._pendingGlobalMapData;
+        this._pendingGlobalMapData = null;
+        this.supabaseClient?.saveGlobalWorldMap?.(pendingMap);
+      }
+      this.saveGameToStorage(false);
+    };
+    window.addEventListener('beforeunload', flushOnLeave);
+    window.addEventListener('pagehide', flushOnLeave);
     
     // Tab visibility & focus handling: Previne teletransporte e acúmulo de física quando a aba fica em segundo plano
     const handleTabResume = () => {
@@ -658,7 +667,7 @@ class RPGApplication {
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        this.saveGameToStorage(true);
+        this.saveGameToStorage(false);
       } else {
         handleTabResume();
       }
@@ -2382,6 +2391,12 @@ class RPGApplication {
 
     btnPlay.addEventListener('click', () => {
       const wasEditing = this.mode === 'edit';
+      if (wasEditing && this._pendingGlobalMapData && this.isAdminUser?.()) {
+        clearTimeout(this._globalMapPublishTimer);
+        const pendingMap = this._pendingGlobalMapData;
+        this._pendingGlobalMapData = null;
+        this.supabaseClient?.saveGlobalWorldMap?.(pendingMap);
+      }
       this.mode = 'play';
       this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
@@ -3107,12 +3122,20 @@ class RPGApplication {
         this.updateSaveIndicator('error');
       }
 
-      // Apenas a conta de Admin publica alterações na Ilha Oficial (NUNCA publica um mapa indoor!)
+      // Apenas a conta de Admin publica alterações na Ilha Oficial (com debounce de 15s para evitar tempestade de writes no Editor!)
       if (!isIndoorNow && (broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
         this.hasUnsavedMapChanges = false;
         this.supabaseClient.broadcastMapUpdate(mapData);
         if (this.isAdminUser?.()) {
-          this.supabaseClient.saveGlobalWorldMap(mapData);
+          this._pendingGlobalMapData = mapData;
+          clearTimeout(this._globalMapPublishTimer);
+          this._globalMapPublishTimer = setTimeout(() => {
+            const toPublish = this._pendingGlobalMapData;
+            this._pendingGlobalMapData = null;
+            if (toPublish) {
+              this.supabaseClient?.saveGlobalWorldMap?.(toPublish);
+            }
+          }, 15000);
         }
       }
 
