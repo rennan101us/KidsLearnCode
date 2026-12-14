@@ -14,7 +14,6 @@
 
 import { CharacterRegistry, getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
-import { NPC_ARTWORKS } from './animation/NpcArtworkRenderer.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 
@@ -43,10 +42,7 @@ export class NPCEntity {
     // Temporizadores de Comportamento Orgânico (ACNH) - Inicia atividades no mundo imediatamente
     this.stateTimer = 0.1 + Math.random() * 0.4; // Começa a andar imediatamente após spawn
     this.animTimer = Math.random() * 100.0; // Deslocamento para piscar de olhos e passos
-    const artwork = NPC_ARTWORKS[this.avatarConfig.artwork];
-    this.walkPose = artwork
-      ? { x: this.x, y: this.y, cycle: 0, weight: 0, cycleDistance: artwork.cycleDistance }
-      : null;
+    this.stepTimer = 0;
 
     // Colisor do pé para física (AABB ágil e centralizado)
     this.collider = {
@@ -79,8 +75,7 @@ export class NPCEntity {
 }
 
 export class NPCManager {
-  constructor(tileMap = null, assetLoader = null, dialogueSystem = null) {
-    this.dialogueSystem = dialogueSystem;
+  constructor(tileMap = null, assetLoader = null) {
     this.tileMap = tileMap;
     this.assetLoader = assetLoader;
     this.avatarRenderer = new ModularAvatarRenderer();
@@ -250,17 +245,6 @@ export class NPCManager {
         if (npc.x < activeBounds.minX || npc.x > activeBounds.maxX || npc.y < activeBounds.minY || npc.y > activeBounds.maxY) {
           continue;
         }
-      }
-
-      if (npc.walkPose) {
-        const pose = npc.walkPose;
-        const distance = Math.hypot(npc.x - pose.x, npc.y - pose.y);
-        const moving = npc.state === 'wander' && distance > 0 && distance <= npc.speed * 0.1 + 0.001;
-        // Usa a distância percorrida para manter o apoio das botas na velocidade do passeio.
-        if (moving) pose.cycle = (pose.cycle + distance / pose.cycleDistance) % 1;
-        pose.weight += (Number(moving) - pose.weight) * (1 - Math.exp(-dt * 16));
-        pose.x = npc.x;
-        pose.y = npc.y;
       }
 
       if (npc.state === 'wander' || npc.state === 'evade') {
@@ -642,11 +626,6 @@ export class NPCManager {
     const targetX = npc.x + 32;
     const targetY = npc.y + 60 - (265 * avatarScale);
     const animState = (npc.state === 'wander' || npc.state === 'evade') ? 'walk' : 'idle';
-    const animation = npc.walkPose && {
-      walkWeight: npc.walkPose.weight,
-      walkCycle: npc.walkPose.cycle,
-      mouth: npc.state === 'talking' ? this.dialogueSystem?.getSpeechMouth(npc.id) : 0
-    };
 
     // 0. Sombra suave nos pés (omitida em reflexos)
     if (!isReflection) {
@@ -667,8 +646,7 @@ export class NPCManager {
       animState,
       npc.animTimer,
       npc.avatarConfig || DEFAULT_AVATAR_CONFIG,
-      avatarScale,
-      animation
+      avatarScale
     );
 
     // 2. Overhead NPC Name Badge & Quest Indicators (Omitido em reflexos de água e durante diálogo ativo)

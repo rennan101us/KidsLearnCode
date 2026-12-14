@@ -37,7 +37,6 @@ export const MASTER_NPC_CONFIGS = {
   npc_monkey_builder: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Bambu',
-    artwork: 'bambu',
     gender: 'male',
     skinTone: '#ffd0a8',
     skinShadow: '#e0ae82',
@@ -65,7 +64,6 @@ export const MASTER_NPC_CONFIGS = {
   npc_bull_blacksmith: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Brutus',
-    artwork: 'brutus',
     gender: 'male',
     skinTone: '#9e5932', // Morena / Castanha
     skinShadow: '#773a15',
@@ -91,7 +89,6 @@ export const MASTER_NPC_CONFIGS = {
   npc_rabbit_farmer: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Flora',
-    artwork: 'flora',
     gender: 'female',
     skinTone: '#f8b88b', // Pêssego
     skinShadow: '#d69668',
