@@ -3342,8 +3342,15 @@ class RPGApplication {
         }
         await withLoadTimeout(this.storageManager.saveGame(data).catch(() => null), 4000, 'storageManager.saveGame');
 
-        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore, publica automaticamente na nuvem para todos!
-        if (chosenSource === 'default_world_update' && this.supabaseClient?.user?.role === 'admin' && defaultVersion > cloudGlobalVersion) {
+        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore (confirmado via leitura bem-sucedida), publica na nuvem!
+        // Nunca sobrescreve a nuvem quando globalOnlineMap falhou por timeout/cota (cloudGlobalVersion === 0).
+        if (
+          chosenSource === 'default_world_update' &&
+          this.supabaseClient?.user?.role === 'admin' &&
+          globalOnlineMap?.map &&
+          cloudGlobalVersion > 0 &&
+          defaultVersion > cloudGlobalVersion
+        ) {
           this.supabaseClient.saveGlobalWorldMap(chosenMap, 'Admin (Auto-Sync)').catch(() => {});
         }
       }
