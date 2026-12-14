@@ -522,12 +522,28 @@ class AdminDashboard {
     if (!this.selectedPlayer) return;
     if (!confirm(`ATENÇÃO: Isso vai zerar o progresso, nível, moedas e inventário de ${this.selectedPlayer.nickname}. Deseja continuar?`)) return;
     try {
+      const resetNonce = Date.now();
       await setDoc(doc(firestoreDb, 'game_saves', this.selectedPlayer.id), {
         userId: this.selectedPlayer.id,
-        player: { level: 1, xp: 0, gold: 100 },
-        inventory: {},
-        dragons: {},
-        codingProgress: {},
+        resetNonce,
+        savedAt: resetNonce,
+        player: {
+          level: 1,
+          xp: 0,
+          gold: 100,
+          onboardingCompleted: false,
+          tutorialCompleted: false,
+          clothingState: 'naked'
+        },
+        inventory: { items: [], eggs: [] },
+        dragons: { party: [], formation: [], activeDragonId: null },
+        codingProgress: { completedLessons: [], unlockedAssets: [] },
+        ownedOutfits: [],
+        placedObjects: [],
+        indoorMaps: {},
+        storyProgress: null,
+        farming: null,
+        customAvatar: null,
         updatedAt: serverTimestamp()
       });
       await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {

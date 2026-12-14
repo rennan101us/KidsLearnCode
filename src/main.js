@@ -3165,7 +3165,27 @@ class RPGApplication {
           resolve(null);
         }, ms))
       ]);
-      let data = await withLoadTimeout(this.storageManager.loadGame().catch(() => null), 4000, 'storageManager.loadGame');
+      const urlParams = new URLSearchParams(window.location.search);
+      const forceUrlReset = urlParams.get('reset') === '1';
+      if (forceUrlReset) {
+        try {
+          const uidForReset = this.supabaseClient?.user?.id || '';
+          if (uidForReset) localStorage.removeItem(`kidslearn_onboarding_done_${uidForReset}`);
+          localStorage.removeItem('kidslearncode_tutorial_completed');
+          localStorage.removeItem('kidslearncode_coding_tour_done');
+          localStorage.removeItem('kidslearn_custom_avatar');
+          localStorage.removeItem('kidslearn_active_hero');
+          localStorage.removeItem('kidslearncode_solved_lua_puzzles_v1');
+          localStorage.removeItem('kidslearncode_lua_puzzle_stars_v1');
+          urlParams.delete('reset');
+          const cleanSearch = urlParams.toString();
+          window.history.replaceState(window.history.state, '', `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${window.location.hash}`);
+        } catch (_) {}
+      }
+
+      let data = forceUrlReset
+        ? null
+        : await withLoadTimeout(this.storageManager.loadGame().catch(() => null), 4000, 'storageManager.loadGame');
 
       // Busca o mapa oficial empacotado (sempre sem cache HTTP) em paralelo com nuvem/Firestore
       let defaultMap = null;
@@ -3180,7 +3200,7 @@ class RPGApplication {
           : null;
         const isUserLoggedIn = Boolean(currentUid);
         const [cloudDataResult, globalMapResult, defaultMapResult] = await Promise.allSettled([
-          isUserLoggedIn ? withLoadTimeout(this.supabaseClient.loadCloudGame(), 6000, 'loadCloudGame') : Promise.resolve(null),
+          (isUserLoggedIn && !forceUrlReset) ? withLoadTimeout(this.supabaseClient.loadCloudGame(), 6000, 'loadCloudGame') : Promise.resolve(null),
           withLoadTimeout(this.supabaseClient.loadGlobalWorldMap(), 6000, 'loadGlobalWorldMap'),
           defaultMapPromise
         ]);
@@ -3214,9 +3234,38 @@ class RPGApplication {
           }
           const cloudTime = Number(cloudData.savedAt || parsedUpdatedAt || 0);
 
-          if (!data || !localSameUser || cloudTime >= localTime) {
-            if (!data || !localSameUser) {
+          const cloudResetNonce = cloudData.resetNonce ? String(cloudData.resetNonce) : null;
+          let isFreshCloudReset = false;
+          if (cloudResetNonce && currentUid) {
+            try {
+              const seenNonce = localStorage.getItem(`kidslearn_reset_nonce_${currentUid}`);
+              if (seenNonce !== cloudResetNonce) {
+                isFreshCloudReset = true;
+                localStorage.setItem(`kidslearn_reset_nonce_${currentUid}`, cloudResetNonce);
+                localStorage.removeItem(`kidslearn_onboarding_done_${currentUid}`);
+                localStorage.removeItem('kidslearncode_tutorial_completed');
+                localStorage.removeItem('kidslearncode_coding_tour_done');
+                localStorage.removeItem('kidslearn_custom_avatar');
+                localStorage.removeItem('kidslearn_active_hero');
+                localStorage.removeItem('kidslearncode_solved_lua_puzzles_v1');
+                localStorage.removeItem('kidslearncode_lua_puzzle_stars_v1');
+              }
+            } catch (_) {}
+          }
+
+          if (isFreshCloudReset || !data || !localSameUser || cloudTime >= localTime) {
+            if (isFreshCloudReset || !data || !localSameUser) {
               data = { ...cloudData, userId: currentUid, savedAt: cloudTime || Date.now() };
+              if (isFreshCloudReset) {
+                if (this.tutorialManager) this.tutorialManager.completed = false;
+                if (this.luaDragonPuzzleManager) {
+                  this.luaDragonPuzzleManager.solvedIds?.clear?.();
+                  this.luaDragonPuzzleManager.efficiencyStars?.clear?.();
+                }
+                if (this.storyProgressionManager) {
+                  this.storyProgressionManager.fromJSON?.({});
+                }
+              }
             } else {
               data.userId = currentUid;
               data.savedAt = Math.max(cloudTime, localTime);
@@ -3260,11 +3309,33 @@ class RPGApplication {
         if (!data) {
           data = {
             id: 'active_save',
+            userId: this.supabaseClient?.user?.id || null,
             map: chosenMap,
-            player: chosenMap.spawnPoint ? { x: chosenMap.spawnPoint.x, y: chosenMap.spawnPoint.y, scale: 1.0 } : { x: 2048, y: 0, scale: 1.0 },
+            player: {
+              ...(chosenMap.spawnPoint ? { x: chosenMap.spawnPoint.x, y: chosenMap.spawnPoint.y } : { x: 1792, y: 0 }),
+              scale: 1.0,
+              level: 1,
+              xp: 0,
+              gold: 100,
+              onboardingCompleted: false,
+              tutorialCompleted: false,
+              clothingState: 'naked'
+            },
+            inventory: { items: [], eggs: [] },
+            dragons: { party: [], formation: [], activeDragonId: null },
+            codingProgress: { completedLessons: [], unlockedAssets: [] },
+            ownedOutfits: [],
+            placedObjects: [],
+            indoorMaps: {},
             activeHero: 'char_wolf_hunter_m',
             savedAt: Date.now()
           };
+          if (forceUrlReset) {
+            if (this.tutorialManager) this.tutorialManager.completed = false;
+            this.luaDragonPuzzleManager?.solvedIds?.clear?.();
+            this.luaDragonPuzzleManager?.efficiencyStars?.clear?.();
+            this.storyProgressionManager?.fromJSON?.({});
+          }
         } else {
           data.map = chosenMap;
           data.savedAt = Math.max(data.savedAt || 0, Date.now());
@@ -3310,15 +3381,18 @@ class RPGApplication {
           if (data.player.scale) {
             this.player.setScale(data.player.scale);
           }
+          const looksLikeFreshReset = Number(data.player.level || 1) <= 1
+            && Number(data.player.xp || 0) === 0
+            && !(data.codingProgress?.completedLessons?.length);
           if (data.player.onboardingCompleted !== undefined) {
             this.player.onboardingCompleted = Boolean(data.player.onboardingCompleted);
           } else {
-            this.player.onboardingCompleted = true;
+            this.player.onboardingCompleted = !looksLikeFreshReset;
           }
           if (data.player.tutorialCompleted !== undefined) {
             this.player.tutorialCompleted = Boolean(data.player.tutorialCompleted);
           } else {
-            this.player.tutorialCompleted = true;
+            this.player.tutorialCompleted = !looksLikeFreshReset;
           }
           let localStoredAvatar = null;
           try {
@@ -11430,15 +11504,30 @@ class RPGApplication {
       }
 
       const userId = user.id || '';
+      const explicitlyReset = this.player?.onboardingCompleted === false;
       const localDone = userId ? localStorage.getItem(`kidslearn_onboarding_done_${userId}`) === 'true' : false;
-      const needsOnboarding = forceNewAccount || (this.player?.onboardingCompleted === false && !localDone);
+      const needsOnboarding = forceNewAccount || explicitlyReset || (!localDone && this.player?.onboardingCompleted !== true);
 
       if (needsOnboarding) {
+        if (userId) {
+          try {
+            localStorage.removeItem(`kidslearn_onboarding_done_${userId}`);
+            localStorage.removeItem('kidslearncode_tutorial_completed');
+            localStorage.removeItem('kidslearncode_coding_tour_done');
+          } catch (_) {}
+        }
         this.player.onboardingCompleted = false;
         this.player.tutorialCompleted = false;
+        if (this.tutorialManager) this.tutorialManager.completed = false;
         this.tutorialManager?.hideTutorial?.();
         const initialNick = user.nickname || user.user_metadata?.nickname || '';
         this.firstTimeOnboarding?.open(initialNick);
+      } else if (this.player?.tutorialCompleted === false) {
+        try {
+          this.tutorialManager?.startTutorial?.(true);
+        } catch (tutErr) {
+          console.warn('TutorialManager resume error:', tutErr);
+        }
       } else {
         // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros
         this.tutorialManager?.hideTutorial?.();
