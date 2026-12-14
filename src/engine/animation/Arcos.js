@@ -59,6 +59,60 @@ const skins = [
   ['#eaa364', '#cc7341'],
   ['#bc6133', '#913b20'],
 ]
+const islandHairColors = [
+  ['Castanho escuro', '#3d2314', '#241208', '#795033'],
+  ['Preto ônix', '#1f242b', '#101317', '#566270'],
+  ['Castanho médio', '#684022', '#452611', '#aa7449'],
+  ['Loiro dourado', '#f3c457', '#c49429', '#ffe7a0'],
+  ['Cinza prata', '#94a3b8', '#64748b', '#dce8f3'],
+  ['Platinado', '#faeed1', '#c9ba9b', '#fff9eb'],
+  ['Lavanda', '#a855f7', '#7e22ce', '#d6a4ff'],
+  ['Ruivo acobreado', '#c65326', '#832714', '#ffab65'],
+  ['Azul oceano', '#72acec', '#365cac', '#a5dafe'],
+  ['Canela', '#77422b', '#492519', '#ae6641'],
+  ['Avelã', '#b66132', '#74341b', '#e9954b'],
+  ['Ameixa escura', '#392e40', '#201728', '#65516c'],
+  ['Mel', '#ffda78', '#de9139', '#fff4b9'],
+  ['Cacau', '#513930', '#2c1917', '#906353'],
+  ['Lilás', '#c793ee', '#834cb4', '#f3d5ff'],
+  ['Prata quente', '#cdc4c9', '#897989', '#fff5f1'],
+  ['Marfim', '#ffe2c2', '#cc9575', '#fff9ed'],
+  ['Grafite', '#382d3e', '#191421', '#715a72'],
+  ['Baunilha', '#ffe19b', '#e19a51', '#fff8d5'],
+  ['Prata lunar', '#d1c5dc', '#84759e', '#fff6fa'],
+  ['Castanha', '#904828', '#532719', '#d88a4e'],
+]
+const islandHairStart = 8
+// A posição identifica o corte nos avatares salvos.
+const islandHaircuts = [
+  ['Rabo baixo de mestre', 'elder'],
+  ['Neve fofa', 'snow'],
+  ['Ondas de marinheiro', 'sailor'],
+  ['Sol de praia', 'surf'],
+  ['Trança de rastreadora', 'braid'],
+  ['Topete de bambu', 'builder'],
+  ['Juba selvagem', 'hunt'],
+  ['Asas de erudito', 'scholar'],
+  ['Meia-noite', 'night'],
+  ['Ondas de cobre', 'copper'],
+  ['Cachos de ferro', 'smith'],
+  ['Ondas de veludo', 'velvet'],
+  ['Mechas de lilás', 'prism'],
+  ['Plumas do vendaval', 'wind'],
+  ['Véu dourado', 'sun'],
+  ['Mechas arcanas', 'mage'],
+  ['Ondas lunares', 'moon'],
+  ['Franja de viajante', 'traveler'],
+]
+const islandHairLooks = [
+  ['Bambu', 5, 20], ['Brutus', 10, 13], ['Flora', 9, 7],
+  ['Barnabé', 2, 13], ['Pingo', 1, 8], ['Cromos', 12, 14],
+  ['Kai', 3, 12], ['Dr. Arquimedes', 7, 15], ['Mestre Casco', 0, 16],
+  ['Ragnar', 6, 9], ['Lyra', 4, 10], ['Vlad', 8, 17],
+  ['Carmilla', 11, 11], ['Zephyr', 13, 12], ['Astra', 14, 18],
+  ['Merlin', 15, 19], ['Luna', 16, 14], ['Aventureiro Padrão', 17, 9],
+]
+const islandColorStart = 8
 const colors = [
   ['#602a17', '#9c441c', '#c46026'],
   ['#59202e', '#862e3a', '#af4450'],
@@ -68,7 +122,30 @@ const colors = [
   ['#783013', '#a94216', '#ca5a20'],
   ['#45231c', '#57332c', '#734339'],
   ['#281327', '#401f39', '#572943'],
+  ...islandHairColors.map(([, base, shade, light]) => [shade, base, light]),
 ]
+// Na ordem do catálogo dos Mestres, dos Heróis e do Aventureiro.
+const islandClothes = [
+  ['Bambu', 'Tricô de carpinteiro', 10, '#c2410c', '#fed7aa', 2, '#78350f', 2, '#78350f', { glasses: 1, glassesHex: '#5c3c26', hat: 4, waist: 1 }],
+  ['Brutus', 'Colete de forja', 14, '#78350f', '#fed7aa', 2, '#334155', 2, '#451a03', { waist: 2, wrists: 1 }],
+  ['Flora', 'Túnica botânica', 16, '#059669', '#fef08a', 5, '#064e3b', 2, '#78350f', { hat: 5 }],
+  ['Barnabé', 'Camiseta náutica', 3, '#1e3a8a', '#93c5fd', 0, '#172554', 3, '#78350f', { hat: 6, hatHex: '#93c5fd', neckwear: 1, neckwearHex: '#93c5fd' }],
+  ['Pingo', 'Tricô dos icebergs', 10, '#0891b2', '#fef08a', 2, '#164e63', 5, '#ea580c', { hat: 7, hatHex: '#0891b2', neckwear: 4, neckwearHex: '#fef08a' }],
+  ['Cromos', 'Blusa da oficina de cores', 4, '#7c3aed', '#fbcfe8', 2, '#4c1d95', 1, '#19c8b9', { glasses: 1, glassesHex: '#d97706', hat: 1, hatHex: '#7c3aed', neckwear: 2, neckwearHex: '#fbcfe8', badge: 1 }],
+  ['Kai', 'Camiseta da onda dourada', 0, '#ea580c', '#fde047', 0, '#2563eb', 3, '#78350f', { glasses: 4, glassesHex: '#1e293b', lensHex: '#1e293b', opacity: .93, neckwear: 5 }],
+  ['Dr. Arquimedes', 'Robe acadêmico', 8, '#312e81', '#38bdf8', 2, '#1e1b4b', 2, '#0f172a', { glasses: 1, glassesHex: '#d97706', neckwear: 6 }],
+  ['Mestre Casco', 'Tricô cerimonial', 10, '#059669', '#fef08a', 2, '#064e3b', 3, '#78350f', { neckwear: 7, badge: 2 }],
+  ['Ragnar', 'Regata de rastreador', 14, '#78350f', '#fed7aa', 2, '#451a03', 6, '#3d2314', { neckwear: 8, neckwearHex: '#fed7aa' }],
+  ['Lyra', 'Túnica de exploração', 8, '#78350f', '#fed7aa', 0, '#334155', 6, '#451a03', { hat: 8, badge: 3 }],
+  ['Vlad', 'Tricô escarlate', 10, '#b91c1c', '#1e293b', 2, '#0f172a', 2, '#0f172a', { neckwear: 9 }],
+  ['Carmilla', 'Blusa das sombras', 4, '#7c3aed', '#1e293b', 5, '#4c1d95', 2, '#1e1b4b', { hat: 9, neckwear: 10 }],
+  ['Zephyr', 'Camiseta dos ventos', 2, '#1e3a8a', '#93c5fd', 2, '#172554', 1, '#1e3a8a', { neckwear: 11 }],
+  ['Astra', 'Túnica celeste', 8, '#0891b2', '#fef08a', 5, '#164e63', 6, '#164e63', { hat: 10, wrists: 2 }],
+  ['Merlin', 'Túnica das constelações', 8, '#312e81', '#38bdf8', 2, '#1e1b4b', 2, '#0f172a', { glasses: 1, glassesHex: '#d97706', badge: 4 }],
+  ['Luna', 'Blusa da lua crescente', 4, '#7c3aed', '#fbcfe8', 5, '#4c1d95', 1, '#a855f7', { hat: 11 }],
+  ['Aventureiro', 'Camiseta do aventureiro', 2, '#19c8b9', '#ffffff', 0, '#2563eb', 1, '#ea580c', { lacesHex: '#ffffff' }],
+]
+const islandTopStart = 22
 const shirts = [
   ['#00afa9', '#058a87', '#6dd8c5'],
   ['#ffbf1c', '#e99a16', '#ffda49'],
@@ -92,6 +169,7 @@ const shirts = [
   ['#c68e48', '#80562d', '#f9d697'],
   ['#df8caa', '#9b4e73', '#fff0d9'],
   ['#5962a2', '#333668', '#83e5cf'],
+  ...islandClothes.map(([, , , color, trim]) => [color, mix(color, '#291927', .38), trim]),
 ]
 const shorts = ['#064556', '#2b3852', '#b34620', '#e3b170']
 const shoes = ['#753718', '#e4931b', '#cf3925', '#f37850']
@@ -127,6 +205,7 @@ const fields = {
     'Cachos',
     'Rente',
     'Tranças',
+    ...islandHaircuts.map(([name]) => name),
   ],
   color: [
     'Cor do cabelo',
@@ -138,6 +217,7 @@ const fields = {
     'Ruivo',
     'Chocolate',
     'Berinjela',
+    ...islandHairColors.map(([name]) => name),
   ],
   eyes: [
     'Olhos', 'Redondos', 'Semicerrados', 'Arcos', 'Amendoados',
@@ -176,6 +256,7 @@ const fields = {
     'Poncho de Trilha',
     'Vestido Polo',
     'Regata Arcade',
+    ...islandClothes.map(([, name]) => name),
   ],
   bottom: ['Short', 'Petróleo', 'Marinho', 'Ferrugem', 'Areia'],
   shoe: ['Sapatos', 'Castanhos', 'Mostarda', 'Vermelhos', 'Salmão'],
@@ -200,7 +281,402 @@ function mix(a, b, t = 0.5) {
       .join('')
   )
 }
+// Pingo: a franja central desce entre os olhos. De perfil ela se
+// projeta à frente e a massa lateral se abre em direção à nuca.
+// Sombra curta projetada pela franja sobre a testa e as mechas inferiores.
+function raisedLock(m, d) {
+  return `<g opacity=".32" transform="translate(0 2.5)">${path(m.root, d)}</g>` + path(m.strand, d)
+}
+
+function snowHair(side, back, m) {
+  const tuft = d => path(m.strand, d)
+  const light = d => `<path fill="${m.highlight}" opacity=".48" d="${d}"/>`
+  const crest = side
+    ? tuft('M-32 -34Q-42 -36 -37 -44Q-33 -41 -23 -45Q-9 -52 6 -50Q1 -55 5 -58Q14 -58 19 -51Q25 -54 25 -57Q33 -54 29 -40Z')
+    : tuft('M-21 -32Q-37 -42 -29 -53Q-24 -47 -12 -49Q-4 -60 5 -57Q11 -56 16 -50Q24 -49 26 -55Q35 -52 30 -34Z')
+  let hair
+  if (side) {
+    hair = path(m.forelock,'M-15 30Q-39 31 -48 18L-41 18Q-52 17 -55 7Q-48 9 -44 3Q-57 0 -58 -13Q-48 -8 -40 -23C-29 -58 39 -60 45 -25L40 -6L31 -22L14 -16Q9 -3 6 6Q-3 -3 -13 3Q-24 12 -15 30') +
+      tuft('M-54 4C-35 5 -38 -22 -10 -18L6 -10Q-11 13 -30 12L-26 8Q-43 15 -54 4') +
+      crest + tuft('M-57 -13C-37 -6 -43 -43 -6 -47Q19 -52 31 -38Q18 -14 -9 -5L-5 -12Q-24 4 -36 -3L-27 -12Q-48 1 -57 -13') +
+      raisedLock(m, 'M3 -39C27 -65 67 -44 46 -6Q45 -22 36 -25L32 -15Q24 -31 3 -39') +
+      raisedLock(m, 'M31 -46C41 -24 15 -26 10 2Q1 -9 10 -25Q-7 -8 -25 -14Q-4 -45 31 -46') +
+      light('M35 -42Q46 -41 46 -27L42 -33L42 -30ZM-35 -24Q-26 -42 1 -43Q-16 -38 -20 -30L-21 -34ZM10 -33Q16 -40 22 -39Q19 -32 10 -33')
+  } else {
+    hair = path(m.forelock,'M-38 5Q-49 5 -51 0L-46 -2Q-58 -3 -56 -17Q-48 -11 -45 -24C-39 -57 39 -57 45 -24Q49 -12 56 -15Q58 -4 47 -2L52 0Q50 5 38 5' +
+      (back ? 'Q38 41 0 40Q-39 40 -43 11' : 'L32 3Q28 -24 15 -21L-13 -23Q-28 -18 -32 6Z')) +
+      crest + tuft('M-55 -16Q-45 -10 -42 -31Q-39 -49 -11 -50Q15 -56 33 -44Q46 -43 44 -30Q43 -16 55 -15Q53 -3 39 -4Q21 -35 0 -29Q-30 -25 -37 -4Q-53 -3 -55 -16')
+    hair += tuft('M-30 -51Q-26 -44 -6 -49Q-19 -36 -30 -41Q-34 -45 -30 -51M4 -46Q23 -45 26 -53Q32 -43 17 -41Z')
+    if (back) {
+      hair += tuft('M-43 -18Q-40 3 -48 4Q-39 10 -28 6L-32 13Q-17 16 -11 6Q-8 20 2 26Q11 20 17 8Q25 15 34 12L30 6Q43 11 49 4Q40 -2 39 -23Q-2 -54 -43 -18') +
+        tuft('M-34 -31Q-18 -53 18 -42Q35 -38 41 -12Q32 -11 24 -18Q17 -8 3 -4L6 -12Q-12 0 -26 -5L-21 -12Q-33 -9 -43 -13Z')
+    } else {
+      hair += tuft('M4 -43C32 -45 41 -31 37 2Q33 -7 25 -13Q13 -25 4 -43') +
+        tuft('M8 -45C-22 -48 -37 -32 -37 -4Q-24 -7 -13 -24Q-15 -17 -12 -14Q-3 -31 8 -45') +
+        raisedLock(m, 'M14 -48C-6 -49 -19 -23 -4 -4Q1 -11 8 -15Q18 -22 14 -36Q21 -27 25 -28Q22 -41 14 -45') +
+        light('M-28 -22Q-23 -37 -8 -39Q-20 -30 -28 -22M-6 -22Q-5 -33 6 -38Q4 -28 -6 -22M21 -37Q31 -34 32 -25Z')
+    }
+  }
+  return { under: '', over: group('', hair, 'hair-top') }
+}
+
+// Os contornos são próprios de cada vista. A nuca e os comprimentos ficam
+// atrás do corpo de frente e de perfil, e sobre a cabeça na vista traseira.
+function layeredHair(cut, side, back, m) {
+  const shade = d => path(m.forelock, d)
+  const tuft = d => path(m.strand, d)
+  const gleam = d => `<path fill="${m.highlight}" opacity=".74" d="${d}"/>`
+  const reflect = art => group('scale(-1 1)', art)
+  let rear = ''
+  let cap = ''
+  if (cut === 'hunt') {
+    const mane = shade('M-9 -37Q-32 -50 -50 -34Q-45 -28 -38 -28Q-53 -20 -61 -9Q-52 -11 -43 -6Q-53 0 -55 8Q-46 7 -40 13L-47 18Q-37 29 -26 28Q-28 32 -34 34Q-19 42 -6 34Z')
+    const spikes = tuft('M-5 -38Q-28 -55 -54 -33Q-42 -34 -35 -26Q-51 -21 -59 -10Q-37 -16 -28 -5Q-13 -13 -5 -38') +
+      tuft('M-4 -36Q-32 -29 -46 -49Q-31 -44 -24 -48Q-16 -51 -4 -46Q-18 -53 -18 -62Q4 -60 14 -46Q18 -57 23 -62Q36 -50 28 -35Z') +
+      gleam('M-40 -45Q-26 -40 -14 -44L-20 -39ZM-12 -58Q-2 -57 5 -50Q-8 -54 -12 -58')
+    rear = side ? '' : mane + reflect(mane)
+    if (back) {
+      cap = shade('M-44 -15Q-31 -58 18 -43Q49 -40 44 1Q44 36 13 36L4 42L-5 35Q-43 41 -44 -15') +
+        reflect(spikes) + tuft('M-4 -41Q-31 -38 -47 -49Q-48 -33 -37 -26L-51 -28Q-42 -9 -22 -10Q-21 -3 -30 1Q-5 7 4 -12Q19 -2 38 -6L28 -18Q47 -17 54 -27Q28 -26 16 -42Z') +
+        tuft('M-39 -14Q-29 6 -49 13Q-32 21 -16 10Q-11 20 -20 27Q-3 29 7 13Q26 25 44 11Q28 11 23 -8Q6 -1 -4 -25Q-15 -8 -39 -14Z')
+    } else if (side) {
+      cap = shade('M-12 31Q-26 35 -41 23L-33 22Q-51 17 -55 4L-46 4L-62 -6Q-55 -16 -44 -20L-52 -32Q-40 -47 -13 -45Q15 -59 39 -38L43 -15Q31 -28 12 -20Q5 -15 1 -2Q-24 -4 -10 31') +
+        spikes + tuft('M-60 -7Q-41 -7 -30 -29L11 -36Q-7 -6 -27 -8L-21 -5Q-43 4 -60 -7') +
+        raisedLock(m, 'M-47 8Q-26 4 -8 -19Q-10 7 -31 12L-26 16Q-40 14 -47 8') +
+        raisedLock(m, 'M8 -44Q31 -45 38 -56Q56 -47 49 -32Q48 -21 58 -21Q54 -10 42 -10Q43 -29 28 -30Q14 -30 9 -11L6 -18Q-6 -4 -23 -8Q-2 -18 8 -44') +
+        gleam('M-13 -14Q0 -21 7 -35L5 -24ZM24 -40Q39 -42 40 -46L36 -38Z')
+    } else {
+      cap = shade('M-39 7C-64 -50 41 -71 46 -12L37 5Q26 -29 5 -27Q-27 -26 -39 7') +
+        spikes + tuft('M13 -34Q38 -35 42 -47Q54 -35 43 -26Q48 -18 55 -19Q53 -8 40 -9Q45 0 38 6Q35 -14 13 -34') +
+        raisedLock(m, 'M4 -45C-23 -56 -21 -14 -47 -20Q-43 -11 -29 -11L-35 -4Q-17 -4 -9 -24Q-4 -31 9 -26Q21 -27 30 -12Q34 -46 15 -46Q10 -47 4 -40Z') +
+        gleam('M-32 -17Q-23 -18 -16 -30Q-19 -18 -32 -17M11 -36Q21 -37 25 -24Z')
+    }
+  } else if (cut === 'wind') {
+    const sweep = shade('M-14 -42Q-37 -38 -55 -26L-45 -20Q-54 -8 -63 -12Q-58 1 -45 2L-55 9Q-50 16 -37 16Q-36 24 -43 23Q-34 34 -20 30L-25 36Q-8 41 4 31L4 -42Z')
+    rear = side ? '' : sweep + reflect(sweep)
+    const breeze = tuft('M14 -48Q-6 -55 -22 -59Q-19 -53 -12 -51Q-35 -43 -46 -50Q-45 -41 -34 -38Q-40 -29 -57 -29Q-51 -20 -41 -19Q-45 -10 -61 -11Q-44 7 -19 -12L-26 -5Q-4 -11 14 -48')
+    if (back) {
+      cap = shade('M-44 -7Q-41 -52 4 -49Q48 -46 46 -4Q45 31 14 37L8 42L-2 36Q-40 37 -44 -7') +
+        reflect(breeze) + tuft('M-42 -31Q-33 -27 -24 -43Q-21 -49 -15 -52L-16 -45Q-1 -55 19 -49Q13 -44 12 -39Q38 -32 47 -14L36 -14Q38 3 54 4Q40 14 24 6L31 16Q13 18 1 8Q2 17 10 22Q-11 21 -21 5L-21 13Q-41 4 -39 -13L-49 -10Q-48 -24 -42 -31') +
+        gleam('M-24 -25Q-17 -42 -1 -43L-9 -36L-4 -37ZM14 -33Q30 -29 33 -18Z')
+    } else if (side) {
+      cap = shade('M-18 29Q-30 34 -42 20L-35 19Q-51 17 -56 6L-44 4L-55 -13Q-43 -51 7 -49Q44 -50 46 -20Q20 -37 6 -2Q-21 2 -18 29') +
+        breeze + tuft('M-60 -1Q-34 2 -13 -24L18 -33Q-6 8 -33 6Q-26 11 -21 10Q-46 16 -60 -1') +
+        raisedLock(m, 'M11 -39Q26 -42 33 -56C58 -48 57 -21 45 -5Q44 -31 26 -32Z') +
+        raisedLock(m, 'M34 -42C7 -65 -9 -27 -48 -27Q-33 -17 -21 -22Q-29 -15 -43 -12C-6 -2 5 -32 22 -31Q12 -27 8 -10Q35 -23 34 -42') +
+        gleam('M-28 -24Q-13 -29 3 -41Q12 -47 24 -43Q6 -41 -13 -25L-10 -31ZM37 -44Q47 -37 45 -24Z')
+    } else {
+      cap = shade('M-37 5Q-56 -42 -6 -47Q44 -54 45 -9L35 4Q25 -30 10 -28Q-14 -10 -37 5') +
+        breeze + tuft('M12 -37Q25 -36 27 -52Q37 -48 33 -35Q36 -23 51 -23Q45 -15 37 -15L43 -8Q23 -13 12 -37') +
+        raisedLock(m, 'M24 -31C18 -70 -6 -53 -19 -35Q-28 -28 -49 -26Q-35 -19 -25 -21Q-32 -13 -44 -12C-9 -4 5 -39 14 -37Q20 -37 24 -31') +
+        gleam('M-32 -25Q-14 -31 -5 -40Q0 -44 9 -44Q-6 -31 -18 -27L-15 -31Z')
+    }
+  } else if (cut === 'braid') {
+    const plait = Array.from({length:6}, (_,i) => {
+      const scale = 1.2 - .08*i
+      return group(`translate(${i%2 ? 2 : -2} ${i*9}) scale(${i%2 ? scale : -scale} ${scale})`,
+        shade('M-10 -8Q-22 10 3 15Q19 0 -10 -8') +
+        tuft('M-10 -8Q-18 3 4 12Q13 0 -10 -8'))
+    }).reverse().join('')
+    const braid = group('translate(-31 15) rotate(17)', move(0,56,
+      shade('M0 -6Q-21 8 -5 26L-3 20Q13 23 8 4Z') +
+      tuft('M-2 -2Q-14 7 -7 19Q-6 12 2 6Z') + rect(-7,-5,14,6,3,m.highlight)) + plait)
+    rear = back ? '' : braid
+    if (back) {
+      cap = shade('M-43 -8C-49 -61 41 -64 44 -15Q54 6 39 18Q29 42 -2 40Q-47 40 -43 -8') +
+        tuft('M-1 -45Q-43 -52 -46 -14Q-55 3 -25 12Q-36 13 -39 10Q-22 32 23 12Q-13 4 -1 -45') +
+        tuft('M1 -45C36 -55 55 -6 34 12Q12 16 0 19C-9 9 -9 -23 1 -45') +
+        tuft('M-39 -6Q-44 9 -24 16Q-15 26 23 16Q11 34 -14 32Q-48 27 -39 -6') +
+        gleam('M-36 -19Q-32 -36 -12 -41Q-28 -30 -27 -25ZM10 -42Q27 -39 33 -23L23 -32Z') + reflect(braid)
+    } else if (side) {
+      cap = shade('M-13 31C-49 29 -58 -9 -37 -34Q-12 -63 28 -44L40 -19Q23 -30 6 -11Q-21 2 -13 31') +
+        tuft('M-8 -41C-44 -51 -61 -11 -42 6Q-48 21 -19 24Q-28 16 -21 4Z') +
+        raisedLock(m, 'M12 -39C36 -72 66 -27 44 -4Q45 -24 27 -24Z') +
+        raisedLock(m, 'M25 -34C25 -60 -7 -57 -23 -38C-32 -24 -32 -4 -47 -10Q-31 8 -8 -7Q4 -14 9 -25Q7 -16 1 -10Q15 -15 17 -30Q20 -34 25 -34') +
+        gleam('M-27 -16Q-14 -49 11 -45Q-4 -41 -11 -31L-11 -36ZM30 -41Q41 -42 44 -27Z')
+    } else {
+      cap = shade('M-44 4Q-55 -48 1 -45Q46 -48 44 3Q28 -27 8 -29Q-16 -16 -44 4') +
+        raisedLock(m, 'M6 -39Q29 -69 46 -23Q50 -11 40 0Q37 -17 23 -20Q11 -23 6 -39') +
+        tuft('M35 -17Q43 4 31 19Q42 21 42 6Q45 -7 35 -17') +
+        raisedLock(m, 'M10 -32Q7 -60 -13 -53C-36 -48 -58 -24 -47 -6Q-41 4 -32 -3C-9 -8 -7 -36 10 -32') +
+        gleam('M-39 -13Q-30 -39 -10 -40Q-25 -34 -27 -24L-27 -28Z')
+    }
+  } else {
+    const dark = cut === 'velvet'
+    const lengths = dark
+      ? shade('M-15 -35C-61 -43 -33 -6 -58 8Q-71 15 -66 31Q-64 21 -56 23C-84 57 -49 62 -57 71Q-50 74 -44 68Q-48 84 -16 80L4 89L6 -29Z') +
+        tuft('M-19 -24C-52 -18 -31 7 -53 22Q-67 31 -62 48Q-53 28 -39 28C-61 48 -42 61 -53 65Q-36 68 -34 46C-27 29 -12 21 -19 -24') +
+        gleam('M-52 25Q-36 9 -37 1Q-31 15 -52 25')
+      : shade('M-9 -34C-53 -46 -38 7 -58 24Q-71 38 -53 54C-69 75 -31 76 -49 89Q-33 92 -29 80Q-23 98 4 89L4 -31Z') +
+        tuft('M-20 -32C-54 -17 -31 7 -55 25Q-72 35 -58 51C-64 36 -36 42 -36 18C-27 44 -69 44 -57 66Q-53 73 -45 72C-62 58 -25 57 -21 42Q-9 18 -20 -32') +
+        gleam('M-53 32Q-40 17 -40 8Q-36 18 -53 32M-55 67Q-53 56 -41 49Z')
+    rear = side ? move(-6,0,lengths) : lengths + reflect(lengths)
+    if (side) rear += shade('M-45 -6Q-54 37 -22 54L-10 32Z')
+    if (dark) {
+      const curl = tuft('M-28 -30Q-37 -36 -49 -41Q-51 -33 -45 -33Q-64 -34 -63 -12Q-57 -22 -49 -18C-68 -6 -38 8 -61 19Q-37 23 -38 1Z')
+      rear += curl + (side ? '' : reflect(curl))
+    }
+    if (back) {
+      cap = shade('M-43 -4C-52 -62 51 -64 44 -2L39 61Q10 84 -39 63Z') +
+        (dark ? tuft('M-30 -36Q-52 -28 -34 -2C-19 18 -58 39 -27 61Q-32 47 -18 37C-3 19 -18 -10 -5 -40Z') +
+          tuft('M30 -36C56 -13 23 7 38 24Q52 45 31 59Q37 49 26 36Q13 20 11 -37Z') +
+          tuft('M-6 -45C-43 -34 -3 2 -12 21Q-27 55 5 70C-3 48 32 44 17 13Q7 -4 21 -29Q19 -47 -6 -45')
+          : tuft('M-8 -44C-54 -47 -36 -6 -34 9C-32 36 -58 36 -34 71Q-27 50 -15 39C-1 16 -31 -4 -8 -44') +
+            tuft('M2 -42C41 -58 53 -11 35 11Q25 26 38 45Q50 66 27 85Q33 68 15 55C-12 26 17 -4 2 -42') +
+            tuft('M-4 -42C-36 -9 -1 8 -15 36Q-36 68 -2 84Q-7 68 11 54C29 32 -1 21 12 -9Q22 -34 -4 -42')) +
+        gleam('M-18 -21Q-15 -35 -2 -37L-8 -29L-7 -33ZM1 -36Q16 -37 16 -23Z')
+    } else if (side) {
+      cap = shade('M-9 38Q-56 39 -49 -6Q-47 -58 21 -46L41 -21Q23 -30 6 -13Q-20 5 -9 38')
+      if (dark) {
+        cap += raisedLock(m, 'M6 -36C28 -77 74 -35 43 -6C50 -34 23 -20 6 -36') +
+          tuft('M26 -35C25 -58 -6 -58 -17 -43Q-46 -49 -52 -24Q-44 -32 -36 -27C-66 -16 -39 10 -59 21Q-36 23 -35 -1Q-27 -13 -15 -9Q2 -8 9 -26Q15 -35 26 -35') +
+          raisedLock(m, 'M18 -46C-7 -51 -8 -17 -40 -16Q-22 -8 -9 -17Q-14 -8 -21 -6Q-3 -4 7 -21Q8 -13 3 -6C17 -11 10 -32 24 -34Z') +
+          gleam('M-17 -24Q-4 -45 12 -42L2 -38L4 -41ZM28 -42Q44 -45 47 -28Q41 -37 28 -42')
+      } else {
+        cap += raisedLock(m, 'M13 -38C28 -65 51 -46 50 -29Q48 -18 56 -17Q47 -9 37 -17Q30 -29 13 -38') +
+          tuft('M23 -35C18 -63 -28 -56 -43 -26Q-53 -8 -44 13Q-40 23 -49 34Q-24 23 -32 4C-40 -13 -14 -3 2 -19Q10 -34 23 -35') +
+          raisedLock(m, 'M18 -46C-19 -51 -7 -15 -35 -8Q-2 -4 10 -26Q14 -34 23 -34Z') +
+          gleam('M-21 -19Q-11 -41 8 -42L-1 -36L0 -39ZM28 -43Q42 -42 44 -28Z') +
+          tuft('M-16 -9C-10 9 -30 13 -18 32Q-12 40 -20 50Q-3 41 -11 25Q-16 20 -7 8Q-4 -4 -16 -9')
+      }
+    } else {
+      cap = shade('M-43 4Q-51 -49 3 -44Q50 -49 45 -7L37 1Q25 -33 3 -30Q-21 -29 -43 4')
+      if (dark) {
+        cap += raisedLock(m, 'M6 -37C25 -79 64 -34 39 -10Q38 -32 24 -26Q12 -25 6 -37') +
+          tuft('M4 -42C-18 -54 -18 -34 -39 -38Q-55 -39 -54 -21Q-45 -34 -32 -25C-46 -22 -60 -13 -57 1Q-49 -10 -37 -8Q-12 -5 4 -42') +
+          raisedLock(m, 'M13 -32C16 -59 -10 -66 -18 -35Q-29 -11 -42 -16C-8 0 -13 -39 13 -32') +
+          gleam('M-16 -28Q-9 -50 4 -43Q-8 -41 -16 -28')
+      } else {
+        cap += raisedLock(m, 'M4 -37C12 -65 37 -59 40 -29Q43 -14 53 -16Q43 -3 29 -15C22 -21 24 -37 4 -37') +
+          raisedLock(m, 'M8 -33C7 -66 -31 -58 -35 -33Q-39 -17 -50 -17C-19 1 -10 -36 8 -33') +
+          gleam('M-33 -23Q-25 -44 -10 -42Q-23 -34 -24 -29L-24 -33ZM14 -44Q26 -46 32 -32Z')
+        cap += raisedLock(m, 'M-38 -15C-32 10 -53 17 -43 31Q-38 40 -47 52C-21 35 -45 27 -35 15Q-26 1 -38 -15')
+      }
+    }
+  }
+  if (back && cut === 'copper') {
+    cap += tuft('M-35 -9C-40 -31 -22 -52 0 -43C24 -56 41 -29 38 -6Q32 -29 21 -29Q25 -20 20 -14Q14 -36 0 -38Q-13 -38 -19 -17Q-21 -21 -20 -29Q-29 -27 -35 -9') +
+      gleam('M-28 -22Q-24 -35 -11 -35L-17 -30L-17 -32ZM7 -36Q19 -38 26 -28L18 -31Z')
+  }
+  if (cut === 'velvet') {
+    cap += gleam(back ? 'M-23 -24Q-19 -38 -3 -40L-10 -34L-8 -35ZM5 -38Q14 -37 17 -27L11 -31Z'
+      : 'M15 -41Q24 -49 34 -37L28 -39L29 -36Z')
+  }
+  return { under: group('', rear, 'hair-back'), over: group('', cap, 'hair-top') }
+}
+
+// Cada desenho tem uma franja própria de frente e de perfil. As mechas
+// laterais continuam na nuca, sem deslocar a raiz quando a cabeça gira.
+function islandHairArt(index, side, back, m) {
+  const [, cut] = islandHaircuts[index]
+  if (cut === 'snow') return snowHair(side, back, m)
+  if (['hunt', 'wind', 'braid', 'velvet', 'copper'].includes(cut))
+    return layeredHair(cut, side, back, m)
+
+  const base = d => path(m.forelock, d)
+  const tuft = d => path(m.strand, d)
+  const light = d => `<path fill="${m.highlight}" opacity=".65" d="${d}"/>`
+  const lock = (d, shine) => raisedLock(m, d) + (shine ? light(shine) : '')
+  const mirror = art => group('scale(-1 1)', art)
+  const pair = art => art + mirror(art)
+  let rear = ''
+  let cap = base(back
+    ? 'M-47 -7C-48 -64 47 -64 47 -7Q47 36 19 36Q1 43 -22 36Q-47 28 -47 -7'
+    : side
+      ? 'M-12 31Q-54 26 -47 -14C-43 -55 32 -62 44 -21L42 -11Q28 -29 13 -21Q6 -14 3 -4Q-20 -8 -12 31'
+      : 'M-39 5C-65 -65 65 -65 39 5Q29 -29 2 -29Q-26 -27 -39 5')
+  const ruffle = tuft('M-6 -36Q-26 -57 -44 -36Q-53 -27 -45 -16Q-46 -9 -55 -11Q-54 2 -43 4Q-48 8 -51 7Q-46 13 -38 9Q-33 -28 -6 -29Z')
+  const feather = tuft('M6 -43Q-23 -49 -46 -38Q-46 -33 -35 -31Q-42 -23 -57 -25Q-54 -13 -43 -11Q-49 -4 -57 -5Q-49 7 -36 2Q-34 -23 6 -36')
+  const collar = base('M-19 -29Q-61 -22 -48 4L-54 8Q-49 17 -40 16Q-43 22 -48 22Q-41 29 -30 29Q-27 26 -23 19Q-23 6 -19 -29Z')
+  const low = tuft('M-44 -20Q-53 2 -37 9Q-40 14 -46 15Q-36 26 -23 18Q-17 30 -4 26Q-12 20 -6 10L-4 -28Z')
+  const temple = tuft('M-42 -23Q-55 -10 -46 -3L-51 -2Q-44 6 -35 3Q-30 -17 -7 -22Z')
+  switch (cut) {
+    case 'builder':
+      rear = side ? collar : pair(collar)
+      cap += (side ? ruffle + temple : pair(ruffle)) +
+        tuft('M15 -31Q16 -51 26 -54Q28 -48 25 -43C16 -64 -12 -66 -29 -49Q-10 -54 -11 -40Z')
+      if (back) {
+        cap += pair(low) + lock('M-3 -50C-31 -56 -44 -30 -43 -13Q-38 -22 -29 -21Q-32 -3 -12 6Q-21 -9 -13 -19Q4 1 28 -9Q15 -12 17 -26Q30 -14 42 -18Q38 -42 -3 -50',
+          'M-30 -31Q-27 -43 -11 -45L-19 -40L-18 -42ZM1 -41Q14 -41 19 -27Z')
+      } else if (side) {
+        cap += lock('M12 -43Q35 -52 46 -30Q52 -17 43 -6Q43 -29 19 -22Z') +
+          lock('M44 -34C36 -69 11 -55 -2 -38Q-19 -16 -39 -28Q-33 -9 -13 -12Q-22 -2 -33 -3Q-13 11 6 -9Q21 -39 32 -35Q39 -34 44 -26Z',
+            'M-20 -20Q-2 -20 11 -43Q5 -22 -20 -20M18 -45Q30 -55 39 -38Z')
+      } else {
+        cap += lock('M9 -36C21 -59 44 -48 45 -32Q48 -26 55 -29Q53 -13 36 -18Q29 -35 14 -26Z') +
+          lock('M13 -30C8 -63 -15 -46 -27 -38Q-42 -44 -52 -29Q-56 -23 -54 -12Q-46 -21 -39 -18Q-38 -8 -29 -5Q-33 -16 -17 -20Q-12 -11 -4 -8Q-11 -31 13 -30',
+            'M-38 -28Q-28 -31 -16 -39Q-19 -31 -38 -28M-7 -34Q1 -46 8 -35Z')
+      }
+      break
+    case 'smith':
+      rear = side ? collar : pair(collar)
+      cap += (side ? ruffle + temple : pair(ruffle)) +
+        tuft('M-7 -38Q-6 -54 -19 -52Q-6 -64 9 -53Q18 -55 17 -61Q29 -55 19 -41Z')
+      if (back) {
+        cap += pair(low) + tuft('M-35 -31Q-10 -54 3 -40Q30 -54 39 -19Q47 -6 32 6L32 -3Q22 16 5 9Q-11 21 -27 9Q-15 6 -16 -2Q-44 5 -35 -31')
+      } else if (side) {
+        cap += lock('M-46 -23Q-33 -54 -6 -44Q12 -56 29 -47Q55 -51 48 -25Q57 -20 49 -9Q44 -25 34 -23Q29 -40 17 -26Q12 -7 -9 -8L-6 -13Q-27 1 -44 -11Q-33 -13 -31 -22Z',
+          'M-27 -21Q-12 -21 -7 -39Q-4 -20 -27 -21M26 -42Q38 -48 43 -32Z')
+      } else {
+        cap += lock('M-7 -32Q5 -51 22 -45Q43 -50 46 -27Q49 -15 37 -8Q34 -27 22 -23Q15 -38 -7 -27') +
+          lock('M5 -30C-4 -60 -32 -49 -36 -30Q-39 -17 -55 -20Q-46 -7 -32 -13Q-37 -8 -42 -9Q-17 0 -14 -23Q-11 -37 5 -30',
+            'M-33 -20Q-26 -25 -24 -34Q-19 -26 -33 -20M-12 -40Q-4 -47 2 -35Z')
+      }
+      break
+    case 'sailor':
+      rear = side ? collar : pair(collar)
+      if (back) cap += pair(low) + tuft('M-41 -15Q-29 -59 13 -44Q41 -39 43 -8Q28 10 8 2Q-12 15 -35 -1Z')
+      else if (side) cap += temple + lock('M-39 -20Q-33 -48 6 -48C25 -58 42 -33 52 -44Q56 -31 45 -27Q54 -17 43 -9Q42 -31 26 -24L17 -15Q17 -23 12 -25Q-3 -6 -25 -12Q-12 -18 -13 -26Z','M-18 -30Q-1 -46 19 -41L3 -37L8 -41Z')
+      else cap += lock('M-44 -4Q-55 -35 -24 -42Q-17 -50 -4 -45C18 -56 26 -35 44 -43Q46 -34 37 -29Q48 -22 39 -6Q34 -23 21 -20L25 -24Q2 -22 -13 -36Q-10 -18 -32 -15Z','M-6 -40Q5 -47 29 -35Q12 -36 -6 -40M-35 -23Q-31 -35 -21 -36Z')
+      break
+    case 'prism':
+      cap += (side ? feather + temple : pair(feather)) +
+        tuft('M-7 -39Q-23 -49 -13 -61Q-11 -51 -4 -52Q8 -68 22 -57Q13 -57 10 -42Z')
+      if (back) cap += pair(low) + tuft('M-45 -24Q-16 -55 2 -45Q31 -48 46 -24Q38 -12 29 -15Q31 -3 42 1Q17 6 7 -9Q4 4 14 11Q-16 9 -21 -9Q-25 -3 -39 -5Z')
+      else if (side) cap += lock('M-45 -14Q-23 -19 -11 -42Q12 -53 25 -43Q39 -47 45 -54Q51 -46 46 -37Q57 -22 43 -7Q46 -28 29 -23Q25 -11 12 -8Q16 -15 14 -24Q-3 2 -27 -7L-17 -15Q-35 -8 -45 -14','M-12 -18Q-2 -25 2 -39Q6 -23 -12 -18M20 -37Q34 -42 42 -30Z')
+      else cap += lock('M-47 -12Q-33 -16 -32 -31Q-25 -60 -2 -45Q27 -52 41 -28L48 -28Q47 -14 34 -9Q35 -20 23 -24L26 -12Q13 -14 7 -30Q12 -18 2 -3Q-12 -14 -10 -32Q-21 -7 -47 -12','M-34 -19Q-26 -21 -20 -34Q-19 -23 -34 -19M3 -40Q20 -42 26 -26L14 -35L16 -31Z')
+      break
+    case 'surf':
+      cap += (side ? feather + temple : pair(feather)) +
+        tuft('M-12 -42Q-13 -53 -24 -56Q-11 -62 1 -53Q7 -63 17 -62L13 -46Z')
+      if (back) cap += pair(low) + tuft('M-42 -14Q-23 -59 8 -44Q30 -49 45 -17Q43 -3 28 -5L35 6Q8 1 5 -12Q1 3 11 10Q-19 8 -22 -12L-27 -3Z')
+      else if (side) cap += lock('M-46 -28Q-23 -25 -3 -46Q14 -53 24 -43Q44 -55 48 -38Q54 -22 44 -7L35 -26Q29 -18 16 -16L21 -28Q7 -8 -22 -8L-11 -18Q-36 -12 -46 -28','M-29 -23Q-15 -25 3 -40Q-7 -23 -29 -23M28 -39Q42 -46 45 -30Z')
+      else cap += lock('M-44 -22Q-22 -24 -23 -40Q-9 -55 6 -41Q32 -60 42 -19L35 -6L24 -24Q21 -16 12 -12Q14 -25 7 -28Q6 -18 -9 -14L-6 -24Q-27 -7 -44 -22','M-24 -24Q-21 -36 -9 -40ZM13 -40Q27 -45 33 -29Z')
+      break
+    case 'scholar':
+    case 'mage': {
+      const mage = cut === 'mage'
+      const silver = mage
+        ? tuft('M6 -38Q-25 -58 -51 -29Q-40 -33 -35 -26Q-49 -12 -60 -20Q-55 -6 -41 -6Q-45 -1 -53 0Q-40 11 -33 2Q-31 -26 6 -31')
+        : tuft('M0 -41Q-47 -54 -41 -27Q-44 -15 -55 -17Q-47 -5 -41 -10Q-42 -1 -53 1Q-41 9 -35 1Q-30 -23 0 -31')
+      cap += (side ? silver + temple : pair(silver)) +
+        (mage ? tuft('M0 -42Q8 -46 7 -60Q16 -59 15 -49Q23 -51 22 -62Q33 -49 22 -39Z')
+          : pair(tuft('M-4 -38C-32 -30 -49 -44 -36 -54Q-33 -44 -14 -49Z')))
+      if (back) {
+        cap += pair(low) + tuft('M-40 -30Q-25 -49 -4 -44Q31 -58 46 -20Q41 -11 33 -12Q34 -1 45 3Q27 12 13 -3L20 11Q3 10 -6 -7Q-12 -1 -10 8Q-36 3 -40 -30')
+        if (mage) cap += lock('M-3 -45Q-27 -41 -29 -6Q-17 -9 -12 -19Q-17 0 12 12Q3 -5 7 -20Q17 -8 30 -11Q18 -44 -3 -45')
+      } else if (side) {
+        cap += lock(mage ? 'M22 -39C39 -62 65 -28 44 -5Q46 -27 21 -23Z' : 'M16 -35C29 -54 49 -44 48 -29Q47 -20 55 -18Q46 -8 36 -19Q29 -33 16 -26Z') +
+          lock(mage ? 'M27 -30C35 -62 2 -57 -15 -37Q-27 -19 -52 -23Q-42 -12 -28 -13L-35 -6Q-7 -2 6 -21L1 -10Q17 -18 17 -29Z'
+            : 'M25 -29C25 -58 2 -56 -17 -38Q-34 -24 -50 -33Q-38 -12 -19 -16L-31 -8C4 -6 6 -36 25 -29',
+          'M-25 -21Q-13 -23 4 -42Q1 -33 -12 -25L-9 -31ZM28 -40Q43 -41 44 -26Z')
+      } else {
+        cap += lock('M5 -32Q20 -60 38 -35Q39 -18 51 -15Q42 -6 31 -15Q23 -32 5 -32') +
+          lock(mage ? 'M17 -29C13 -66 -14 -53 -27 -35Q-39 -22 -51 -29Q-49 -18 -36 -18L-47 -12Q-26 -4 -9 -18L-16 -7Q3 -10 6 -30Z'
+            : 'M9 -33Q6 -57 -14 -50C-29 -45 -31 -19 -49 -26Q-41 -10 -26 -15L-34 -9Q-14 -5 -6 -26Q-1 -36 9 -33',
+          'M-32 -21Q-17 -29 -15 -40Q-12 -30 -32 -21M-6 -43Q0 -48 5 -39Z')
+      }
+      break
+    }
+    case 'night':
+      rear = side ? collar : pair(collar)
+      cap += side ? feather + temple : pair(tuft('M0 -34Q-19 -49 -42 -41Q-38 -37 -42 -33Q-43 -19 -59 -16Q-49 -4 -39 -6Q-41 2 -51 3Q-39 8 -35 -2Q-30 -23 0 -29Z'))
+      if (back) cap += pair(low) + tuft('M-39 -30Q-18 -53 0 -44Q26 -54 42 -20Q29 -2 40 4Q22 7 14 -3Q13 9 19 12Q3 11 -6 -1Q-16 9 -25 6L-22 -2Q-36 -6 -39 -30')
+      else if (side) cap += lock('M14 -40C38 -69 67 -35 43 -5Q44 -30 17 -25Z') +
+        lock('M22 -31C23 -61 -10 -53 -27 -35Q-40 -19 -56 -24Q-44 -10 -28 -13L-38 -7Q-6 -2 6 -22Q2 -12 -6 -8Q9 -9 14 -27Z','M-30 -21Q-6 -33 -5 -42Q-3 -28 -30 -21M29 -42Q45 -43 46 -28Z')
+      else cap += lock('M2 -31C7 -59 33 -55 40 -29Q42 -15 53 -16Q43 -3 28 -11Q30 -4 35 -1Q22 -3 20 -18Q18 -31 2 -31') +
+        lock('M5 -30Q-1 -56 -22 -49Q-33 -46 -49 -48L-43 -39Q-48 -23 -57 -23Q-48 -11 -33 -15L-44 -7Q-17 -4 -10 -23Q-6 -33 5 -30','M-35 -23Q-24 -26 -16 -39Q-15 -27 -35 -23M9 -40Q21 -51 31 -31Z')
+      break
+    case 'elder': {
+      const pony = base('M-6 -8C-38 -12 -41 17 -28 31Q-16 46 -37 49Q-8 65 3 37Q7 22 0 12Z') +
+        tuft('M-6 -6C-32 -6 -37 14 -24 30Q-19 37 -23 43Q-9 40 -17 21Q-7 24 -6 36Q9 16 -6 -6') +
+        light('M-26 17Q-30 3 -12 0Q-22 6 -26 17')
+      rear = move(side ? -38 : back ? 7 : -34, -15, pony)
+      if (back) {
+        cap = base('M-43 -5Q-51 -55 0 -49Q50 -47 43 6Q38 36 0 40Q-40 37 -43 -5') +
+          pair(tuft('M0 -48Q-52 -49 -45 -7Q-40 14 -13 19L-22 10Q-6 16 4 10Z')) +
+          move(12,-16,pony + dot(-5,0,9,m.strand))
+        rear = ''
+      } else if (side) {
+        cap = base('M-17 16Q-50 20 -47 -16Q-37 -51 18 -46Q39 -44 41 -23Q17 -33 9 -20L1 2L-6 -7Z') +
+          lock('M-45 -19Q-42 -40 -14 -46C12 -60 46 -49 42 -25Q30 -40 6 -23Q-16 -7 -45 -19','M-35 -25Q-9 -42 12 -43L-4 -36L-3 -40Z') +
+          lock('M-43 -14Q-13 -8 11 -29Q1 -5 -20 -4Q-39 -4 -43 -14')
+      } else {
+        cap = base('M-38 4Q-55 -44 -8 -48Q39 -55 43 -17L39 6L30 -15Q29 -36 0 -30Q-24 -37 -30 -14Z') +
+          lock('M-45 -14Q-46 -39 -21 -44C-4 -58 19 -55 23 -30Q4 -37 -18 -21Q-33 -12 -45 -14','M-32 -27Q-10 -50 11 -41Q-7 -40 -32 -27') +
+          lock('M13 -46Q43 -54 44 -11Q34 -16 30 -25L21 -30Z')
+      }
+      break
+    }
+    case 'sun':
+    case 'moon': {
+      const lunar = cut === 'moon'
+      const fall = lunar
+        ? base('M-15 -39C-54 -49 -38 -5 -56 14Q-76 35 -53 55Q-60 84 -24 83L-7 94L6 79L8 -32Z') +
+          tuft('M-30 -25C-58 -9 -33 2 -55 17Q-72 30 -57 45Q-61 31 -45 27C-25 21 -43 1 -30 -25') +
+          tuft('M-23 -20C-36 -3 -13 19 -43 36Q-65 58 -40 75Q-48 61 -29 51C-4 36 -10 15 -23 -20') +
+          light('M-56 27Q-45 20 -44 12Q-40 21 -56 27M-46 55Q-42 42 -30 40Z')
+        : base('M-6 -43C-57 -48 -36 5 -54 28Q-72 43 -61 61Q-58 46 -51 45Q-65 90 -14 96L6 91L6 -35Z') +
+          tuft('M-25 -28C-52 -7 -23 6 -51 36Q-74 62 -41 86C-57 42 -12 44 -25 -28') +
+          tuft('M-11 -23C-6 43 -63 64 -21 92Q-32 71 -14 53Q7 24 -11 -23') +
+          light('M-51 62Q-52 50 -35 31L-39 43L-40 40Z')
+      rear = side ? move(-4,0,fall) : fall + mirror(fall)
+      if (back) {
+        cap = base('M-42 -9Q-39 -53 5 -47Q48 -45 44 -6L38 63Q0 100 -34 67Z') +
+          pair(tuft(lunar ? 'M2 -48C-27 -59 -49 -31 -39 -8Q-24 10 -37 28Q-49 51 -26 66Q-33 48 -18 34Q-6 17 -17 -6Q-8 -8 2 -48'
+            : 'M3 -48C-45 -47 -35 -16 -41 8Q-34 0 -32 -6Q-38 46 -48 56Q-36 57 -32 46Q-36 64 -19 80Q-30 57 -10 39L5 -18Z')) +
+          lock(lunar ? 'M-4 -46Q-32 -37 -16 -6C7 25 -35 31 -4 72Q-3 57 11 48C36 23 8 -2 24 -27Q15 -49 -4 -46'
+            : 'M-3 -46Q-26 -33 -14 4C-3 47 -32 51 -4 91Q-7 75 8 64Q28 52 16 11Q11 -7 19 -33Q14 -44 -3 -46',
+          'M-12 -29Q-9 -40 5 -36L1 -32L0 -34Z')
+      } else {
+        if (side) {
+          // A lateral cobre o crânio até a nuca e se sobrepõe ao comprimento atrás do corpo.
+          cap = base('M-41 24C-53 4 -57 -36 -19 -46Q15 -59 40 -34L42 -14Q24 -32 8 -13L1 1C-19 -6 -3 34 -20 51Q-18 38 -24 33Q-31 45 -45 48Q-34 36 -41 24Z') +
+            tuft(lunar
+              ? 'M-45 26C-55 9 -51 -26 -26 -40Q1 -55 23 -38Q9 -14 -14 -6C-30 4 -19 28 -40 40Q-33 26 -38 13Z'
+              : 'M-53 39C-43 14 -61 -27 -25 -43Q4 -55 22 -39Q7 -14 -10 -10C-32 3 -19 33 -48 53C-37 40 -43 16 -53 39Z') +
+            light(lunar ? 'M-43 0Q-44 -20 -27 -28Q-37 -17 -43 0' : 'M-44 19Q-47 -7 -32 -21Q-41 -5 -44 19')
+        }
+        cap += side
+          ? lock(lunar ? 'M11 -40C36 -61 48 -28 58 -24Q54 -10 39 -15L30 -27L24 -19Z'
+            : 'M18 -40C34 -55 46 -43 49 -24L55 -18Q40 -9 34 -24L25 -27Z')
+          : lock(lunar ? 'M-4 -35Q15 -60 32 -38Q48 -22 56 -26Q55 -8 35 -8L40 0Q21 -1 14 -22Z'
+            : 'M0 -36Q18 -59 35 -34Q42 -19 51 -20Q46 -7 34 -11Q22 -32 7 -30Z')
+        if (lunar) {
+          cap += move(side ? 9 : 0,0,lock('M12 -31Q4 -61 -18 -48Q-38 -39 -46 -54Q-51 -39 -38 -33Q-47 -22 -61 -26Q-57 -10 -36 -11L-46 -4Q-23 3 -11 -20Q-9 -14 -13 -9Q-1 -12 2 -30Z',
+            'M-39 -18Q-24 -21 -14 -37Q-17 -20 -39 -18M-12 -41Q-4 -48 6 -37Z'))
+        } else {
+          cap += move(side ? 10 : 0,0,lock('M9 -32C7 -59 -23 -59 -37 -30Q-42 -19 -53 -21Q-45 -9 -33 -13Q-35 -8 -42 -7Q-20 -6 -10 -24Q-4 -35 9 -32',
+            'M-35 -21Q-25 -42 -8 -44L-20 -35L-19 -39Z'))
+        }
+      }
+      break
+    }
+    case 'traveler':
+      rear = side ? collar : pair(collar)
+      if (back) cap += pair(low) + tuft('M-43 -20Q-28 -49 -7 -43Q13 -56 40 -32L47 -12Q37 0 19 -8Q20 -2 30 3Q13 13 -4 -4L-1 5Q-22 2 -24 -12L-32 -3Z')
+      else {
+        cap += (side ? temple : pair(temple)) + tuft('M-41 -19Q-56 -23 -48 -33Q-36 -29 -23 -41Q-4 -52 -20 -57Q4 -62 15 -46Q39 -45 45 -20Z')
+        cap += side
+          ? lock('M-42 -28C-16 -17 -8 -52 21 -48Q41 -60 46 -47L38 -42Q55 -34 43 -9Q42 -28 31 -27Q24 -17 11 -14L16 -24Q-2 1 -28 -8L-19 -15Q-35 -14 -42 -28','M-22 -21Q-5 -25 3 -39Q3 -25 -22 -21M21 -41L36 -46L30 -40Z')
+          : lock('M-44 -13Q-26 -13 -23 -34Q-14 -53 9 -37Q26 -54 42 -29L49 -25Q51 -13 38 -9Q33 -27 15 -25L18 -16Q6 -18 4 -29Q-11 -8 -29 -9L-24 -15Z','M-22 -20Q-18 -37 -4 -37L-12 -32L-12 -34ZM13 -34Q24 -42 34 -29Z')
+      }
+      break
+  }
+  if (cut === 'moon') {
+    const curl = lock('M-34 -27C-48 -10 -28 6 -50 18Q-68 29 -58 47Q-61 32 -45 30C-18 22 -36 7 -28 -8Z',
+      'M-55 30Q-42 23 -41 14Q-36 24 -55 30')
+    if (side) cap += tuft('M-41 -28C-54 -9 -41 8 -58 20Q-69 32 -61 45Q-62 32 -48 30C-24 26 -47 0 -32 -15Z')
+    else if (back) cap += pair(curl)
+    else rear += pair(curl)
+  }
+  if (!back && cut === 'sun') {
+    const tendril = tuft('M-38 -18C-33 6 -54 19 -43 44C-43 24 -23 9 -38 -18')
+    cap += side ? move(16,0,tendril) : pair(tendril)
+  }
+  if (back && ['smith', 'sailor', 'night', 'traveler'].includes(cut)) {
+    cap += cut === 'sailor'
+      ? lock('M-39 -21Q-24 -53 15 -41Q36 -39 41 -19Q12 -1 -10 -14L-5 -9Q-33 -7 -39 -21')
+      : tuft('M-40 -15Q-39 -30 -21 -39Q-8 -52 5 -45Q23 -47 36 -31Q44 -23 38 -12Q29 -20 19 -19Q22 -12 32 -10Q9 -4 2 -20Q-4 -11 -17 -10L-13 -17Q-25 -11 -40 -15')
+  }
+  if (side && ['builder', 'smith', 'sailor', 'night', 'traveler'].includes(cut)) {
+    cap = base('M-41 -15Q-58 9 -46 18Q-37 29 -16 31Q-25 29 -23 17Z') + cap
+  }
+  return { under: group('', rear, 'hair-back'), over: group('', cap, 'hair-top') }
+}
+
 function hairParts(style, palette, side, back, shade, skin, m, isolated) {
+  if (style >= islandHairStart) return islandHairArt(style - islandHairStart, side, back, m)
   const [dark, base, lit] = palette
   const mid = mix(dark, base),
     high = mix(base, lit)
@@ -746,8 +1222,9 @@ function headParts(cfg, side, back, blink, m, isolated) {
       move(0, 8, nose, 'nose') +
       move(0, 22, mouth, 'mouth')
   const frame = cfg.glassesHex || '#104054'
-  const shape = cfg.glasses === 3 ? 'ellipse rx="14" ry="10"' : cfg.glasses === 2 ? 'rect x="-14" y="-12" width="28" height="24" rx="6"' : 'circle r="14"'
-  const rim = `<${shape} fill="${cfg.lensHex || 'none'}" fill-opacity="${cfg.opacity || 0}" stroke="${frame}" stroke-width="2.2"/>`
+  const shape = cfg.glasses === 4 ? 'rect x="-15" y="-9" width="30" height="18" rx="7"' : cfg.glasses === 3 ? 'ellipse rx="14" ry="10"' : cfg.glasses === 2 ? 'rect x="-14" y="-12" width="28" height="24" rx="6"' : 'circle r="14"'
+  const rim = `<${shape} fill="${cfg.lensHex || (cfg.glasses === 4 ? '#1e293b' : 'none')}" fill-opacity="${cfg.opacity || (cfg.glasses === 4 ? .9 : 0)}" stroke="${frame}" stroke-width="2.2"/>` +
+    (cfg.glasses === 4 ? line('M-8 2l7 -6M-3 3l5 -4', '#8ea4bd', 1.1) : '')
   const glasses = side
     ? line('M-8 -2H14', frame, 2) +
       group('translate(25 0) scale(.8 1)', rim)
@@ -881,8 +1358,95 @@ function outerwear(top, side, back, m, ride) {
     top === 8 ? 'canvas-jacket' : 'field-vest')
 }
 
+const islandHatColors = ['#e9ad55', '#538254', '#7cb9e3', '#38859a', '#ba725b', '#714d90', '#e6b655', '#edc675']
+const islandNeckColors = ['#f7de9e', '#f2d9a2', '#64cfea', '#b67e43', '#ead2ad', '#252439', '#312741', '#8bc7eb']
+const islandWaistColors = ['#a46739', '#71482e']
+const islandBadgeColors = ['#efbe80', '#f0c55c', '#dbc370', '#58cce8']
+const islandWristColors = ['#673b29', '#e8b94f']
+const star = 'M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z'
+const leaf = 'M-9 6Q-8 -6 9 -7Q9 5 -9 6Z'
+const crescent = 'M4 -8C-10 -8 -10 10 4 8Q-4 3 4 -8Z'
+
+function islandHat(index, cfg, side, back) {
+  const color = cfg.hatHex || islandHatColors[index]
+  const dark = mix(color, '#2c2034', .45)
+  const light = mix(color, '#fff4d9', .53)
+  if (index === 2 || index === 3) {
+    const cap = index === 2
+      ? path('#fff1d7', 'M-30 -43Q-29 -62 0 -61Q28 -62 30 -43Z') +
+        path(color, 'M-31 -46Q0 -40 31 -46V-39Q0 -31 -31 -39Z') +
+        path(dark, side ? 'M5 -40Q26 -42 43 -40Q46 -32 14 -33Z' : back ? '' : 'M-23 -39Q0 -34 23 -39Q14 -27 -23 -34Z')
+      : path(color, 'M-32 -35Q-31 -62 -3 -64Q25 -66 33 -35Z') +
+        path(dark, 'M-34 -39Q0 -33 34 -39V-31Q0 -25 -34 -31Z') +
+        dot(0, -66, 6, light) + line('M-22 -43Q-15 -57 -6 -60', light, 2)
+    return group('', cap, 'island-hat')
+  }
+  const ribbon = path(color, 'M0 0Q-13 -11 -14 -3L-12 7L0 3L12 7L14 -4Q11 -10 0 0Z') + dot(0, 1, 3, dark)
+  const art = [
+    group('rotate(-58)', rect(-12,-2,23,4,1,color) + path('#efd8a7','M11 -2L17 0L11 2Z') + rect(-13,-2,4,4,1,'#e4908c')),
+    path(color, leaf) + path(dark, 'M-3 5Q2 -4 11 -2Q9 7 -3 5Z') + dot(1, -3, 5.4, '#fff1cb') + dot(1, -3, 2, '#e4ad52'),
+    '', '', ribbon + path(light,'M-3 3L-9 15L-3 11L0 15L4 4Z'),
+    ribbon + path('#efe8f7', crescent),
+    path(color,'M-10 6Q-12 -3 11 -10L8 -3L12 -4Q9 2 -4 7Z') + line('M-7 5L7 -5',light,1.4),
+    path(color,'M0 -10L7 0L0 10L-7 0Z') + group('scale(.62)',path(light,crescent)),
+  ][index]
+  return move(side ? -32 : back ? -22 : 33, index === 0 ? 0 : -22, art, 'island-hat')
+}
+
+function islandNeck(index, cfg, side, back) {
+  const color = cfg.neckwearHex || islandNeckColors[index]
+  const dark = mix(color, '#291d34', .42)
+  const light = mix(color, '#fff4d4', .55)
+  const band = path(color, 'M-16 -4Q0 1 16 -4L13 8Q0 12 -13 8Z')
+  const art = [
+    band + (back ? '' : path(color,'M4 4H13L12 27L3 24Z') + line('M4 22l8 3',dark,2)),
+    line('M-14 -3Q0 22 14 -3',dark,2) + (back ? '' : path(color,'M-5 10Q0 7 5 10Q5 17 0 21Q-5 17 -5 10Z') + line('M0 11V17',light,1.3)),
+    path(dark,'M-17 -4L0 2L17 -4L18 9L0 17L-18 9Z') + (back ? '' : path(color,star)),
+    [-12,-8,-4,0,4,8,12].map(x=>dot(x,12-Math.abs(x)*.9,2.5,color)).join(''),
+    path(color,'M-23 -2Q-17 -8 -11 -4Q0 2 11 -4Q17 -8 23 -2L27 12Q20 16 14 14Q9 19 3 15Q0 19 -5 15Q-14 17 -18 13Q-24 16 -27 11Z') +
+      (back ? '' : path(dark,'M-7 7Q0 12 8 7L4 21L-3 17Z')),
+    path(color,'M-24 -8L0 4L24 -8L17 15L0 11L-17 15Z') +
+      (back ? '' : path('#dfdbe7','M-9 5Q-5 1 -2 6L0 3L2 6Q5 1 9 5L6 10L0 8L-6 10Z')),
+    band + [-12,-8,-4,0,4,8,12].map(x=>dot(x,8+(12-Math.abs(x))*.25,2.2,light)).join(''),
+    path(color,'M-23 -4Q0 0 18 -6L23 6Q3 17 -15 9L-20 21L-25 17Z') +
+      (back ? '' : path(light,'M8 4Q14 -4 20 -2Q18 5 8 4Z')),
+  ][index]
+  return move(side ? 5 : 0,124,group(side ? 'scale(.82 1)' : '',art),'island-neck')
+}
+
+function islandTorsoAccessories(cfg, side, back) {
+  let art = ''
+  if (cfg.waist) {
+    const leather = cfg.waistHex || islandWaistColors[cfg.waist - 1]
+    const dark = mix(leather, '#30202d', .43)
+    const belt = path(dark, 'M-23 160Q0 166 23 160V167Q0 173 -23 167Z')
+    const buckle = back ? '' : rect(side ? 13 : -4, 161, 8, 7, 1.5, '#edb653')
+    const pouch = move(side ? -12 : 12, 169, rect(-9,-1,18,18,3,leather) +
+      group('rotate(16)', rect(-5,-14,5,15,1,'#ecc285') + line('M-5 -11h2M-5 -8h2M-5 -5h2',dark,1)) +
+      line('M-8 4H8',dark,1.3))
+    const apron = path(leather, 'M-15 139Q0 146 15 139L25 199Q0 205 -25 199Z') +
+      line('M-13 140L-17 126M13 140L17 126',dark,3) +
+      path(dark,'M-14 178Q0 182 14 178V191Q0 196 -14 191Z')
+    art += group(side ? 'scale(.79 1)' : '',
+      (back ? '' : cfg.waist === 2 ? apron : pouch) + belt + buckle,'island-waist')
+  }
+  if (cfg.badge && !back) {
+    const color = cfg.badgeHex || islandBadgeColors[cfg.badge - 1]
+    const dark = mix(color, '#352331', .44)
+    const badges = [
+      path(color,'M-8 3C-15 -8 8 -11 9 -3Q10 0 5 1Q1 2 4 5Q1 10 -8 3Z') +
+        dot(-6,-2,2,'#e45762') + dot(-1,-5,2,'#4ba998') + dot(5,-4,1.8,'#7665c7'),
+      path(color,'M0 -9Q7 -5 7 2Q5 10 0 9Q-7 9 -7 2Q-6 -5 0 -9Z') + line('M-2 -4l3 4-3 2',dark,1.5),
+      path(color,leaf) + line('M-7 5L6 -5',dark,1.5), path(color,star) + dot(0,0,2,'#fff1cf'),
+    ]
+    art += move(side ? 14 : -13, 148, badges[cfg.badge - 1], 'island-badge')
+  }
+  return art
+}
+
 function hatArt(cfg, side, back) {
   if (!cfg.hat) return ''
+  if (cfg.hat >= 4) return islandHat(cfg.hat - 4, cfg, side, back)
   const color = cfg.hatHex || (cfg.hat === 3 ? '#e998be' : '#8d4940')
   const shade = mix(color, '#312034', .42)
   const light = mix(color, '#ffe4b0', .25)
@@ -899,7 +1463,7 @@ function hatArt(cfg, side, back) {
         dot(0, 2, 3.5, shade)), 'hairband')
   }
   const position = side ? -12 : back ? 8 : -9
-  const height = [-46, -42, -47, -46, -48, -47, -41, -45][cfg.hair]
+  const height = [-46, -42, -47, -46, -48, -47, -41, -45][cfg.hair] ?? -46
   return move(position, height, group('rotate(-12)',
     path(shade, 'M-28 9Q-39 1 -26 -9Q0 -20 23 -8Q38 1 24 11Q0 17 -28 9Z') +
     path(color, 'M-28 6Q-36 -2 -23 -9Q-1 -17 20 -8Q31 -4 28 4Q5 14 -28 6Z') +
@@ -910,6 +1474,7 @@ function hatArt(cfg, side, back) {
 
 function neckwear(cfg, side, back) {
   if (!cfg.neckwear) return ''
+  if (cfg.neckwear >= 4) return islandNeck(cfg.neckwear - 4, cfg, side, back)
   const color = cfg.neckwearHex || (cfg.neckwear === 3 ? '#403242' : '#d08648')
   const shade = mix(color, '#402333', .42)
   const light = mix(color, '#ffe4b0', .31)
@@ -960,6 +1525,22 @@ function bagArt(cfg, side, back) {
 }
 
 function outfit(top, side, back, m, ride) {
+  const islandIndex = top - islandTopStart
+  const island = islandClothes[islandIndex]
+  if (island) {
+    const [, , base] = island
+    const [, shadow, trim] = m.shirtPalette
+    const sprout = path(trim, leaf) + line('M-7 6L6 -4', shadow, 1.1)
+    const snow = line('M-9 0H9M0 -9V9M-6 -6L6 6M-6 6L6 -6',trim,1.6)
+    const constellation = line('M-14 3L-5 -6L4 4L12 -3',trim,1.35) +
+      [[-14,3],[-5,-6],[4,4],[12,-3]].map(([x,y]) => dot(x,y,2.2,trim)).join('')
+    const wave = path(trim,'M-19 5C-8 -13 2 8 16 -7Q17 7 2 8Q-12 2 -19 8Z')
+    const marks = { 2: sprout, 4: snow, 6: wave, 7: path(trim,star), 8: path(trim,'M0 -10L10 -5L8 7L0 12L-8 7L-10 -5Z'),
+      10: line('M-10 -6Q-2 0 10 -6M-12 3Q0 10 12 3',trim,1.8), 14: path(trim,leaf),
+      15: constellation, 16: path(trim,crescent) }
+    const marker = back || !marks[islandIndex] ? '' : move(side ? 11 : 0, 151, marks[islandIndex])
+    return group('', outfit(base, side, back, m, ride) + marker, 'top')
+  }
   if (top >= 8) return outerwear(top, side, back, m, ride)
   const [shirt, shadow, trim] = m.shirtPalette
   const deep = mix(shadow, '#4b241e', 0.17)
@@ -1294,6 +1875,7 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   const tilt = ride ? (side ? 5 : 0) : walk ? 0.85 * c : 1.1 * s
   const rotateHead = (art) => group(`rotate(${tilt} 0 35) scale(1.04)`, art)
   const face = move(ride && side ? 9 : 0, headY, rotateHead(head + hatArt(cfg, side, back)), 'head')
+  const islandTop = islandClothes[cfg.top - islandTopStart]
   const arm = (i) => {
     const rot = side
       ? ride
@@ -1332,7 +1914,13 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
       ) +
       path(mix(skin, shade, 0.3), 'M-9 16H9V24Q-1 20 -9 25Z') +
       path(mix(skin, shade, 0.68), 'M-9 17H9V21Q0 19 -9 22Z') +
-      sleeve(cfg.top, m, length) +
+      sleeve(islandTop?.[2] ?? cfg.top, m, length) +
+      (islandTop?.[2] === 4 ? group('', path(m.sleeve,
+        'M-12 3Q-13 -13 0 -11Q13 -11 13 4L11 18Q0 23 -11 18Z') +
+        line('M-10 17Q0 22 10 17', m.shirtPalette[2], 2), 'sleeve') : '') +
+      (cfg.wrists ? move(0,length - 14,
+        rect(-9,-3,18,8,2,cfg.wristsHex || islandWristColors[cfg.wrists - 1]) +
+        line('M-7 -1H7','#ffe6ad',1.1),'island-wrists') : '') +
       hand
     return group(
       `translate(${side ? 0 : 19 * i} ${136 + dy}) rotate(${rot})`,
@@ -1406,9 +1994,10 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
             )
     const shoeX = side ? footX : footX + i * 3.5
     const pitch = ride ? -5 : -i * c * lift * .95
+    const bootConfig = cfg.laces >= 5 ? { ...cfg, laces: 2 } : cfg
     const shoe = side
-      ? group(`rotate(${pitch})`, profileFootwear(cfg, m), 'ankle')
-      : footwear(cfg, back, m) || group(
+      ? group(`rotate(${pitch})`, profileFootwear(bootConfig, m), 'ankle')
+      : footwear(bootConfig, back, m) || group(
         'scale(.49) translate(-123 -462)',
         pilotShoes(m, false) + (cfg.laces === 1 && !back
           ? move(123, 454, line('M-10 0H10M-10 7H10', cfg.lacesHex || '#fff5df', 4))
@@ -1450,7 +2039,12 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
         : cfg.trousers === 3 ? limb + bermuda
         : plainLeg + pants
     }
-    return group('', dressedLeg + move(shoeX, footY, shoe), 'leg' + i)
+    const shaft = cfg.laces >= 5
+      ? group('', path(m.leather,'M-10 2L-11 -23Q0 -26 10 -23L10 2Z') +
+        line('M-9 -22Q0 -24 9 -22',cfg.lacesHex || (cfg.laces === 5 ? '#fff0d6' : '#b0875d'),cfg.laces === 5 ? 5 : 2),
+        'boot-shaft')
+      : ''
+    return group('', dressedLeg + move(shoeX, footY, shaft + shoe, side && shaft ? 'footwear-profile' : ''), 'leg' + i)
   }
   const bag = bagArt(cfg, side, back)
   const waist = rect(side ? -18 : -25, 170, side ? 36 : 50, 20, 5, m.denim)
@@ -1467,7 +2061,7 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
         ? ''
         : path(m.neck, 'M-10 120H10V126Q0 133 -10 126Z') +
           path(mix(shade, skin, 0.18), 'M-10 120H10V123Q-3 126 -10 123Z')) +
-      bag.front + neckwear(cfg, side, back),
+      bag.front + islandTorsoAccessories(cfg, side, back) + neckwear(cfg, side, back),
     'torso',
   )
   const body = side
@@ -1506,6 +2100,8 @@ function cycle(config, mode, directions = dirs) {
 }
 export {
   skins, colors, shirts, shorts, shoes,
+  islandHairLooks, islandHairStart, islandColorStart,
+  islandClothes, islandTopStart, islandHatColors, islandNeckColors, islandWaistColors, islandBadgeColors, islandWristColors,
   cycle,
   dirs,
   svg,

@@ -1,13 +1,20 @@
-import { draw, fields, preset, states, svg } from './Arcos.js';
+import { draw, fields, islandClothes, islandTopStart, preset, states, svg } from './Arcos.js';
 
 export const playerFields = {
   ...fields,
-  glasses: ['Óculos', 'Sem óculos', 'Redondos', 'Retangulares', 'Ovais'],
-  hat: ['Cabeça', 'Sem adereço', 'Boina', 'Faixa com laço', 'Presilhas duplas'],
-  neckwear: ['Pescoço', 'Sem adereço', 'Lenço', 'Gravata-borboleta', 'Gargantilha com rebites'],
+  glasses: ['Óculos', 'Sem óculos', 'Redondos', 'Retangulares', 'Ovais', 'Óculos escuros'],
+  hat: ['Cabeça', 'Sem adereço', 'Boina', 'Faixa com laço', 'Presilhas duplas',
+    'Lápis de carpinteiro', 'Presilha de Flora', 'Quepe náutico', 'Gorro com pompom',
+    'Fita de Lyra', 'Laço de meia-lua', 'Asinha dourada', 'Losango lunar'],
+  neckwear: ['Pescoço', 'Sem adereço', 'Lenço', 'Gravata-borboleta', 'Gargantilha com rebites',
+    'Cachecol de Pingo', 'Colar de concha', 'Gola rúnica', 'Colar de contas',
+    'Ombreira de pelúcia e lenço', 'Gola alta com broche de morcego', 'Gola de renda', 'Lenço com pena'],
   bag: ['Bolsas', 'Sem bolsa', 'Mochila', 'Bolsa tiracolo'],
   trousers: ['Modelo', 'Shorts', 'Calça', 'Calça cargo', 'Bermuda dobrada', 'Bermuda xadrez', 'Saia Plissada', 'Shorts-Saia', 'Calça Ampla'],
-  laces: ['Modelo', 'Sapato', 'Tênis', 'Bota de trilha', 'Sandália', 'Coturno plataforma'],
+  laces: ['Modelo', 'Sapato', 'Tênis', 'Bota de trilha', 'Sandália', 'Coturno plataforma', 'Botas de neve', 'Botas altas'],
+  waist: ['Cintos e aventais', 'Sem acessório', 'Cinto de carpinteiro', 'Avental de forja'],
+  badge: ['Broches e emblemas', 'Sem acessório', 'Paleta de tintas', 'Ovo de dragão', 'Folha dourada', 'Estrela ciano'],
+  wrists: ['Pulso e antebraço', 'Sem acessório', 'Braçadeiras de couro', 'Punhos dourados'],
 };
 
 export const stylePresets = [
@@ -25,6 +32,13 @@ export const stylePresets = [
   },
 ];
 
+export const islandOutfits = islandClothes.map(([
+  label, , , , , trousers, bottomHex, laces, shoeHex, accessories,
+], index) => ({
+  label,
+  clothes: { top: islandTopStart + index, trousers, bottomHex, laces, shoeHex, ...accessories },
+}));
+
 // Only known choices and literal colours may reach inline SVG from a saved profile.
 export function playerLook(saved = {}) {
   const look = preset(0);
@@ -32,7 +46,7 @@ export function playerLook(saved = {}) {
     const n = saved[key];
     look[key] = Number.isInteger(n) && n >= 0 && n < labels.length - 1 ? n : 0;
   }
-  for (const key of ['skin','color','eyes','nose','mouth','cheek','top','trim','bottom','shoe','laces','glasses','lens','hat','neckwear','bag']) {
+  for (const key of ['skin','color','eyes','nose','mouth','cheek','top','trim','bottom','shoe','laces','glasses','lens','hat','neckwear','bag','waist','badge','wrists']) {
     const value = saved[key + 'Hex'];
     if (typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value)) look[key + 'Hex'] = value;
   }

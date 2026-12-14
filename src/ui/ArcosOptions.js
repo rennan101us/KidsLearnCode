@@ -1,5 +1,5 @@
-import { draw, svg, preset, skins, colors, shirts, shorts, shoes } from '../engine/animation/Arcos.js';
-import { playerFields, playerLook, stylePresets } from '../engine/animation/ArcosPlayer.js';
+import { draw, svg, preset, skins, colors, shirts, shorts, shoes, islandHairLooks, islandHairStart, islandColorStart, islandHatColors, islandNeckColors, islandWaistColors, islandBadgeColors, islandWristColors } from '../engine/animation/Arcos.js';
+import { playerFields, playerLook, stylePresets, islandOutfits } from '../engine/animation/ArcosPlayer.js';
 import { CLOTH_PALETTES, HAIR_COLORS, EYE_COLORS, SKIN_TONES } from '../engine/animation/AvatarConfig.js';
 
 const cloth = CLOTH_PALETTES.map(p => p.primary);
@@ -10,12 +10,15 @@ const iconParts = {
   mouth: ['mouth'],
   nose: ['nose'],
   glasses: ['glasses'],
-  hat: ['beret', 'hairband', 'cross-clips'],
-  neckwear: ['neckwear', 'stud-collar'],
+  hat: ['beret', 'hairband', 'cross-clips', 'island-hat'],
+  neckwear: ['neckwear', 'stud-collar', 'island-neck'],
   bag: ['backpack', 'satchel'],
   top: ['sleeve', 'top', 'canvas-jacket', 'field-vest', 'knit', 'emo-hoodie', 'punk-jacket'],
   trousers: ['trouser-leg', 'waistband'],
   laces: ['ankle'],
+  waist: ['island-waist'],
+  badge: ['island-badge'],
+  wrists: ['island-wrists'],
 };
 
 function showOptionIcon(button, key, index, option, name) {
@@ -31,9 +34,10 @@ function showOptionIcon(button, key, index, option, name) {
     return;
   }
 
-  const selector = iconParts[key].map(part => `[data-part="${part}"]`).join(',');
+  const layerNames = key === 'laces' && index >= 5 ? ['footwear-profile'] : iconParts[key];
+  const selector = layerNames.map(part => `[data-part="${part}"]`).join(',');
   let parts = Array.from(icon.querySelectorAll(selector)).filter(part => part.childElementCount);
-  if (key === 'laces' || key === 'cheek') parts = parts.slice(-1);
+  if (key === 'laces' || key === 'cheek' || key === 'wrists') parts = parts.slice(-1);
   if (!parts.length) {
     const empty = document.createElement('span');
     empty.className = 'cc-empty-option';
@@ -128,6 +132,50 @@ export function renderArcosOptions(creator, container) {
       };
     });
   }
+  function islandChoices() {
+    const group = section('Trajes dos Mestres e Heróis', true);
+    islandOutfits.forEach(({ label, clothes }, i) => {
+      const option = { ...look };
+      const colorsToReset = ['top', 'trim', 'bottom', 'shoe', 'laces', 'hat', 'neckwear',
+        'bag', 'glasses', 'lens', 'waist', 'badge', 'wrists'];
+      colorsToReset.forEach(key => delete option[key + 'Hex']);
+      Object.assign(option, { hat: 0, neckwear: 0, bag: 0, glasses: 0, opacity: 0,
+        waist: 0, badge: 0, wrists: 0 }, clothes);
+      const button = document.createElement('button');
+      button.className = 'cc-item-card';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.dataset.islandOutfit = i;
+      group.append(button);
+      showOptionIcon(button, 'model', i + 100, option, label);
+      button.onclick = () => {
+        cfg.arcos = playerLook(option);
+        refresh();
+      };
+    });
+  }
+
+  function islandHairChoices() {
+    const group = section('Cabelos dos Mestres e Heróis', true);
+    islandHairLooks.forEach(([label, style, color], i) => {
+      const option = { ...look, hair: islandHairStart + style, color: islandColorStart + color };
+      delete option.colorHex;
+      const button = document.createElement('button');
+      const active = look.hair === option.hair && look.color === option.color && !look.colorHex;
+      button.className = 'cc-item-card' + (active ? ' active' : '');
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', String(active));
+      button.dataset.islandHair = i;
+      group.append(button);
+      showOptionIcon(button, 'hair', i + 100, option, label);
+      button.onclick = () => {
+        cfg.arcos = playerLook(option);
+        refresh();
+      };
+    });
+  }
+
   function palette(key, label, initial, values = cloth, indexed = []) {
     const group = section(label, false);
     const field = key+'Hex';
@@ -162,6 +210,7 @@ export function renderArcosOptions(creator, container) {
       break;
     case 'head':
     case 'hair':
+      islandHairChoices();
       palette('color','Cor do cabelo',null,HAIR_COLORS.map(p => p.color),colors.map(p => p[1]));
       choices('hair');
       break;
@@ -176,6 +225,7 @@ export function renderArcosOptions(creator, container) {
       if (look.cheek !== 2) palette('cheek','Cor das bochechas','#eb673a');
       break;
     case 'top':
+      islandChoices();
       choices('top');
       palette('top','Cor da roupa',shirts[look.top][0]);
       palette('trim','Detalhes',shirts[look.top][2]);
@@ -192,9 +242,15 @@ export function renderArcosOptions(creator, container) {
       break;
     case 'glasses':
       choices('hat');
-      if (look.hat) palette('hat','Cor do adereço de cabeça',look.hat === 3 ? '#e998be' : '#8d4940');
+      if (look.hat) palette('hat','Cor do adereço de cabeça',islandHatColors[look.hat - 4] || (look.hat === 3 ? '#e998be' : '#8d4940'));
       choices('neckwear');
-      if (look.neckwear) palette('neckwear','Cor do adereço de pescoço',look.neckwear === 3 ? '#403242' : '#d08648');
+      if (look.neckwear) palette('neckwear','Cor do adereço de pescoço',islandNeckColors[look.neckwear - 4] || (look.neckwear === 3 ? '#403242' : '#d08648'));
+      choices('waist');
+      if (look.waist) palette('waist','Cor do cinto ou avental',islandWaistColors[look.waist - 1]);
+      choices('badge');
+      if (look.badge) palette('badge','Cor do broche',islandBadgeColors[look.badge - 1]);
+      choices('wrists');
+      if (look.wrists) palette('wrists','Cor dos punhos',islandWristColors[look.wrists - 1]);
       choices('bag');
       if (look.bag) palette('bag','Cor da bolsa','#9c6444');
       choices('glasses');
