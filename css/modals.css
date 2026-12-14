@@ -4656,16 +4656,17 @@
 }
 
 .pocket-skill-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: #f8f8f0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: transparent;
   border: 1.5px solid #d4c5a9;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 2px;
+  padding: 0;
+  overflow: hidden;
   box-sizing: border-box;
 }
 

@@ -10452,7 +10452,10 @@ class RPGApplication {
         for (let i = 0; i < 4; i++) {
           const skill = skills[i] || { name: `Habilidade ${i + 1}`, key: `${i + 1}`, type: i === 3 ? 'dodge' : 'attack', cooldown: 3 };
           const skillBtn = document.createElement('button');
-          skillBtn.className = `dragon-skill-btn ${skill.type === 'dodge' ? 'dodge-skill' : ''}`;
+          const skillTypeClass = skill.type === 'dodge'
+            ? 'dodge-skill'
+            : (skill.type === 'ultimate' ? 'ultimate-skill' : (skill.type === 'terrain' ? 'terrain-skill' : 'attack-skill'));
+          skillBtn.className = `dragon-skill-btn ${skillTypeClass}`;
           skillBtn.id = `dragon-skill-btn-${i}`;
           skillBtn.setAttribute('data-skill-idx', i);
 
@@ -10478,7 +10481,7 @@ class RPGApplication {
           skillBtn.innerHTML = `
             <span class="dragon-skill-key-badge">${i + 1}</span>
             <div class="dragon-skill-icon-wrap">
-              ${getDragonSkillIconSvg(skill, activeDragon, { size: 32 })}
+              ${getDragonSkillIconSvg(skill, activeDragon, { size: 40 })}
             </div>
             <span class="dragon-skill-name-label">${skill.name.split(' ')[0]}</span>
             <div class="dragon-skill-lock-overlay" id="dragon-skill-lock-${i}" style="display:${isUnlocked ? 'none' : 'flex'};position:absolute;inset:0;border-radius:inherit;background:rgba(45,30,18,0.68);color:#fdfbf7;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:900;pointer-events:none;">
@@ -11707,7 +11710,7 @@ class RPGApplication {
             ${skills.map((s, idx) => `
               <div class="pocket-skill-row" title="${s.desc || s.name}">
                 <span class="pocket-skill-key">${s.key || (idx + 1)}</span>
-                <span class="pocket-skill-icon">${getDragonSkillIconSvg(s, drag, { size: 20 })}</span>
+                <span class="pocket-skill-icon">${getDragonSkillIconSvg(s, drag, { size: 28 })}</span>
                 <span class="pocket-skill-name">${s.name}</span>
                 <span class="pocket-skill-tag" style="${s.type === 'dodge' ? 'background: #fef3c7; color: #d97706;' : (s.type === 'ultimate' ? 'background: #ede9fe; color: #7c3aed;' : '')}">${s.type === 'dodge' ? 'Esquiva' : (s.type === 'ultimate' ? 'Ult' : (s.type === 'terrain' ? 'Terreno' : 'Ataque'))}</span>
               </div>
