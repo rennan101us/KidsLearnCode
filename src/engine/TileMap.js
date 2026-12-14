@@ -1925,7 +1925,7 @@ export class TileMap {
       const npcData = getNPCData(cell.tileId);
       const avatarConfig = resolveHeroAppearance(cell.tileId, npcData?.avatarConfig) || (cell.tileId.startsWith('npc_') || cell.tileId.startsWith('char_') ? DEFAULT_AVATAR_CONFIG : null);
       if (avatarConfig && this.avatarRenderer) {
-        const avatarScale = 0.33;
+        const avatarScale = 0.38;
         const targetX = destX + 32;
         const targetY = destY + 60 - (265 * avatarScale);
         const animTime = performance.now() / 1000;

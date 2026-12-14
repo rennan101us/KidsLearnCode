@@ -622,7 +622,7 @@ export class NPCManager {
    */
   renderNPCEntity(ctx, npc, isReflection = false, player = null, blocklySystem = null) {
     if (npc?.inBattle) return;
-    const avatarScale = 0.33;
+    const avatarScale = 0.38;
     const targetX = npc.x + 32;
     const targetY = npc.y + 60 - (265 * avatarScale);
     const animState = (npc.state === 'wander' || npc.state === 'evade') ? 'walk' : 'idle';
@@ -658,7 +658,7 @@ export class NPCManager {
       const badgeW = Math.max(44, textMetrics.width + 16);
       const badgeH = 18;
       const badgeX = npc.x + 32 - badgeW / 2;
-      const badgeY = npc.y - 58; // Posicionado confortavelmente acima da cabeça
+      const badgeY = npc.y - 70; // Posicionado confortavelmente acima da cabeça
 
       // Badge shadow 3D
       ctx.fillStyle = '#7a583e';

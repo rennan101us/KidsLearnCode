@@ -792,7 +792,7 @@ export class Player {
         animState = 'walk';
       }
 
-      const avatarScale = 0.33 * s;
+      const avatarScale = 0.38 * s;
       const targetX = drawX + (32 * s);
       const targetY = drawY + (60 * s) - (265 * avatarScale);
 
@@ -974,7 +974,7 @@ export class Player {
     const heroAvatarCfg = resolveHeroAppearance(this.heroId, this.customAvatarConfig);
 
     if (heroAvatarCfg && this.modularAvatarRenderer) {
-      const avatarScale = 0.315 * s;
+      const avatarScale = 0.36 * s;
       const targetX = centerX;
       const targetY = centerY + (20 * s) - (265 * avatarScale);
 

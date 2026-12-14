@@ -1542,7 +1542,7 @@ export class BattleArenaManager {
 
     // 3. Render Hero NPC seated on the dragon's saddle
     if (this.opponentNpc && npcManager?.avatarRenderer) {
-      const avatarScale = 0.31;
+      const avatarScale = 0.355;
       const seatX = Math.round(drawX + 32 + (mountLayout?.x || 0));
       const seatY = Math.round(drawY + 28 + (mountLayout?.y || -10) - (265 * avatarScale) + 28);
       ctx.save();

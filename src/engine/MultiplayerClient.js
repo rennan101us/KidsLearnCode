@@ -662,7 +662,7 @@ export class MultiplayerClient {
     const avatarConfig = resolveHeroAppearance(heroId, player.avatarConfig) || DEFAULT_AVATAR_CONFIG;
 
     if (this.avatarRenderer) {
-      const avatarScale = 0.315 * s;
+      const avatarScale = 0.36 * s;
       const targetX = centerX;
       const targetY = centerY + (20 * s) - (265 * avatarScale);
 
@@ -826,7 +826,7 @@ export class MultiplayerClient {
         if (player.isSprinting && player.isMoving) animState = 'run';
         else if (player.isMoving) animState = 'walk';
 
-        const avatarScale = 0.33 * s;
+        const avatarScale = 0.38 * s;
         const targetX = drawX + (32 * s);
         const targetY = drawY + (60 * s) - (265 * avatarScale);
 
@@ -852,7 +852,7 @@ export class MultiplayerClient {
       const badgeW = Math.max(44, textMetrics.width + 16);
       const badgeH = 18;
       const badgeX = drawX + (32 * s) - badgeW / 2;
-      const badgeY = drawY - 58 - (isMounted ? alt : 0);
+      const badgeY = drawY - 70 - (isMounted ? alt : 0);
 
       // Badge shadow 3D
       ctx.fillStyle = '#7a583e';

@@ -8468,7 +8468,7 @@ class RPGApplication {
           targetId: 'npc_monkey_builder',
           targetName: 'Bambu, o Engenheiro',
           targetIsland: 'ilha_lua',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_monkey_builder.svg'
         };
       }
       if (!completed.has('casco_01_incubator')) {
@@ -8496,7 +8496,7 @@ class RPGApplication {
           targetId: 'npc_rabbit_farmer',
           targetName: 'Flora dos Brotos',
           targetIsland: 'ilha_lua',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_rabbit_farmer.svg'
         };
       }
       if (!completed.has('cromos_01_dirt_track')) {
@@ -8510,7 +8510,7 @@ class RPGApplication {
           targetId: 'npc_chameleon_magician',
           targetName: 'Cromos',
           targetIsland: 'ilha_lua',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_chameleon_magician.svg'
         };
       }
     }
@@ -8529,7 +8529,7 @@ class RPGApplication {
           targetId: 'npc_penguin_angler',
           targetName: 'Pingo dos Icebergs',
           targetIsland: 'ilha_glacial',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_penguin_angler.svg'
         };
       }
       return {
@@ -8560,7 +8560,7 @@ class RPGApplication {
           targetId: 'npc_bull_blacksmith',
           targetName: 'Brutus da Bigorna',
           targetIsland: 'ilha_vulcanica',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_bull_blacksmith.svg'
         };
       }
       const arquiProg = bs?.getNpcProgress?.('npc_owl_professor');
@@ -8575,7 +8575,7 @@ class RPGApplication {
           targetId: 'npc_owl_professor',
           targetName: 'Dr. Arquimedes',
           targetIsland: 'ilha_vulcanica',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_owl_professor.svg'
         };
       }
       return {
@@ -8606,7 +8606,7 @@ class RPGApplication {
           targetId: 'npc_shark_surfer',
           targetName: 'Kai, o Tubarão',
           targetIsland: 'ilha_tempestade',
-          stampImg: null
+          stampImg: 'assets/characters/stamps/npc_shark_surfer.svg'
         };
       }
       return {
@@ -8922,7 +8922,7 @@ class RPGApplication {
     const playerName = this.getLocalPlayerName?.() || this.supabaseClient?.user?.nickname || 'Viajante';
     const stampLabel = obj.targetType === 'dragon' ? 'Derrotar' : (obj.targetType === 'npc' ? 'Procurar' : 'Visitar');
     const resolvedStampSrc = obj.stampImg || this.assetLoader?.getTileMetadata?.(obj.targetId)?.src || null;
-    const isFaceCropNpc = obj.targetType === 'npc' && resolvedStampSrc;
+    const isFaceCropNpc = obj.targetType === 'npc' && resolvedStampSrc && !resolvedStampSrc.includes('/stamps/');
     const stampImgStyle = isFaceCropNpc
       ? 'width:52px;height:52px;object-fit:cover;object-position:center 12%;transform:scale(2.1);transform-origin:center 20%;display:block;'
       : 'width:52px;height:52px;object-fit:contain;display:block;';

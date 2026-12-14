@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img">
   <title>stone plaza fountain</title>
-  <ellipse cx="64" cy="112" rx="54" ry="12" fill="#513d3f" opacity=".24"/>
   <!-- Outer stone basin -->
   <path d="M12 82 Q64 66 116 82 V100 Q64 120 12 100 Z" fill="#697e97" stroke="#3c5063" stroke-width="2.6" stroke-linejoin="round"/>
   <path d="M22 96 Q64 108 106 96" fill="none" stroke="#3c5063" stroke-width="1.6"/>

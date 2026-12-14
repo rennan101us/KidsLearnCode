@@ -1179,7 +1179,7 @@ export class EditorController {
       ctx.globalAlpha = 0.75;
       if (dtData.isPlayer) {
         if (this.tileMap.avatarRenderer) {
-          const avatarScale = 0.33;
+          const avatarScale = 0.38;
           const targetX = dx + 32;
           const targetY = dy + 60 - (265 * avatarScale);
           const avatarConfig = resolveHeroAppearance(this.player?.heroId, this.player?.customAvatarConfig) || DEFAULT_AVATAR_CONFIG;
@@ -1202,7 +1202,7 @@ export class EditorController {
         if (isNpcMeta && this.tileMap.avatarRenderer) {
           const npcData = getNPCData(dtData.tileId);
           const avatarConfig = resolveHeroAppearance(dtData.tileId, npcData?.avatarConfig) || DEFAULT_AVATAR_CONFIG;
-          const avatarScale = 0.33;
+          const avatarScale = 0.38;
           const targetX = dx + 32;
           const targetY = dy + 60 - (265 * avatarScale);
           this.tileMap.avatarRenderer.render(
@@ -1311,7 +1311,7 @@ export class EditorController {
           const npcData = getNPCData(meta.id);
           const avatarConfig = npcData?.avatarConfig;
           if (avatarConfig) {
-            const avatarScale = 0.33;
+            const avatarScale = 0.38;
             const targetX = hx + 32;
             const targetY = hy + 60 - (265 * avatarScale);
             this.tileMap.avatarRenderer.render(
