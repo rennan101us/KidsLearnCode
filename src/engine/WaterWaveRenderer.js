@@ -149,11 +149,11 @@ export class WaterWaveRenderer {
    * @param {Array<{x: number, y: number, tileSize: number}>} waterCells 
    * @param {number} timeMs Current game timestamp in milliseconds
    */
-  renderBatch(ctx, waterCells, timeMs = 0) {
+  renderBatch(ctx, waterCells, timeMs = 0, paletteOverride = null) {
     if (!waterCells || waterCells.length === 0) return;
 
     const t = (timeMs / 1000) * this.config.distortionSpeed;
-    const pal = this.activePalette;
+    const pal = paletteOverride || this.activePalette;
 
     // Base Water Fill & Deep Shading
     for (let i = 0; i < waterCells.length; i++) {

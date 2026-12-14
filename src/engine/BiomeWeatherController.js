@@ -53,6 +53,53 @@ export const BIOME_DEFINITIONS = {
   }
 };
 
+// Paletas estilizadas do mar ao se aproximar das 3 ilhas elementais (equilibradas com espuma harmonizada)
+export const ISLAND_WATER_PALETTES = {
+  ilha_tempestade: {
+    deep: '#071326',
+    base: '#0f2442',
+    shallow: '#1b385e',
+    crest: '#365880',
+    foam: '#8ea8c7',
+    highlight: '#cbd8e8'
+  },
+  ilha_glacial: {
+    deep: '#2499d4',
+    base: '#4dc2f0',
+    shallow: '#7dd8fa',
+    crest: '#b8ecff',
+    foam: '#ecfbff',
+    highlight: '#ffffff'
+  },
+  ilha_vulcanica: {
+    deep: '#5c141d',
+    base: '#8a222b',
+    shallow: '#ad343b',
+    crest: '#cf5353',
+    foam: '#f5b8b2',
+    highlight: '#ffe0dc'
+  }
+};
+
+const WATER_PALETTE_KEYS = ['deep', 'base', 'shallow', 'crest', 'foam', 'highlight'];
+const ELEMENTAL_WATER_BIOMES = ['ilha_tempestade', 'ilha_glacial', 'ilha_vulcanica'];
+
+function parseHexColor(hex, fallback = [2, 132, 199]) {
+  if (!hex || typeof hex !== 'string') return fallback;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return fallback;
+  const num = parseInt(clean, 16);
+  if (Number.isNaN(num)) return fallback;
+  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+}
+
+function rgbToHex(r, g, b) {
+  const cr = Math.max(0, Math.min(255, Math.round(r)));
+  const cg = Math.max(0, Math.min(255, Math.round(g)));
+  const cb = Math.max(0, Math.min(255, Math.round(b)));
+  return `#${((1 << 24) | (cr << 16) | (cg << 8) | cb).toString(16).slice(1)}`;
+}
+
 // Itens permitidos em acampamentos pontuais nas ilhas elementais
 export const CAMP_ALLOWED_ITEMS = new Set([
   'prop_animated_campfire',
@@ -80,6 +127,22 @@ export class BiomeWeatherController {
     // Interpolação suave de tintura e intensidade (evita corte brusco ao voar entre ilhas)
     this.currentTint = { r: 255, g: 255, b: 255, a: 0 };
     this.weatherIntensity = 0;
+
+    // Transição gradual da cor da água do mar pela proximidade das 3 ilhas elementais
+    this.waterBlendRadiusTiles = options.waterBlendRadiusTiles ?? 22;
+    this.waterBiomeWeights = {
+      ilha_tempestade: 0,
+      ilha_glacial: 0,
+      ilha_vulcanica: 0
+    };
+    this._blendedWaterPaletteCache = {
+      deep: '#0369a1',
+      base: '#0284c7',
+      shallow: '#38bdf8',
+      crest: '#7dd3fc',
+      foam: '#ffffff',
+      highlight: '#ffffff'
+    };
     this.lightningFlash = 0;
     this.lightningTimer = 4.2;
     this.lightningSecondaryTimer = 0;
@@ -192,6 +255,51 @@ export class BiomeWeatherController {
     return BIOME_DEFINITIONS[this.currentBiomeId] || BIOME_DEFINITIONS.ilha_lua;
   }
 
+  getDistanceToZoneTiles(tx, ty, rect) {
+    const dx = tx < rect.minTx ? rect.minTx - tx : (tx > rect.maxTx ? tx - rect.maxTx : 0);
+    const dy = ty < rect.minTy ? rect.minTy - ty : (ty > rect.maxTy ? ty - rect.maxTy : 0);
+    return Math.hypot(dx, dy);
+  }
+
+  /**
+   * Retorna uma paleta de água interpolada entre a paleta base e as paletas das ilhas elementais
+   * próximas ao jogador. Retorna null quando o jogador está fora do raio de influência (fast path).
+   */
+  getBlendedWaterPalette(basePalette) {
+    if (!basePalette) return null;
+
+    let totalWeight = 0;
+    for (const biomeId of ELEMENTAL_WATER_BIOMES) {
+      totalWeight += this.waterBiomeWeights[biomeId] || 0;
+    }
+    if (totalWeight <= 0.002) return null;
+
+    const norm = totalWeight > 1 ? 1 / totalWeight : 1;
+    const baseWeight = Math.max(0, 1 - totalWeight);
+    const out = this._blendedWaterPaletteCache;
+
+    for (const key of WATER_PALETTE_KEYS) {
+      const baseRgb = parseHexColor(basePalette[key] || basePalette.base);
+      let r = baseRgb[0] * baseWeight;
+      let g = baseRgb[1] * baseWeight;
+      let b = baseRgb[2] * baseWeight;
+
+      for (const biomeId of ELEMENTAL_WATER_BIOMES) {
+        const w = (this.waterBiomeWeights[biomeId] || 0) * norm;
+        if (w <= 0) continue;
+        const targetPal = ISLAND_WATER_PALETTES[biomeId];
+        const targetRgb = parseHexColor(targetPal[key] || targetPal.base);
+        r += targetRgb[0] * w;
+        g += targetRgb[1] * w;
+        b += targetRgb[2] * w;
+      }
+
+      out[key] = rgbToHex(r, g, b);
+    }
+
+    return out;
+  }
+
   /**
    * Regra de zona de construção:
    * - Ilha Lua e Interiores de Casa: construção 100% livre.
@@ -271,7 +379,40 @@ export class BiomeWeatherController {
       this.weatherIntensity = Math.max(0, this.weatherIntensity - dt * 3.0);
       this.lunarIntensity = Math.max(0, this.lunarIntensity - dt * 3.0);
       this.currentTint.a = Math.max(0, this.currentTint.a - dt * 1.5);
+      for (const biomeId of ELEMENTAL_WATER_BIOMES) {
+        this.waterBiomeWeights[biomeId] = Math.max(0, this.waterBiomeWeights[biomeId] - dt * 3.0);
+      }
       return;
+    }
+
+    // Atualiza pesos suaves de cor do mar pela distância em tiles até cada ilha elemental
+    if (player) {
+      const ts = tileMap?.tileSize || 64;
+      const ptx = (player.x + 32) / ts;
+      const pty = (player.y + 32) / ts;
+      const radius = Math.max(1, this.waterBlendRadiusTiles || 22);
+      const waterLerp = Math.min(1, dt * 3.5);
+
+      for (const biomeId of ELEMENTAL_WATER_BIOMES) {
+        const rect = this.zoneBounds[biomeId];
+        let targetWeight = 0;
+        if (rect) {
+          const distTiles = this.getDistanceToZoneTiles(ptx, pty, rect);
+          if (distTiles <= 0) {
+            targetWeight = 1;
+          } else if (distTiles < radius) {
+            const lin = 1 - distTiles / radius;
+            targetWeight = lin * lin * (3 - 2 * lin);
+          }
+        }
+        if (this.currentBiomeId === biomeId) {
+          targetWeight = 1;
+        }
+        this.waterBiomeWeights[biomeId] += (targetWeight - this.waterBiomeWeights[biomeId]) * waterLerp;
+        if (this.waterBiomeWeights[biomeId] < 0.001 && targetWeight === 0) {
+          this.waterBiomeWeights[biomeId] = 0;
+        }
+      }
     }
 
     // Atualiza atmosfera gradual do Monte Lunar (escurece + estrelas de 4 pontas + nuvens na subida)

@@ -7128,6 +7128,7 @@ class RPGApplication {
                 dragonManager: this.dragonManager, 
                 multiplayerClient: this.multiplayerClient, 
                 dayNightSystem: this.dayNightSystem,
+                biomeWeatherController: this.biomeWeatherController,
                 performanceController: this.performanceController,
                 mode: this.mode,
                 isIndoor: Boolean(this.indoorSceneManager?.isInIndoorScene?.()),
@@ -7148,8 +7149,10 @@ class RPGApplication {
               dragonManager: this.dragonManager, 
               multiplayerClient: this.multiplayerClient, 
               dayNightSystem: this.dayNightSystem,
+              biomeWeatherController: this.biomeWeatherController,
               performanceController: this.performanceController,
-              mode: this.mode 
+              mode: this.mode,
+              isIndoor: Boolean(this.indoorSceneManager?.isInIndoorScene?.())
             };
             if (layerName === 'characters') {
               if (this.dragonManager && this.mode === 'play') {

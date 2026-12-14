@@ -266,7 +266,7 @@ export class WebGLWaterShader {
 
     gl.useProgram(this.program);
 
-    const pal = WATER_PALETTES[config.paletteId] || WATER_PALETTES['wind-waker'] || {
+    const pal = config.paletteOverride || WATER_PALETTES[config.paletteId] || WATER_PALETTES['wind-waker'] || {
       deep: '#0369a1',
       base: '#0284c7',
       shallow: '#38bdf8',

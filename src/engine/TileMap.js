@@ -2685,7 +2685,18 @@ export class TileMap {
 
       if (isOverworldSea || allWaterShaderCells.length > 0) {
         let renderedWithWebGL = false;
-        const config = this.waterWaveRenderer ? this.waterWaveRenderer.getConfig() : {};
+        const baseConfig = this.waterWaveRenderer ? this.waterWaveRenderer.getConfig() : {};
+        let paletteOverride = null;
+        if (
+          isOverworldSea &&
+          !isEditor &&
+          this.waterWaveRenderer?.activePalette &&
+          renderContext?.biomeWeatherController &&
+          typeof renderContext.biomeWeatherController.getBlendedWaterPalette === 'function'
+        ) {
+          paletteOverride = renderContext.biomeWeatherController.getBlendedWaterPalette(this.waterWaveRenderer.activePalette);
+        }
+        const config = paletteOverride ? { ...baseConfig, paletteOverride } : baseConfig;
 
         if (this.webGLWaterShader && this.webGLWaterShader.isSupported) {
           const timeSec = (this.waterWaveTime || performance.now()) / 1000;
@@ -2712,11 +2723,11 @@ export class TileMap {
 
         if (!renderedWithWebGL && this.waterWaveRenderer) {
           if (isOverworldSea) {
-            ctx.fillStyle = config.baseColor || '#1fa4c4';
+            ctx.fillStyle = paletteOverride?.base || config.baseColor || '#1fa4c4';
             ctx.fillRect(camX, camY, camW / camZ, camH / camZ);
           }
           if (allWaterShaderCells.length > 0) {
-            this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now());
+            this.waterWaveRenderer.renderBatch(ctx, allWaterShaderCells, this.waterWaveTime || performance.now(), paletteOverride);
           }
         }
 
