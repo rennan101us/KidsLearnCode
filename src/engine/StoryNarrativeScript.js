@@ -13,13 +13,13 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
   const BEATS = {
     prologue_eclipse: {
       id: 'prologue_eclipse',
-      speakerId: 'npc_owl_professor',
-      speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
+      speakerId: 'npc_alligator_ferryman',
+      speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `Que alívio ver que você sobreviveu à tempestade e chegou à Ilha Lua, ${hero}! Bem-vindo(a) ao Arquipélago Lunar.`,
-        'Segundo as antigas pinturas rupestres, o lendário Dragão Lunar Takuna teria engolido a Lua, lançando o Eclipse de Código e tempestades sobre as nossas quatro ilhas.',
-        'Os 4 Cristais Elementais perderam o equilíbrio, os dragões selvagens ficaram agitados e Astra, o Guardião da Lua, caiu em sono profundo no Altar ao norte.',
-        'Sua jornada começa agora: fale com Bambu na praça para aprender seus primeiros feitiços em Lua, desperte seu primeiro dragão com Mestre Casco e devolva a luz ao arquipélago!'
+        `Ei, ${hero}! Que alívio ver você acordar aqui no cais da Ilha Lua! Por pouco a gente não conta história depois daquela travessia...`,
+        'Quando um monstro na tempestade partiu o nosso barco ao meio e todo mundo afundou no mar agitado, quem salvou a minha vida e a sua foi o Baleio, a baleia! Ele mergulhou, nos protegeu dentro da boca e nos trouxe em segurança até este cais.',
+        'Essas tempestades estranhas começaram depois que o Eclipse de Código caiu sobre o Arquipélago Lunar: os 4 Cristais Elementais perderam o equilíbrio, os dragões ficaram agitados e Astra adormeceu no Altar ao norte.',
+        'Agora que estamos a salvo em terra firme, sua jornada começa: fale com Bambu na praça para aprender seus primeiros feitiços em Lua, desperte seu primeiro dragão com Mestre Casco e ajude a devolver a luz ao arquipélago!'
       ],
       buttonLabel: 'Começar minha jornada!'
     },
