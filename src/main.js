@@ -7003,9 +7003,21 @@ class RPGApplication {
             }
 
             // 2b. Dynamic Wandering NPCs & Heroes in Play Mode (NEVER inside houses/tents!)
+            const viewMargin = 160;
+            const viewMinX = camX - viewMargin;
+            const viewMaxX = camX + (camW / camZ) + viewMargin;
+            const viewMinY = camY - viewMargin;
+            const viewMaxY = camY + (camH / camZ) + viewMargin;
+
             if (!isEditor && this.npcManager && !this.indoorSceneManager?.isIndoor) {
               const npcEntities = this.npcManager.getEntities();
               for (const npc of npcEntities) {
+                if (
+                  npc.x < viewMinX || npc.x > viewMaxX ||
+                  npc.y < viewMinY || npc.y > viewMaxY
+                ) {
+                  continue;
+                }
                 // Base Y at feet position
                 const baseY = npc.y + (npc.height || 64);
                 pushYSort('npc', null, 0, 0, npc, null, null, baseY);
@@ -7037,7 +7049,15 @@ class RPGApplication {
                 : (this.multiplayerClient.simulatedBots || []);
               for (const rp of listToSort) {
                 if (!rp || rp.isMounted) continue;
-                const baseY = (rp.y || 0) + 64 * (rp.scale || 1.0);
+                const rpx = rp.x || 0;
+                const rpy = rp.y || 0;
+                if (
+                  rpx < viewMinX || rpx > viewMaxX ||
+                  rpy < viewMinY || rpy > viewMaxY
+                ) {
+                  continue;
+                }
+                const baseY = rpy + 64 * (rp.scale || 1.0);
                 pushYSort('remote_player', null, 0, 0, rp, null, null, baseY);
               }
             }

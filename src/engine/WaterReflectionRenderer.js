@@ -213,7 +213,19 @@ export class WaterReflectionRenderer {
    */
   renderNPCReflections(ctx, tileMap, assetLoader, camera, isEditor, timeSec, renderContext = {}) {
     if (!isEditor && renderContext?.npcManager) {
+      const camX = camera?.x || 0;
+      const camY = camera?.y || 0;
+      const camW = camera?.viewportWidth || 800;
+      const camH = camera?.viewportHeight || 600;
+      const camZ = camera?.zoom || 1.0;
+      const margin = 180;
+      const minX = camX - margin;
+      const maxX = camX + (camW / camZ) + margin;
+      const minY = camY - margin;
+      const maxY = camY + (camH / camZ) + margin;
+
       for (const npc of renderContext.npcManager.getEntities()) {
+        if (npc.x < minX || npc.x > maxX || npc.y < minY || npc.y > maxY) continue;
         const tx = Math.floor(npc.x / 64);
         const ty = Math.floor(npc.y / 64);
         if (!this.hasNeighborWater(tileMap, tx, ty)) continue;

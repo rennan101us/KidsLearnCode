@@ -47,19 +47,41 @@ export const defaultAdventurerLook = {
   color: islandColorStart + adventurerHairColor,
 };
 
+const FIELD_KEYS = Object.keys(playerFields);
+const HEX_KEYS = [
+  'skin', 'color', 'eyes', 'nose', 'mouth', 'cheek', 'top', 'trim', 'bottom',
+  'shoe', 'laces', 'glasses', 'lens', 'hat', 'neckwear', 'bag', 'waist', 'badge', 'wrists',
+];
+const HEX_RE = /^#[a-f0-9]{6}$/i;
+
 // Only known choices and literal colours may reach inline SVG from a saved profile.
 export function playerLook(saved = {}) {
   const look = preset(0);
-  for (const [key, labels] of Object.entries(playerFields)) {
+  for (const key of FIELD_KEYS) {
+    const labels = playerFields[key];
     const n = saved[key];
     look[key] = Number.isInteger(n) && n >= 0 && n < labels.length - 1 ? n : 0;
   }
-  for (const key of ['skin','color','eyes','nose','mouth','cheek','top','trim','bottom','shoe','laces','glasses','lens','hat','neckwear','bag','waist','badge','wrists']) {
+  for (const key of HEX_KEYS) {
     const value = saved[key + 'Hex'];
-    if (typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value)) look[key + 'Hex'] = value;
+    if (typeof value === 'string' && HEX_RE.test(value)) look[key + 'Hex'] = value;
   }
   look.opacity = Number.isFinite(saved.opacity) ? Math.max(0, Math.min(1, saved.opacity)) : 0;
   return look;
+}
+
+function lookCacheId(saved) {
+  if (!saved || typeof saved !== 'object') return 'default';
+  let out = '';
+  for (let i = 0; i < FIELD_KEYS.length; i++) {
+    const k = FIELD_KEYS[i];
+    out += (saved[k] ?? 0) + ',';
+  }
+  for (let i = 0; i < HEX_KEYS.length; i++) {
+    const v = saved[HEX_KEYS[i] + 'Hex'];
+    out += (v || '') + ',';
+  }
+  return out + (saved.opacity ?? 0);
 }
 
 export function randomLook() {
@@ -67,31 +89,94 @@ export function randomLook() {
     [key, Math.floor(Math.random() * (labels.length - 1))]));
 }
 
-// Share decoded frames between the creator, passport and game. Keep the last
-// ready pose on screen while the browser decodes the next vector frame.
+// Runtime frame cadence: keeps blink window (t in [0.73, 0.78) hits 12/16 = 0.75)
+// and smooth walk cycle while cutting rasterized frames by >3x compared to export cadence.
+const RUNTIME_STATES = {
+  idle: [16, states.idle[1]],
+  walk: [12, states.walk[1]],
+  riding: [1, 0],
+};
+
+// Share pre-rasterized bitmap frames between the creator, passport and game.
+// Storing offscreen <canvas> bitmaps avoids re-rasterizing complex SVG gradients every frame.
+const MAX_CACHED_FRAMES = 1400;
+const MAX_CONCURRENT_DECODES = 6;
+const MAX_DECODES_PER_TICK = 3;
 const frames = new Map();
+const pendingFrames = new Set();
 const lastReady = new Map();
-export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
-  const pose = state === 'run' ? 'walk' : Object.hasOwn(states, state) ? state : 'idle';
-  const [count, duration] = states[pose];
-  const frame = duration ? Math.floor(time * (state === 'run' ? 1.5 : 1) / duration * count) % count : 0;
-  const look = playerLook(saved);
-  const id = JSON.stringify(look);
-  const key = [id, direction, pose, frame].join(':');
-  let img = frames.get(key);
-  if (!img) {
-    img = new Image();
-    const url = URL.createObjectURL(new Blob([svg(draw(look, direction, pose, frame / count))], {type:'image/svg+xml'}));
-    img.onload = img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
-    if (frames.size >= 320) frames.delete(frames.keys().next().value);
-    frames.set(key, img);
+let decodeTickTime = 0;
+let decodesThisTick = 0;
+
+function touchLRU(map, key, value, maxSize) {
+  if (map.has(key)) map.delete(key);
+  else if (map.size >= maxSize) map.delete(map.keys().next().value);
+  map.set(key, value);
+}
+
+function scheduleFrameDecode(key, saved, canonicalDir, pose, progress, bitmapSize) {
+  if (pendingFrames.has(key) || pendingFrames.size >= MAX_CONCURRENT_DECODES) return;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (now - decodeTickTime > 12) {
+    decodeTickTime = now;
+    decodesThisTick = 0;
   }
-  if (img.complete && img.naturalWidth) {
-    if (!lastReady.has(id) && lastReady.size >= 32) lastReady.delete(lastReady.keys().next().value);
-    lastReady.set(id, img);
-  } else img = lastReady.get(id);
-  if (!img) return;
+  if (decodesThisTick >= MAX_DECODES_PER_TICK) return;
+  decodesThisTick++;
+  pendingFrames.add(key);
+
+  const look = playerLook(saved);
+  const img = new Image();
+  const url = URL.createObjectURL(
+    new Blob([svg(draw(look, canonicalDir, pose, progress))], { type: 'image/svg+xml' }),
+  );
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    pendingFrames.delete(key);
+    if (typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmapSize;
+      canvas.height = bitmapSize;
+      const bctx = canvas.getContext('2d');
+      if (bctx) {
+        bctx.drawImage(img, 0, 0, bitmapSize, bitmapSize);
+        touchLRU(frames, key, canvas, MAX_CACHED_FRAMES);
+        return;
+      }
+    }
+    touchLRU(frames, key, img, MAX_CACHED_FRAMES);
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    pendingFrames.delete(key);
+  };
+  img.src = url;
+}
+
+export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
+  const pose = state === 'run' ? 'walk' : Object.hasOwn(RUNTIME_STATES, state) ? state : 'idle';
+  const [count, duration] = RUNTIME_STATES[pose];
+  const frame = duration ? Math.floor(time * (state === 'run' ? 1.5 : 1) / duration * count) % count : 0;
+  // West is an exact horizontal mirror of east in Arcos.js; reuse east bitmaps to cut cache usage by 25%.
+  const isWest = direction === 'west';
+  const canonicalDir = isWest ? 'east' : direction;
+  const bitmapSize = scale > 0.6 ? 256 : 160;
+  const id = lookCacheId(saved);
+  const key = `${id}:${canonicalDir}:${pose}:${frame}:${bitmapSize}`;
+
+  let bitmap = frames.get(key);
+  if (bitmap) {
+    // Refresh LRU recency on hit
+    frames.delete(key);
+    frames.set(key, bitmap);
+    touchLRU(lastReady, `${id}:${canonicalDir}`, bitmap, 128);
+    touchLRU(lastReady, id, bitmap, 64);
+  } else {
+    scheduleFrameDecode(key, saved, canonicalDir, pose, frame / count, bitmapSize);
+    bitmap = lastReady.get(`${id}:${canonicalDir}`) || lastReady.get(id);
+  }
+  if (!bitmap) return;
+
   const s = scale * 265 / 224;
   ctx.save();
   ctx.translate(x, y);
@@ -101,7 +186,8 @@ export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
     ctx.ellipse(0, 261 * scale, 46 * scale, 8 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (isWest) ctx.scale(-1, 1);
   const jump = state === 'celebrate' ? Math.abs(Math.sin(time * 6)) * 15 : 0;
-  ctx.drawImage(img, -128*s, -(18+jump)*s, 256*s, 256*s);
+  ctx.drawImage(bitmap, -128 * s, -(18 + jump) * s, 256 * s, 256 * s);
   ctx.restore();
 }
