@@ -1,0 +1,311 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 432" width="960" height="432">
+  <title>Bambu, o Engenheiro — vistas sul, leste, norte e oeste</title>
+  <defs>
+    <g id="bota-frontal">
+      <path fill="#54331f" d="M49 346Q55 337 102 344L105 372Q106 382 104 389C110 395 111 407 108 414H44C41 401 44 392 51 384Z"/>
+      <path fill="#78492d" d="M49 354Q74 358 104 352L105 369Q90 376 51 370Z"/>
+      <path fill="#6a4129" d="M47 394C55 383 70 381 79 382C98 382 109 392 109 406Q89 413 44 409Z"/>
+      <path fill="#e1a75e" fill-rule="evenodd" d="M59 369Q60 365 65 366L88 368Q93 369 92 373L90 385Q85 385 82 388Q68 382 56 382ZM65 372L63 378Q74 378 84 382L86 374Z"/>
+      <path fill="#d09860" d="M43 405Q73 410 110 404L111 413Q109 417 99 417L94 415L90 418Q67 420 47 416Q42 415 43 405Z"/>
+    </g>
+    <g id="bolso-frontal">
+      <path fill="#97592f" d="M56 299L83 308L75 337Q73 344 58 343L48 340Q44 336 47 326Z"/>
+      <path fill="#aa6936" d="M55 299Q65 295 85 305L81 312Q77 319 61 315Q48 311 55 299Z"/>
+      <circle cx="65" cy="308" r="2.8" fill="#6f4329"/>
+    </g>
+    <g id="perna-frontal">
+      <use href="#bota-frontal"/>
+      <path fill="#653b22" d="M56 276Q76 270 119 287L116 309L111 341Q110 354 102 357Q77 362 57 353Q49 349 48 340L51 312Z"/>
+      <path fill="#52321e" d="M108 288L120 287L116 318L112 342Q109 354 101 356Q83 360 69 356Q95 350 95 336Z"/>
+      <use href="#bolso-frontal"/>
+    </g>
+    <g id="perna-costas">
+      <path fill="#54341f" d="M48 351Q74 340 103 351L106 374Q110 399 108 414L45 414Q40 402 47 377Z"/>
+      <path fill="#6b4128" d="M48 351Q78 352 103 349L105 369Q83 376 47 368ZM46 390Q75 396 108 388L109 411Q75 417 43 409Z"/>
+      <path fill="#cf955a" d="M43 405Q74 410 109 405L109 415Q87 421 45 416Q41 414 43 405Z"/>
+      <path fill="#754628" d="M57 276L120 283L115 312Q111 330 111 343Q110 353 103 357Q84 363 60 356Q49 352 48 342L51 309Z"/>
+      <path fill="#58361f" d="M117 282L112 328Q109 352 102 357Q85 361 74 357Q96 350 97 335L97 311Z"/>
+      <use href="#bolso-frontal"/>
+    </g>
+    <g id="braco-frontal">
+      <path fill="#ffc58f" d="M46 239Q60 239 61 258L49 271Q51 280 44 289Q39 297 31 290Q24 302 14 294C6 288 9 278 13 272Q19 263 30 258Z"/>
+      <path fill="#eea873" d="M30 258L46 239Q59 242 61 256L51 269Q44 260 30 258Z"/>
+      <path fill="#af4a17" d="M69 207Q78 217 71 237Q71 249 54 263Q46 266 27 251Q25 244 31 234Q32 225 44 223Q52 211 69 207Z"/>
+      <path fill="#91390f" d="M70 229Q70 248 54 263Q49 266 44 262Q48 256 48 251Q43 244 30 245Q34 238 42 240Q54 245 61 252Q67 242 70 229Z"/>
+    </g>
+    <g id="gola-frontal">
+      <path fill="#edc184" d="M87 180L153 180Q159 184 158 200Q155 212 121 216Q95 216 84 204Q81 198 87 180Z"/>
+      <path fill="#ffe4af" d="M88 180Q113 186 150 180Q158 183 154 201Q150 211 122 213Q97 214 86 201Q84 189 88 180Z"/>
+      <path fill="none" stroke="#e8bd80" stroke-width="2.4" d="M95 184Q91 192 95 207M107 187Q103 197 108 211M121 187Q119 199 121 212M135 186Q138 196 136 210M148 183Q151 191 148 205"/>
+    </g>
+    <g id="bolsa">
+      <path fill="#a96b32" d="M63 266Q80 261 107 269L104 298Q102 309 91 309L67 305Q59 303 60 293Z"/>
+      <path fill="#cb8942" d="M65 268L106 273L101 300Q100 307 93 307L67 302Q61 301 62 292Z"/>
+      <path fill="#a56a33" d="M63 274Q82 284 106 276L104 283Q79 292 62 282Z"/>
+      <path fill="#ce914a" d="M63 264Q77 267 107 269L106 278Q87 287 65 280Q60 277 63 264Z"/>
+      <circle cx="84" cy="277" r="3" fill="#714425"/>
+    </g>
+    <g id="regua">
+      <rect x="72" y="234" width="20" height="39" rx="2.7" fill="#f4c279" transform="rotate(12 82 254)"/>
+      <path fill="none" stroke="#b8864e" stroke-width="1.5" d="M79 243L89 245M83 250L89 251M77 255L88 257M81 263L86 264"/>
+      <circle cx="79" cy="240" r="1.5" fill="#88592d"/>
+    </g>
+    <g id="lapis-bolsa">
+      <path fill="#ffc328" d="M90 270L94 251L101 253L97 272Z"/>
+      <path fill="#ffe285" d="M94 251L99 245L101 253Z"/>
+      <path fill="#704633" d="M98 247L99 245L100 248Z"/>
+      <path fill="#e39414" d="M94 271L98 252L101 253L97 272Z"/>
+    </g>
+    <g id="chave">
+      <path fill="#858582" d="M151 258L153 228Q144 225 145 218Q145 211 151 209L152 219L159 220L162 210Q168 213 168 219Q168 225 162 228L160 257Z"/>
+      <path fill="#b9b8b0" d="M154 253L157 227Q148 224 148 218Q148 213 151 210L152 219L160 220L164 212Q171 222 161 228L159 254Z"/>
+    </g>
+    <g id="fivela-cinto">
+      <path fill="#bdbab2" fill-rule="evenodd" d="M112 255Q112 251 116 251H133Q138 251 138 256V270Q138 274 133 274H116Q111 274 111 270ZM117 257V268H132V257Z"/>
+      <path stroke="#f0b84d" stroke-width="3.6" stroke-linecap="round" d="M113 262H122"/>
+    </g>
+    <g id="lapis-cabelo">
+      <path fill="#f8c92e" d="M28 126L59 106L65 115L34 135L24 139Z"/>
+      <path fill="#e69d18" d="M32 132L62 111L65 115L34 135L24 139Z"/>
+      <path fill="#ffe0a0" d="M28 126L34 135L24 139Z"/>
+      <path fill="#6a452d" d="M26 134L29 137L24 139Z"/>
+      <path fill="#ffde63" d="M57 107L62 104Q66 103 68 108Q70 111 65 115Z"/>
+    </g>
+    <g id="olho">
+      <ellipse rx="23" ry="25" fill="#fff8e9"/>
+      <path d="M-22 2C-22-14-13-24 0-24C13-24 22-14 22 2" fill="none" stroke="#52301e" stroke-width="2.8" stroke-linecap="round"/>
+      <ellipse cx="4" cy="1" rx="14.5" ry="21" fill="#f6a518"/>
+      <path fill="#b86411" d="M-10 1C-10-12-4-20 4-20C13-20 19-11 18 1Q9-4-10 1Z"/>
+      <ellipse cx="6" cy="-3.5" rx="10.4" ry="15.5" fill="#4e2d1e"/>
+      <ellipse cx="3.5" cy="-13" rx="4.6" ry="5.4" fill="#fffaf0"/>
+    </g>
+    <g id="palpebra">
+      <ellipse rx="24" ry="26" fill="#ffca98"/>
+      <path fill="none" stroke="#713a24" stroke-width="3.4" stroke-linecap="round" d="M-16 2Q0 15 16 2"/>
+    </g>
+    <g id="aros-frente" fill="none" stroke="#55301f" stroke-width="3.6">
+      <path d="M54 128L67 123M113 127Q122 121 131 127M177 123L189 128"/>
+      <ellipse cx="90" cy="126" rx="24" ry="26.5"/>
+      <ellipse cx="155" cy="126" rx="24" ry="26.5"/>
+    </g>
+    <g id="aros-perfil" fill="none" stroke="#55301f" stroke-width="3.5">
+      <path d="M121 127L150 125M189 126L201 126"/>
+      <ellipse cx="170" cy="126" rx="20" ry="26"/>
+      <path d="M201 107Q213 114 210 135"/>
+    </g>
+    <g id="cabelo-silhueta">
+      <path fill="#52301d" d="M27 109Q7 108 8 95Q17 99 29 89Q9 87 10 73Q12 70 15 73Q25 78 37 64Q50 51 67 49Q38 44 51 27Q55 20 65 15Q57 35 75 42Q83 16 111 12Q134 7 151 15Q167 22 174 10Q178 2 183 10Q193 26 183 39Q205 40 215 52Q224 54 230 48Q234 59 224 72Q219 78 210 82Q221 95 230 87Q232 104 211 113Q227 132 212 144Q202 153 190 149Q192 166 174 168Q158 178 143 173Q128 186 110 177Q95 182 81 172Q66 176 56 166Q46 171 37 158Q32 154 28 145Q19 149 17 138Q13 125 27 109Z"/>
+      <path fill="#743f25" d="M8 95Q23 102 44 86Q40 98 28 109Q14 109 8 95ZM210 82Q221 94 230 87Q231 102 211 113Q195 113 192 97ZM36 64Q57 43 91 45Q72 44 65 53Q57 68 39 77Q22 86 10 77Q10 72 14 73Q25 78 36 64ZM52 42Q44 33 63 16Q56 34 76 45Q63 47 52 42ZM180 39Q202 38 214 51Q221 55 230 48Q234 59 224 71Q209 82 193 73L180 66Z"/>
+    </g>
+    <g id="face-frente">
+      <path fill="#ffc892" d="M86 102Q101 70 130 69Q164 68 181 99L186 123Q182 131 188 139Q197 149 186 164Q174 185 143 190Q104 198 74 177Q59 166 59 147L61 127Z"/>
+      <path fill="#ffca98" d="M76 119Q87 87 125 84Q166 80 181 107L184 133Q195 150 181 166Q170 182 142 186Q104 193 77 173Q59 155 76 119Z"/>
+      <path fill="#ffc48e" d="M74 139C66 122 51 118 39 128C25 142 37 161 52 165Q66 169 74 158ZM176 139C185 121 198 121 207 132C221 147 210 161 195 165Q184 169 176 158Z"/>
+      <path fill="#e99466" d="M42 143Q50 129 64 143Q68 149 63 156Q49 155 42 143ZM201 144Q195 132 184 142Q178 151 185 156Q196 155 201 144Z"/>
+      <ellipse cx="76" cy="155" rx="13" ry="10" fill="#f99c85"/>
+      <ellipse cx="169" cy="155" rx="12.5" ry="10" fill="#f99c85"/>
+      <path fill="#e19a69" d="M118 142Q123 139 127 143Q128 146 123 147Q118 146 118 142Z"/>
+      <path fill="#653921" d="M73 99Q80 84 97 88Q105 90 107 97Q88 93 73 99ZM141 96Q147 86 158 87Q171 86 176 98Q161 93 141 96Z"/>
+      <use href="#olho" transform="translate(90 126)"/>
+      <use href="#olho" transform="translate(155 126) scale(-1 1)"/>
+    </g>
+    <g id="franja-frente">
+      <path fill="#784426" d="M31 94Q39 74 59 69Q66 50 89 43Q86 44 101 33Q94 35 83 40Q95 17 123 15Q142 12 155 17Q172 23 176 9Q185 14 184 28Q182 39 171 49Q192 51 199 77Q202 90 213 94Q200 101 185 91Q183 82 161 74Q154 97 130 105Q119 108 109 105Q124 95 123 77Q122 57 109 52Q96 50 87 65Q76 89 68 110Q61 124 51 122Q58 110 57 105Q45 111 33 120Q36 107 44 99Q35 103 31 94Z"/>
+      <path fill="#885131" d="M89 52Q88 29 119 19Q145 10 165 20Q176 22 180 12Q185 32 167 45Q154 52 156 70Q153 91 128 102Q118 107 110 104Q129 90 124 72Q120 55 111 52Q102 48 89 52Z"/>
+      <path fill="#663b23" d="M155 49Q173 47 186 62Q193 71 194 82Q189 80 182 78Q172 72 160 74Q161 62 155 49Z"/>
+      <path fill="#89502e" d="M43 84Q61 64 80 62Q74 79 66 92Q52 90 40 100Q35 101 31 95Z"/>
+    </g>
+    <g id="tronco-frente">
+      <path fill="#b34a15" d="M88 192Q121 196 151 192Q183 199 188 229L180 275Q154 294 121 292Q78 295 57 273L53 231Q61 204 88 192Z"/>
+      <path fill="#973b11" d="M60 225Q70 236 68 261Q91 269 120 268Q151 267 177 259L181 275Q148 294 120 289Q76 293 57 273Z"/>
+      <path fill="#673b25" d="M79 199L90 194Q98 222 97 254L87 263L80 255Q84 229 79 199ZM150 194L161 198Q168 223 167 254L156 260Q157 226 150 194Z"/>
+      <path fill="#60391f" d="M79 263Q120 268 161 262L147 297Q137 310 129 306L121 300Q107 311 93 303Z"/>
+      <path fill="#91562e" d="M56 252Q107 255 181 251L182 270Q131 283 55 270Z"/>
+      <path fill="#ad6b39" d="M55 252Q127 258 181 251L181 258Q131 266 55 260Z"/>
+      <use href="#chave"/>
+      <path fill="#a36a40" d="M150 248Q159 252 172 246L171 290Q170 303 162 301Q152 299 150 296Z"/>
+      <path fill="#ba8350" d="M150 248Q161 252 172 246L171 256Q164 263 150 257Z"/>
+      <path fill="#ac713d" d="M174 253Q180 250 185 253L188 276Q182 282 173 277Z"/>
+      <path fill="#c1874c" d="M175 254Q180 252 185 253L188 263Q182 267 174 262Z"/>
+      <use href="#fivela-cinto"/>
+      <use href="#regua"/>
+      <use href="#lapis-bolsa"/>
+      <use href="#bolsa"/>
+      <use href="#gola-frontal"/>
+    </g>
+    <g id="sul-braco-atras"><use href="#braco-frontal" transform="translate(240) scale(-1 1)"/></g>
+    <g id="sul-perna-atras"><use href="#perna-frontal" transform="translate(240) scale(-1 1)"/></g>
+    <g id="sul-perna-frente"><use href="#perna-frontal"/></g>
+    <g id="sul-corpo"><use href="#tronco-frente"/></g>
+    <g id="sul-cabeca">
+      <use href="#cabelo-silhueta"/>
+      <use href="#face-frente"/>
+      <use href="#aros-frente"/>
+      <use href="#lapis-cabelo" transform="rotate(-14 30 133)"/>
+      <use href="#franja-frente"/>
+    </g>
+    <g id="sul-braco-frente"><use href="#braco-frontal"/></g>
+    <g id="sul-piscada">
+      <use href="#palpebra" transform="translate(90 126)"/>
+      <use href="#palpebra" transform="translate(155 126)"/>
+      <use href="#aros-frente"/>
+    </g>
+    <g id="tronco-perfil">
+      <path fill="#ad4818" d="M103 193Q128 188 152 199Q166 215 171 247L167 279Q151 289 106 284L87 267L90 231Z"/>
+      <path fill="#843b1b" d="M138 199Q152 207 157 234L160 259L147 266Q149 225 131 201Z"/>
+      <path fill="#92552f" d="M89 253Q117 254 168 247L172 266Q132 279 90 273Z"/>
+      <path fill="#af713b" d="M88 254Q117 259 169 249L170 257Q133 269 88 264Z"/>
+      <use href="#fivela-cinto" transform="translate(65 4) scale(.76 .97)"/>
+      <use href="#chave" transform="translate(57 86) scale(.72)"/>
+      <use href="#regua" transform="translate(78 9) rotate(-3 82 254)"/>
+      <use href="#bolsa" transform="translate(90 3) scale(.88 1)"/>
+      <path fill="#e8b67b" d="M101 178Q122 176 154 186Q165 191 157 213L103 206Q91 201 101 178Z"/>
+      <path fill="#ffe3ac" d="M101 180Q129 178 154 188Q162 192 157 207Q145 209 104 204Q98 201 101 180Z"/>
+      <path fill="none" stroke="#e3b980" stroke-width="2.3" d="M110 181Q107 192 110 204M123 181Q121 191 123 206M136 184Q134 194 136 207M149 188Q148 196 149 208"/>
+    </g>
+    <g id="perna-perfil">
+      <path fill="#54321e" d="M97 351L145 351L146 375Q166 375 170 390Q174 400 172 413L83 413Q81 400 87 386Z"/>
+      <path fill="#70452c" d="M91 357L146 358L146 376Q119 376 89 374ZM87 396Q98 383 125 382Q147 380 158 387Q172 394 172 408L84 410Z"/>
+      <path fill="#8a5534" d="M87 388L107 381Q112 387 114 409L84 408Q83 397 87 388Z"/>
+      <path fill="#e0a55f" fill-rule="evenodd" d="M113 368Q113 365 119 366L140 365Q144 365 144 369L143 381Q136 381 133 386Q120 383 112 381ZM120 372L118 377L132 380L138 377L139 371Z"/>
+      <path fill="#cf945a" d="M83 405Q134 413 172 404L173 413Q170 417 153 417L148 415L143 418Q97 421 84 415Z"/>
+      <path fill="#663b21" d="M95 276Q114 272 151 283L153 305Q149 328 150 336Q149 357 137 359Q118 363 95 355Q80 350 82 337Q86 311 95 276Z"/>
+      <path fill="#57341e" d="M151 284L154 306L150 333Q152 353 137 359L111 359Q134 352 131 336Q131 307 137 288Z"/>
+      <path fill="#975a31" d="M94 297Q114 298 133 304L132 331Q132 344 119 345L94 341Q85 340 86 330Z"/>
+      <path fill="#a96a3a" d="M94 297Q105 291 133 302L132 313Q124 322 93 314Q88 311 94 297Z"/>
+      <circle cx="111" cy="310" r="3.1" fill="#744525"/>
+    </g>
+    <g id="braco-perfil">
+      <path fill="#ffc891" d="M105 243Q115 239 129 248L132 266Q145 279 141 294Q138 309 122 308Q107 308 104 298Q98 295 98 287L101 268Z"/>
+      <path fill="#e99d68" d="M104 251Q119 244 131 254L132 268Q117 255 101 268Z"/>
+      <path fill="#b74e19" d="M114 200Q132 202 137 221L141 248Q139 255 130 262Q117 250 100 256L94 258Q86 247 94 239L97 219Q100 203 114 200Z"/>
+      <path fill="#91390f" d="M134 219Q141 235 141 248Q139 255 130 262Q117 251 100 256L94 258Q94 245 105 244Q120 244 131 251Q136 243 134 219Z"/>
+    </g>
+    <g id="cabelo-perfil">
+      <path fill="#53301e" d="M26 107Q7 106 8 90Q19 100 34 83Q27 73 44 61Q52 55 68 52Q43 51 36 44Q27 34 40 24Q43 21 48 20Q43 36 56 39Q64 16 89 14Q98 13 104 15L97 23Q126 5 148 13Q161 16 173 26Q193 34 210 31Q220 28 215 42Q212 47 206 52Q220 63 216 72Q222 82 230 81Q230 93 221 100Q213 107 196 103L180 111Q154 128 142 146Q130 157 128 174Q114 184 102 178Q84 187 75 176Q67 178 58 169Q45 171 41 159Q30 162 26 149Q7 151 11 137Q3 126 20 122Q14 116 26 107Z"/>
+      <path fill="#784327" d="M9 90Q22 102 41 79Q34 77 49 62Q59 53 82 48Q56 51 50 44Q35 39 47 20Q45 35 56 39Q63 16 101 14L91 27Q121 7 146 13Q160 16 171 26Q192 34 212 31Q220 27 215 40Q212 47 204 51Q218 61 216 72Q221 82 230 81Q229 95 218 100Q205 107 192 97L175 89Q160 82 144 88Q125 100 113 117Q90 128 72 126Q77 117 76 112Q62 121 43 117Q26 120 19 115Q24 110 41 102Q11 108 9 90Z"/>
+      <path fill="#633920" d="M52 58Q76 43 102 44Q91 41 79 43Q88 28 120 24Q150 21 167 34Q148 29 132 35Q97 43 90 59Q80 54 52 58Z"/>
+    </g>
+    <g id="face-perfil">
+      <path fill="#ffca98" d="M117 110Q125 72 153 65Q181 64 191 93Q196 106 195 120L205 131Q210 137 201 143Q205 153 195 167Q181 185 155 184Q133 187 119 175Q107 170 100 161Q82 162 79 147Q77 133 87 128Q101 121 109 133Z"/>
+      <path fill="#ffc08a" d="M185 104Q192 104 195 117L205 131Q209 137 202 142Q195 145 194 140Q190 134 186 133Z"/>
+      <path fill="#e99b6c" d="M87 142Q94 128 106 138Q112 146 109 152Q100 161 91 152Z"/>
+      <path fill="#f89c84" d="M156 145Q167 146 170 155Q170 163 158 166Q146 166 143 158Q140 151 156 145Z"/>
+      <path fill="#653821" d="M154 95Q158 81 171 84Q181 86 183 95Q170 90 154 95Z"/>
+      <use href="#olho" transform="translate(170 126) scale(.83 1)"/>
+      <use href="#aros-perfil"/>
+    </g>
+    <g id="franja-perfil">
+      <path fill="#80492b" d="M77 108Q82 89 102 85Q108 69 134 65Q144 43 173 48Q193 47 205 54Q219 62 217 74Q219 81 230 81Q228 97 213 101Q207 105 192 100Q184 91 183 79Q179 66 166 59Q154 58 148 70Q140 81 143 93Q144 109 130 116Q116 120 109 129Q109 116 115 104Q99 114 77 108Z"/>
+      <path fill="#8a5230" d="M134 65Q147 43 176 48Q203 48 213 63Q203 59 192 64Q184 66 180 69Q168 54 158 61Q150 64 144 83L140 90Q141 76 134 65Z"/>
+    </g>
+    <g id="leste-braco-atras"><use href="#braco-perfil" transform="translate(38 17) scale(.87 .92)"/></g>
+    <g id="leste-perna-atras"><use href="#perna-perfil" transform="translate(24 18) scale(.90 .95)"/></g>
+    <g id="leste-perna-frente"><use href="#perna-perfil"/></g>
+    <g id="leste-corpo"><use href="#tronco-perfil"/></g>
+    <g id="leste-cabeca">
+      <use href="#cabelo-perfil"/>
+      <use href="#face-perfil"/>
+      <use href="#lapis-cabelo" transform="translate(35 1) rotate(-9 60 120) scale(1.18 1)"/>
+      <use href="#franja-perfil"/>
+    </g>
+    <g id="leste-braco-frente"><use href="#braco-perfil"/></g>
+    <g id="leste-piscada">
+      <use href="#palpebra" transform="translate(170 126) scale(.82 .98)"/>
+      <use href="#aros-perfil"/>
+    </g>
+    <g id="tronco-costas">
+      <path fill="#b44c16" d="M87 189Q115 196 150 189Q177 197 186 219L177 268Q155 286 120 286Q86 289 60 268L54 222Q62 203 87 189Z"/>
+      <path fill="#953d15" d="M61 221Q69 237 71 254Q91 252 121 263Q149 255 169 251L180 228L177 271Q144 285 118 284Q87 286 61 268Z"/>
+      <path fill="#6b3e26" d="M80 193L93 191Q123 222 166 254L159 272Q110 234 80 193Z"/>
+      <path fill="#78482b" d="M147 191L160 195Q139 231 79 272L73 256Q116 225 147 191Z"/>
+      <path fill="none" stroke="#d9a35e" stroke-width="3.2" stroke-linecap="round" d="M112 230Q106 241 117 244Q122 244 123 242Q129 247 134 241Q135 236 133 232"/>
+      <path fill="#684126" d="M76 273Q117 276 161 271L150 302Q136 308 120 303Q99 310 84 299Z"/>
+      <path fill="#87542d" d="M57 266Q106 274 181 266L181 283Q111 291 57 282Z"/>
+      <path fill="#ca8a47" d="M57 267Q123 273 181 266L180 277Q113 287 57 279Z"/>
+      <path fill="#a96b39" d="M171 271Q178 273 186 269L185 292Q181 299 172 293L169 287Z"/>
+      <path fill="#be8149" d="M170 270L186 269L187 278Q179 283 170 278Z"/>
+      <use href="#gola-frontal" transform="translate(4 -2) scale(.97 1)"/>
+    </g>
+    <g id="cabelo-costas">
+      <path fill="#ffc28f" d="M54 140Q32 130 32 145Q33 166 61 166ZM185 139Q206 134 208 147Q206 166 182 167Z"/>
+      <path fill="#512f1d" d="M29 111Q9 107 9 93Q21 98 36 83Q12 83 10 65Q12 60 15 64Q24 70 39 57Q51 45 62 44Q52 33 61 18Q64 11 68 12Q70 26 87 23Q113 15 137 14Q163 12 176 24Q184 28 186 37Q192 25 180 17Q180 12 186 16Q204 25 202 43Q200 51 194 55Q215 62 222 75Q229 77 231 71Q235 84 224 93Q220 96 213 99Q225 110 228 106Q229 119 214 124Q224 135 212 144Q207 148 200 145Q202 163 187 166Q189 173 176 175Q167 183 154 176Q143 187 120 178Q109 188 93 181Q85 184 73 177Q57 183 48 174Q63 172 55 165Q35 163 39 149Q17 153 17 138Q12 128 29 111Z"/>
+      <path fill="#7d4728" d="M13 94Q27 96 48 77Q37 81 30 77Q19 77 11 69Q10 63 14 64Q25 70 39 57Q54 46 62 44Q52 30 62 17Q65 11 68 12Q69 26 89 22Q123 13 140 14Q171 15 184 40Q190 32 179 17Q182 12 187 17Q204 25 202 43Q200 52 194 55Q215 62 222 75Q227 80 231 72Q235 85 224 93Q218 98 213 98Q216 105 226 106Q222 111 211 110Q198 106 190 98Q198 117 186 128Q176 135 161 128Q168 115 164 101Q158 116 143 115Q137 132 148 141Q126 153 107 137Q91 125 86 112Q78 129 85 138Q61 132 55 118Q53 106 58 93Q46 98 38 109Q15 108 13 94Z"/>
+      <path fill="#86502f" d="M58 45Q72 25 102 23Q143 14 171 30Q178 36 182 47Q170 37 151 40Q133 44 119 63Q111 50 92 55Q77 60 67 80Q58 92 49 96Q48 81 64 65Q52 71 42 73Q48 61 58 55L84 49Q73 49 58 45Z"/>
+      <path fill="#6b3c23" d="M151 55Q174 57 182 74Q188 83 184 100Q176 97 169 92Q165 119 147 129Q155 117 154 100Q163 79 151 55Z"/>
+    </g>
+    <g id="norte-braco-atras"><use href="#braco-frontal" transform="translate(240) scale(-1 1)"/></g>
+    <g id="norte-perna-atras"><use href="#perna-costas" transform="translate(240) scale(-1 1)"/></g>
+    <g id="norte-perna-frente"><use href="#perna-costas"/></g>
+    <g id="norte-corpo"><use href="#tronco-costas"/></g>
+    <g id="norte-cabeca"><use href="#cabelo-costas"/></g>
+    <g id="norte-braco-frente"><use href="#braco-frontal"/></g>
+
+    <g id="oeste-braco-atras" transform="translate(240) scale(-1 1)"><use href="#leste-braco-atras"/></g>
+    <g id="oeste-perna-atras" transform="translate(240) scale(-1 1)"><use href="#leste-perna-atras"/></g>
+    <g id="oeste-perna-frente" transform="translate(240) scale(-1 1)"><use href="#leste-perna-frente"/></g>
+    <g id="oeste-corpo" transform="translate(240) scale(-1 1)"><use href="#tronco-perfil"/></g>
+    <g id="oeste-cabeca" transform="translate(240) scale(-1 1)">
+      <use href="#cabelo-perfil"/>
+      <use href="#face-perfil"/>
+      <use href="#franja-perfil"/>
+    </g>
+    <g id="oeste-braco-frente" transform="translate(240) scale(-1 1)"><use href="#leste-braco-frente"/></g>
+    <g id="oeste-piscada" transform="translate(240) scale(-1 1)"><use href="#leste-piscada"/></g>
+
+    <g id="sul-boca-fechada">
+      <path fill="none" stroke="#a74f34" stroke-linecap="round" stroke-width="2.8" d="M108 156Q121 166 135 156"/>
+    </g>
+    <g id="sul-boca-aberta">
+      <path fill="#a7482c" d="M106 153Q122 161 137 153Q137 162 131 168Q124 177 116 173Q107 169 106 153Z"/>
+      <path fill="#f37d64" d="M111 168Q121 158 132 166Q128 174 121 174Q116 174 111 168Z"/>
+      <path fill="#fff0ce" d="M107 154Q121 160 136 154Q133 160 121 160Q111 159 107 154Z"/>
+    </g>
+    <g id="leste-boca-fechada">
+      <path fill="none" stroke="#a74f34" stroke-linecap="round" stroke-width="2.8" d="M183 156Q188 161 195 161"/>
+    </g>
+    <g id="leste-boca-aberta">
+      <path fill="#a7482c" d="M182 155Q189 156 198 158Q194 169 188 167Q183 165 182 155Z"/>
+      <path fill="#f37d64" d="M186 164Q190 160 194 164Q191 169 186 164Z"/>
+      <path fill="#fff0ce" d="M184 156L197 158Q193 161 185 159Z"/>
+    </g>
+    <g id="oeste-boca-fechada" transform="translate(240) scale(-1 1)"><use href="#leste-boca-fechada"/></g>
+    <g id="oeste-boca-aberta" transform="translate(240) scale(-1 1)"><use href="#leste-boca-aberta"/></g>
+  </defs>
+
+  <g id="vista-sul">
+    <use href="#sul-perna-atras"/>
+    <use href="#sul-perna-frente"/>
+    <use href="#sul-braco-atras"/>
+    <use href="#sul-corpo"/>
+    <use href="#sul-braco-frente"/>
+    <use href="#sul-cabeca"/>
+    <use href="#sul-boca-fechada"/>
+  </g>
+  <g id="vista-leste" transform="translate(240)">
+    <use href="#leste-braco-atras"/>
+    <use href="#leste-perna-atras"/>
+    <use href="#leste-perna-frente"/>
+    <use href="#leste-corpo"/>
+    <use href="#leste-braco-frente"/>
+    <use href="#leste-cabeca"/>
+    <use href="#leste-boca-fechada"/>
+  </g>
+  <g id="vista-norte" transform="translate(480)">
+    <use href="#norte-perna-atras"/>
+    <use href="#norte-perna-frente"/>
+    <use href="#norte-braco-atras"/>
+    <use href="#norte-corpo"/>
+    <use href="#norte-braco-frente"/>
+    <use href="#norte-cabeca"/>
+  </g>
+  <g id="vista-oeste" transform="translate(720)">
+    <use href="#oeste-braco-atras"/>
+    <use href="#oeste-perna-atras"/>
+    <use href="#oeste-perna-frente"/>
+    <use href="#oeste-corpo"/>
+    <use href="#oeste-braco-frente"/>
+    <use href="#oeste-cabeca"/>
+    <use href="#oeste-boca-fechada"/>
+  </g>
+</svg>

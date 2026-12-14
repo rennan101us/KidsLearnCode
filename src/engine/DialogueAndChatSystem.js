@@ -458,7 +458,9 @@ export class DialogueAndChatSystem {
       speaker: this.speakerMeta,
       fullText: pageText,
       displayedText: '',
-      isFinished: false
+      isFinished: false,
+      syllableAt: -Infinity,
+      syllableStrength: 0
     };
 
     this.typewriterIndex = 0;
@@ -472,6 +474,10 @@ export class DialogueAndChatSystem {
         
         // Cozy Animalese sound every 2 non-whitespace characters
         if (this.typewriterIndex % 2 === 0 && /\S/.test(nextChar)) {
+          if (/[\p{L}\p{N}]/u.test(nextChar)) {
+            this.activeDialogue.syllableAt = performance.now();
+            this.activeDialogue.syllableStrength = /[aeiouáéíóúâêôãõ]/i.test(nextChar) ? 1 : 0.68;
+          }
           this.playACBlip(this.speakerMeta.pitch || 520);
         }
         this.typewriterIndex++;
@@ -479,6 +485,14 @@ export class DialogueAndChatSystem {
         this.finishCurrentPageTyping();
       }
     }, 42);
+  }
+
+  getSpeechMouth(npcId) {
+    const page = this.activeDialogue;
+    if (!page || page.isFinished || this.activeNpc?.id !== npcId) return 0;
+    const elapsed = performance.now() - page.syllableAt;
+    const envelope = Math.max(0, Math.min(elapsed / 14, (76 - elapsed) / 46, 1));
+    return envelope * page.syllableStrength;
   }
 
   finishCurrentPageTyping() {

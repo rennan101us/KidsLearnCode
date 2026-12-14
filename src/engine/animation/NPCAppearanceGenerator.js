@@ -37,6 +37,7 @@ export const MASTER_NPC_CONFIGS = {
   npc_monkey_builder: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Bambu',
+    artwork: 'bambu',
     gender: 'male',
     skinTone: '#ffd0a8',
     skinShadow: '#e0ae82',

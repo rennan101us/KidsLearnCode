@@ -10,6 +10,7 @@
  */
 
 import { SkeletonRig } from './SkeletonRig.js';
+import { BambuRenderer } from './BambuRenderer.js';
 import { DEFAULT_AVATAR_CONFIG } from './AvatarConfig.js';
 import {
   SVG_HEADS,
@@ -85,6 +86,7 @@ function getBlinkFactor(time, seed = 0) {
 export class ModularAvatarRenderer {
   constructor() {
     this.rig = new SkeletonRig();
+    this.bambuRenderer = new BambuRenderer();
     this.pathCache = new Map();
     this.svgImageCache = new Map();
   }
@@ -117,8 +119,11 @@ export class ModularAvatarRenderer {
    * @param {number} time - Tempo decorrido em segundos
    * @param {Object} config - Configuração do avatar
    * @param {number} scale - Escala global do avatar
+   * @param {Object} animation - Ciclo, peso da caminhada e abertura da boca do SVG personalizado
    */
-  render(ctx, x, y, direction = 'south', state = 'idle', time = 0, config = DEFAULT_AVATAR_CONFIG, scale = 1.0) {
+  render(ctx, x, y, direction = 'south', state = 'idle', time = 0, config = DEFAULT_AVATAR_CONFIG, scale = 1.0, animation = null) {
+    if (config.artwork === 'bambu' && this.bambuRenderer.render(ctx, x, y, direction, state, time, scale, animation)) return;
+
     const isWest = direction === 'west';
     const effectiveDir = isWest ? 'east' : direction;
     const pose = this.rig.evaluate(state, direction, time);

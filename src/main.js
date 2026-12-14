@@ -173,7 +173,7 @@ class RPGApplication {
     this.mobileControls = new MobileTouchControls(this);
     this.ySortPool = []; // Reusable object pool to achieve zero GC allocation in render loop
     this.lastRenderTimestamp = performance.now();
-    this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
+    this.npcManager = new NPCManager(this.tileMap, this.assetLoader, this.dialogueSystem);
     this.battleArena = new BattleArenaManager();
     this.farmingSystem = new FarmingSystem();
     this.footprintSystem = new FootprintSystem();
