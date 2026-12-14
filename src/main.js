@@ -648,17 +648,11 @@ class RPGApplication {
     // Sincroniza visibilidade de controles admin e modo
     this.updateAdminAndModeUI();
 
-    // Periodic background auto-save (every 60 seconds, non-forced so cloud only writes when state actually changed)
+    // Periodic background auto-save (every 60 seconds — local IndexedDB only, zero Firestore writes)
     setInterval(() => this.saveGameToStorage(false), 60000);
 
-    // Auto-save on page unload/close/hide (also flushes any pending debounced Admin global map publish)
+    // Auto-save locally on page unload/close/hide (Firestore sync is manual via header Save button)
     const flushOnLeave = () => {
-      if (this._pendingGlobalMapData && this.isAdminUser?.()) {
-        clearTimeout(this._globalMapPublishTimer);
-        const pendingMap = this._pendingGlobalMapData;
-        this._pendingGlobalMapData = null;
-        this.supabaseClient?.saveGlobalWorldMap?.(pendingMap);
-      }
       this.saveGameToStorage(false);
     };
     window.addEventListener('beforeunload', flushOnLeave);
@@ -2400,12 +2394,6 @@ class RPGApplication {
 
     btnPlay.addEventListener('click', () => {
       const wasEditing = this.mode === 'edit';
-      if (wasEditing && this._pendingGlobalMapData && this.isAdminUser?.()) {
-        clearTimeout(this._globalMapPublishTimer);
-        const pendingMap = this._pendingGlobalMapData;
-        this._pendingGlobalMapData = null;
-        this.supabaseClient?.saveGlobalWorldMap?.(pendingMap);
-      }
       this.mode = 'play';
       this.rewardBubbleSystem?.flushAndStop();
       this.player.resetKeys();
@@ -2627,6 +2615,18 @@ class RPGApplication {
 
     // Map Save / Load JSON
     document.getElementById('btn-save-json')?.addEventListener('click', () => this.exportMapJSON());
+    // Manual Cloud Save Button (Local-First + On-Demand Firestore Sync)
+    document.getElementById('btn-manual-save-cloud')?.addEventListener('click', () => {
+      this.saveGameToCloudManual();
+    });
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
+        e.preventDefault();
+        this.saveGameToCloudManual();
+      }
+    });
     const fileInput = document.getElementById('file-input-json');
     document.getElementById('btn-load-json')?.addEventListener('click', () => fileInput?.click());
     fileInput?.addEventListener('change', (e) => this.importMapJSON(e));
@@ -3046,8 +3046,8 @@ class RPGApplication {
     }, 250);
   }
 
-  async saveGameToStorage(instant = false, broadcastMap = false) {
-    if (!this.isGameLoaded) return;
+  async saveGameToStorage(instant = false, broadcastMap = false, { syncCloud = false } = {}) {
+    if (!this.isGameLoaded) return { success: false, reason: 'not_loaded' };
     try {
       const isIndoorNow = Boolean(this.indoorSceneManager?.isIndoor);
       if (isIndoorNow && this.indoorSceneManager.activeSceneId) {
@@ -3114,42 +3114,26 @@ class RPGApplication {
         if (resOrg?.success) {
           this.updateSaveIndicator('saved', 'Ilha do Filho');
         }
-        return;
+        return resOrg || { success: false };
       }
 
       // Proteção P2P: quando visitando a ilha de um amigo, não sobrescreve o save local/nuvem com o mapa do Host
       if (this.firebaseClient?.isVisitingFriendIsland) {
-        return;
+        return { success: true, skipped: 'visiting_friend_island' };
       }
 
+      // 1. Persistência contínua 100% local no IndexedDB (sem custo/cota no Firestore)
       const res = await this.storageManager.saveGame(payload);
-      if (res && res.success) {
-        const isCloudActive = this.supabaseClient && !this.supabaseClient.user?.isGuest;
-        const engineLabel = isCloudActive ? 'Firebase Cloud' : (res.storage || 'IndexedDB');
-        this.updateSaveIndicator('saved', engineLabel);
-      } else {
-        this.updateSaveIndicator('error');
-      }
 
-      // Apenas a conta de Admin publica alterações na Ilha Oficial (com debounce de 15s para evitar tempestade de writes no Editor!)
+      // 2. Edições de mapa do Admin ficam enfileiradas para publicação manual ao clicar em Salvar
       if (!isIndoorNow && (broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
         this.hasUnsavedMapChanges = false;
         this.supabaseClient.broadcastMapUpdate(mapData);
         if (this.isAdminUser?.()) {
           this._pendingGlobalMapData = mapData;
-          clearTimeout(this._globalMapPublishTimer);
-          this._globalMapPublishTimer = setTimeout(() => {
-            const toPublish = this._pendingGlobalMapData;
-            this._pendingGlobalMapData = null;
-            if (toPublish) {
-              this.supabaseClient?.saveGlobalWorldMap?.(toPublish);
-            }
-          }, 15000);
         }
       }
 
-      // Sincroniza com o Banco de Dados Dedicado (Sem limite de cota)
-      // Safeguard: nunca sobrescrever save na nuvem antes de concluir o carregamento inicial da conta neste dispositivo
       const currentAuthUid = this.supabaseClient?.user?.id || null;
       const canSyncCloud = Boolean(
         this.supabaseClient &&
@@ -3157,47 +3141,145 @@ class RPGApplication {
         this.supabaseClient.isValidUUID?.(currentAuthUid) &&
         this._cloudSaveLoadedForUid === currentAuthUid
       );
-      if (canSyncCloud) {
-        clearTimeout(this.cloudSaveDebounceTimer);
-        const timeSinceLastCloudSave = Date.now() - (this.lastCloudSaveTime || 0);
-        if (instant || timeSinceLastCloudSave >= 1500) {
-          this.lastCloudSaveTime = Date.now();
-          this.supabaseClient.saveCloudGame(payload, instant);
+
+      // 3. Modo Local-First: autosaves nunca escrevem no Firestore; apenas marcam pendência para o botão Salvar
+      if (!syncCloud) {
+        if (res && res.success) {
+          if (canSyncCloud) {
+            this._hasPendingCloudSync = true;
+            this.updateSaveIndicator('dirty', res.storage || 'IndexedDB');
+          } else {
+            this.updateSaveIndicator('saved', res.storage || 'IndexedDB');
+          }
         } else {
-          this.cloudSaveDebounceTimer = setTimeout(() => {
-            this.lastCloudSaveTime = Date.now();
-            this.supabaseClient?.saveCloudGame(payload, false);
-          }, 1500 - timeSinceLastCloudSave);
+          this.updateSaveIndicator('error');
+        }
+        return { success: Boolean(res?.success), localOnly: true };
+      }
+
+      // 4. Sincronização manual na nuvem (disparada apenas pelo botão Salvar no cabeçalho / Ctrl+S)
+      if (!canSyncCloud) {
+        const isGuest = !currentAuthUid || Boolean(this.supabaseClient?.user?.isGuest);
+        this.updateSaveIndicator(res?.success ? 'saved' : 'error', res?.storage || 'IndexedDB');
+        return { success: Boolean(res?.success), localOnly: true, isGuest };
+      }
+
+      this.lastCloudSaveTime = Date.now();
+      const cloudRes = await this.supabaseClient.saveCloudGame(payload, true);
+      let mapPublished = false;
+
+      if (this._pendingGlobalMapData && this.isAdminUser?.()) {
+        const toPublish = this._pendingGlobalMapData;
+        const mapRes = await this.supabaseClient.saveGlobalWorldMap?.(toPublish);
+        if (mapRes?.success !== false) {
+          this._pendingGlobalMapData = null;
+          mapPublished = true;
         }
       }
-    } catch (err) {
-      console.warn('Failed to auto-save to StorageManager:', err);
+
+      if (cloudRes?.success) {
+        this._hasPendingCloudSync = false;
+        this.updateSaveIndicator('saved', 'Firebase Cloud');
+        return { success: true, cloudSynced: true, mapPublished };
+      }
+
+      this._hasPendingCloudSync = true;
       this.updateSaveIndicator('error');
+      return { success: false, localSaved: Boolean(res?.success), reason: cloudRes?.reason || 'cloud_error' };
+    } catch (err) {
+      console.warn('Failed to save to StorageManager:', err);
+      this.updateSaveIndicator('error');
+      return { success: false, reason: err?.message || 'exception' };
+    }
+  }
+
+  async saveGameToCloudManual() {
+    if (!this.isGameLoaded || this._isManualCloudSaving) return;
+    if (this.firebaseClient?.isVisitingFriendIsland) {
+      this.showToast('Você está visitando a ilha de um amigo. Volte para sua ilha para salvar.');
+      return;
+    }
+
+    this._isManualCloudSaving = true;
+    this.updateSaveIndicator('saving');
+    try {
+      const result = await this.saveGameToStorage(true, false, { syncCloud: true });
+      if (result?.cloudSynced) {
+        soundFX?.playPop?.(0.9);
+        this.showToast(
+          result.mapPublished
+            ? 'Mapa oficial e progresso salvos na nuvem!'
+            : 'Progresso salvo na nuvem com sucesso!'
+        );
+      } else if (result?.isGuest && result?.success) {
+        soundFX?.playPop?.(0.8);
+        this.showToast('Salvo localmente neste navegador! Entre na sua conta para salvar na nuvem.');
+      } else if (result?.localSaved) {
+        this.showToast('Salvo no dispositivo! Não foi possível sincronizar com a nuvem agora.');
+      } else {
+        this.showToast('Não foi possível salvar agora. Tente novamente.');
+      }
+    } finally {
+      this._isManualCloudSaving = false;
     }
   }
 
   updateSaveIndicator(state, engine = 'IndexedDB') {
     const indicator = document.getElementById('save-status');
-    if (!indicator) return;
+    if (indicator) {
+      if (state === 'saving') {
+        indicator.className = 'save-status saving';
+        indicator.innerHTML = `
+          <span class="save-dot pulse"></span>
+          <span>Salvando...</span>
+        `;
+      } else if (state === 'dirty') {
+        indicator.className = 'save-status saving';
+        indicator.innerHTML = `
+          <span class="save-dot"></span>
+          <span>Local</span>
+        `;
+      } else if (state === 'saved') {
+        indicator.className = 'save-status saved';
+        indicator.innerHTML = `
+          <span class="save-dot"></span>
+          <span>Salvo</span>
+        `;
+      } else if (state === 'error') {
+        indicator.className = 'save-status error';
+        indicator.innerHTML = `
+          <span class="save-dot red"></span>
+          <span>Falha no Save</span>
+        `;
+      }
+    }
+
+    const saveBtn = document.getElementById('btn-manual-save-cloud');
+    if (!saveBtn) return;
+    const labelEl = saveBtn.querySelector('.save-cloud-label');
+    saveBtn.classList.remove('dirty', 'saving', 'error');
 
     if (state === 'saving') {
-      indicator.className = 'save-status saving';
-      indicator.innerHTML = `
-        <span class="save-dot pulse"></span>
-        <span>Salvando...</span>
-      `;
-    } else if (state === 'saved') {
-      indicator.className = 'save-status saved';
-      indicator.innerHTML = `
-        <span class="save-dot"></span>
-        <span>Salvo</span>
-      `;
+      saveBtn.classList.add('saving');
+      saveBtn.disabled = true;
+      if (labelEl) labelEl.textContent = 'Salvando...';
+      saveBtn.title = 'Enviando progresso para a nuvem...';
+    } else if (state === 'dirty') {
+      saveBtn.classList.add('dirty');
+      saveBtn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Salvar';
+      saveBtn.title = 'Progresso salvo localmente. Clique para salvar na nuvem (Ctrl+S)';
     } else if (state === 'error') {
-      indicator.className = 'save-status error';
-      indicator.innerHTML = `
-        <span class="save-dot red"></span>
-        <span>Falha no Save</span>
-      `;
+      saveBtn.classList.add('error');
+      saveBtn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Salvar';
+      saveBtn.title = 'Salvo localmente — clique para tentar sincronizar com a nuvem';
+    } else {
+      saveBtn.disabled = false;
+      if (labelEl) labelEl.textContent = 'Salvo';
+      saveBtn.title = engine === 'Firebase Cloud'
+        ? 'Progresso sincronizado na nuvem! Clique para salvar novamente (Ctrl+S)'
+        : 'Progresso salvo! Clique para sincronizar na nuvem (Ctrl+S)';
     }
   }
 
@@ -3239,6 +3321,7 @@ class RPGApplication {
         .catch(() => null);
 
       let globalOnlineMap = null;
+      let localNewerThanCloud = false;
       if (this.supabaseClient) {
         const currentUid = (!this.supabaseClient.user?.isGuest && this.supabaseClient.user?.id)
           ? this.supabaseClient.user.id
@@ -3317,14 +3400,23 @@ class RPGApplication {
               if (cloudData.player) data.player = cloudData.player;
               if (cloudData.inventory) data.inventory = cloudData.inventory;
               if (cloudData.dragons) data.dragons = cloudData.dragons;
+              if (cloudData.farming) data.farming = cloudData.farming;
               if (cloudData.codingProgress) data.codingProgress = cloudData.codingProgress;
               if (cloudData.activeHero) data.activeHero = cloudData.activeHero;
               if (cloudData.customAvatar) data.customAvatar = cloudData.customAvatar;
+              if (Array.isArray(cloudData.unlockedFeatures)) data.unlockedFeatures = cloudData.unlockedFeatures;
               if (Array.isArray(cloudData.ownedOutfits)) data.ownedOutfits = cloudData.ownedOutfits;
               if (Array.isArray(cloudData.placedObjects)) data.placedObjects = cloudData.placedObjects;
               if (cloudData.indoorMaps && typeof cloudData.indoorMaps === 'object') data.indoorMaps = cloudData.indoorMaps;
+              if (cloudData.storyProgress && typeof cloudData.storyProgress === 'object') data.storyProgress = cloudData.storyProgress;
             }
+          } else if (localSameUser && localTime > cloudTime) {
+            // Progresso local no IndexedDB é mais recente que a nuvem: mantém o local e sinaliza pendência no botão Salvar
+            localNewerThanCloud = true;
           }
+        } else if (isUserLoggedIn && data?.userId && data.userId === currentUid) {
+          // Existe progresso local para esta conta ainda não enviado à nuvem
+          localNewerThanCloud = true;
         }
       } else {
         defaultMap = await defaultMapPromise;
@@ -3387,8 +3479,7 @@ class RPGApplication {
         }
         await withLoadTimeout(this.storageManager.saveGame(data).catch(() => null), 4000, 'storageManager.saveGame');
 
-        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore (confirmado via leitura bem-sucedida), publica na nuvem!
-        // Nunca sobrescreve a nuvem quando globalOnlineMap falhou por timeout/cota (cloudGlobalVersion === 0).
+        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore, enfileira para publicar ao clicar em Salvar (zero writes automáticos)
         if (
           chosenSource === 'default_world_update' &&
           this.supabaseClient?.user?.role === 'admin' &&
@@ -3396,7 +3487,8 @@ class RPGApplication {
           cloudGlobalVersion > 0 &&
           defaultVersion > cloudGlobalVersion
         ) {
-          this.supabaseClient.saveGlobalWorldMap(chosenMap, 'Admin (Auto-Sync)').catch(() => {});
+          this._pendingGlobalMapData = chosenMap;
+          localNewerThanCloud = true;
         }
       }
 
@@ -3570,7 +3662,12 @@ class RPGApplication {
           this.storyManager.importState(data.storyProgress);
         }
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
-        this.updateSaveIndicator('saved', isCloud ? 'Nuvem + DB' : (this.storageManager.useFallback ? 'localStorage' : 'IndexedDB'));
+        this._hasPendingCloudSync = Boolean(isCloud && localNewerThanCloud);
+        if (this._hasPendingCloudSync) {
+          this.updateSaveIndicator('dirty', this.storageManager.useFallback ? 'localStorage' : 'IndexedDB');
+        } else {
+          this.updateSaveIndicator('saved', isCloud ? 'Firebase Cloud' : (this.storageManager.useFallback ? 'localStorage' : 'IndexedDB'));
+        }
       }
     } catch (err) {
       console.warn('Failed to load game from StorageManager:', err);

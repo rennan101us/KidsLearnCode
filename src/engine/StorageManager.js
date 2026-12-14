@@ -69,14 +69,21 @@ export class StorageManager {
   async saveGame(payload) {
     const saveData = {
       id: 'active_save',
+      userId: payload.userId || null,
       map: payload.map || {},
       player: payload.player || {},
       inventory: payload.inventory || null,
       dragons: payload.dragons || null,
+      farming: payload.farming || null,
       codingProgress: payload.codingProgress || null,
+      indoorMaps: payload.indoorMaps && typeof payload.indoorMaps === 'object' ? payload.indoorMaps : {},
+      placedObjects: Array.isArray(payload.placedObjects) ? payload.placedObjects : [],
+      unlockedFeatures: Array.isArray(payload.unlockedFeatures) ? payload.unlockedFeatures : [],
+      ownedOutfits: Array.isArray(payload.ownedOutfits) ? payload.ownedOutfits : ['top_tee'],
+      storyProgress: payload.storyProgress && typeof payload.storyProgress === 'object' ? payload.storyProgress : {},
       activeHero: payload.activeHero || 'char_wolf_hunter_m',
       customAvatar: payload.customAvatar || null,
-      savedAt: Date.now()
+      savedAt: payload.savedAt || Date.now()
     };
 
     if (this.useFallback || !this.db) {

@@ -1375,12 +1375,16 @@ export class FirebaseClient {
       player: payload.player || {},
       inventory: payload.inventory || {},
       dragons: payload.dragons || {},
+      farming: payload.farming || null,
       codingProgress: payload.codingProgress || {},
+      unlockedFeatures: Array.isArray(payload.unlockedFeatures) ? payload.unlockedFeatures : [],
       ownedOutfits: Array.isArray(payload.ownedOutfits) ? payload.ownedOutfits : ['top_tee'],
       placedObjects: Array.isArray(payload.placedObjects) ? payload.placedObjects : [],
       indoorMaps: payload.indoorMaps && typeof payload.indoorMaps === 'object' ? payload.indoorMaps : {},
+      storyProgress: payload.storyProgress && typeof payload.storyProgress === 'object' ? payload.storyProgress : {},
       customAvatar: payload.customAvatar || payload.player?.customAvatar || null,
-      activeHero: payload.activeHero || payload.player?.activeHero || 'char_wolf_hunter_m'
+      activeHero: payload.activeHero || payload.player?.activeHero || 'char_wolf_hunter_m',
+      savedAt: payload.savedAt || Date.now()
     };
 
     const fingerprint = JSON.stringify(saveBodyObj);
