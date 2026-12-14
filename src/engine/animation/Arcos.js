@@ -24,6 +24,14 @@ const rect = (x, y, w, h, r, c) =>
 const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
 const line = (d, c, w) =>
   `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`
+// As opções começam após os oito estilos originais, preservando as escolhas salvas.
+const roundEyeVariants = [
+  { radius: 7.1, iris: 3.8, glow: 1.1 },
+  { radius: 11.2, iris: 3.8, glow: 1.1 },
+  { radius: 10.8, iris: 7.4, glow: 1.7 },
+  { radius: 9.8, iris: 6.4, glow: 1.8, secondGlow: 1.1 },
+  { radius: 9.6, iris: 5.6, glow: 1.25, lashes: true },
+]
 const ink = '#462112'
 // Local coordinates relative to the animated head. Width and height are
 // the maximum drawing area of each part, including its stroke.
@@ -125,6 +133,8 @@ const fields = {
   eyes: [
     'Olhos', 'Redondos', 'Semicerrados', 'Arcos', 'Amendoados',
     'Cílios', 'Rímel gótico', 'Brilho de estrela', 'Ovais',
+    'Redondos miúdos', 'Redondos surpresos', 'Íris grandes',
+    'Brilho duplo', 'Redondos com cílios',
   ],
   nose: ['Nariz', 'Arco', 'Botão'],
   cheek: ['Bochechas', 'Risquinhos', 'Sardas', 'Lisas'],
@@ -585,6 +595,25 @@ function headParts(cfg, side, back, blink, m, isolated) {
   const closed = blink || cfg.eyes === 2
   const eye = (i) => {
     const irisX = side ? 3 : -i * 1.2
+    const round = roundEyeVariants[cfg.eyes - 8]
+    if (round) {
+      const edge = round.radius - 1
+      const outerLashes = mirror(side ? -1 : i,
+        blink
+          ? line('M7 -2Q11 -3 12 -6M6 -3Q8 -5 8.5 -7', ink, 1.5)
+          : line('M7 -5Q11 -6 12.5 -9M5 -7Q8 -8.5 8.5 -11', ink, 1.6),
+      )
+      if (blink) {
+        const blinkLid = line(`M-${edge} 1Q0 -${edge + 1} ${edge} 1`, ink, 2.4)
+        return blinkLid + (round.lashes ? outerLashes : '')
+      }
+      const offset = side ? Math.min(2.3, edge - round.iris - .5) : irisX * .8
+      const highlights = dot(offset - round.iris * .37, -round.iris * .42, round.glow, '#fff9e8') +
+        (round.secondGlow ? dot(offset + round.iris * .39, round.iris * .36, round.secondGlow, '#fff9e8') : '')
+      return dot(0, 0, round.radius, ink) + dot(0, 0, edge, m.white) +
+        dot(offset, 0, round.iris, m.iris) + highlights +
+        (round.lashes ? outerLashes : '')
+    }
     const iris = dot(irisX, 0, 6, m.iris)
     const lid = 'M-9 1Q0 -12 9 1'
     const goth = cfg.eyes === 5
