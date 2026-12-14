@@ -63,6 +63,8 @@ export class TouchDragDropManager {
     this._onPointerMove = (e) => this._handlePointerMove(e);
     this._onPointerUp = (e) => this._handlePointerEnd(e, false);
     this._onPointerCancel = (e) => this._handlePointerEnd(e, true);
+    this._onTouchMove = (e) => this._handleTouchMove(e);
+    this._onContextMenu = (e) => this._handleContextMenu(e);
   }
 
   enable() {
@@ -72,6 +74,10 @@ export class TouchDragDropManager {
     document.addEventListener('pointermove', this._onPointerMove, { passive: false });
     document.addEventListener('pointerup', this._onPointerUp, { passive: true });
     document.addEventListener('pointercancel', this._onPointerCancel, { passive: true });
+    // Crucial on iOS Safari / Android Chrome: pointermove.preventDefault() does NOT stop native
+    // scrolling once a touch begins; only a non-passive touchmove listener stops scroll hijacking.
+    document.addEventListener('touchmove', this._onTouchMove, { passive: false });
+    document.addEventListener('contextmenu', this._onContextMenu, { capture: true, passive: false });
   }
 
   disable() {
@@ -82,6 +88,20 @@ export class TouchDragDropManager {
     document.removeEventListener('pointermove', this._onPointerMove);
     document.removeEventListener('pointerup', this._onPointerUp);
     document.removeEventListener('pointercancel', this._onPointerCancel);
+    document.removeEventListener('touchmove', this._onTouchMove);
+    document.removeEventListener('contextmenu', this._onContextMenu, { capture: true });
+  }
+
+  _handleTouchMove(e) {
+    if (this._isDragging) {
+      e.preventDefault();
+    }
+  }
+
+  _handleContextMenu(e) {
+    if (this._isDragging || this._sourceEl) {
+      e.preventDefault();
+    }
   }
 
   _findDraggableAncestor(el) {
@@ -172,8 +192,9 @@ export class TouchDragDropManager {
 
     if (this._isDragging) {
       e.preventDefault();
+      const targetY = this._getVisualTargetY(e.clientY);
       this._updateGhostPosition(e.clientX, e.clientY);
-      this._dispatchDragOverAt(e.clientX, e.clientY);
+      this._dispatchDragOverAt(e.clientX, targetY);
     }
   }
 
@@ -181,20 +202,27 @@ export class TouchDragDropManager {
     if (e.pointerId !== this._pointerId) return;
 
     if (this._isDragging && this._sourceEl) {
+      const targetY = this._getVisualTargetY(e.clientY);
       if (!isCancel) {
-        const dropTarget = this._getElementUnderPoint(e.clientX, e.clientY);
+        const dropTarget = this._getElementUnderPoint(e.clientX, targetY);
         if (dropTarget) {
-          this._dispatchSyntheticEvent(dropTarget, 'drop', e.clientX, e.clientY);
-          this._dispatchSyntheticEvent(dropTarget, 'dragleave', e.clientX, e.clientY);
+          this._dispatchSyntheticEvent(dropTarget, 'drop', e.clientX, targetY);
+          this._dispatchSyntheticEvent(dropTarget, 'dragleave', e.clientX, targetY);
         }
       } else if (this._lastTarget) {
-        this._dispatchSyntheticEvent(this._lastTarget, 'dragleave', e.clientX, e.clientY);
+        this._dispatchSyntheticEvent(this._lastTarget, 'dragleave', e.clientX, targetY);
       }
 
-      this._dispatchSyntheticEvent(this._sourceEl, 'dragend', e.clientX, e.clientY);
+      this._dispatchSyntheticEvent(this._sourceEl, 'dragend', e.clientX, targetY);
+      // Mark briefly so a trailing synthetic click on the source element won't double-fire
+      document.body.dataset.lastTouchDragEnd = String(Date.now());
     }
 
     this._cleanup();
+  }
+
+  _getVisualTargetY(clientY) {
+    return Math.max(8, clientY - 28);
   }
 
   _beginDrag(clientX, clientY) {
@@ -261,6 +289,8 @@ export class TouchDragDropManager {
     Object.defineProperty(evt, 'dataTransfer', { value: this._dataTransfer });
     Object.defineProperty(evt, 'clientX', { value: clientX });
     Object.defineProperty(evt, 'clientY', { value: clientY });
+    Object.defineProperty(evt, 'pageX', { value: clientX + (window.scrollX || 0) });
+    Object.defineProperty(evt, 'pageY', { value: clientY + (window.scrollY || 0) });
     return target.dispatchEvent(evt);
   }
 

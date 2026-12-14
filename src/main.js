@@ -2022,6 +2022,7 @@ class RPGApplication {
           }
           this.isFullLightActive = !this.isFullLightActive;
           this.soundSystem?.playClickSound?.();
+          this.updateStatusBarShortcuts?.(true);
           this.showToast(this.isFullLightActive ? 'Lanterna / Iluminação Total Ativada [L]' : 'Iluminação Noturna Restaurada [L]');
           return;
         }
@@ -6481,6 +6482,12 @@ class RPGApplication {
       if (statusFps) statusFps.innerText = this.frameCount;
       this.frameCount = 0;
       this.fpsTimer = 0;
+    }
+
+    // Atualiza os atalhos dinâmicos do rodapé conforme as ações realmente disponíveis no momento (throttled a cada 200ms)
+    if (!this._lastStatusShortcutsCheck || currentTime - this._lastStatusShortcutsCheck >= 200) {
+      this._lastStatusShortcutsCheck = currentTime;
+      this.updateStatusBarShortcuts?.();
     }
 
     // Auto sync canvas resolution to actual DOM wrapper size (throttled a cada 500ms para evitar reflow 60x/s)
@@ -12559,45 +12566,121 @@ class RPGApplication {
       tooltipEl?.classList.remove('visible');
     };
 
-    // Drag-from-slot-to-world (pointer down + move > 6px activates world placement preview)
+    // Drag-from-slot-to-world (mouse + touch Pointer Events: segurar/arrastar > 6px ativa preview no mapa)
     const bindSlotDragToWorld = (slotEl, item) => {
       if (!item) return;
-      slotEl.addEventListener('mousedown', (downEvent) => {
-        if (downEvent.button !== 0 || this.mode !== 'play') return;
+      slotEl.addEventListener('pointerdown', (downEvent) => {
+        if (downEvent.pointerType === 'mouse' && downEvent.button !== 0) return;
+        if (this.mode !== 'play') return;
+        const pointerId = downEvent.pointerId;
+        const isTouch = downEvent.pointerType !== 'mouse';
         const startX = downEvent.clientX;
         const startY = downEvent.clientY;
+        const threshold = isTouch ? 12 : 6;
         let dragStarted = false;
+        let holdTimer = null;
+
+        const beginSlotWorldDrag = (clientX, clientY) => {
+          if (dragStarted) return;
+          dragStarted = true;
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          hideDockTooltip();
+
+          if (!this.isInventoryItemPlaceable(item)) {
+            cleanup();
+            soundFX.playErrorBuzz();
+            this.showToast(`${item.name} não pode ser colocado no mapa.`);
+            return;
+          }
+
+          if (modal?.dataset.dockState === 'expanded') {
+            this.setInventoryDockState('compact', false);
+          }
+
+          const tileMeta = this.getInventoryPlacementTile(item);
+          soundFX.playPickUp();
+          this.startPlacingItemFromInventory(item, tileMeta.id, tileMeta, true);
+          window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: 1 }));
+          if (!isTouch) {
+            cleanup();
+          }
+        };
+
+        if (isTouch && this.isInventoryItemPlaceable(item)) {
+          holdTimer = setTimeout(() => {
+            beginSlotWorldDrag(startX, startY);
+          }, 210);
+        }
 
         const onMove = (moveEvent) => {
+          if (moveEvent.pointerId !== pointerId) return;
           const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
-          if (!dragStarted && dist > 6) {
-            dragStarted = true;
-            hideDockTooltip();
-            cleanup();
-
-            if (!this.isInventoryItemPlaceable(item)) {
-              soundFX.playErrorBuzz();
-              this.showToast(`${item.name} não pode ser colocado no mapa.`);
-              return;
+          if (!dragStarted) {
+            if (dist > threshold) {
+              if (isTouch && Math.abs(moveEvent.clientY - startY) > Math.abs(moveEvent.clientX - startX) * 1.4 && holdTimer) {
+                // Usuário está rolando a grade da mochila verticalmente -> cancela tentativa de arraste
+                cleanup();
+                return;
+              }
+              beginSlotWorldDrag(moveEvent.clientX, moveEvent.clientY);
             }
+          } else if (isTouch) {
+            moveEvent.preventDefault();
+            window.dispatchEvent(new MouseEvent('mousemove', {
+              bubbles: true,
+              cancelable: true,
+              clientX: moveEvent.clientX,
+              clientY: moveEvent.clientY,
+              button: 0,
+              buttons: 1
+            }));
+          }
+        };
 
-            if (modal?.dataset.dockState === 'expanded') {
-              this.setInventoryDockState('compact', false);
-            }
+        const onTouchMoveLock = (te) => {
+          if (dragStarted) te.preventDefault();
+        };
 
-            const tileMeta = this.getInventoryPlacementTile(item);
-            soundFX.playPickUp();
-            this.startPlacingItemFromInventory(item, tileMeta.id, tileMeta, true);
+        const onEnd = (endEvent) => {
+          if (endEvent.pointerId !== pointerId) return;
+          const wasTouchDrag = dragStarted && isTouch;
+          cleanup();
+          if (wasTouchDrag) {
+            window.dispatchEvent(new MouseEvent('mousemove', {
+              bubbles: true,
+              cancelable: true,
+              clientX: endEvent.clientX,
+              clientY: endEvent.clientY,
+              button: 0,
+              buttons: 1
+            }));
+            window.dispatchEvent(new MouseEvent('mouseup', {
+              bubbles: true,
+              cancelable: true,
+              clientX: endEvent.clientX,
+              clientY: endEvent.clientY,
+              button: 0,
+              buttons: 0
+            }));
           }
         };
 
         const cleanup = () => {
-          window.removeEventListener('mousemove', onMove);
-          window.removeEventListener('mouseup', cleanup);
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onEnd);
+          window.removeEventListener('pointercancel', onEnd);
+          document.removeEventListener('touchmove', onTouchMoveLock);
         };
 
-        window.addEventListener('mousemove', onMove);
-        window.addEventListener('mouseup', cleanup);
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+        if (isTouch) {
+          document.addEventListener('touchmove', onTouchMoveLock, { passive: false });
+        }
       });
     };
     this._bindInventorySlotDrag = bindSlotDragToWorld;
@@ -13329,6 +13412,7 @@ class RPGApplication {
       if (altitudeHud) {
         altitudeHud.style.display = (currentMounted && canFly) ? 'flex' : 'none';
       }
+      this.updateStatusBarShortcuts?.(true);
     };
 
     this.toggleQuickMount = () => {
@@ -13377,6 +13461,113 @@ class RPGApplication {
     }
 
     this.updateQuickMountHUD = updateQuickMountHUD;
+    this.updateStatusBarShortcuts(true);
+  }
+
+  /**
+   * Atualiza o rodapé de atalhos (#status-shortcuts) exibindo apenas as ações
+   * que o jogador realmente pode executar no estado/contexto atual.
+   */
+  updateStatusBarShortcuts(force = false) {
+    const container = document.getElementById('status-shortcuts');
+    if (!container) return;
+
+    const items = [];
+    const ambient = this.dayNightSystem?.getAmbientLight?.();
+    const isIndoor = Boolean(this.indoorSceneManager?.isIndoor);
+    const isCaveIndoor = Boolean(isIndoor && this.indoorSceneManager?.activeSceneMeta?.isDark);
+    const isDark = Boolean(this.isFullLightActive || isCaveIndoor || (ambient && ambient.alpha >= 0.25));
+
+    if (this.mode === 'edit') {
+      items.push({ label: 'Mover Câmera', key: 'WASD' });
+      items.push({ label: 'Centralizar Herói', key: 'F' });
+      if (isDark) {
+        items.push({ label: this.isFullLightActive ? 'Desligar Lanterna' : 'Lanterna', key: 'L' });
+      }
+    } else if (this.battleArena?.isActive?.()) {
+      items.push({ label: 'Mover', key: 'WASD' });
+      items.push({ label: 'Habilidades', key: '1-3' });
+      items.push({ label: 'Esquiva', key: '4' });
+      items.push({ label: 'Poções', key: 'B' });
+    } else {
+      const isParent = Boolean(this.isParentVisitorMode);
+      const dm = this.dragonManager;
+      const activeDragon = dm?.getActiveDragon?.() || null;
+      const isMounted = Boolean(this.player?.isMounted || dm?.isMounted?.());
+      const canFly = Boolean(activeDragon && dm?.canActiveDragonFly?.());
+      const formationCount = Array.isArray(dm?.activeFormation)
+        ? dm.activeFormation.filter(Boolean).length
+        : 0;
+
+      items.push({ label: (isMounted && canFly) ? 'Voar' : 'Mover', key: 'WASD' });
+
+      // Montar / Voar / Descer só aparece se houver dragão equipado fora de ambientes internos
+      if (!isParent && !isIndoor && activeDragon) {
+        if (isMounted) {
+          const canDismount = (this.player && this.tileMap)
+            ? dm.canDismountAt(this.player, this.tileMap, this.assetLoader)
+            : true;
+          if (canDismount) {
+            items.push({ label: 'Descer', key: 'Espaço' });
+          }
+        } else {
+          items.push({ label: canFly ? 'Voar' : 'Montar', key: 'Espaço' });
+        }
+      }
+
+      // Controle de altitude só aparece montado em dragão voador
+      if (isMounted && canFly) {
+        items.push({ label: 'Subir/Descer', key: 'E / Q' });
+      }
+
+      // Habilidades (montado) ou Trocar Dragão (a pé com 2+ dragões na formação)
+      if (isMounted) {
+        items.push({ label: 'Habilidades', key: '1-4' });
+      } else if (!isParent && formationCount >= 2) {
+        items.push({ label: 'Trocar Dragão', key: '1-4' });
+      }
+
+      // Coletar item no chão só aparece se houver drop próximo (raio de coleta 64px)
+      if (!isParent && !isMounted && this.player && this.tileMap?.groundItems?.size > 0) {
+        const px = this.player.x + 32;
+        const py = this.player.y + 32;
+        let hasNearbyDrop = false;
+        for (const item of this.tileMap.groundItems.values()) {
+          if (Math.hypot(item.x - px, item.y - py) <= 64) {
+            hasNearbyDrop = true;
+            break;
+          }
+        }
+        if (hasNearbyDrop) {
+          items.push({ label: 'Coletar', key: 'F' });
+        }
+      }
+
+      if (!(isMounted && canFly)) {
+        items.push({ label: 'Interagir', key: 'E' });
+      }
+
+      if (!isParent && !isMounted) {
+        items.push({ label: 'Mochila', key: 'B' });
+        items.push({ label: 'Craft', key: 'C' });
+        items.push({ label: 'Código Lua', key: 'K' });
+      }
+
+      if (isDark) {
+        items.push({ label: this.isFullLightActive ? 'Desligar Lanterna' : 'Lanterna', key: 'L' });
+      }
+
+      items.push({ label: 'Herói', key: 'P' });
+      items.push({ label: 'Chat', key: 'Enter' });
+    }
+
+    const sig = items.map(it => `${it.label}:${it.key}`).join('|');
+    if (!force && sig === this._lastStatusShortcutsSig) return;
+    this._lastStatusShortcutsSig = sig;
+
+    container.innerHTML = items
+      .map(it => `<span class="status-shortcut-item">${it.label} <span class="status-key">${it.key}</span></span>`)
+      .join('<span class="status-sep">•</span>');
   }
 
   setupNetworkDisconnectionMonitor() {

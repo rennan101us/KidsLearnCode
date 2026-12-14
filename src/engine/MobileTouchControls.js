@@ -31,6 +31,10 @@ export class MobileTouchControls {
     this.btnMount = document.getElementById('btn-mobile-mount');
     this.mountLabelEl = document.getElementById('mobile-mount-label');
     this.skillButtons = Array.from(document.querySelectorAll('#mobile-skill-arc .mobile-skill-btn'));
+    this.placementBarEl = document.getElementById('mobile-placement-bar');
+    this.placementHintEl = document.getElementById('mobile-placement-hint');
+    this.btnPlacementStash = document.getElementById('btn-mobile-placement-stash');
+    this.btnPlacementCancel = document.getElementById('btn-mobile-placement-cancel');
 
     // Multi-touch state
     this.joystickPointerId = null;
@@ -380,20 +384,47 @@ export class MobileTouchControls {
       if (!this.enabled || e.pointerType === 'mouse') return;
       if (this._isUiBlocked()) return;
 
-      this.canvasPointers.set(e.pointerId, {
+      const activePlacement = Boolean(this.app.playModeInteraction?.activeMode);
+      const pointerRec = {
         startX: e.clientX,
         startY: e.clientY,
         x: e.clientX,
         y: e.clientY,
         startTime: performance.now(),
-        moved: false
-      });
+        moved: false,
+        worldDragging: false,
+        placementTouch: activePlacement,
+        holdTimer: null
+      };
+      this.canvasPointers.set(e.pointerId, pointerRec);
 
       if (this.canvasPointers.size === 2) {
+        for (const rec of this.canvasPointers.values()) {
+          clearTimeout(rec.holdTimer);
+          rec.holdTimer = null;
+        }
         const pts = Array.from(this.canvasPointers.values());
         this.pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         this.pinchStartZoom = this.app.camera?.zoom || 1.0;
         this.wasPinching = true;
+        return;
+      }
+
+      // Caso A: já está posicionando um item da mochila ou movendo objeto -> atualiza preview no ponto tocado
+      if (activePlacement) {
+        this._dispatchCanvasMouseEvent('mousemove', e.clientX, e.clientY, window);
+        return;
+      }
+
+      // Caso B: segurar (~190ms) sobre objeto movível do mapa ou móvel dentro da casa inicia arraste
+      if (this._isTouchOverDraggableWorldObject(e.clientX, e.clientY)) {
+        pointerRec.holdTimer = setTimeout(() => {
+          if (!this.canvasPointers.has(e.pointerId) || this.wasPinching || this.canvasPointers.size !== 1) return;
+          if (pointerRec.worldDragging) return;
+          pointerRec.worldDragging = true;
+          this._dispatchCanvasTap(pointerRec.startX, pointerRec.startY);
+          this._dispatchCanvasMouseEvent('mousemove', pointerRec.x, pointerRec.y, window);
+        }, 190);
       }
     }, { passive: true });
 
@@ -402,7 +433,8 @@ export class MobileTouchControls {
       const p = this.canvasPointers.get(e.pointerId);
       p.x = e.clientX;
       p.y = e.clientY;
-      if (Math.hypot(p.x - p.startX, p.y - p.startY) > 16) {
+      const moveDist = Math.hypot(p.x - p.startX, p.y - p.startY);
+      if (moveDist > 12) {
         p.moved = true;
       }
 
@@ -417,13 +449,31 @@ export class MobileTouchControls {
         } else {
           this.app.camera.zoom = nextZoom;
         }
+        return;
+      }
+
+      // Se iniciou sobre objeto movível e arrastou > 10px, inicia arraste imediatamente sem esperar o holdTimer
+      if (!p.worldDragging && !p.placementTouch && p.holdTimer && moveDist > 10) {
+        clearTimeout(p.holdTimer);
+        p.holdTimer = null;
+        p.worldDragging = true;
+        this._dispatchCanvasTap(p.startX, p.startY);
+      }
+
+      if (p.worldDragging || p.placementTouch || this.app.playModeInteraction?.activeMode || this.app._pendingHouseDrag) {
+        e.preventDefault();
+        this._dispatchCanvasMouseEvent('mousemove', e.clientX, e.clientY, window);
       }
     }, { passive: false });
 
-    // Previne zoom nativo da página no Safari iOS durante pinça de 2 dedos no canvas
+    // Previne zoom/scroll nativo no Safari iOS durante pinça ou arraste de objetos no canvas
     canvas.addEventListener('touchmove', (e) => {
       if (!this.enabled) return;
-      if (e.touches && e.touches.length >= 2) {
+      if (
+        (e.touches && e.touches.length >= 2) ||
+        this.app.playModeInteraction?.activeMode ||
+        this.app._pendingHouseDrag
+      ) {
         e.preventDefault();
       }
     }, { passive: false });
@@ -431,11 +481,26 @@ export class MobileTouchControls {
     const endCanvasPointer = (e) => {
       if (!this.canvasPointers.has(e.pointerId)) return;
       const p = this.canvasPointers.get(e.pointerId);
+      clearTimeout(p.holdTimer);
+      p.holdTimer = null;
       this.canvasPointers.delete(e.pointerId);
 
       const elapsed = performance.now() - p.startTime;
-      if (!this.wasPinching && !p.moved && elapsed < 360 && this.canvasPointers.size === 0) {
+      if (p.worldDragging) {
+        this._dispatchCanvasMouseEvent('mousemove', e.clientX, e.clientY, window);
+        this._dispatchCanvasMouseEvent('mouseup', e.clientX, e.clientY, window);
+      } else if (p.placementTouch && this.app.playModeInteraction?.activeMode) {
+        this._dispatchCanvasMouseEvent('mousemove', e.clientX, e.clientY, window);
+        if (this.app.playModeInteraction.isDragging) {
+          this._dispatchCanvasMouseEvent('mouseup', e.clientX, e.clientY, window);
+        } else {
+          this._dispatchCanvasTap(e.clientX, e.clientY);
+        }
+      } else if (!this.wasPinching && !p.moved && elapsed < 360 && this.canvasPointers.size === 0) {
         this._dispatchCanvasTap(e.clientX, e.clientY);
+        if (this.app.playModeInteraction?.activeMode === 'move_object' || this.app._pendingHouseDrag) {
+          this._dispatchCanvasMouseEvent('mouseup', e.clientX, e.clientY, window);
+        }
       }
 
       if (this.canvasPointers.size < 2) {
@@ -450,18 +515,63 @@ export class MobileTouchControls {
     canvas.addEventListener('pointercancel', endCanvasPointer, { passive: true });
   }
 
-  _dispatchCanvasTap(clientX, clientY) {
+  _isTouchOverDraggableWorldObject(clientX, clientY) {
     const canvas = this.app?.canvas;
-    if (!canvas) return;
-    const evt = new MouseEvent('mousedown', {
+    const camera = this.app?.camera;
+    const tileMap = this.app?.tileMap;
+    if (!canvas || !camera || !tileMap) return false;
+    const rect = canvas.getBoundingClientRect();
+    const worldPos = camera.screenToWorld(clientX - rect.left, clientY - rect.top);
+
+    // Dentro da casa própria: qualquer móvel em solid/decor (exceto portas/paredes)
+    const inOwnHouse = Boolean(this.app.indoorSceneManager?.isInIndoorScene?.() && this.app.indoorSceneManager.activeSceneId === 'house');
+    if (inOwnHouse) {
+      const ts = tileMap.tileSize || 64;
+      const tx = Math.floor(worldPos.x / ts);
+      const ty = Math.floor(worldPos.y / ts);
+      for (const ln of ['solid', 'decor']) {
+        const cell = tileMap.getTile(ln, tx, ty);
+        if (!cell || !cell.tileId) continue;
+        const tid = String(cell.tileId).toLowerCase();
+        if (tid.includes('door') || tid.includes('exit') || tid.includes('wall') || tid.includes('collider')) continue;
+        return true;
+      }
+      return false;
+    }
+
+    // No overworld: objeto movível dentro do raio de alcance do jogador
+    if (typeof this.app.findMovableObjectAt === 'function' && this.app.player) {
+      const movable = this.app.findMovableObjectAt(worldPos.x, worldPos.y);
+      if (movable) {
+        const pCenterX = this.app.player.x + 32;
+        const pCenterY = this.app.player.y + 32;
+        const targetCenterX = movable.tx * 64 + 32;
+        const targetCenterY = movable.ty * 64 + 32;
+        const maxDist = this.app.playModeInteraction?.maxInteractionDistancePx || 192;
+        if (Math.hypot(targetCenterX - pCenterX, targetCenterY - pCenterY) <= maxDist) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  _dispatchCanvasMouseEvent(type, clientX, clientY, target = null) {
+    const dest = target || this.app?.canvas;
+    if (!dest) return;
+    const evt = new MouseEvent(type, {
       bubbles: true,
       cancelable: true,
       clientX,
       clientY,
       button: 0,
-      buttons: 1
+      buttons: type === 'mouseup' ? 0 : 1
     });
-    canvas.dispatchEvent(evt);
+    dest.dispatchEvent(evt);
+  }
+
+  _dispatchCanvasTap(clientX, clientY) {
+    this._dispatchCanvasMouseEvent('mousedown', clientX, clientY, this.app?.canvas);
   }
 
   _bindMobileHeaderQuickButtons() {
@@ -531,6 +641,50 @@ export class MobileTouchControls {
         e.preventDefault();
         e.stopPropagation();
         this.app?.minimap?.setExpanded?.(true);
+      });
+    }
+
+    // Botões mobile do Estúdio de Códigos (#coding-modal)
+    const btnToggleLuaCode = document.getElementById('btn-mobile-toggle-lua-code');
+    if (btnToggleLuaCode && !btnToggleLuaCode.dataset.mobileBound) {
+      btnToggleLuaCode.dataset.mobileBound = '1';
+      btnToggleLuaCode.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const codingModal = document.getElementById('coding-modal');
+        if (!codingModal) return;
+        const showing = codingModal.classList.toggle('mobile-show-code');
+        btnToggleLuaCode.classList.toggle('active', showing);
+        const label = btnToggleLuaCode.querySelector('span');
+        if (label) label.textContent = showing ? 'Blocos' : 'Lua';
+      });
+    }
+
+    const btnMobileRunLua = document.getElementById('btn-mobile-run-lua');
+    if (btnMobileRunLua && !btnMobileRunLua.dataset.mobileBound) {
+      btnMobileRunLua.dataset.mobileBound = '1';
+      btnMobileRunLua.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        document.getElementById('btn-run-lua')?.click();
+      });
+    }
+
+    // Barra flutuante de posicionamento de objeto (Guardar / Cancelar)
+    if (this.btnPlacementStash && !this.btnPlacementStash.dataset.mobileBound) {
+      this.btnPlacementStash.dataset.mobileBound = '1';
+      this.btnPlacementStash.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.app?.stashHeldWorldObjectInInventory?.(window.innerWidth / 2, window.innerHeight / 2);
+      });
+    }
+    if (this.btnPlacementCancel && !this.btnPlacementCancel.dataset.mobileBound) {
+      this.btnPlacementCancel.dataset.mobileBound = '1';
+      this.btnPlacementCancel.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.app?.cancelPlayModeInteraction?.();
       });
     }
   }
@@ -607,6 +761,10 @@ export class MobileTouchControls {
       if (this.joystickPointerId !== null || this.currentDir !== null) {
         this.resetJoystick();
       }
+      if (this.placementBarEl) {
+        this.placementBarEl.style.display = 'none';
+        this.placementBarEl.setAttribute('aria-hidden', 'true');
+      }
       return;
     }
 
@@ -644,6 +802,24 @@ export class MobileTouchControls {
         }
       } else {
         this.btnInteract.style.display = 'none';
+      }
+    }
+
+    // Barra flutuante de posicionamento/arraste de objeto no mobile
+    if (this.placementBarEl) {
+      const mode = this.app.playModeInteraction?.activeMode || null;
+      const showBar = Boolean(mode && !blocked);
+      this.placementBarEl.style.display = showBar ? 'flex' : 'none';
+      this.placementBarEl.setAttribute('aria-hidden', showBar ? 'false' : 'true');
+      if (showBar) {
+        if (this.btnPlacementStash) {
+          this.btnPlacementStash.style.display = mode === 'move_object' ? 'inline-flex' : 'none';
+        }
+        if (this.placementHintEl) {
+          this.placementHintEl.textContent = mode === 'move_object'
+            ? 'Arraste para mover ou toque no local'
+            : 'Arraste ou toque no chão para colocar';
+        }
       }
     }
 

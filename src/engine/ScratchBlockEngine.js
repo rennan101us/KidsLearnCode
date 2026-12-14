@@ -1153,13 +1153,32 @@ export class ScratchBlockEngine {
         this.draggedBlockTemplate = null;
       });
 
-      // Mobile accessible shortcut: toque simples adiciona o bloco à mesa quando não houve arraste
+      // Mobile accessible shortcut: toque simples adiciona o bloco na mesa (ou dentro do bloco C selecionado)
       card.addEventListener('click', (e) => {
         if (!document.body.classList.contains('is-mobile-device')) return;
         if (document.body.classList.contains('is-touch-dragging')) return;
+        const lastDragEnd = Number(document.body.dataset.lastTouchDragEnd || 0);
+        if (Date.now() - lastDragEnd < 350) return;
         e.preventDefault();
         const newBlock = this.instantiateBlock(tmpl);
-        this.blocksInWorkspace.push(newBlock);
+        let insertedIntoContainer = false;
+        if (this.selectedContainerTarget && newBlock.type !== 'container') {
+          const targetBlk = this._findBlockById(this.blocksInWorkspace, this.selectedContainerTarget.blockId);
+          if (targetBlk && targetBlk.type === 'container') {
+            const prop = this.selectedContainerTarget.propName || 'children';
+            targetBlk[prop] = targetBlk[prop] || [];
+            targetBlk[prop].push(newBlock);
+            insertedIntoContainer = true;
+          } else {
+            this.selectedContainerTarget = null;
+          }
+        }
+        if (!insertedIntoContainer) {
+          this.blocksInWorkspace.push(newBlock);
+          if (newBlock.type === 'container') {
+            this.selectedContainerTarget = { blockId: newBlock.instanceId, propName: 'children' };
+          }
+        }
         this.renderWorkspace();
         this.renderPalette();
         this.updateCodePreview();
@@ -1173,8 +1192,47 @@ export class ScratchBlockEngine {
     });
   }
 
+  _findBlockById(blocks, instanceId) {
+    if (!Array.isArray(blocks) || !instanceId) return null;
+    for (const b of blocks) {
+      if (!b) continue;
+      if (b.instanceId === instanceId) return b;
+      const inChildren = this._findBlockById(b.children, instanceId);
+      if (inChildren) return inChildren;
+      const inElse = this._findBlockById(b.elseChildren, instanceId);
+      if (inElse) return inElse;
+    }
+    return null;
+  }
+
+  _extractBlockById(blocks, instanceId) {
+    if (!Array.isArray(blocks) || !instanceId) return null;
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i];
+      if (!b) continue;
+      if (b.instanceId === instanceId) {
+        blocks.splice(i, 1);
+        return b;
+      }
+      const inChildren = this._extractBlockById(b.children, instanceId);
+      if (inChildren) return inChildren;
+      const inElse = this._extractBlockById(b.elseChildren, instanceId);
+      if (inElse) return inElse;
+    }
+    return null;
+  }
+
   setupWorkspaceEvents() {
     if (!this.workspaceEl) return;
+
+    this.workspaceEl.addEventListener('click', (e) => {
+      if (e.target === this.workspaceEl) {
+        if (this.selectedContainerTarget) {
+          this.selectedContainerTarget = null;
+          this.renderWorkspace();
+        }
+      }
+    });
 
     this.workspaceEl.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -1192,6 +1250,9 @@ export class ScratchBlockEngine {
       if (this.draggedBlockTemplate) {
         const newBlock = this.instantiateBlock(this.draggedBlockTemplate);
         this.blocksInWorkspace.push(newBlock);
+        if (newBlock.type === 'container') {
+          this.selectedContainerTarget = { blockId: newBlock.instanceId, propName: 'children' };
+        }
         this.renderWorkspace();
         this.renderPalette();
         this.updateCodePreview();
@@ -1201,6 +1262,15 @@ export class ScratchBlockEngine {
         if (lastBlockEl) this.spawnSnapDroplets(lastBlockEl);
 
         if (this.onBlockAdded) this.onBlockAdded(newBlock);
+      } else if (this.draggedWorkspaceBlockId) {
+        const moved = this._extractBlockById(this.blocksInWorkspace, this.draggedWorkspaceBlockId);
+        if (moved) {
+          this.blocksInWorkspace.push(moved);
+          this.renderWorkspace();
+          this.renderPalette();
+          this.updateCodePreview();
+          soundFX.playSnap();
+        }
       }
     });
   }
@@ -1569,6 +1639,25 @@ export class ScratchBlockEngine {
     if (block.type === 'container') {
       const bindInnerSlot = (slotEl, propName) => {
         if (!slotEl) return;
+        const isSelectedSlot = Boolean(
+          this.selectedContainerTarget &&
+          this.selectedContainerTarget.blockId === block.instanceId &&
+          (this.selectedContainerTarget.propName || 'children') === propName
+        );
+        slotEl.classList.toggle('is-selected-drop-target', isSelectedSlot);
+
+        slotEl.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, select, .codekit-custom-select, .codekit-block')) return;
+          e.stopPropagation();
+          const already = (
+            this.selectedContainerTarget &&
+            this.selectedContainerTarget.blockId === block.instanceId &&
+            (this.selectedContainerTarget.propName || 'children') === propName
+          );
+          this.selectedContainerTarget = already ? null : { blockId: block.instanceId, propName };
+          this.renderWorkspace();
+        });
+
         slotEl.addEventListener('dragover', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1594,6 +1683,21 @@ export class ScratchBlockEngine {
             soundFX.playSnap();
             this.spawnSnapDroplets(slotEl);
             if (this.onBlockAdded) this.onBlockAdded(childBlock);
+          } else if (this.draggedWorkspaceBlockId && this.draggedWorkspaceBlockId !== block.instanceId) {
+            const candidate = this._findBlockById(this.blocksInWorkspace, this.draggedWorkspaceBlockId);
+            // Evita ciclos (não mover um bloco pai para dentro de si mesmo)
+            if (candidate && !this._findBlockById(candidate.children, block.instanceId) && !this._findBlockById(candidate.elseChildren, block.instanceId)) {
+              const moved = this._extractBlockById(this.blocksInWorkspace, this.draggedWorkspaceBlockId);
+              if (moved) {
+                block[propName] = block[propName] || [];
+                block[propName].push(moved);
+                this.renderWorkspace();
+                this.renderPalette();
+                this.updateCodePreview();
+                soundFX.playSnap();
+                this.spawnSnapDroplets(slotEl);
+              }
+            }
           }
         });
 

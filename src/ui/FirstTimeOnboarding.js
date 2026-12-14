@@ -71,11 +71,13 @@ export class FirstTimeOnboarding {
         position: fixed;
         inset: 0;
         width: 100vw;
-        height: 100vh;
+        height: 100dvh;
         background: rgba(34, 24, 14, 0.76);
         display: flex;
         align-items: center;
         justify-content: center;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         z-index: 10050;
         padding: 18px;
         box-sizing: border-box;
@@ -83,11 +85,13 @@ export class FirstTimeOnboarding {
       }
       .klc-passport-book {
         width: min(620px, 96vw);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         background: #fdfbf7;
         border: 4px solid #164e78;
         border-radius: 26px;
         box-shadow: 0 10px 0 0 #0d3657, 0 24px 50px rgba(0, 0, 0, 0.45);
-        overflow: hidden;
         position: relative;
         box-sizing: border-box;
         animation: klcPassportFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
