@@ -3,12 +3,66 @@ import { playerFields, playerLook, stylePresets } from '../engine/animation/Arco
 import { CLOTH_PALETTES, HAIR_COLORS, EYE_COLORS, SKIN_TONES } from '../engine/animation/AvatarConfig.js';
 
 const cloth = CLOTH_PALETTES.map(p => p.primary);
-const crops = {
-  hair: '56 0 144 144', eyes: '90 45 76 76', nose: '110 70 36 36',
-  cheek: '79 78 40 40', mouth: '109 83 38 38', glasses: '74 27 108 108',
-  top: '83 106 90 90', trousers: '90 163 76 76', laces: '91 187 74 74',
-  hat: '68 0 120 120', neckwear: '95 108 66 55', bag: '80 110 96 94',
+const iconParts = {
+  hair: ['hair-back', 'hair-top'],
+  eyes: ['eye'],
+  cheek: ['cheek'],
+  mouth: ['mouth'],
+  nose: ['nose'],
+  glasses: ['glasses'],
+  hat: ['beret', 'hairband', 'cross-clips'],
+  neckwear: ['neckwear', 'stud-collar'],
+  bag: ['backpack', 'satchel'],
+  top: ['sleeve', 'top', 'canvas-jacket', 'field-vest', 'knit', 'emo-hoodie', 'punk-jacket'],
+  trousers: ['trouser-leg', 'waistband'],
+  laces: ['ankle'],
 };
+
+function showOptionIcon(button, key, index, option, name) {
+  const dir = key === 'laces' ? 'east' : key === 'bag' && index === 1 ? 'north' : 'south';
+  const markup = svg(draw(option, dir, 'idle', 0, { isolated: key !== 'model' }), 256, 256, `cc-${key}-${index}`);
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const icon = template.content.firstElementChild;
+  icon.setAttribute('class', 'cc-preview-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  if (key === 'model') {
+    button.append(icon);
+    return;
+  }
+
+  const selector = iconParts[key].map(part => `[data-part="${part}"]`).join(',');
+  let parts = Array.from(icon.querySelectorAll(selector)).filter(part => part.childElementCount);
+  if (key === 'laces' || key === 'cheek') parts = parts.slice(-1);
+  if (!parts.length) {
+    const empty = document.createElement('span');
+    empty.className = 'cc-empty-option';
+    empty.textContent = name;
+    button.append(empty);
+    return;
+  }
+
+  // Prune sibling artwork while retaining the layer transforms and gradient definitions.
+  const layers = new Set(parts);
+  const ancestors = new Set();
+  for (const part of parts) {
+    for (let parent = part.parentElement; parent && parent !== icon; parent = parent.parentElement) {
+      ancestors.add(parent);
+    }
+  }
+  function trim(node) {
+    for (const child of Array.from(node.children)) {
+      if (layers.has(child) || child.localName === 'defs') continue;
+      if (ancestors.has(child)) trim(child);
+      else child.remove();
+    }
+  }
+  trim(icon);
+  button.append(icon);
+  const { x, y, width, height } = icon.getBBox();
+  const size = Math.max(width, height) * 1.32;
+  icon.setAttribute('viewBox', `${x + (width - size) / 2} ${y + (height - size) / 2} ${size} ${size}`);
+}
 
 export function renderArcosOptions(creator, container) {
   const cfg = creator.currentConfig;
@@ -62,10 +116,8 @@ export function renderArcosOptions(creator, container) {
       if (!models) btn.setAttribute('aria-pressed', String(look[key] === i));
       btn.setAttribute('aria-label', name);
       btn.dataset[key] = i;
-      const crop = crops[key] || '0 0 256 256';
-      const direction = key === 'bag' && i === 1 ? 'north' : 'south';
-      btn.innerHTML = svg(draw(option, direction, 'idle'), 256, 256, 'cc-'+key+i)
-        .replace('width="256" height="256" viewBox="0 0 256 256"', 'width="66" height="66" viewBox="'+crop+'"');
+      group.append(btn);
+      showOptionIcon(btn, key, i, option, name);
       btn.onclick = () => {
         if (models) cfg.arcos = playerLook(option);
         else {
@@ -74,7 +126,6 @@ export function renderArcosOptions(creator, container) {
         }
         refresh();
       };
-      group.append(btn);
     });
   }
   function palette(key, label, initial, values = cloth, indexed = []) {

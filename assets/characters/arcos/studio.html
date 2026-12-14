@@ -644,10 +644,16 @@ const fields = {
     'Chocolate',
     'Berinjela',
   ],
-  eyes: ['Olhos', 'Redondos', 'Semicerrados', 'Arcos'],
+  eyes: [
+    'Olhos', 'Redondos', 'Semicerrados', 'Arcos', 'Amendoados',
+    'Cílios', 'Rímel gótico', 'Brilho de estrela', 'Ovais',
+  ],
   nose: ['Nariz', 'Arco', 'Botão'],
   cheek: ['Bochechas', 'Risquinhos', 'Sardas', 'Lisas'],
-  mouth: ['Boca', 'Aberta', 'Dentinho', 'Dois dentes', 'Sorriso'],
+  mouth: [
+    'Boca', 'Aberta', 'Dentinho', 'Dois dentes', 'Sorriso',
+    'Dentes afiados', 'Uma presa à mostra', 'Duas presas à mostra', 'Sorriso de canto',
+  ],
   glasses: ['Óculos', 'Sem óculos', 'Redondos'],
   top: [
     'Roupa',
@@ -688,7 +694,7 @@ function mix(a, b, t = 0.5) {
       .join('')
   )
 }
-function hairParts(style, palette, side, back, shade, skin, m) {
+function hairParts(style, palette, side, back, shade, skin, m, isolated) {
   const [dark, base, lit] = palette
   const mid = mix(dark, base),
     high = mix(base, lit)
@@ -1047,7 +1053,7 @@ function hairParts(style, palette, side, back, shade, skin, m) {
         : 'M-39 -15Q-26 -55 16 -42Q-11 -42 -39 -15',
     )
   const contact =
-    !back && fringe
+    !isolated && !back && fringe
       ? path(
           mix(shade, skin, 0.34),
           side ? 'M-1 -9Q16 -12 22 -27L33 -30L17 -35Z' : fringe,
@@ -1058,7 +1064,7 @@ function hairParts(style, palette, side, back, shade, skin, m) {
     over: group('', contact + over, 'hair-top'),
   }
 }
-function headParts(cfg, side, back, blink, m) {
+function headParts(cfg, side, back, blink, m, isolated) {
   const [skin, shade] = cfg.skinPalette
   const palette = cfg.hairPalette
   const { under, over } = hairParts(
@@ -1069,6 +1075,7 @@ function headParts(cfg, side, back, blink, m) {
     shade,
     skin,
     m,
+    isolated,
   )
   const skull = path(
     m.face,
@@ -1099,7 +1106,38 @@ function headParts(cfg, side, back, blink, m) {
   if (back) return { under: '', head: skull + ears + under + over }
   const closed = blink || cfg.eyes === 2
   const eye = (i) => {
-    const iris = dot(side ? 3 : -i * 1.2, 0, 6, m.iris)
+    const irisX = side ? 3 : -i * 1.2
+    const iris = dot(irisX, 0, 6, m.iris)
+    const lid = 'M-9 1Q0 -12 9 1'
+    const goth = cfg.eyes === 5
+    const makeup = goth ? '#291a31' : ink
+    const outer = (art) => mirror(side ? -1 : i, art)
+    const lashes = cfg.eyes === 4
+      ? outer(line('M7 -3q4 -1 5 -5M8 -1q4 0 6 -3', makeup, 1.6))
+      : goth
+        ? outer(path(makeup, 'M6 -3Q11 -5 14 -10Q14 -2 9 2L6 3Z') +
+            line('M8 2l4 3M6 4l2 3', makeup, 1.4))
+        : ''
+    if (closed) return line(lid, makeup, goth ? 3.1 : 2.6) + lashes
+
+    if (cfg.eyes >= 3 && cfg.eyes <= 5) {
+      const squint = goth ? 'M-11 -2Q0 -11 11 -2Q5 8 0 8Q-6 8 -11 -2Z'
+        : 'M-11 0Q0 -15 11 0Q0 14 -11 0Z'
+      const white = goth ? 'M-9 -1Q0 -7 9 -1Q4 6 0 6Q-5 6 -9 -1Z'
+        : 'M-9.5 0Q0 -12 9.5 0Q0 11 -9.5 0Z'
+      return path(makeup, squint) + path(m.white, white) +
+        dot(irisX, 0, goth ? 4 : 4.8, m.iris) +
+        dot(irisX - 1.4, -1.8, 1.1, '#fff7df') + lashes
+    }
+    if (cfg.eyes === 6)
+      return dot(0, 0, 10, ink) + dot(0, 0, 8.6, m.white) + iris +
+        move(irisX, -0.5, path('#fff3bb', 'M0 -5Q1 -1 5 0Q1 1 0 5Q-1 1 -5 0Q-1 -1 0 -5Z'))
+    if (cfg.eyes === 7)
+      return path(ink, 'M-8 0C-8 -15 8 -15 8 0S-8 15 -8 0Z') +
+        path(m.white, 'M-6.5 0C-6.5 -12 6.5 -12 6.5 0S-6.5 12 -6.5 0Z') +
+        dot(side ? 1.9 : irisX, 1.2, 4.8, m.iris) +
+        dot(side ? 0.7 : irisX - 1.2, -0.9, 1.3, '#fff7df')
+
     const open =
       cfg.eyes === 1
         ? path(ink, 'M-11 -1H11A11 13 0 0 1 -11 -1') +
@@ -1107,7 +1145,7 @@ function headParts(cfg, side, back, blink, m) {
           dot(side ? 4 : 0, 2.5, 5.6, cfg.eyesHex ? m.iris : ink) +
           line('M-11 -1H11', ink, 2)
         : dot(0, 0, 10.5, ink) + dot(0, 0, 9.7, m.white) + iris
-    return closed ? line('M-9 1Q0 -12 9 1', ink, 2.6) : open
+    return open
   }
   const brow = path(
     mix(palette[0], skin, side ? 0.24 : 0.61),
@@ -1121,10 +1159,10 @@ function headParts(cfg, side, back, blink, m) {
     '',
   ][cfg.cheek]
   const nose = cfg.nose
-    ? dot(0, 0, 4, cfg.noseHex || 'e66d36') + dot(-1, -1, 2, cfg.noseHex ? mix(cfg.noseHex, '#fff1c7', .35) : 'ff9650')
+    ? dot(0, 0, 4, cfg.noseHex || '#e66d36') + dot(-1, -1, 2, cfg.noseHex ? mix(cfg.noseHex, '#fff1c7', .35) : '#ff9650')
     : side
-      ? path(cfg.noseHex || 'eb673a', 'M-1 -3Q5 -5 5 0Q5 4 -1 4Z') +
-        path(cfg.noseHex ? mix(cfg.noseHex, '#fff1c7', .35) : 'ff945e', 'M-1 -3Q5 -5 5 0L-1 2Z')
+      ? path(cfg.noseHex || '#eb673a', 'M-1 -3Q5 -5 5 0Q5 4 -1 4Z') +
+        path(cfg.noseHex ? mix(cfg.noseHex, '#fff1c7', .35) : '#ff945e', 'M-1 -3Q5 -5 5 0L-1 2Z')
       : line('M-3 2Q0 -7 3 2', cfg.noseHex || m.cheek, 2.5)
   const teeth =
     cfg.mouth === 1
@@ -1132,14 +1170,41 @@ function headParts(cfg, side, back, blink, m) {
       : cfg.mouth === 2
         ? pair((i) => rect(i * 3 - 2.8, -5, 5.6, 6, 1, '#fff9ea'))
         : ''
-  const mouth =
-    cfg.mouth === 3
-      ? line('M-9 -3Q0 9 9 -3', cfg.mouthHex || '#702518', 2)
-      : path(cfg.mouthHex || m.mouth, 'M-11 -6Q0 -3 11 -6C10 13 -10 13 -11 -6') +
-        path(m.tongue, 'M-8 4Q0 -3 8 4Q0 12 -8 4') +
-        teeth
+  const lip = cfg.mouthHex || '#702518'
+  const mouthFill = cfg.mouthHex || m.mouth
+  const enamel = '#fff4de'
+  let mouth
+  switch (cfg.mouth) {
+    case 3:
+      mouth = line('M-9 -3Q0 9 9 -3', lip, 2)
+      break
+    case 4:
+      mouth = path(mouthFill, 'M-11 -5Q0 -8 11 -5Q9 8 0 8Q-9 8 -11 -5Z') +
+        path(m.tongue, 'M-7 4Q0 1 7 4Q0 10 -7 4Z') +
+        path(enamel, 'M-10 -5Q0 -7 10 -5L8 0L5 -3L2 2L-1 -2L-4 2L-7 -2L-9 0Z')
+      break
+    case 5:
+    case 6: {
+      const outline = '#6f3933'
+      const fangs = cfg.mouth === 5
+        ? path(outline, 'M-2.8 .25Q0 .75 2.8 .25L.7 7Q0 8.4 -.7 7Z') +
+          path(enamel, 'M-1.9 .55Q0 .9 1.9 .55L0 6.8Z')
+        : pair((i) => mirror(i,
+          path(outline, 'M2.6 .25Q5 -.4 7.4 -1.4L5.85 6.25Q5.15 7.6 4.55 6.3Z') +
+          path(enamel, 'M3.5 .25Q5.1 -.25 6.5 -.85L5.2 6.05Z')))
+      mouth = fangs + line('M-10 -3Q0 4 10 -3', lip, 2.3)
+      break
+    }
+    case 7:
+      mouth = path(mouthFill, 'M-10 1Q1 3 10 -6Q12 -1 7 4Q0 9 -10 1Z') +
+        line('M7 -6Q10 -8 12 -5', lip, 1.5)
+      break
+    default:
+      mouth = path(mouthFill, 'M-11 -6Q0 -3 11 -6C10 13 -10 13 -11 -6') +
+        path(m.tongue, 'M-8 4Q0 -3 8 4Q0 12 -8 4') + teeth
+  }
   const face = side
-    ? place('eye', group('scale(.73 .96)', eye(1)), 19, 21) +
+    ? place('eye', group('scale(.73 .96)', eye(1)), cfg.eyes >= 3 ? 22 : 19, cfg.eyes >= 3 ? 24 : 21) +
       move(25, 0, brow) +
       place('cheek', cheek, 10, 9) +
       place('nose', nose, 10, 10) +
@@ -1149,7 +1214,7 @@ function headParts(cfg, side, back, blink, m) {
           move(
             20 * i,
             0,
-            eye(i) + (cfg.hair === 0 && i < 0 ? '' : brow),
+            eye(i) + (isolated || (cfg.hair === 0 && i < 0) ? '' : brow),
             'eye',
           ) + move(29 * i, 18, cheek, 'cheek'),
       ) +
@@ -1510,9 +1575,49 @@ function sleeve(top, m, length) {
     'sleeve',
   )
 }
-function footwear(cfg, side, back, m) {
+// No perfil leste, a origem é o tornozelo. O calcanhar fica atrás dele
+// e a biqueira aponta para a direita. O corpo inteiro espelha a vista oeste.
+function profileFootwear(cfg, m) {
+  const detail = cfg.lacesHex || '#e5be8d'
+  const sole = path(m.sole, 'M-11 6Q5 9 23 5L24 10Q23 14 17 14H-6Q-12 14 -12 10Z')
+
+  switch (cfg.laces) {
+    case 4:
+      return group('',
+        path(m.sole, 'M-11 4H23V10Q22 14 17 14H-7Q-12 14 -12 9Z') +
+        path(m.leather, 'M-10 -20Q-2 -24 8 -20L10 -7Q14 -4 18 -4Q24 -3 24 4Q22 8 14 8H-11Z') +
+        path(m.welt, 'M-10 7Q10 9 23 5L23 7Q10 11 -10 9Z') +
+        line('M-6 -17V3', m.sole, 1.6) +
+        line('M5 -16l4 1M6 -11l4 1M8 -6l4 1', detail, 2) +
+        line('M-7 11v2M0 11v2M7 11v2M14 11v2', m.welt, 1.2), 'platform-boot')
+    case 2:
+      return group('', sole +
+        path(m.leather, 'M-11 -13Q-5 -18 8 -15L10 -5Q14 -2 18 -2Q24 -1 23 6Q16 10 -11 8Z') +
+        path(m.welt, 'M-10 -13Q-2 -17 8 -15L9 -11Q0 -12 -10 -9Z') +
+        path(m.sole, 'M-11 0L-5 2L-4 8H-11Z') +
+        line('M7 -9l4 2M9 -5l4 2', detail, 2) +
+        line('M-8 8Q5 10 21 7', m.welt, 1.6), 'trail-boot')
+    case 3:
+      return group('', sole +
+        path(m.palm, 'M-10 4Q-10 -5 5 -3L19 0Q24 1 23 7Q12 11 -10 7Z') +
+        path(m.leather, 'M-11 6L-10 -3Q-8 -5 -6 -2L-6 8ZM5 8L7 -5Q11 -6 14 -3L12 9Z') +
+        rect(6, 0, 6, 4, 1, detail), 'sandal')
+    default: {
+      const sneaker = cfg.laces === 1
+      return group('', sole +
+        path(m.leather, 'M-11 7L-10 -8Q-5 -12 4 -10Q9 -9 14 -4Q22 -4 24 2Q25 7 18 9H-8Z') +
+        path(m.welt, 'M-11 7Q5 10 24 5L23 8Q7 12 -11 9Z') +
+        path(m.sole, 'M-10 -3Q-7 -4 -5 1L-5 7H-11Z') +
+        (sneaker
+          ? line('M4 -8l4 2M7 -5l4 2M10 -3l4 2', cfg.lacesHex || '#fff5df', 2)
+          : line('M-6 -7Q2 -11 9 -6L15 -3', m.welt, 1.7)), sneaker ? 'sneaker' : 'shoe')
+    }
+  }
+}
+
+function footwear(cfg, back, m) {
   if (![2, 3, 4].includes(cfg.laces)) return ''
-  const width = side ? 22 : 17
+  const width = 17
   const detail = cfg.lacesHex || '#e5be8d'
   const sole = rect(-width, 7, width * 2, 7, 4, m.sole)
   if (cfg.laces === 4) {
@@ -1526,7 +1631,7 @@ function footwear(cfg, side, back, m) {
     return group('', sole +
       path(m.leather, `M-14 -17Q0 -20 13 -17L14 0Q${width} -2 ${width} 6Q${width} 11 0 10H-${width}L-13 0Z`) +
       line('M-13 -14Q0 -11 13 -14', detail, 2.4) +
-      (back ? '' : rect(side ? 5 : -3, -5, 6, 5, 1, detail)), 'trail-boot')
+      (back ? '' : rect(-3, -5, 6, 5, 1, detail)), 'trail-boot')
   }
   return group('', sole +
     rect(-width + 1, -4, width * 2 - 2, 13, 6, m.palm) +
@@ -1534,7 +1639,7 @@ function footwear(cfg, side, back, m) {
     (back ? '' : line('M-7 3Q0 -2 7 3', detail, 2)), 'sandal')
 }
 
-function draw(config, dir, state, t = 0) {
+function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   const source = typeof config === 'number' ? preset(config) : config
   const cfg = { ...source }
   const tint = (c) => mix(c, '#32152a', 0.32)
@@ -1569,7 +1674,7 @@ function draw(config, dir, state, t = 0) {
     c = Math.cos(phase)
   const dy = ride ? 0 : walk ? -3 * s * s : 1.4 * Math.sin(phase * 2)
   const blink = state === 'idle' && t >= 0.73 && t < 0.78
-  const { under, head } = headParts(cfg, side, back, blink, m)
+  const { under, head } = headParts(cfg, side, back, blink, m, isolated)
   const headX = ride && side ? 9 : 0
   const headY = ride ? 80 : 80 + dy * 1.45
   const tilt = ride ? (side ? 5 : 0) : walk ? 0.85 * c : 1.1 * s
@@ -1665,7 +1770,7 @@ function draw(config, dir, state, t = 0) {
           ? move(
               x,
               -lift * 0.3,
-              path(mix(skin, shade, 0.66), 'M-9 193H9V200Q0 198 -9 201Z') +
+              (isolated ? '' : path(mix(skin, shade, 0.66), 'M-9 193H9V200Q0 198 -9 201Z')) +
                 path(m.denim, 'M-12 174H12L13 195Q2 198 -13 195Z') +
                 path(
                   mix(navy, '#bdd7e1', 0.06),
@@ -1685,17 +1790,17 @@ function draw(config, dir, state, t = 0) {
               navy,
               23,
             )
-    const shoeX = footX + (side ? 4 : i * 3.5)
-    const extraShoe = footwear(cfg, side, back, m)
-    const boot = group(
-      side
-        ? 'scale(.5) translate(-176 -463)'
-        : 'scale(.49) translate(-123 -462)',
-      pilotShoes(m, side) + (cfg.laces === 1 && !back
-        ? move(side ? 178 : 123, 454, line('M-10 0H10M-10 7H10', cfg.lacesHex || '#fff5df', 4))
-        : ''),
-      'shoe',
-    )
+    const shoeX = side ? footX : footX + i * 3.5
+    const pitch = ride ? -5 : -i * c * lift * .95
+    const shoe = side
+      ? group(`rotate(${pitch})`, profileFootwear(cfg, m), 'ankle')
+      : footwear(cfg, back, m) || group(
+        'scale(.49) translate(-123 -462)',
+        pilotShoes(m, false) + (cfg.laces === 1 && !back
+          ? move(123, 454, line('M-10 0H10M-10 7H10', cfg.lacesHex || '#fff5df', 4))
+          : ''),
+        'shoe',
+      )
     const track = `M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`
     const fullLeg = line(track, mix(navy, ink, .24), 22) +
       line(track, m.denim, 19)
@@ -1710,25 +1815,30 @@ function draw(config, dir, state, t = 0) {
       line(`M${x - 6} 185L${kneeX - 6} ${kneeY - 2}M${x + 2} 185L${kneeX + 2} ${kneeY - 2}`, mix(navy, ink, .6), 2.5) +
       [.28, .61, .86].map(t => move(x + (kneeX - x) * t, 184 + (kneeY - 184) * t,
         line('M-9 0H9', mix(navy, '#ffdeab', .36), 1.5))).join('')
-    return group(
-      '',
-      (cfg.trousers === 4 ? limb + group('', tartan, 'tartan')
+    const plainLeg = cfg.trousers
+      ? line(`M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`, navy, 21) +
+        line(`M${x - 4} 184L${kneeX - 4} ${kneeY}L${footX - 4} ${footY - 7}`, mix(navy, '#fff5da', .14), 7)
+      : limb
+    let dressedLeg
+    if (isolated) {
+      const trouserArt = [pants, plainLeg + pants, fullLeg + cargoPocket, bermuda, tartan][cfg.trousers || 0]
+      dressedLeg = group('', trouserArt, 'trouser-leg')
+    } else {
+      dressedLeg = cfg.trousers === 4 ? limb + group('', tartan, 'tartan')
         : cfg.trousers === 2 ? fullLeg + cargoPocket
         : cfg.trousers === 3 ? limb + bermuda
-        : (cfg.trousers
-        ? line(`M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`, navy, 21) +
-          line(`M${x - 4} 184L${kneeX - 4} ${kneeY}L${footX - 4} ${footY - 7}`, mix(navy, '#fff5da', .14), 7)
-        : limb) + pants) + move(shoeX, footY, extraShoe || boot),
-      'leg' + i,
-    )
+        : plainLeg + pants
+    }
+    return group('', dressedLeg + move(shoeX, footY, shoe), 'leg' + i)
   }
   const bag = bagArt(cfg, side, back)
+  const waist = rect(side ? -18 : -25, 170, side ? 36 : 50, 20, 5, m.denim)
   const torso = move(
     0,
     dy,
     rect(-10, 109, 20, 23, 5, m.neck) +
       path(m.neck, 'M-10 110H10V123Q0 126 -10 123Z') +
-      rect(side ? -18 : -25, 170, side ? 36 : 50, 20, 5, m.denim) +
+      (isolated ? group('', waist, 'waistband') : waist) +
       outfit(cfg.top, side, back, m) +
       (cfg.top === 6
         ? ''

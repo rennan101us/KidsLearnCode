@@ -519,3 +519,12 @@
   border: none;
   border-radius: 50%;
 }
+
+.cc-empty-option {
+  padding: 2px;
+  color: #725d42;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
