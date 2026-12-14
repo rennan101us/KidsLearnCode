@@ -90,6 +90,9 @@
       <ellipse fill="#E3D9CD" cx="74" cy="199.96" rx="3.0" ry="1.6" transform="rotate(17 74 199.96)" />
       <path fill="#E8C3B4" d="M127 181Q149 188 164 214L147 198L133 207L144 195Z M150 192L166 186L153 196Z" />
     </g>
+    <g id="bochecha">
+      <ellipse fill="#FFAFA7" cx="-12" cy="32" rx="18" ry="11" transform="rotate(-9 -12 32)" />
+    </g>
     <g id="olho" transform="translate(65 239) scale(0.625)">
       <ellipse fill="#1D2B52" cx="0" cy="0" rx="24" ry="24" transform="rotate(0 0 0)" />
       <ellipse fill="#FFFFFF" cx="-2" cy="2" rx="22" ry="22" transform="rotate(0 -2 2)" />
@@ -97,7 +100,7 @@
       <ellipse fill="#FFFFFF" cx="4" cy="-12" rx="4.8" ry="4.8" transform="rotate(0 4 -12)" />
       <ellipse fill="#D6DDF7" cx="-15" cy="-11" rx="2.6" ry="2.6" transform="rotate(0 -15 -11)" />
       <path fill="#354A83" d="M-2-42Q13-48 22-34Q12-41-2-42Z" />
-      <ellipse fill="#FFAFA7" cx="22" cy="31" rx="18" ry="11" transform="rotate(9 22 31)" />
+      <use href="#bochecha" />
     </g>
     <g id="olho-dir" transform="translate(240 0) scale(-1 1) translate(65 239) scale(0.625)">
       <ellipse fill="#1D2B52" cx="0" cy="0" rx="24" ry="24" transform="rotate(0 0 0)" />
@@ -106,7 +109,7 @@
       <ellipse fill="#FFFFFF" cx="4" cy="-12" rx="4.8" ry="4.8" transform="rotate(0 4 -12)" />
       <ellipse fill="#D6DDF7" cx="-15" cy="-11" rx="2.6" ry="2.6" transform="rotate(0 -15 -11)" />
       <path fill="#354A83" d="M-2-42Q13-48 22-34Q12-41-2-42Z" />
-      <ellipse fill="#FFAFA7" cx="22" cy="31" rx="18" ry="11" transform="rotate(9 22 31)" />
+      <use href="#bochecha" />
     </g>
   </defs>
   <g id="quadro-0" transform="translate(0 0)">
@@ -286,10 +289,10 @@
     <use href="#rosto" />
     <use href="#queixo" />
     <use href="#cracas-rosto" />
+    <use href="#bochecha" transform="translate(65 239) scale(0.625)" />
+    <use href="#bochecha" transform="translate(175 239) scale(-0.625 0.625)" />
     <path fill="#1D2B52" d="M51 240q14 13 28 0q-14 6-28 0" />
-    <ellipse fill="#FFAFA7" cx="83" cy="255" rx="11" ry="7" />
     <path fill="#1D2B52" d="M161 240q14 13 28 0q-14 6-28 0" />
-    <ellipse fill="#FFAFA7" cx="157" cy="255" rx="11" ry="7" />
   </g>
   <g id="quadro-10" transform="translate(480 640)">
     <use href="#nadadeira" transform="rotate(-6.93 188 185)" />
