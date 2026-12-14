@@ -629,6 +629,11 @@ function initHangingPassport() {
   }
 
   function animate(now) {
+    if (REDUCED_MOTION_MQ.matches) {
+      settle();
+      return;
+    }
+
     const dt = Math.min((now - lastTime) / 1000, 1 / 30);
     lastTime = now;
 
@@ -640,18 +645,16 @@ function initHangingPassport() {
     angularSpeed += (-18 * Math.sin(angle) - 5 * angularSpeed) * dt;
     angle += angularSpeed * dt;
 
-    if (Math.abs(stretch) < 0.2 && Math.abs(fallSpeed) < 1 &&
-        Math.abs(angle) < 0.001 && Math.abs(angularSpeed) < 0.01) {
-      settle();
-      return;
-    }
+    // Balanço contínuo leve de brisa da ilha somado à física do pêndulo
+    const idleAngle = Math.sin(now * 0.00145) * 0.032;
+    const totalAngle = angle + idleAngle;
 
     const distance = cachedDistance;
     const length = Math.max(0, distance + stretch);
-    const x = Math.sin(angle) * length;
-    const y = Math.cos(angle) * length - distance;
+    const x = Math.sin(totalAngle) * length;
+    const y = Math.cos(totalAngle) * length - distance;
 
-    card.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(-angle).toFixed(4)}rad)`;
+    card.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(-totalAngle).toFixed(4)}rad)`;
     cord.setAttribute('y1', String(-Math.ceil(distance + 20)));
     cord.setAttribute('x2', (cachedHalfWidth + x).toFixed(2));
     cord.setAttribute('y2', y.toFixed(2));
