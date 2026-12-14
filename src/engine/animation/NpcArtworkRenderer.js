@@ -1,7 +1,27 @@
-const SVG_URL = new URL('../../../assets/characters/npcs/bambu.svg', import.meta.url);
-const WIDTH = 240;
+export const NPC_ARTWORKS = {
+  bambu: {
+    url: new URL('../../../assets/characters/npcs/bambu.svg', import.meta.url),
+    width: 240, top: 9, ground: 418,
+    cycleDistance: 44, stride: 59, lift: 24, bounce: 3.2,
+    armSwing: 0.33, frontalSwing: 0.09, lateralSway: 2.6, lean: 0.032,
+    feet: { frontal: [[153, 289], [87, 288]], profile: [[138, 289], [121, 288]] },
+    shoulders: { frontal: [[173, 216], [68, 216]], profile: [[134, 216], [115, 216]] },
+    sole: { frontal: 28, profile: 38 },
+    waist: 265, neck: 187, blinkTop: 97, blinkHeight: 58, lipY: 159
+  },
+  brutus: {
+    url: new URL('../../../assets/characters/npcs/brutus.svg', import.meta.url),
+    width: 250, top: 8, ground: 427,
+    cycleDistance: 50, stride: 65, lift: 20, bounce: 2.5,
+    armSwing: 0.27, frontalSwing: 0.07, lateralSway: 3.2, lean: 0.022,
+    feet: { frontal: [[165, 308], [86, 308]], profile: [[146, 308], [126, 308]] },
+    shoulders: { frontal: [[177, 198], [74, 198]], profile: [[145, 201], [124, 201]] },
+    sole: { frontal: 33, profile: 40 },
+    waist: 262, neck: 174, blinkTop: 103, blinkHeight: 39, lipY: 153,
+    armsBehindBody: true
+  }
+};
 const HEIGHT = 432;
-const GROUND_Y = 418;
 const DIRECTIONS = { south: 0, east: 1, north: 2, west: 3 };
 const SVG_DIRECTIONS = ['sul', 'leste', 'norte', 'oeste'];
 const LAYERS = [
@@ -21,33 +41,32 @@ function getStep(cycle) {
   };
 }
 
-let atlas;
-let atlasLoading;
+const atlasCache = new Map();
 
-async function loadAtlas() {
-  const response = await fetch(SVG_URL);
-  if (!response.ok) throw new Error(`Bambu SVG: HTTP ${response.status}`);
+async function loadAtlas({ url, width }) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url.pathname}: HTTP ${response.status}`);
 
   const source = await response.text();
   const svg = new DOMParser().parseFromString(source, 'image/svg+xml').documentElement;
   const defs = svg.querySelector('defs');
-  if (!defs) throw new Error('Bambu SVG: camadas ausentes');
+  if (!defs) throw new Error(`${url.pathname}: camadas ausentes`);
 
   // Reaproveita as camadas do SVG editável numa única textura para o Canvas.
-  const sheetWidth = WIDTH * LAYERS.length;
+  const sheetWidth = width * LAYERS.length;
   const sheetHeight = HEIGHT * SVG_DIRECTIONS.length;
   const cells = SVG_DIRECTIONS.map((direction, row) =>
     LAYERS.map((layer, column) => {
       const id = `${direction}-${layer}`;
       if (!defs.querySelector(`[id="${id}"]`)) return '';
-      return `<use href="#${id}" x="${column * WIDTH}" y="${row * HEIGHT}"/>`;
+      return `<use href="#${id}" x="${column * width}" y="${row * HEIGHT}"/>`;
     }).join('')
   ).join('');
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetWidth}" height="${sheetHeight}" viewBox="0 0 ${sheetWidth} ${sheetHeight}">${defs.outerHTML}${cells}</svg>`;
-  const url = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
+  const atlasUrl = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
   try {
     const image = new Image();
-    image.src = url;
+    image.src = atlasUrl;
     await image.decode();
     // Rasteriza uma vez. drawImage passa a copiar os recortes da textura.
     const canvas = document.createElement('canvas');
@@ -56,12 +75,13 @@ async function loadAtlas() {
     canvas.getContext('2d').drawImage(image, 0, 0);
     return canvas;
   } finally {
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(atlasUrl);
   }
 }
 
-export class BambuRenderer {
-  constructor() {
+export class NpcArtworkRenderer {
+  constructor(artwork) {
+    this.artwork = artwork;
     this.nextBlink = null;
   }
 
@@ -78,7 +98,8 @@ export class BambuRenderer {
   }
 
   drawLayer(ctx, row, column) {
-    ctx.drawImage(atlas, column * WIDTH, row * HEIGHT, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
+    const { width } = this.artwork;
+    ctx.drawImage(this.atlas, column * width, row * HEIGHT, width, HEIGHT, 0, 0, width, HEIGHT);
   }
 
   drawPart(ctx, row, column, x, y, angle, shiftX = 0, shiftY = 0) {
@@ -91,9 +112,9 @@ export class BambuRenderer {
   }
 
   drawLeg(ctx, row, column, x, y, step, stride, soleHalfWidth, weight, shiftX, shiftY) {
-    const length = GROUND_Y - y;
+    const length = this.artwork.ground - y;
     const angle = -Math.asin(step.reach * stride * weight / length);
-    const height = length - step.lift * 24 * weight - shiftY;
+    const height = length - step.lift * this.artwork.lift * weight - shiftY;
     const soleContact = length * Math.cos(angle) + soleHalfWidth * Math.abs(Math.sin(angle));
     ctx.save();
     ctx.translate(x + shiftX, y + shiftY);
@@ -106,19 +127,28 @@ export class BambuRenderer {
   }
 
   render(ctx, x, y, direction, state, time, scale, animation) {
-    if (!atlas) {
-      if (!atlasLoading && typeof document !== 'undefined') {
-        atlasLoading = loadAtlas().then(sheet => { atlas = sheet; }).catch(error => {
-          console.warn('Não foi possível carregar o SVG do Bambu.', error);
+    const art = this.artwork;
+    const width = art.width;
+    const centerX = width / 2;
+    if (!this.atlas) {
+      if (!atlasCache.has(art) && typeof document !== 'undefined') {
+        const entry = {};
+        atlasCache.set(art, entry);
+        loadAtlas(art).then(sheet => { entry.sheet = sheet; }).catch(error => {
+          console.warn('Não foi possível carregar o SVG do NPC.', error);
         });
       }
-      return false;
+      this.atlas = atlasCache.get(art)?.sheet;
+      if (!this.atlas) return false;
     }
 
     const row = DIRECTIONS[direction] ?? DIRECTIONS.south;
     const profile = row === DIRECTIONS.east || row === DIRECTIONS.west;
     const mirror = row === DIRECTIONS.west ? -1 : 1;
-    const profileX = pivot => 120 + (pivot - 120) * mirror;
+    const view = profile ? 'profile' : 'frontal';
+    const [[farHipX, farHipY], [nearHipX, nearHipY]] = art.feet[view];
+    const [[farArmX, farArmY], [nearArmX, nearArmY]] = art.shoulders[view];
+    const pivotX = pivot => centerX + (pivot - centerX) * mirror;
     const walking = state === 'walk' || state === 'run';
     const weight = animation?.walkWeight ?? (walking ? 1 : 0);
     const cycle = animation?.walkCycle ?? (time * (state === 'run' ? 2.1 : 1.55)) % 1;
@@ -126,40 +156,42 @@ export class BambuRenderer {
     const push = Math.sin(angle);
     const armSwing = Math.cos(angle - 0.27) * weight;
     const settle = Math.sin(time * 2.7) * (1 - weight);
-    const hipY = -3.2 * (1 - Math.cos(2 * (angle - 0.35))) * weight;
-    const hipX = profile ? 0 : push * weight * 2.6;
+    const hipY = -art.bounce * (1 - Math.cos(2 * (angle - 0.35))) * weight;
+    const hipX = profile ? 0 : push * weight * art.lateralSway;
     const bodyY = hipY + settle * 0.75;
-    const bodyTilt = weight * (profile ? (0.032 + push * 0.012) * mirror : push * 0.035);
-    const size = scale * 265 / (GROUND_Y - 9);
+    const bodyTilt = weight * (profile ? (art.lean + push * 0.012) * mirror : push * 0.035);
+    const size = scale * 265 / (art.ground - art.top);
     const blink = this.getBlink(performance.now() / 1000);
     const mouth = animation?.mouth ?? 0;
 
     ctx.save();
     ctx.translate(x, y + 265 * scale);
     ctx.scale(size, size);
-    ctx.translate(-120, -GROUND_Y);
+    ctx.translate(-centerX, -art.ground);
 
-    const armTurn = armSwing * (profile ? 0.33 * mirror : 0.09);
+    const armTurn = armSwing * (profile ? art.armSwing * mirror : art.frontalSwing);
     const armLift = profile ? 0 : armSwing * 2.2;
-    this.drawPart(ctx, row, 0, profile ? profileX(134) : 173, 216, bodyTilt - armTurn, hipX, bodyY - armLift);
-    const stride = profile ? 59 * mirror : 4;
-    const soleHalfWidth = profile ? 38 : 28;
-    this.drawLeg(ctx, row, 1, profile ? profileX(138) : 153, 289, getStep((cycle + 0.5) % 1), stride, soleHalfWidth, weight, hipX, hipY);
-    this.drawLeg(ctx, row, 2, profile ? profileX(121) : 87, 288, getStep(cycle), profile ? stride : -stride, soleHalfWidth, weight, hipX, hipY);
-    this.drawPart(ctx, row, 3, 120, 265, bodyTilt, hipX, bodyY);
-    this.drawPart(ctx, row, 4, profile ? profileX(115) : 68, 216, bodyTilt + armTurn, hipX, bodyY + armLift);
+    this.drawPart(ctx, row, 0, pivotX(farArmX), farArmY, bodyTilt - armTurn, hipX, bodyY - armLift);
+    const stride = profile ? art.stride * mirror : 4;
+    const soleHalfWidth = art.sole[view];
+    this.drawLeg(ctx, row, 1, pivotX(farHipX), farHipY, getStep((cycle + 0.5) % 1), stride, soleHalfWidth, weight, hipX, hipY);
+    this.drawLeg(ctx, row, 2, pivotX(nearHipX), nearHipY, getStep(cycle), profile ? stride : -stride, soleHalfWidth, weight, hipX, hipY);
+    const sleeveBehindBody = art.armsBehindBody && !profile;
+    if (!sleeveBehindBody) this.drawPart(ctx, row, 3, centerX, art.waist, bodyTilt, hipX, bodyY);
+    this.drawPart(ctx, row, 4, pivotX(nearArmX), nearArmY, bodyTilt + armTurn, hipX, bodyY + armLift);
+    if (sleeveBehindBody) this.drawPart(ctx, row, 3, centerX, art.waist, bodyTilt, hipX, bodyY);
 
     ctx.save();
-    ctx.translate(120 + hipX + bodyTilt * 48, 187 + bodyY - settle * 0.5);
+    ctx.translate(centerX + hipX + bodyTilt * 48, art.neck + bodyY - settle * 0.5);
     ctx.rotate(bodyTilt * 0.3 - push * weight * 0.014);
-    ctx.translate(-120, -187);
+    ctx.translate(-centerX, -art.neck);
     this.drawLayer(ctx, row, 5);
 
     if (row !== DIRECTIONS.north) {
       if (blink > 0) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0, 97, WIDTH, 58 * blink);
+        ctx.rect(0, art.blinkTop, width, art.blinkHeight * blink);
         ctx.clip();
         this.drawLayer(ctx, row, 6);
         ctx.restore();
@@ -167,9 +199,9 @@ export class BambuRenderer {
 
       if (mouth > 0.08) {
         ctx.save();
-        ctx.translate(0, 159);
+        ctx.translate(0, art.lipY);
         ctx.scale(1, mouth);
-        ctx.translate(0, -159);
+        ctx.translate(0, -art.lipY);
         this.drawLayer(ctx, row, 8);
         ctx.restore();
       } else {

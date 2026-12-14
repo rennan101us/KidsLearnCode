@@ -65,6 +65,7 @@ export const MASTER_NPC_CONFIGS = {
   npc_bull_blacksmith: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Brutus',
+    artwork: 'brutus',
     gender: 'male',
     skinTone: '#9e5932', // Morena / Castanha
     skinShadow: '#773a15',

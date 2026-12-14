@@ -14,6 +14,7 @@
 
 import { CharacterRegistry, getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
+import { NPC_ARTWORKS } from './animation/NpcArtworkRenderer.js';
 import { MASTER_NPC_CONFIGS } from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 
@@ -42,8 +43,9 @@ export class NPCEntity {
     // Temporizadores de Comportamento Orgânico (ACNH) - Inicia atividades no mundo imediatamente
     this.stateTimer = 0.1 + Math.random() * 0.4; // Começa a andar imediatamente após spawn
     this.animTimer = Math.random() * 100.0; // Deslocamento para piscar de olhos e passos
-    this.walkPose = this.avatarConfig.artwork === 'bambu'
-      ? { x: this.x, y: this.y, cycle: 0, weight: 0 }
+    const artwork = NPC_ARTWORKS[this.avatarConfig.artwork];
+    this.walkPose = artwork
+      ? { x: this.x, y: this.y, cycle: 0, weight: 0, cycleDistance: artwork.cycleDistance }
       : null;
 
     // Colisor do pé para física (AABB ágil e centralizado)
@@ -255,7 +257,7 @@ export class NPCManager {
         const distance = Math.hypot(npc.x - pose.x, npc.y - pose.y);
         const moving = npc.state === 'wander' && distance > 0 && distance <= npc.speed * 0.1 + 0.001;
         // Usa a distância percorrida para manter o apoio das botas na velocidade do passeio.
-        if (moving) pose.cycle = (pose.cycle + distance / 44) % 1;
+        if (moving) pose.cycle = (pose.cycle + distance / pose.cycleDistance) % 1;
         pose.weight += (Number(moving) - pose.weight) * (1 - Math.exp(-dt * 16));
         pose.x = npc.x;
         pose.y = npc.y;
