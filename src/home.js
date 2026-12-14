@@ -20,15 +20,28 @@ async function redirectToGame({ replace = Boolean(history.state?.homeAuthMode) }
   if (goingToGame) return;
   goingToGame = true;
   const url = new URL(window.location.href);
-  url.pathname = '/play';
+  url.pathname = url.pathname.endsWith('.html') ? '/play.html' : '/play';
   url.searchParams.delete('login');
   url.hash = '';
+  const destination = url.pathname + url.search;
   try {
-    // Keep the home entry when access skips the dialog.
-    await window.pageTransition(() => {}, url.pathname + url.search, 'forward', { replace });
+    if (typeof window.pageTransition === 'function') {
+      // Keep the home entry when access skips the dialog.
+      await window.pageTransition(() => {}, destination, 'forward', { replace });
+    } else if (replace) {
+      window.location.replace(destination);
+    } else {
+      window.location.assign(destination);
+    }
   } catch (error) {
-    goingToGame = false;
-    console.error('[HomePage] Erro ao abrir o jogo:', error);
+    console.error('[HomePage] Erro na transição ao abrir o jogo, usando navegação direta:', error);
+    try {
+      if (replace) window.location.replace(destination);
+      else window.location.assign(destination);
+    } catch (navError) {
+      goingToGame = false;
+      console.error('[HomePage] Erro ao abrir o jogo:', navError);
+    }
   }
 }
 
@@ -58,11 +71,18 @@ class HomePageController {
     }, durationMs);
   }
 
-  ensureAuthReady() {
+  ensureAuthReady({ timeoutMs = 0 } = {}) {
     if (!this.authReady) {
       this.authReady = this.firebaseClient.init().catch((err) => {
         console.warn('[HomePage] Firebase init warning:', err);
+        return { success: false, user: null, error: err?.message };
       });
+    }
+    if (timeoutMs > 0) {
+      return Promise.race([
+        this.authReady,
+        new Promise((resolve) => window.setTimeout(() => resolve({ timedOut: true }), timeoutMs))
+      ]);
     }
     return this.authReady;
   }
@@ -160,8 +180,11 @@ class HomePageController {
 
   async requestAccess(mode, trigger) {
     const entry = history.state;
-    if (mode !== 'parent' && mode !== 'family') await this.ensureAuthReady();
-    if (entry !== history.state || goingToGame || this.modal.open) return;
+    if (mode !== 'parent' && mode !== 'family') {
+      await this.ensureAuthReady({ timeoutMs: 2500 });
+    }
+    if (goingToGame || this.modal?.open) return;
+    if (!trigger && entry !== history.state) return;
 
     if (mode === 'family') {
       if (trigger) {
@@ -170,6 +193,31 @@ class HomePageController {
       }
       this.openFamilyPackModal();
       return;
+    }
+
+    if (mode !== 'parent' && this.firebaseClient._pendingSessionConflict) {
+      const activeSession = this.firebaseClient._pendingSessionConflict.profile?.activeSession || null;
+      const shouldTakeover = await this._promptSessionTakeover(activeSession);
+      if (!shouldTakeover) {
+        await this.firebaseClient.cancelSessionTakeover?.();
+        return;
+      }
+      const takeoverRes = await this.firebaseClient.confirmSessionTakeover();
+      if (takeoverRes?.success) {
+        if (takeoverRes.requiresConfirmation) {
+          this.showConfirmationView({
+            targetEmail: takeoverRes.confirmTarget || this.firebaseClient.user?.email || '',
+            isMinor: Boolean(takeoverRes.isMinor),
+            parentEmail: takeoverRes.parentEmail || null
+          });
+        } else if (takeoverRes.requiresPayment) {
+          this.showPaymentView();
+        } else {
+          redirectToGame();
+        }
+        return;
+      }
+      this.showToast(takeoverRes?.error || 'Não foi possível reconectar sua sessão.', 4500);
     }
 
     const { user, profile } = this.firebaseClient;
@@ -260,9 +308,11 @@ class HomePageController {
   }
 
   showAuthDialog() {
+    if (!this.modal) return;
     if (!this.modal.open) {
       this.modal.showModal();
-      this.modal.append(document.getElementById('home-toast'));
+      const toast = document.getElementById('home-toast');
+      if (toast) this.modal.append(toast);
       document.body.style.overflow = 'hidden';
     }
     this.closeBtn?.focus();
