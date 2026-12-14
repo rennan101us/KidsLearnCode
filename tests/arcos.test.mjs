@@ -180,3 +180,28 @@ test('Arcos combina peças novas sem alterar o visual dos avatares já salvos', 
     }
   }
 })
+
+test('Arcos avança o pé suspenso e recua o pé de apoio ao andar de perfil', () => {
+  function footAt(dir, time, leg) {
+    const art = draw(0, dir, 'walk', time)
+    const facing = art.match(/scale\((-?1) 1\)/)[1]
+    const point = art.match(new RegExp(
+      `data-part="leg${leg}"><path d="M[^L]+L[^L]+L(-?[\\d.]+) ([\\d.]+)"`,
+    ))
+    assert.ok(point, `Pé da perna ${leg} em ${dir}`)
+    return { x: Number(point[1]) * Number(facing), y: Number(point[2]) }
+  }
+
+  for (const [dir, forward] of [['east', 1], ['west', -1]]) {
+    for (const [swing, start, end] of [[-1, .125, .375], [1, .625, .875]]) {
+      const lifted = footAt(dir, start, swing)
+      const planted = footAt(dir, start, -swing)
+      const liftedEnd = footAt(dir, end, swing)
+      const plantedEnd = footAt(dir, end, -swing)
+      assert.ok(lifted.y < planted.y)
+      assert.ok(liftedEnd.y < plantedEnd.y)
+      assert.ok((liftedEnd.x - lifted.x) * forward > 0)
+      assert.ok((plantedEnd.x - planted.x) * forward < 0)
+    }
+  }
+})

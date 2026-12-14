@@ -1101,7 +1101,9 @@ function draw(config, dir, state, t = 0) {
   }
   const leg = (i) => {
     const x = side ? 0 : 14 * i
-    const lift = walk ? Math.max(0, i * s) * (side ? 16 : 11) : 0
+    // A perna em balanço avança enquanto o pé de apoio recua em relação ao corpo.
+    const stride = side ? -i * s : i * s
+    const lift = walk ? Math.max(0, stride) * (side ? 16 : 11) : 0
     const footX = ride
       ? side
         ? 19

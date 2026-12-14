@@ -79,8 +79,8 @@ def limb(d, color, width):
 
 
 def side_leg(i, s, c, bob):
-    # Duas articulações, sola horizontal durante o apoio.
-    lift = max(0, i*s)
+    # O pé avança no ar e fica com a sola horizontal durante o apoio.
+    lift = max(0, -i*s)
     x = 157 + i*51*c
     y = 456 - 32*lift
     knee = 158 + i*25*c + 20*lift
