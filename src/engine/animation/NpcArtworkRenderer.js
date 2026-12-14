@@ -19,6 +19,19 @@ export const NPC_ARTWORKS = {
     sole: { frontal: 33, profile: 40 },
     waist: 262, neck: 174, blinkTop: 103, blinkHeight: 39, lipY: 153,
     armsBehindBody: true
+  },
+  flora: {
+    url: new URL('../../../assets/characters/npcs/flora.svg', import.meta.url),
+    width: 280, top: 7, ground: 421,
+    cycleDistance: 41, stride: 54, lift: 25, bounce: 3.6,
+    armSwing: 0.32, frontalSwing: 0.095, lateralSway: 2.9, lean: 0.027,
+    feet: { frontal: [[166, 329], [114, 329]], profile: [[150, 325], [132, 325]] },
+    shoulders: { frontal: [[181, 235], [105, 235]], profile: [[160, 235], [139, 233]] },
+    sole: { frontal: 24, profile: 36 },
+    waist: 264, neck: 186, blinkTop: 119, blinkHeight: 41, lipY: 167,
+    armsBehindBody: true,
+    capePivotY: 204,
+    hairPivots: [[104, 82], [102, 87], [154, 116], [102, 87]]
   }
 };
 const HEIGHT = 432;
@@ -28,6 +41,8 @@ const LAYERS = [
   'braco-atras', 'perna-atras', 'perna-frente', 'corpo', 'braco-frente',
   'cabeca', 'piscada', 'boca-fechada', 'boca-aberta'
 ];
+const CAPE_LAYER = LAYERS.length;
+const BACK_HAIR_LAYER = CAPE_LAYER + 1;
 const BLINK_DURATION = 0.16;
 const TWO_PI = 2 * Math.PI;
 const STANCE = 0.59;
@@ -43,7 +58,7 @@ function getStep(cycle) {
 
 const atlasCache = new Map();
 
-async function loadAtlas({ url, width }) {
+async function loadAtlas({ url, width, capePivotY, hairPivots }) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url.pathname}: HTTP ${response.status}`);
 
@@ -53,10 +68,12 @@ async function loadAtlas({ url, width }) {
   if (!defs) throw new Error(`${url.pathname}: camadas ausentes`);
 
   // Reaproveita as camadas do SVG editável numa única textura para o Canvas.
-  const sheetWidth = width * LAYERS.length;
+  const layers = [...LAYERS];
+  if (capePivotY || hairPivots) layers.push('capa', 'cabelo-atras');
+  const sheetWidth = width * layers.length;
   const sheetHeight = HEIGHT * SVG_DIRECTIONS.length;
   const cells = SVG_DIRECTIONS.map((direction, row) =>
-    LAYERS.map((layer, column) => {
+    layers.map((layer, column) => {
       const id = `${direction}-${layer}`;
       if (!defs.querySelector(`[id="${id}"]`)) return '';
       return `<use href="#${id}" x="${column * width}" y="${row * HEIGHT}"/>`;
@@ -169,6 +186,11 @@ export class NpcArtworkRenderer {
     ctx.scale(size, size);
     ctx.translate(-centerX, -art.ground);
 
+    const capeAngle = -Math.sin(angle - 0.5) * 0.047 * weight * mirror;
+    if (art.capePivotY && row !== DIRECTIONS.north) {
+      this.drawPart(ctx, row, CAPE_LAYER, centerX, art.capePivotY, bodyTilt + capeAngle, hipX, bodyY);
+    }
+
     const armTurn = armSwing * (profile ? art.armSwing * mirror : art.frontalSwing);
     const armLift = profile ? 0 : armSwing * 2.2;
     this.drawPart(ctx, row, 0, pivotX(farArmX), farArmY, bodyTilt - armTurn, hipX, bodyY - armLift);
@@ -180,11 +202,19 @@ export class NpcArtworkRenderer {
     if (!sleeveBehindBody) this.drawPart(ctx, row, 3, centerX, art.waist, bodyTilt, hipX, bodyY);
     this.drawPart(ctx, row, 4, pivotX(nearArmX), nearArmY, bodyTilt + armTurn, hipX, bodyY + armLift);
     if (sleeveBehindBody) this.drawPart(ctx, row, 3, centerX, art.waist, bodyTilt, hipX, bodyY);
+    if (art.capePivotY && row === DIRECTIONS.north) {
+      this.drawPart(ctx, row, CAPE_LAYER, centerX, art.capePivotY, bodyTilt + capeAngle, hipX, bodyY);
+    }
 
     ctx.save();
     ctx.translate(centerX + hipX + bodyTilt * 48, art.neck + bodyY - settle * 0.5);
     ctx.rotate(bodyTilt * 0.3 - push * weight * 0.014);
     ctx.translate(-centerX, -art.neck);
+    if (art.hairPivots) {
+      const [hairX, hairY] = art.hairPivots[row];
+      const sway = -Math.sin(angle - 0.75) * 0.055 * weight * mirror;
+      this.drawPart(ctx, row, BACK_HAIR_LAYER, pivotX(hairX), hairY, sway);
+    }
     this.drawLayer(ctx, row, 5);
 
     if (row !== DIRECTIONS.north) {

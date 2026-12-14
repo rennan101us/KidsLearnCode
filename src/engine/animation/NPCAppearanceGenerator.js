@@ -91,6 +91,7 @@ export const MASTER_NPC_CONFIGS = {
   npc_rabbit_farmer: {
     ...DEFAULT_AVATAR_CONFIG,
     name: 'Flora',
+    artwork: 'flora',
     gender: 'female',
     skinTone: '#f8b88b', // Pêssego
     skinShadow: '#d69668',
