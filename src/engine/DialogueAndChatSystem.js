@@ -426,11 +426,14 @@ export class DialogueAndChatSystem {
       });
     }
 
-    if (this.onDialogueOpen) {
-      this.onDialogueOpen(this.activeNpc, this.speakerMeta);
-    }
-
     this.displayCurrentPage();
+    if (this.onDialogueOpen) {
+      try {
+        this.onDialogueOpen(this.activeNpc, this.speakerMeta);
+      } catch (err) {
+        console.warn('[DialogueAndChatSystem] Erro em onDialogueOpen:', err);
+      }
+    }
     this.updateDialoguePosition(this.cameraRef);
   }
 

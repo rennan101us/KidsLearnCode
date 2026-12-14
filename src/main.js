@@ -133,13 +133,25 @@ class RPGApplication {
     }
     this.tutorialManager = new TutorialManager(this);
     this.characterCreator = new CharacterCreator({
-      onSave: (config, wasOnboarding) => this.handleCustomAvatarSave(config, wasOnboarding),
+      onSave: (config, wasOnboarding) => {
+        if (wasOnboarding && this.firstTimeOnboarding) {
+          this.firstTimeOnboarding.openReview(config);
+          return;
+        }
+        this.handleCustomAvatarSave(config, wasOnboarding);
+      },
       getOwnedClothes: () => this.cromosShop?.getOwnedClothes()
     });
     this.firstTimeOnboarding = new FirstTimeOnboarding({
       onNameConfirmed: (chosenName) => {
         const baseConfig = this.player?.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
         this.openCharacterCreator({ ...baseConfig, name: chosenName }, { isOnboarding: true });
+      },
+      onEditAvatar: (currentConfig) => {
+        this.openCharacterCreator({ ...currentConfig }, { isOnboarding: true });
+      },
+      onPassportConfirmed: (finalConfig) => {
+        this.handleCustomAvatarSave(finalConfig, true);
       }
     });
 
@@ -352,32 +364,33 @@ class RPGApplication {
     this.activeDialogueNPC = null;
     this.dialogueSystem.setCameraRef?.(this.camera);
     this.dialogueSystem.onDialogueOpen = (npc) => {
+      const npcId = npc?.id || '';
       // Fase 3 & 4: Se estiver sem roupa e falar com Cromos, abre direto o Empório para se vestir!
-    if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
-      this.cromosShop?.open('outfits');
-      return;
-    }
-
-    // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
-    let sideQuestResult = null;
-    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
-      sideQuestResult = this.storyManager.tryClaimSideQuest(npc.id, {
-        inventorySystem: this.inventorySystem,
-        dragonManager: this.dragonManager,
-        craftingSystem: this.craftingSystem,
-        blocklySystem: this.blocklySystem,
-        cromosShop: this.cromosShop
-      });
-      if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
-        soundFX.playFanfare?.();
-        this.player.spawnCraftPoof?.();
-        this.updateGlobalWalletPills?.();
-        this.triggerAutoSave();
+      if (this.player?.clothingState === 'undressed' && npcId === 'npc_chameleon_magician') {
+        this.cromosShop?.open('outfits');
+        return;
       }
-    }
 
-    // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
-    if (npc.id === 'npc_rabbit_farmer' && this.farmingSystem && !this.farmingSystem.hasClaimedStarterSeeds) {
+      // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
+      let sideQuestResult = null;
+      if (this.storyManager && String(npcId).startsWith('char_')) {
+        sideQuestResult = this.storyManager.tryClaimSideQuest(npcId, {
+          inventorySystem: this.inventorySystem,
+          dragonManager: this.dragonManager,
+          craftingSystem: this.craftingSystem,
+          blocklySystem: this.blocklySystem,
+          cromosShop: this.cromosShop
+        });
+        if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
+          soundFX.playFanfare?.();
+          this.player.spawnCraftPoof?.();
+          this.updateGlobalWalletPills?.();
+          this.triggerAutoSave();
+        }
+      }
+
+      // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
+      if (npcId === 'npc_rabbit_farmer' && this.farmingSystem && !this.farmingSystem.hasClaimedStarterSeeds) {
       this.farmingSystem.hasClaimedStarterSeeds = true;
       const starterSeeds = [
         { id: 'seed_wheat_packet', count: 2 },

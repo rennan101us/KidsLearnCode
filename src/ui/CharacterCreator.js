@@ -277,7 +277,7 @@ export class CharacterCreator {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-icon">
               <path d="M5 13l4 4L19 7"/>
             </svg>
-            Pronto para a Aventura!
+            ${this.isOnboarding ? 'Confirmar e Voltar ao Passaporte' : 'Pronto para a Aventura!'}
           </button>
         </div>
       </div>
