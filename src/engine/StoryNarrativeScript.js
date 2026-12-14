@@ -102,8 +102,8 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Mestre Casco — Guardião Ancestral',
       pages: [
         `Um feixe de luz lunar atravessou os céus! O seu Script Mestre restaurou o Código Ancestral, ${hero} — e revelou a verdade escondida nas pinturas rupestres!`,
-        'Takuna, o Dragão Lunar, nunca roubou a Lua: ele lutava nos céus para protegê-la! Quem lançou o Eclipse e atacou o seu barco na tempestade foi Kreka, o Kraken das Profundezas!',
-        'Com o brilho da Lua Plena e a luz de Takuna, a sombra de Kreka recuou para o fundo do abismo. Astra, o Dragão Guardião da Lua, despertou e escolheu você como Guardião do Arquipélago Lunar!'
+        'A lenda se enganou! Takuna é o nome que os antigos deram a Astra, que sempre protegeu a Lua. Quem lançou o Eclipse e atacou o seu barco na tempestade foi Kreka, o Kraken das Profundezas!',
+        'Astra despertou! Voe com ele até os oito pilares no mar ao norte da Ilha Lua. Derrube os oito tentáculos para expor a cabeça de Kreka!'
       ],
       buttonLabel: 'Celebrar com Astra!'
     }
@@ -122,6 +122,9 @@ export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySys
   const astraAwakened = Boolean(storyManager.astraAwakened);
   const act1Ready = storyManager.isAct1Ready?.(blocklySystem)?.ready;
 
+  if (astraAwakened && !storyManager.krekaDefeated) {
+    return 'Takuna é Astra! Kreka ainda ronda o arquipélago! Voe com Astra até os oito pilares ao norte da Ilha Lua para enfrentar o kraken.';
+  }
   if (astraAwakened) {
     const postGame = {
       npc_monkey_builder: 'A Lua Plena voltou a brilhar! Com o Eclipse encerrado, vamos construir a vila mais incrível que a Ilha Lua já viu!',

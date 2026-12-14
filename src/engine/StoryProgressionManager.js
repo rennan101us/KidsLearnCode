@@ -145,6 +145,7 @@ export class StoryProgressionManager {
     this.completedSideQuests = new Set();
     this.seenStoryBeats = new Set();
     this.astraAwakened = false;
+    this.krekaDefeated = false;
     this.takunaEclipseActive = false;
   }
 
@@ -369,7 +370,7 @@ export class StoryProgressionManager {
       success: true,
       dragonId: 'dragon_mythic_lua',
       adopted,
-      message: 'A luz da Lua Plena revelou a verdade: Takuna era inocente e o Eclipse era obra de Kreka! Astra, o Dragão Guardião da Lua, despertou e entrou na sua equipe!'
+      message: 'A luz da Lua Plena revelou a verdade: Takuna é Astra! Voe até os oito pilares ao norte da Ilha Lua para enfrentar Kreka.'
     };
   }
 
@@ -423,6 +424,7 @@ export class StoryProgressionManager {
       sideQuests: Array.from(this.completedSideQuests),
       seenStoryBeats: Array.from(this.seenStoryBeats),
       astraAwakened: this.astraAwakened,
+      krekaDefeated: this.krekaDefeated,
       takunaEclipseActive: this.takunaEclipseActive
     };
   }
@@ -438,6 +440,7 @@ export class StoryProgressionManager {
     this.completedSideQuests = new Set(Array.isArray(data.sideQuests) ? data.sideQuests : []);
     this.seenStoryBeats = new Set(Array.isArray(data.seenStoryBeats) ? data.seenStoryBeats : []);
     this.astraAwakened = Boolean(data.astraAwakened);
+    this.krekaDefeated = this.astraAwakened && Boolean(data.krekaDefeated);
     this.takunaEclipseActive = Boolean(data.takunaEclipseActive);
   }
 }

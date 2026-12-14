@@ -1,3 +1,4 @@
+import { ringDistance } from './KrekaRing.js';
 /**
  * OceanWhaleGuardian.js - Takuna (Ilha Lua)
  * Barreira oceânica viva e acolhedora: quando o jogador tenta cruzar o mar aberto
@@ -104,6 +105,7 @@ export class OceanWhaleGuardian {
 
   _isAtOuterOceanLimit(tx, ty) {
     // Bordas externas do arquipélago ou cantos de mar aberto sem ilhas
+    if (ringDistance(tx + .5, ty + .5, 1) <= 1.65) return false;
     if (ty <= -52 || ty >= 120 || tx <= -114 || tx >= 181) return true;
     if (ty >= 36 && (tx <= -14 || tx >= 78)) return true;
     return false;

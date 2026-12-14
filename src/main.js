@@ -1,3 +1,4 @@
+import { drawRing, ringDistance } from './engine/KrekaRing.js';
 import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame } from './engine/WhaleDock.js';
 import { initErrorMonitor } from './engine/ErrorMonitor.js';
 initErrorMonitor();
@@ -1674,6 +1675,8 @@ class RPGApplication {
             return;
           }
 
+          if (ringDistance(worldPos.x, worldPos.y, this.tileMap.tileSize) <= 1.3 && this.tryEnterKreka()) return;
+
           // 1b. Drag & Drop de móveis dentro da própria casa (segurar e arrastar > 8px)
           const inOwnHouse = Boolean(this.indoorSceneManager?.isInIndoorScene?.() && this.indoorSceneManager.activeSceneId === 'house');
           if (inOwnHouse && this.tileMap) {
@@ -2061,6 +2064,7 @@ class RPGApplication {
             return;
           }
 
+          if (!e.repeat && this.tryEnterKreka()) return;
           // 1. Check proximity to placed NPCs on TileMap ('characters' layer — precisa estar encostado)
           const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 72);
           if (nearbyNpc) {
@@ -6179,6 +6183,7 @@ class RPGApplication {
   }
 
   _gameLoopStep(currentTime) {
+    if (this.krekaActive) { this.lastTime = currentTime; return; }
     // Clamping estrito para evitar saltos temporais de física quando a aba fica em segundo plano (máx ~30 FPS step)
     let deltaTime = Math.min(Math.max(0, currentTime - this.lastTime), 33.34);
     this.lastTime = currentTime;
@@ -7080,6 +7085,9 @@ class RPGApplication {
 
       // Render Eclipse World FX (Altar da Lua vivo & Silhueta de Takuna no Ato 5)
       if (this.mode === 'play' && this.eclipseWorldFX) {
+        if (!this.indoorSceneManager?.isInIndoorScene?.()) {
+          drawRing(this.ctx, this, this.eclipseWorldFX.time);
+        }
         this.eclipseWorldFX.render(this.ctx, this.tileMap, this.storyManager);
       }
 
@@ -8120,6 +8128,15 @@ class RPGApplication {
     const collected = sm?.collectedCrystals?.size || 0;
     const inserted = sm?.insertedCrystals?.size || 0;
 
+    if (sm?.astraAwakened && !sm.krekaDefeated) {
+      return {
+        badge: 'Ato 5 — Batalha final', title: 'Enfrente Kreka com Astra',
+        description: 'Voe para o norte da Ilha Lua, além do altar, até os oito pilares. Derrote os oito tentáculos para expor a cabeça de Kreka.',
+        hint: 'Dentro do octógono, pressione R ou clique na arena. A runa recebe dano dobrado.', progress: 4,
+        targetType: 'arena', targetId: 'kreka', targetName: 'Arena de Kreka', targetIsland: 'ilha_lua'
+      };
+    }
+
     if (sm?.astraAwakened) {
       return {
         badge: 'Campanha Concluída',
@@ -8369,6 +8386,7 @@ class RPGApplication {
     const ts = this.tileMap.tileSize || 64;
     const wx = this.player.x + 32;
     const wy = this.player.y + 32;
+    if (ringDistance(wx, wy, ts) <= 1) return 'Arena de Kreka';
     if (typeof this.tileMap.isWaterAt === 'function' && this.tileMap.isWaterAt(wx, wy, this.assetLoader)) {
       return null; // Em mar aberto não dispara banner de área
     }
@@ -8771,6 +8789,33 @@ class RPGApplication {
     document.body.appendChild(overlay);
   }
 
+  tryEnterKreka() {
+    if (this.krekaActive || this.indoorSceneManager?.isInIndoorScene?.()) return false;
+    if (ringDistance(this.player.x+32, this.player.y+32, this.tileMap.tileSize) > 1) return false;
+    const sm = this.storyManager;
+    if (sm.krekaDefeated) this.showToast('O mar está em paz. Kreka foi derrotado!', 3000);
+    else if (!sm.astraAwakened) this.showToast('Os oito pilares aguardam o despertar de Astra no Altar da Lua.', 4000);
+    else this.startKrekaFight();
+    return true;
+  }
+
+  async startKrekaFight() {
+    this.krekaActive = true;
+    try {
+      const { fightKreka } = await import('./engine/KrekaArena.js');
+      await fightKreka(this, () => {
+        this.storyManager.krekaDefeated = true;
+        this.triggerAutoSave();
+        soundFX.playSuccess?.();
+      });
+    } catch (error) {
+      console.error('Kreka', error);
+      this.showToast('Não foi possível abrir a batalha. Tente novamente na arena.', 4500);
+    } finally {
+      this.krekaActive = false;
+    }
+  }
+
   openLunarAltarModal() {
     const existing = document.getElementById('lunar-altar-modal-overlay');
     if (existing) existing.remove();
@@ -8817,7 +8862,9 @@ class RPGApplication {
           </div>`;
       }).join('');
 
-      const footerAction = astraAwakened
+      const footerAction = astraAwakened && !sm.krekaDefeated
+        ? '<p>Voe para o norte até os oito pilares de Kreka. Dentro do octógono, pressione R ou clique na arena.</p>'
+        : astraAwakened
         ? `<div style="margin-top:14px;padding:12px 16px;border-radius:16px;background:#e6f9f6;border:2px solid #19c8b9;color:#0f8e83;font-weight:800;text-align:center;font-size:14px;">Santuário Lunar restaurado! Astra já acompanha sua jornada.</div>`
         : (allInserted
             ? `<button id="altar-awaken-btn" style="margin-top:14px;width:100%;padding:13px 20px;border-radius:50px;border:none;background:#19c8b9;color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:16px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Despertar Astra — Script da Lua Plena</button>`

@@ -1,3 +1,4 @@
+import { ring, vertices } from './KrekaRing.js';
 // High-fantasy RPG Circular & Expanded Minimap Engine (Real Asset Colors & Clean Animal Island UI)
 
 export class Minimap {
@@ -426,7 +427,7 @@ export class Minimap {
     if (isExpandedMode) {
       const worldMinTx = -114;
       const worldMaxTx = 184;
-      const worldMinTy = -52;
+      const worldMinTy = Math.floor(ring.y - ring.ry - 3);
       const worldMaxTy = 124;
       const worldW = (worldMaxTx - worldMinTx) * tileSize;
       const worldH = (worldMaxTy - worldMinTy) * tileSize;
@@ -489,6 +490,22 @@ export class Minimap {
 
     // Keep local alias for downstream marker drawing
     scale = effScale;
+
+    if (!isEditor) {
+      ctx.save();
+      ctx.beginPath();
+      for (const [dx,dy] of vertices) {
+        ctx.lineTo(((ring.x+dx*ring.rx)*tileSize-focusX)*scale,
+                   ((ring.y+dy*ring.ry)*tileSize-focusY)*scale);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#372453aa';
+      ctx.strokeStyle = '#efbcff';
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Render Spawn Point Marker (apenas no Modo Editor)
     if (isEditor && this.tileMap.spawnPoint) {
