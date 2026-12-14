@@ -153,6 +153,14 @@ function scheduleFrameDecode(key, saved, canonicalDir, pose, progress, bitmapSiz
   img.src = url;
 }
 
+// Retrato síncrono (SVG data URL) enquadrado na cabeça do Arcos, para cabeçalho e perfis.
+export function arcosHeadPortrait(saved) {
+  const look = playerLook(saved);
+  const markup = svg(draw(look, 'south', 'idle', 0), 256, 256, 'arcos-portrait')
+    .replace('width="256" height="256" viewBox="0 0 256 256"', 'width="128" height="128" viewBox="62 16 132 132"');
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markup);
+}
+
 export function renderArcos(ctx, x, y, direction, state, time, saved, scale) {
   const pose = state === 'run' ? 'walk' : Object.hasOwn(RUNTIME_STATES, state) ? state : 'idle';
   const [count, duration] = RUNTIME_STATES[pose];

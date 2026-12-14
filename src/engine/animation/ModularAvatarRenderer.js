@@ -1,4 +1,4 @@
-import { renderArcos } from './ArcosPlayer.js';
+import { renderArcos, arcosHeadPortrait } from './ArcosPlayer.js';
 /**
  * ModularAvatarRenderer.js - KidsLearnCode
  * Renderizador Vetorial 2D por Cutout para Personagens Customizáveis.
@@ -1919,6 +1919,7 @@ export class ModularAvatarRenderer {
   }
 
   getAvatarHeadPortrait(config, size = 64) {
+    if (config?.arcos) return arcosHeadPortrait(config.arcos);
     const offCanvas = document.createElement('canvas');
     offCanvas.width = size;
     offCanvas.height = size;
