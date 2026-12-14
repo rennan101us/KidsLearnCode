@@ -612,7 +612,7 @@ class RPGApplication {
 
     // Sync player collider and position with loaded data
     this.player.syncCollider(this.assetLoader);
-    if ((this.player.x === undefined || this.player.y === undefined || isNaN(this.player.x) || isNaN(this.player.y)) && this.tileMap.spawnPoint) {
+    if ((!this._hasRestoredPlayerPosition || !Number.isFinite(this.player.x) || !Number.isFinite(this.player.y)) && this.tileMap.spawnPoint) {
       this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
     }
     if (this.camera) {
@@ -3297,10 +3297,12 @@ class RPGApplication {
         }
 
         // 2. Restaurar Player & Roupas (customAvatar)
+        this._hasRestoredPlayerPosition = false;
         if (data.player) {
-          if (data.player.x !== undefined && data.player.y !== undefined && !isNaN(data.player.x) && !isNaN(data.player.y)) {
+          if (Number.isFinite(data.player.x) && Number.isFinite(data.player.y)) {
             this.player.x = data.player.x;
             this.player.y = data.player.y;
+            this._hasRestoredPlayerPosition = true;
             if (this.camera) {
               this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
             }
@@ -3342,6 +3344,13 @@ class RPGApplication {
           }
           if (this.updateHeroHeaderBadge) {
             this.updateHeroHeaderBadge(hId);
+          }
+        }
+        if (!this._hasRestoredPlayerPosition && this.tileMap?.spawnPoint) {
+          this.player.setSpawn(this.tileMap.spawnPoint.x, this.tileMap.spawnPoint.y);
+          this._hasRestoredPlayerPosition = true;
+          if (this.camera) {
+            this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           }
         }
 
