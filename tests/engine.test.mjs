@@ -487,6 +487,10 @@ test('BlocklyLuaSystem & ScratchBlockEngine: all 42 lessons use authentic Lua an
 
     const derived = scratch.deriveLessonBlocks(lesson);
     assert.ok(derived.length > 0, `No blocks derived for ${lesson.id}`);
+    assert.equal(/\b(Definir |Para i =|Se .+ Ent[ãa]o|Fun[çc][ãa]o )/.test(lesson.description || ''), false, `Found Portuguese block keyword in description of ${lesson.id}: ${lesson.description}`);
+    for (const blk of derived) {
+      assert.equal(/^(Definir |Se |Repetir \(|Para |Retornar |Executar |Imprimir )/.test(blk.label || ''), false, `Found Portuguese block label in ${lesson.id}: ${blk.label}`);
+    }
     const hasDistractor = derived.some((b) => b.isDistractor);
     if (lesson.id === 'bambu_01_chair') {
       assert.equal(hasDistractor, false, 'Tutorial lesson bambu_01_chair should stay distractor-free');
@@ -494,6 +498,24 @@ test('BlocklyLuaSystem & ScratchBlockEngine: all 42 lessons use authentic Lua an
       assert.equal(hasDistractor, true, `Post-tutorial lesson ${lesson.id} should include a didactic distractor`);
     }
   }
+
+  // 1b. Lessons with `else` in starterLua derive hasElse=true and transpile both branches; default catalog has `while`
+  const elseLesson = LUA_LESSONS.find(l => l.id === 'brutus_03_brazier');
+  const elseDerived = scratch.deriveLessonBlocks(elseLesson);
+  const ifElseTmpl = elseDerived.find(b => b.category === 'conditions');
+  assert.equal(ifElseTmpl?.hasElse, true, 'brutus_03_brazier should derive an if/else container block');
+  const ifInst = scratch.instantiateBlock(ifElseTmpl);
+  const thenTmpl = elseDerived.find(b => b.id.includes('forjar_braseiro'));
+  const elseTmpl = elseDerived.find(b => b.id.includes('fundir_minerios'));
+  ifInst.children.push(scratch.instantiateBlock(thenTmpl));
+  ifInst.elseChildren.push(scratch.instantiateBlock(elseTmpl));
+  scratch.blocksInWorkspace = [ifInst];
+  const generatedIfElse = scratch.generateLuaCode();
+  assert.ok(generatedIfElse.includes('if ferro >= 5 then') && generatedIfElse.includes('\nelse\n') && generatedIfElse.includes('fundir_minerios()'), `Unexpected if/else Lua: ${generatedIfElse}`);
+
+  scratch.initDefaultBlockCatalog();
+  assert.ok(scratch.availableBlocks.some(b => b.id === 'loop_while' && b.label === 'while [COND] do'), 'Default catalog should include while [COND] do block');
+  assert.ok(scratch.availableBlocks.some(b => b.id === 'cond_if_else' && b.hasElse === true), 'Default catalog should include if/else block');
 
   // 2. Strict loop validation: 1 iteration must FAIL a lesson expecting 8 iterations (pingo_03_water_flow)
   sys.setLesson('pingo_03_water_flow');

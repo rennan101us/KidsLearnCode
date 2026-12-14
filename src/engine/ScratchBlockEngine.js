@@ -12,43 +12,43 @@ import { ISLAND_ART_DIR } from './IslandArt.js';
 export const BLOCK_CATEGORIES = {
   variables: { 
     id: 'variables', 
-    name: 'Variáveis & Valores', 
+    name: 'Variáveis (local)', 
     color: '#EA580C', 
     darkColor: '#C2410C', 
     accentColor: '#ffedd5',
-    description: 'Guarde dados e materiais em caixas com nome (ex: material, quantidade, listas).'
+    description: 'Guarde dados e materiais em variáveis usando local (ex: local material = "carvalho").'
   },
   actions: { 
     id: 'actions', 
-    name: 'Ações de Criação', 
+    name: 'Ações', 
     color: '#0284C7', 
     darkColor: '#0369A1', 
     accentColor: '#e0f2fe',
-    description: 'Comandos para fabricar móveis, forjar ferramentas, plantar e construir na ilha.'
+    description: 'Chame funções para fabricar móveis, forjar equipamentos, plantar e construir na ilha.'
   },
   conditions: { 
     id: 'conditions', 
-    name: 'Lógica & Condições', 
+    name: 'Condições (if / else)', 
     color: '#059669', 
     darkColor: '#047857', 
     accentColor: '#d1fae5',
-    description: 'Verifique se você possui os materiais necessários antes de executar uma ação.'
+    description: 'Verifique uma condição com if ... then (e opcionalmente else) antes de executar uma ação.'
   },
   loops: { 
     id: 'loops', 
-    name: 'Repetição (Loops)', 
+    name: 'Repetição (for / while)', 
     color: '#7C3AED', 
     darkColor: '#6D28D9', 
     accentColor: '#ede9fe',
-    description: 'Repita um conjunto de comandos várias vezes de forma automática.'
+    description: 'Repita comandos automaticamente usando for ... do ou while ... do.'
   },
   functions: { 
     id: 'functions', 
-    name: 'Funções & Regras', 
+    name: 'Funções (function)', 
     color: '#DB2777', 
     darkColor: '#BE185D', 
     accentColor: '#fce7f3',
-    description: 'Agrupe passos em uma regra reutilizável para construções avançadas.'
+    description: 'Agrupe passos em uma função reutilizável com function ... end e return.'
   }
 };
 
@@ -219,13 +219,13 @@ export class ScratchBlockEngine {
 
   initDefaultBlockCatalog() {
     this.availableBlocks = [
-      // 1. Materiais & Variáveis
+      // 1. Variáveis (local)
       {
         id: 'var_material',
         category: 'variables',
         type: 'statement',
-        label: 'Definir material = [VAL]',
-        title: 'Variável: Define o material base para fabricações e construções.',
+        label: 'local material = [VAL]',
+        title: 'Variável (local): Define o material base para fabricações e construções.',
         defaultValues: { VAL: 'carvalho' },
         options: { VAL: ['carvalho', 'pinheiro', 'madeira_macica', 'ferro_puro', 'cobre', 'veio_mineral'] },
         toLua: (b) => `local material = "${b.values.VAL || 'carvalho'}"`
@@ -234,8 +234,8 @@ export class ScratchBlockEngine {
         id: 'var_custom',
         category: 'variables',
         type: 'statement',
-        label: 'Definir [NAME] = [VAL]',
-        title: 'Variável Customizada: Cria uma variável com nome e valor à sua escolha.',
+        label: 'local [NAME] = [VAL]',
+        title: 'Variável Customizada (local): Cria uma variável com nome e valor à sua escolha.',
         defaultValues: { NAME: 'quantidade', VAL: '5' },
         toLua: (b) => {
           const v = b.values.VAL !== undefined ? b.values.VAL : '0';
@@ -244,12 +244,12 @@ export class ScratchBlockEngine {
         }
       },
 
-      // 2. Ações de Criação
+      // 2. Ações
       {
         id: 'act_fabricar_movel',
         category: 'actions',
         type: 'statement',
-        label: 'Fabricar Móvel: [ITEM] de [MAT]',
+        label: 'fabricar_movel([ITEM], [MAT])',
         title: 'Ação: Constrói móveis artesanais combinando o modelo do item e o material escolhido.',
         defaultValues: { ITEM: 'prop_chair_wood', MAT: 'material' },
         options: {
@@ -265,7 +265,7 @@ export class ScratchBlockEngine {
         id: 'act_forjar_equipamento',
         category: 'actions',
         type: 'statement',
-        label: 'Forjar Equipamento: [EQUIP]',
+        label: 'forjar_equipamento([EQUIP])',
         title: 'Ação de Ferraria: Forja peças de ferro, metal e fogo para apoiar seus dragões.',
         defaultValues: { EQUIP: 'training_dummy_straw' },
         options: { EQUIP: ['training_dummy_straw', 'item_portable_warmer', 'struct_magma_brazier'] },
@@ -275,7 +275,7 @@ export class ScratchBlockEngine {
         id: 'act_plantar_arbusto',
         category: 'actions',
         type: 'statement',
-        label: 'Plantar na Ilha: [ARBUSTO]',
+        label: 'plantar_arbusto([ARBUSTO])',
         title: 'Ação Botânica: Cultiva arbustos, flores e árvores na ilha.',
         defaultValues: { ARBUSTO: 'nature_berry_bush' },
         options: { ARBUSTO: ['nature_berry_bush', 'nature_oak_tree', 'nature_pine_tree', 'flower-magic'] },
@@ -285,7 +285,7 @@ export class ScratchBlockEngine {
         id: 'act_fincar_cerca',
         category: 'actions',
         type: 'statement',
-        label: 'Colocar Cerca na Posição [POS]',
+        label: 'fincar_cerca([POS])',
         title: 'Ação Estrutural: Finca mourões de cerca para delimitar pastos e jardins.',
         defaultValues: { POS: 'i' },
         toLua: (b) => `fincar_cerca("struct_fence_wood_segment", ${b.values.POS || 'i'})`
@@ -294,20 +294,20 @@ export class ScratchBlockEngine {
         id: 'act_assentar_piso',
         category: 'actions',
         type: 'statement',
-        label: 'Assentar Piso: [PISO]',
+        label: 'assentar_piso([PISO])',
         title: 'Ação de Pavimentação: Pinta e assenta novos tipos de pisos e terrenos no mapa.',
         defaultValues: { PISO: 'tile_ground_dirt_track' },
         options: { PISO: ['tile_ground_dirt_track', 'tile_ground_cobblestone', 'tile_ground_wood_planks', 'tile_ground_flower_grass', 'tile_ground_sand_beach', 'tile_ground_stone_mosaic'] },
         toLua: (b) => `assentar_piso("${b.values.PISO || 'tile_ground_dirt_track'}")`
       },
 
-      // 3. Condicionais
+      // 3. Condicionais (if / else)
       {
         id: 'cond_if_simple',
         category: 'conditions',
         type: 'container',
-        label: 'Se [COND] Então:',
-        title: 'Condicional: Executa os blocos internos apenas se a condição for verdadeira.',
+        label: 'if [COND] then',
+        title: 'Condicional (if ... then ... end): Executa os blocos internos apenas se a condição for verdadeira.',
         defaultValues: { COND: 'palha >= 5' },
         options: { COND: ['palha >= 5', 'ferro >= 5', 'madeira >= 8', 'ouro >= 10', 'amizade >= 50'] },
         children: [],
@@ -316,14 +316,31 @@ export class ScratchBlockEngine {
           return `if ${b.values.COND || 'true'} then\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}end`;
         }
       },
+      {
+        id: 'cond_if_else',
+        category: 'conditions',
+        type: 'container',
+        hasElse: true,
+        label: 'if [COND] then',
+        title: 'Condicional com senão (if ... then ... else ... end): Escolhe entre dois caminhos conforme a condição.',
+        defaultValues: { COND: 'ferro >= 5' },
+        options: { COND: ['ferro >= 5', 'madeira >= 8 and veludo >= 2', 'palha >= 5', 'ouro >= 10'] },
+        children: [],
+        elseChildren: [],
+        toLua: (b, engine) => {
+          const inner = engine.transpileBlockList(b.children || [], '  ');
+          const elseInner = engine.transpileBlockList(b.elseChildren || [], '  ');
+          return `if ${b.values.COND || 'true'} then\n${inner ? inner + '\n' : '  -- encaixe a acao do if aqui\n'}else\n${elseInner ? elseInner + '\n' : '  -- encaixe a acao do else aqui\n'}end`;
+        }
+      },
 
-      // 4. Loops & Repetição
+      // 4. Loops & Repetição (for / while)
       {
         id: 'loop_for',
         category: 'loops',
         type: 'container',
-        label: 'Para i = 1 até [COUNT] Faça:',
-        title: 'Laço de Repetição: Repete os blocos internos o número de vezes configurado.',
+        label: 'for i = 1, [COUNT] do',
+        title: 'Laço de Repetição (for ... do ... end): Repete os blocos internos o número de vezes configurado.',
         defaultValues: { COUNT: '4' },
         children: [],
         toLua: (b, engine) => {
@@ -331,19 +348,33 @@ export class ScratchBlockEngine {
           return `for i = 1, ${b.values.COUNT || 4} do\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}end`;
         }
       },
+      {
+        id: 'loop_while',
+        category: 'loops',
+        type: 'container',
+        label: 'while [COND] do',
+        title: 'Laço Condicional (while ... do ... end): Repete os blocos internos enquanto a condição for verdadeira.',
+        defaultValues: { COND: 'energia > 0' },
+        options: { COND: ['energia > 0', 'palha < 5', 'ferro < 5', 'calor_metal < 3'] },
+        children: [],
+        toLua: (b, engine) => {
+          const inner = engine.transpileBlockList(b.children || [], '  ');
+          return `while ${b.values.COND || 'false'} do\n${inner ? inner + '\n' : '  -- encaixe uma acao aqui\n'}end`;
+        }
+      },
 
-      // 5. Funções
+      // 5. Funções (function)
       {
         id: 'func_define',
         category: 'functions',
         type: 'container',
-        label: 'Criar Regra: [NAME]()',
-        title: 'Função / Regra: Cria um bloco de código reutilizável.',
+        label: 'function [NAME]()',
+        title: 'Função (function ... end): Cria um bloco de código reutilizável.',
         defaultValues: { NAME: 'construir_estrutura' },
         children: [],
         toLua: (b, engine) => {
           const inner = engine.transpileBlockList(b.children || [], '  ');
-          return `function ${b.values.NAME || 'minha_regra'}()\n${inner ? inner + '\n' : '  -- acoes da regra\n'}end`;
+          return `function ${b.values.NAME || 'minha_funcao'}()\n${inner ? inner + '\n' : '  -- acoes da funcao\n'}end`;
         }
       }
     ];
@@ -483,8 +514,8 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'variables',
             type: 'statement',
-            label: isVarReference ? `Definir [NAME] = ${cleanVal}` : 'Definir [NAME] = [VAL]',
-            title: `Variável: Define o valor de "${varLabelPT}" para ${varVisual.label || cleanVal}.`,
+            label: isVarReference ? `local [NAME] = ${cleanVal}` : 'local [NAME] = [VAL]',
+            title: `Variável (local): Define o valor de "${varLabelPT}" para ${varVisual.label || cleanVal}.`,
             defaultValues: { NAME: varName, VAL: cleanVal },
             readOnlyFields: isTable ? ['VAL'] : [],
             options: isStringLiteral ? {
@@ -518,7 +549,7 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'functions',
             type: 'statement',
-            label: `Retornar Resultado: [VAL]`,
+            label: 'return [VAL]',
             title: `Retorno de Função (return): Devolve o valor calculado "${expr}" como resultado final.`,
             defaultValues: { VAL: expr },
             toLua: (b) => `return ${b.values.VAL || expr}`
@@ -527,10 +558,24 @@ export class ScratchBlockEngine {
         return;
       }
 
-      // 3. Conditional: if condition then / se condition entao
+      // 3. Conditional: if condition then / se condition entao (detects optional else branch)
       const ifMatch = line.match(/^(?:if\s+(.+)\s+then|se\s+(.+)\s+entao)$/);
       if (ifMatch) {
         const condStr = (ifMatch[1] || ifMatch[2] || '').trim();
+        let hasElse = false;
+        let depth = 0;
+        for (let k = idx + 1; k < lines.length; k++) {
+          const nextLine = lines[k];
+          if (/^(?:if\s+.+\s+then|se\s+.+\s+entao|for\s+.+\s+do|para\s+.+\s+faca|while\s+.+\s+do|enquanto\s+.+\s+faca|function\s+|funcao\s+)/.test(nextLine)) {
+            depth++;
+          } else if (nextLine === 'end' || nextLine === 'fim') {
+            if (depth === 0) break;
+            depth--;
+          } else if ((nextLine === 'else' || nextLine === 'senao') && depth === 0) {
+            hasElse = true;
+            break;
+          }
+        }
         const blockId = `cond_if_${idx}`;
         if (!seenBlockIds.has(blockId)) {
           seenBlockIds.add(blockId);
@@ -538,15 +583,23 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'conditions',
             type: 'container',
-            label: `Se [COND] Então (if):`,
-            title: `Condição Lógica Lua (if ... then ... end): Verifica se "${condStr}" antes de executar.`,
+            hasElse,
+            label: 'if [COND] then',
+            title: hasElse
+              ? `Condição Lógica Lua (if ... then ... else ... end): Verifica "${condStr}" e escolhe o bloco do if ou do else.`
+              : `Condição Lógica Lua (if ... then ... end): Verifica se "${condStr}" antes de executar.`,
             defaultValues: { COND: condStr },
             options: {
               COND: [condStr, 'palha >= 5', 'ferro >= 5', 'madeira >= 8', 'ouro >= 10', 'energia >= 20', 'amizade >= 50', 'horario >= 18', 'temperatura >= 1000']
             },
             children: [],
+            elseChildren: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
+              if (b.hasElse) {
+                const elseInner = engine.transpileBlockList(b.elseChildren || [], '  ');
+                return `if ${b.values.COND || condStr} then\n${inner ? inner + '\n' : '  -- encaixe a acao do if aqui\n'}else\n${elseInner ? elseInner + '\n' : '  -- encaixe a acao do else aqui\n'}end`;
+              }
               return `if ${b.values.COND || condStr} then\n${inner ? inner + '\n' : '  -- encaixe sua acao aqui\n'}end`;
             }
           });
@@ -567,13 +620,37 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'loops',
             type: 'container',
-            label: `Repetir (${varI} = ${countStart} até [COUNT]) (for):`,
+            label: `for ${varI} = ${countStart}, [COUNT] do`,
             title: `Laço de Repetição Lua (for ... do ... end): Repete as ações internas automaticamente.`,
             defaultValues: { COUNT: (pedagogyMode === 'test' && /^\d+$/.test(countEnd) && Number(countEnd) > 1) ? '1' : countEnd },
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
               return `for ${varI} = ${countStart}, ${b.values.COUNT || countEnd} do\n${inner ? inner + '\n' : '  -- acao do laco\n'}end`;
+            }
+          });
+        }
+        return;
+      }
+
+      // 4b. Loop: while condition do / enquanto condition faca
+      const whileMatch = line.match(/^(?:while\s+(.+)\s+do|enquanto\s+(.+)\s+faca)$/);
+      if (whileMatch) {
+        const condStr = (whileMatch[1] || whileMatch[2] || '').trim();
+        const blockId = `loop_while_${idx}`;
+        if (!seenBlockIds.has(blockId)) {
+          seenBlockIds.add(blockId);
+          derived.push({
+            id: blockId,
+            category: 'loops',
+            type: 'container',
+            label: 'while [COND] do',
+            title: `Laço Condicional Lua (while ... do ... end): Repete as ações enquanto "${condStr}" for verdadeiro.`,
+            defaultValues: { COND: condStr },
+            children: [],
+            toLua: (b, engine) => {
+              const inner = engine.transpileBlockList(b.children || [], '  ');
+              return `while ${b.values.COND || condStr} do\n${inner ? inner + '\n' : '  -- acao do while\n'}end`;
             }
           });
         }
@@ -593,7 +670,7 @@ export class ScratchBlockEngine {
             id: blockId,
             category: 'functions',
             type: 'container',
-            label: fParam ? `Definir Função ${fNamePT}([PARAM]):` : `Definir Função ${fNamePT}():`,
+            label: fParam ? `function ${fName}([PARAM])` : `function ${fName}()`,
             title: `Definição de Função Lua (function ... end): Agrupa os passos de ${fNamePT}.`,
             defaultValues: { NAME: fName, PARAM: fParam },
             children: [],
@@ -624,7 +701,7 @@ export class ScratchBlockEngine {
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: `Fabricar Móvel: [ITEM] com [MAT]`,
+              label: 'fabricar_movel([ITEM], [MAT])',
               title: `Ação de Carpintaria: Constrói a peça de mobília "${PT_BR_DICTIONARY[itemVal]?.name || itemVal}" usando ${matVal}.`,
               defaultValues: { ITEM: itemVal, MAT: matVal },
               options: {
@@ -646,7 +723,7 @@ export class ScratchBlockEngine {
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: `Fabricar Mesa: [TAMPO] com [PERNAS] pernas`,
+              label: 'fabricar_mesa([TAMPO], [PERNAS])',
               title: `Ação de Carpintaria: Fabrica uma mesa de estudos com 4 pernas e tampo de madeira maciça.`,
               defaultValues: { TAMPO: tampoVal, PERNAS: pernasVal },
               options: {
@@ -668,7 +745,7 @@ export class ScratchBlockEngine {
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: `Forjar Equipamento: [EQUIP] com [MAT]`,
+              label: 'forjar_equipamento([EQUIP], [MAT])',
               title: `Ação de Ferraria: Forja "${PT_BR_DICTIONARY[equipVal]?.name || equipVal}" em ferro e fogo na bigorna.`,
               defaultValues: { EQUIP: equipVal, MAT: matVal },
               options: {
@@ -686,7 +763,7 @@ export class ScratchBlockEngine {
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: soloVal ? `Assentar Piso: [PISO] no [SOLO]` : `Assentar Piso: [PISO]`,
+              label: soloVal ? 'assentar_piso([PISO], [SOLO])' : 'assentar_piso([PISO])',
               title: `Ação de Pavimentação: Assenta o piso "${PT_BR_DICTIONARY[pisoVal]?.name || pisoVal}" no terreno.`,
               defaultValues: { PISO: pisoVal, SOLO: soloVal },
               options: {
@@ -705,7 +782,7 @@ export class ScratchBlockEngine {
               id: blockId,
               category: 'actions',
               type: 'statement',
-              label: rawArgs ? `Executar ${actNamePT}: [ARGS]` : `Executar ${actNamePT}()`,
+              label: rawArgs ? `${actName}([ARGS])` : `${actName}()`,
               title: `Ação: Chama e executa o comando "${actNamePT}".`,
               defaultValues: { ARGS: rawArgs },
               toLua: (b) => {
@@ -725,8 +802,8 @@ export class ScratchBlockEngine {
         id: `var_${lesson.id || 'mat'}`,
         category: 'variables',
         type: 'statement',
-        label: 'Definir material = [VAL]',
-        title: 'Variável: Define o material base para o desafio.',
+        label: 'local material = [VAL]',
+        title: 'Variável (local): Define o material base para o desafio.',
         defaultValues: { VAL: 'carvalho' },
         options: { VAL: ['carvalho', 'pinheiro', 'madeira_macica', 'ferro_puro', 'ouro'] },
         toLua: (b) => `local material = "${b.values.VAL || 'carvalho'}"`
@@ -735,7 +812,7 @@ export class ScratchBlockEngine {
         id: `act_${lesson.id || 'craft'}`,
         category: 'actions',
         type: 'statement',
-        label: `Fabricar: ${lesson.unlockedAssetName || 'Item Especial'}`,
+        label: `fabricar_movel("${lesson.unlockedAssetId || 'prop_chair_wood'}", material)`,
         title: `Ação: Fabrica o item ${lesson.unlockedAssetName || 'Item Especial'}.`,
         defaultValues: {},
         toLua: () => `fabricar_movel("${lesson.unlockedAssetId || 'prop_chair_wood'}", material)`
@@ -749,7 +826,7 @@ export class ScratchBlockEngine {
         category: 'actions',
         type: 'statement',
         isDistractor: true,
-        label: 'Imprimir Mensagem: [MSG]',
+        label: 'print([MSG])',
         title: 'Ação Auxiliar Lua (print): Exibe uma mensagem no terminal para depuração.',
         defaultValues: { MSG: 'Testando codigo Lua!' },
         toLua: (b) => `print("${b.values.MSG || 'Testando codigo Lua!'}")`
@@ -764,22 +841,38 @@ export class ScratchBlockEngine {
     this.blocksInWorkspace = [];
 
     let currentContainer = null;
+    let inElseBranch = false;
 
     lines.forEach((line) => {
       if (line === 'fim' || line === 'end') {
         currentContainer = null;
+        inElseBranch = false;
+        return;
+      }
+
+      if (line === 'else' || line === 'senao') {
+        if (currentContainer && currentContainer.type === 'container') {
+          currentContainer.hasElse = true;
+          inElseBranch = true;
+        }
         return;
       }
 
       const block = this.createBlockFromLuaLine(line);
       if (block) {
         if (currentContainer && currentContainer.type === 'container') {
-          currentContainer.children = currentContainer.children || [];
-          currentContainer.children.push(block);
+          if (inElseBranch) {
+            currentContainer.elseChildren = currentContainer.elseChildren || [];
+            currentContainer.elseChildren.push(block);
+          } else {
+            currentContainer.children = currentContainer.children || [];
+            currentContainer.children.push(block);
+          }
         } else {
           this.blocksInWorkspace.push(block);
           if (block.type === 'container') {
             currentContainer = block;
+            inElseBranch = false;
           }
         }
       }
@@ -799,21 +892,28 @@ export class ScratchBlockEngine {
     }
 
     // 2. Loop for
-    const forMatch = line.match(/^para\s+([a-zA-Z_]\w*)\s*=\s*(\d+)\s*,\s*(\d+)\s+faca$/);
+    const forMatch = line.match(/^(?:for|para)\s+([a-zA-Z_]\w*)\s*=\s*([^,\s]+)\s*,\s*([^\s]+)\s+(?:do|faca)$/);
     if (forMatch) {
-      const tmpl = this.availableBlocks.find(b => b.category === 'loops') || this.availableBlocks[0];
+      const tmpl = this.availableBlocks.find(b => b.category === 'loops' && b.id.includes('for')) || this.availableBlocks.find(b => b.category === 'loops') || this.availableBlocks[0];
       return this.instantiateBlock(tmpl, { COUNT: forMatch[3] });
     }
 
-    // 3. Condition se
-    const ifMatch = line.match(/^se\s+(.+)\s+entao$/);
+    // 2b. Loop while
+    const whileMatch = line.match(/^(?:while\s+(.+)\s+do|enquanto\s+(.+)\s+faca)$/);
+    if (whileMatch) {
+      const tmpl = this.availableBlocks.find(b => b.id.includes('while')) || this.availableBlocks.find(b => b.category === 'loops') || this.availableBlocks[0];
+      return this.instantiateBlock(tmpl, { COND: (whileMatch[1] || whileMatch[2] || '').trim() });
+    }
+
+    // 3. Condition if / se
+    const ifMatch = line.match(/^(?:if\s+(.+)\s+then|se\s+(.+)\s+entao)$/);
     if (ifMatch) {
       const tmpl = this.availableBlocks.find(b => b.category === 'conditions') || this.availableBlocks[0];
-      return this.instantiateBlock(tmpl, { COND: ifMatch[1] });
+      return this.instantiateBlock(tmpl, { COND: (ifMatch[1] || ifMatch[2] || '').trim() });
     }
 
     // 4. Function definition
-    const funcDefMatch = line.match(/^funcao\s+([a-zA-Z_]\w*)\s*\((.*?)\)$/);
+    const funcDefMatch = line.match(/^(?:function|funcao)\s+([a-zA-Z_]\w*)\s*\((.*?)\)$/);
     if (funcDefMatch) {
       const fName = funcDefMatch[1];
       const fParam = funcDefMatch[2];
@@ -822,7 +922,7 @@ export class ScratchBlockEngine {
     }
 
     // 5. Return statement
-    const retMatch = line.match(/^retornar\s+(.*)$/);
+    const retMatch = line.match(/^(?:return|retornar)\s+(.*)$/);
     if (retMatch) {
       const tmpl = this.availableBlocks.find(b => b.id.includes('ret') || (b.category === 'functions' && b.type === 'statement')) || this.availableBlocks[0];
       return this.instantiateBlock(tmpl, { VAL: retMatch[1].trim() });
@@ -869,6 +969,7 @@ export class ScratchBlockEngine {
       values: { ...(template.defaultValues || {}), ...initialValues },
       options: template.options || {},
       readOnlyFields: template.readOnlyFields || [],
+      hasElse: Boolean(template.hasElse),
       toLua: template.toLua,
       children: [],
       elseChildren: []
@@ -1112,7 +1213,7 @@ export class ScratchBlockEngine {
     if (this.blocksInWorkspace.length === 0) {
       const firstTmpl = this.availableBlocks && this.availableBlocks[0];
       const cat = firstTmpl ? (BLOCK_CATEGORIES[firstTmpl.category] || BLOCK_CATEGORIES.actions) : BLOCK_CATEGORIES.actions;
-      const ghostLabel = firstTmpl ? firstTmpl.label.replace(/\[([A-Z_]+)\]/g, '●') : 'Definir Material';
+      const ghostLabel = firstTmpl ? firstTmpl.label.replace(/\[([A-Z_]+)\]/g, '●') : 'local material = "carvalho"';
 
       const placeholder = document.createElement('div');
       placeholder.className = 'codekit-workspace-placeholder';
@@ -1361,15 +1462,23 @@ export class ScratchBlockEngine {
     });
 
     if (block.type === 'container') {
+      const elseMarkup = block.hasElse
+        ? `
+        <div class="codekit-container-divider" title="Senão (else): executa quando a condição do if for falsa">
+          <span>else</span>
+        </div>
+        <div class="codekit-container-jaw drop-slot-else" title="Encaixe ações do else aqui dentro"></div>`
+        : '';
+
       el.innerHTML = `
         <div class="puzzle-tab" title="Encaixe superior"></div>
         <div class="codekit-block-header">
           <div class="codekit-block-content">${labelHtml}</div>
           <button class="block-delete-btn" title="Remover este bloco da mesa de montagem"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
-        <div class="codekit-container-jaw drop-slot-inner" title="Encaixe ações ou comandos aqui dentro"></div>
-        <div class="codekit-container-footer" title="Fim do bloco de repetição ou condição">
-          <span>fim</span>
+        <div class="codekit-container-jaw drop-slot-inner" title="Encaixe ações ou comandos aqui dentro"></div>${elseMarkup}
+        <div class="codekit-container-footer" title="Fim do bloco (end)">
+          <span>end</span>
         </div>
         <div class="puzzle-notch" title="Encaixe inferior"></div>
       `;
@@ -1456,44 +1565,49 @@ export class ScratchBlockEngine {
       this.draggedWorkspaceBlockId = null;
     });
 
-    // Nested children in C-block
+    // Nested children in C-block (then / body + optional else)
     if (block.type === 'container') {
-      const innerSlot = el.querySelector('.drop-slot-inner');
-      if (innerSlot) {
-        innerSlot.addEventListener('dragover', (e) => {
+      const bindInnerSlot = (slotEl, propName) => {
+        if (!slotEl) return;
+        slotEl.addEventListener('dragover', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          innerSlot.classList.add('drag-over-inner');
+          slotEl.classList.add('drag-over-inner');
         });
 
-        innerSlot.addEventListener('dragleave', () => {
-          innerSlot.classList.remove('drag-over-inner');
+        slotEl.addEventListener('dragleave', () => {
+          slotEl.classList.remove('drag-over-inner');
         });
 
-        innerSlot.addEventListener('drop', (e) => {
+        slotEl.addEventListener('drop', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          innerSlot.classList.remove('drag-over-inner');
+          slotEl.classList.remove('drag-over-inner');
 
           if (this.draggedBlockTemplate) {
             const childBlock = this.instantiateBlock(this.draggedBlockTemplate);
-            block.children = block.children || [];
-            block.children.push(childBlock);
+            block[propName] = block[propName] || [];
+            block[propName].push(childBlock);
             this.renderWorkspace();
             this.renderPalette();
             this.updateCodePreview();
             soundFX.playSnap();
-            this.spawnSnapDroplets(innerSlot);
+            this.spawnSnapDroplets(slotEl);
             if (this.onBlockAdded) this.onBlockAdded(childBlock);
           }
         });
 
-        if (block.children && block.children.length > 0) {
-          block.children.forEach((child, cIdx) => {
-            const childEl = this.createWorkspaceBlockElement(child, block.children, cIdx);
-            innerSlot.appendChild(childEl);
+        if (block[propName] && block[propName].length > 0) {
+          block[propName].forEach((child, cIdx) => {
+            const childEl = this.createWorkspaceBlockElement(child, block[propName], cIdx);
+            slotEl.appendChild(childEl);
           });
         }
+      };
+
+      bindInnerSlot(el.querySelector('.drop-slot-inner'), 'children');
+      if (block.hasElse) {
+        bindInnerSlot(el.querySelector('.drop-slot-else'), 'elseChildren');
       }
     }
 
