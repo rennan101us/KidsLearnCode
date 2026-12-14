@@ -84,9 +84,9 @@ export class FirstTimeOnboarding {
       .klc-passport-book {
         width: min(620px, 96vw);
         background: #fdfbf7;
-        border: 4px solid #7a583e;
+        border: 4px solid #164e78;
         border-radius: 26px;
-        box-shadow: 0 10px 0 0 #5c3c26, 0 24px 50px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 10px 0 0 #0d3657, 0 24px 50px rgba(0, 0, 0, 0.45);
         overflow: hidden;
         position: relative;
         box-sizing: border-box;
@@ -96,9 +96,9 @@ export class FirstTimeOnboarding {
         animation: klcPassportRecoil 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .klc-passport-header {
-        background: linear-gradient(135deg, #0f8e83 0%, #19c8b9 62%, #2dd4c5 100%);
-        border-bottom: 3.5px solid #0b6e66;
-        padding: 14px 22px;
+        background: linear-gradient(135deg, #0b4f7d 0%, #1573a8 58%, #2294c9 100%);
+        border-bottom: 3.5px solid #093b5e;
+        padding: 16px 22px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -112,7 +112,7 @@ export class FirstTimeOnboarding {
         right: 16px;
         bottom: 5px;
         height: 2px;
-        background: repeating-linear-gradient(90deg, rgba(254, 240, 138, 0.65) 0 10px, transparent 10px 16px);
+        background: repeating-linear-gradient(90deg, rgba(186, 230, 253, 0.6) 0 10px, transparent 10px 16px);
         pointer-events: none;
       }
       .klc-passport-brand {
@@ -120,30 +120,10 @@ export class FirstTimeOnboarding {
         align-items: center;
         gap: 12px;
       }
-      .klc-passport-emblem {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #0c6e65;
-        border: 2.5px solid #fef08a;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #fef08a;
-        flex-shrink: 0;
-        box-shadow: 0 2px 0 0 rgba(11, 78, 71, 0.6);
-      }
       .klc-passport-title-wrap {
         display: flex;
         flex-direction: column;
         text-align: left;
-      }
-      .klc-passport-kicker {
-        font-size: 0.68rem;
-        font-weight: 900;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: #fef08a;
       }
       .klc-passport-title {
         margin: 0;
@@ -158,8 +138,8 @@ export class FirstTimeOnboarding {
         font-size: 0.75rem;
         font-weight: 700;
         color: #fdfbf7;
-        background: rgba(11, 78, 71, 0.42);
-        border: 1.5px solid rgba(254, 240, 138, 0.55);
+        background: rgba(9, 51, 82, 0.48);
+        border: 1.5px solid rgba(186, 230, 253, 0.55);
         padding: 5px 11px;
         border-radius: 50px;
         letter-spacing: 0.04em;
@@ -169,7 +149,7 @@ export class FirstTimeOnboarding {
         position: relative;
         padding: 22px 24px 20px;
         background:
-          radial-gradient(circle at 88% 18%, rgba(25, 200, 185, 0.08) 0%, transparent 45%),
+          radial-gradient(circle at 88% 18%, rgba(21, 115, 168, 0.09) 0%, transparent 45%),
           repeating-linear-gradient(0deg, rgba(196, 184, 158, 0.11) 0 1px, transparent 1px 28px),
           #fdfbf7;
       }
@@ -203,7 +183,7 @@ export class FirstTimeOnboarding {
         width: 168px;
         height: 212px;
         border-radius: 18px;
-        background: linear-gradient(180deg, #dff7f4 0%, #f7f3df 100%);
+        background: linear-gradient(180deg, #dff1fb 0%, #f7f3df 100%);
         border: 3px solid #c4b89e;
         box-shadow: inset 0 0 0 4px #fdfbf7, 0 4px 0 0 #d5cab3;
         position: relative;
@@ -239,9 +219,9 @@ export class FirstTimeOnboarding {
         padding: 3px 10px;
       }
       .klc-passport-photo-tag.is-ready {
-        color: #0f8e83;
-        background: #e6f9f6;
-        border-color: #3dd4c6;
+        color: #0b4f7d;
+        background: #e0f2fe;
+        border-color: #38bdf8;
       }
       .klc-passport-fields {
         display: flex;
@@ -276,8 +256,8 @@ export class FirstTimeOnboarding {
         transition: border-color 0.18s, box-shadow 0.18s;
       }
       .klc-passport-input:focus {
-        border-color: #19c8b9;
-        box-shadow: 0 0 0 4px rgba(25, 200, 185, 0.2);
+        border-color: #ffcc00;
+        box-shadow: 0 0 0 4px rgba(255, 204, 0, 0.25);
       }
       .klc-passport-name-display {
         font-size: 1.32rem;
@@ -294,6 +274,9 @@ export class FirstTimeOnboarding {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 10px;
+      }
+      .klc-passport-meta-row.is-single {
+        grid-template-columns: 1fr;
       }
       .klc-passport-meta-box {
         background: #f7f3df;
@@ -394,22 +377,22 @@ export class FirstTimeOnboarding {
         transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
       }
       .klc-passport-btn:disabled {
-        opacity: 0.65;
-        cursor: default;
+        opacity: 0.5;
+        cursor: not-allowed;
       }
       .klc-passport-btn-primary {
         flex: 1;
-        background: #19c8b9;
+        background: #1677b3;
         color: #ffffff;
-        border: 2px solid #0f8e83;
-        box-shadow: 0 4px 0 0 #0f8e83;
+        border: 2px solid #0d4f7a;
+        box-shadow: 0 4px 0 0 #0d4f7a;
       }
       .klc-passport-btn-primary:hover:not(:disabled) {
-        background: #15b8aa;
+        background: #12679c;
       }
       .klc-passport-btn-primary:active:not(:disabled) {
         transform: translateY(3px);
-        box-shadow: 0 1px 0 0 #0f8e83;
+        box-shadow: 0 1px 0 0 #0d4f7a;
       }
       .klc-passport-btn-secondary {
         background: #fdfbf7;
@@ -450,18 +433,14 @@ export class FirstTimeOnboarding {
     document.head.appendChild(style);
   }
 
-  open(initialName = '') {
+  open() {
     this.ensureStyles();
     this.isOpen = true;
     this.isStamping = false;
     this.step = 'name';
     this.pendingConfig = null;
 
-    const cleanInitial = (initialName && initialName.trim() !== 'Aventureiro')
-      ? initialName.trim()
-      : '';
-
-    this.renderNameStep(cleanInitial);
+    this.renderNameStep('');
   }
 
   openReview(avatarConfig = {}) {
@@ -496,18 +475,12 @@ export class FirstTimeOnboarding {
     return `P<TAKUNA<<ILHA<LUA<<${clean}<<<<<<<<<<<<<<<<<<<<`.slice(0, 44);
   }
 
-  _buildPassportShell({ stepBadge, photoHtml, fieldsHtml, mrzName, footerHtml }) {
+  _buildPassportShell({ photoHtml, fieldsHtml, mrzName, footerHtml }) {
     return `
       <div class="klc-passport-book" id="klc-passport-book">
         <div class="klc-passport-header">
           <div class="klc-passport-brand">
-            <div class="klc-passport-emblem" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-            </div>
             <div class="klc-passport-title-wrap">
-              <span class="klc-passport-kicker">República de Takuna • ${stepBadge}</span>
               <h2 class="klc-passport-title">Passaporte da Ilha Lua</h2>
             </div>
           </div>
@@ -575,30 +548,16 @@ export class FirstTimeOnboarding {
         <span id="onboarding-name-error" class="klc-passport-error">Digite um nome com pelo menos 2 letras.</span>
       </div>
 
-      <div class="klc-passport-meta-row">
+      <div class="klc-passport-meta-row is-single">
         <div class="klc-passport-meta-box">
           <div class="klc-passport-label">Destino</div>
           <div class="klc-passport-meta-val">Ilha Lua</div>
         </div>
-        <div class="klc-passport-meta-box">
-          <div class="klc-passport-label">Especialidade</div>
-          <div class="klc-passport-meta-val">Código Lua</div>
-        </div>
-      </div>
-
-      <div class="klc-passport-stamp-zone">
-        <div class="klc-passport-stamp-hint">
-          <strong>Passo 1 de 2:</strong> Escreva seu nome e avance para personalizar seu personagem antes do carimbo oficial.
-        </div>
-        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#c4b89e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M8 12l2.5 2.5L16 9"></path>
-        </svg>
       </div>
     `;
 
     const footerHtml = `
-      <button type="button" id="btn-confirm-onboarding-name" class="klc-passport-btn klc-passport-btn-primary">
+      <button type="button" id="btn-confirm-onboarding-name" class="klc-passport-btn klc-passport-btn-primary" disabled>
         <span>Avançar para Personalizar</span>
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
           <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -608,7 +567,6 @@ export class FirstTimeOnboarding {
     `;
 
     overlay.innerHTML = this._buildPassportShell({
-      stepBadge: 'Etapa 1 de 2',
       photoHtml,
       fieldsHtml,
       mrzName: initialName,
@@ -623,9 +581,19 @@ export class FirstTimeOnboarding {
     const mrzEl = overlay.querySelector('#klc-passport-mrz');
     const confirmBtn = overlay.querySelector('#btn-confirm-onboarding-name');
 
+    const updateAdvanceButtonState = () => {
+      const hasValidName = (inputEl?.value || '').trim().length >= 2;
+      if (confirmBtn) {
+        confirmBtn.disabled = !hasValidName;
+      }
+    };
+    updateAdvanceButtonState();
+
     inputEl?.addEventListener('input', () => {
       if (errorEl) errorEl.style.display = 'none';
+      if (inputEl) inputEl.style.borderColor = '';
       if (mrzEl) mrzEl.textContent = this._buildMrzLine(inputEl.value);
+      updateAdvanceButtonState();
     });
 
     const handleAdvance = () => {
@@ -651,6 +619,7 @@ export class FirstTimeOnboarding {
     inputEl?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (confirmBtn?.disabled) return;
         handleAdvance();
       }
     });
@@ -730,7 +699,6 @@ export class FirstTimeOnboarding {
     `;
 
     overlay.innerHTML = this._buildPassportShell({
-      stepBadge: 'Confirmação Final',
       photoHtml,
       fieldsHtml,
       mrzName: chosenName,
@@ -815,10 +783,10 @@ export class FirstTimeOnboarding {
         }
         if (statusVal) {
           statusVal.textContent = `Aprovado • Selo ${chosenStamp.name}`;
-          statusVal.style.color = '#0f8e83';
+          statusVal.style.color = '#0b4f7d';
         }
         if (stampHint) {
-          stampHint.innerHTML = `<strong style="color:#0f8e83;">Passaporte carimbado!</strong> Selo oficial do dragão <strong>${escapeHtml(chosenStamp.name)}</strong> concedido.`;
+          stampHint.innerHTML = `<strong style="color:#0b4f7d;">Passaporte carimbado!</strong> Selo oficial do dragão <strong>${escapeHtml(chosenStamp.name)}</strong> concedido.`;
         }
 
         soundFX?.playSnap?.();

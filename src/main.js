@@ -11563,8 +11563,7 @@ class RPGApplication {
         this.player.tutorialCompleted = false;
         if (this.tutorialManager) this.tutorialManager.completed = false;
         this.tutorialManager?.hideTutorial?.();
-        const initialNick = user.nickname || user.user_metadata?.nickname || '';
-        this.firstTimeOnboarding?.open(initialNick);
+        this.firstTimeOnboarding?.open();
       } else if (this.player?.tutorialCompleted === false) {
         try {
           this.tutorialManager?.startTutorial?.(true);
