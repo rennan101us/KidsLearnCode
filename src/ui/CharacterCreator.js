@@ -242,6 +242,10 @@ export class CharacterCreator {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-icon icon-sm"><path d="M13 4v6l4 2-2 6-4-2-2 6"/></svg>
                   Andando
                 </button>
+                <button class="cc-anim-btn ${this.currentAnimation === 'riding' ? 'active' : ''}" data-anim="riding">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-icon icon-sm"><path d="M3 14h5l2-5h7l4 5M5 14v4m14-4v4M8 14h10"/></svg>
+                  Montaria
+                </button>
               </div>
 
               <!-- Randomize Button -->
@@ -262,7 +266,7 @@ export class CharacterCreator {
               ${CREATOR_CATEGORIES.map(cat => `
                 <button class="cc-tab-btn ${this.currentCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
                   ${cat.iconSvg}
-                  ${cat.label}
+                  <span class="cc-tab-label">${cat.label}</span>
                 </button>
               `).join('')}
             </div>
@@ -374,6 +378,8 @@ export class CharacterCreator {
     const container = this.container?.querySelector('#cc-tab-content');
     if (!container) return;
 
+    const accessoriesLabel = this.container.querySelector('[data-cat="glasses"] .cc-tab-label');
+    accessoriesLabel.textContent = this.currentConfig.arcos ? 'Acessórios' : 'Óculos';
     container.innerHTML = '';
 
     if (this.currentConfig.arcos) return renderArcosOptions(this, container);

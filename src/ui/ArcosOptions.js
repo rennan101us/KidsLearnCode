@@ -1,5 +1,5 @@
 import { draw, svg, preset, skins, colors, shirts, shorts, shoes } from '../engine/animation/Arcos.js';
-import { playerFields, playerLook } from '../engine/animation/ArcosPlayer.js';
+import { playerFields, playerLook, stylePresets } from '../engine/animation/ArcosPlayer.js';
 import { CLOTH_PALETTES, HAIR_COLORS, EYE_COLORS, SKIN_TONES } from '../engine/animation/AvatarConfig.js';
 
 const cloth = CLOTH_PALETTES.map(p => p.primary);
@@ -7,6 +7,7 @@ const crops = {
   hair: '56 0 144 144', eyes: '90 45 76 76', nose: '110 70 36 36',
   cheek: '79 78 40 40', mouth: '109 83 38 38', glasses: '74 27 108 108',
   top: '83 106 90 90', trousers: '90 163 76 76', laces: '91 187 74 74',
+  hat: '68 0 120 120', neckwear: '95 108 66 55', bag: '80 110 96 94',
 };
 
 export function renderArcosOptions(creator, container) {
@@ -49,19 +50,21 @@ export function renderArcosOptions(creator, container) {
     return group;
   }
   function choices(key, models = false) {
-    const [title, ...names] = models ? ['Começar com um modelo','Azul','Amarelo','01','02','03','04','05','06'] : playerFields[key];
+    const [title, ...names] = models ? ['Começar com um modelo','Azul','Amarelo','01','02','03','04','05','06', ...stylePresets.map(style => style.label)] : playerFields[key];
     const group = section(title, true);
     names.forEach((name, i) => {
-      const option = models ? preset(i) : { ...look, [key]: i };
+      const option = models ? (stylePresets[i - 8]?.look || preset(i)) : { ...look, [key]: i };
       if (key === 'top') { delete option.topHex; delete option.trimHex; }
       if (key === 'eyes' || key === 'nose') option.glasses = 0;
       const btn = document.createElement('button');
       btn.className = 'cc-item-card' + (!models && look[key] === i ? ' active' : '');
       btn.title = name;
+      if (!models) btn.setAttribute('aria-pressed', String(look[key] === i));
       btn.setAttribute('aria-label', name);
       btn.dataset[key] = i;
       const crop = crops[key] || '0 0 256 256';
-      btn.innerHTML = svg(draw(option, 'south', 'idle'), 256, 256, 'cc-'+key+i)
+      const direction = key === 'bag' && i === 1 ? 'north' : 'south';
+      btn.innerHTML = svg(draw(option, direction, 'idle'), 256, 256, 'cc-'+key+i)
         .replace('width="256" height="256" viewBox="0 0 256 256"', 'width="66" height="66" viewBox="'+crop+'"');
       btn.onclick = () => {
         if (models) cfg.arcos = playerLook(option);
@@ -133,9 +136,16 @@ export function renderArcosOptions(creator, container) {
     case 'shoes':
       choices('laces');
       palette('shoe','Cor do calçado',null,cloth,shoes);
-      if (look.laces) palette('laces','Cadarços','#fff5df');
+      if (look.laces === 1) palette('laces','Cadarços','#fff5df');
+      if (look.laces >= 2) palette('laces','Detalhes do calçado','#e5be8d');
       break;
     case 'glasses':
+      choices('hat');
+      if (look.hat) palette('hat','Cor do adereço de cabeça',look.hat === 3 ? '#e998be' : '#8d4940');
+      choices('neckwear');
+      if (look.neckwear) palette('neckwear','Cor do adereço de pescoço',look.neckwear === 3 ? '#403242' : '#d08648');
+      choices('bag');
+      if (look.bag) palette('bag','Cor da bolsa','#9c6444');
       choices('glasses');
       if (look.glasses) {
         palette('glasses','Armação','#104054');

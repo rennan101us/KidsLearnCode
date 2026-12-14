@@ -70,6 +70,11 @@ const shirts = [
   ['#9eda93', '#72ad76', '#96ce89'],
   ['#813146', '#5b2035', '#a74854'],
   ['#ffdc8c', '#efb660', '#ffe8ad'],
+  ['#bb5039', '#7b3326', '#f5c88e'],
+  ['#567d62', '#345845', '#ebce8d'],
+  ['#86739f', '#59496d', '#ebc17c'],
+  ['#4e334b', '#271c30', '#e88ab1'],
+  ['#414345', '#20222c', '#ddac65'],
 ]
 const shorts = ['#064556', '#2b3852', '#b34620', '#e3b170']
 const shoes = ['#753718', '#e4931b', '#cf3925', '#f37850']
@@ -132,6 +137,11 @@ const fields = {
     'Jardineira',
     'Capuz',
     'Flor',
+    'Casaco de lona',
+    'Colete de campo',
+    'Pulôver de tricô',
+    'Moletom Coração',
+    'Jaqueta Rebite',
   ],
   bottom: ['Short', 'Petróleo', 'Marinho', 'Ferrugem', 'Areia'],
   shoe: ['Sapatos', 'Castanhos', 'Mostarda', 'Vermelhos', 'Salmão'],
@@ -624,7 +634,7 @@ function headParts(cfg, side, back, blink, m) {
       move(0, 8, nose, 'nose') +
       move(0, 22, mouth, 'mouth')
   const frame = cfg.glassesHex || '#104054'
-  const shape = cfg.glasses === 2 ? 'rect x="-14" y="-12" width="28" height="24" rx="6"' : 'circle r="14"'
+  const shape = cfg.glasses === 3 ? 'ellipse rx="14" ry="10"' : cfg.glasses === 2 ? 'rect x="-14" y="-12" width="28" height="24" rx="6"' : 'circle r="14"'
   const rim = `<${shape} fill="${cfg.lensHex || 'none'}" fill-opacity="${cfg.opacity || 0}" stroke="${frame}" stroke-width="2.2"/>`
   const glasses = side
     ? line('M-8 -2H14', frame, 2) +
@@ -643,7 +653,136 @@ function headParts(cfg, side, back, blink, m) {
       (cfg.glasses ? group('', glasses, 'glasses') : ''),
   }
 }
+function outerwear(top, side, back, m) {
+  const [fabric, shadow, trim] = m.shirtPalette
+  const half = side ? 23 : 30
+  const center = side ? 14 : 0
+  const hem = top === 8 ? 185 : 179
+  const body = path(m.cloth,
+    `M-${half} 137Q-23 125 -11 123Q0 120 13 123Q23 126 ${half} 137
+     L${half + 2} ${hem - 6}Q${half} ${hem} 0 ${hem}Q-${half} ${hem} -${half + 2} ${hem - 6}Z`)
+  const highlight = path(m.cotton,
+    `M-${half - 4} 138Q-12 125 7 128Q-2 143 ${half - 3} ${hem - 12}Q-8 ${hem - 4} -${half - 4} 138Z`)
+  const band = line(`M-${half - 2} ${hem - 5}Q0 ${hem} ${half - 2} ${hem - 5}`, shadow, 3)
+  if (top === 11) {
+    const heart = 'M0 8C-3 5 -11 0 -9 -5Q-6 -10 0 -4Q6 -10 9 -5C11 0 3 6 0 8Z'
+    const decoration = back
+      ? move(0, 146, line('M-12 3Q0 6 12 3', trim, 2) + dot(0, -3, 2, trim))
+      : move(side ? 12 : 0, 149, path(trim, heart) + line('M0 -4l-2 4 3 1-2 4', shadow, 1.4))
+    return group('', body + highlight + band +
+      path(m.sleeve, 'M-21 132Q-21 117 0 121Q21 117 21 132Q0 142 -21 132Z') +
+      line('M-17 130Q0 137 17 130', shadow, 2.2) + decoration, 'emo-hoodie')
+  }
+  if (top === 12) {
+    const lapel = back
+      ? path(shadow, 'M-24 138Q0 150 24 138L26 142Q0 156 -26 142Z')
+      : path(shadow, `M${center - 18} 128L${center - 3} 160L${center + 13} 127L${center + 16} 139L${center + 7} 142L${center + 10} 147L${center - 2} 164L${center - 16} 143Z`) +
+        line(`M${center - 2} 160l5 16`, trim, 1.8)
+    const patch = move(side ? -9 : back ? 0 : -17, back ? 158 : 148,
+      rect(-7, -6, 14, 12, 2, trim) +
+      path(shadow, 'M2 -5L-4 1H0L-2 5L5 -1H1Z'))
+    return group('', body + highlight + band + lapel + patch +
+      (back ? '' : [0, 5, 10].map(offset => dot(center - 13 + offset, 132, 1.65, trim)).join('')), 'punk-jacket')
+  }
+  if (top === 10) {
+    return group('', body + highlight + band +
+      line('M-14 125Q0 133 14 125', m.hem, 5) +
+      Array.from({ length: 5 }, (_, i) => line(`M${i * 8 - 16} 144q2 9 0 19`, mix(fabric, shadow, .3), 1.4)).join(''),
+    'knit')
+  }
+  const panel = back
+    ? line('M-19 139Q0 146 19 139', shadow, 1.7)
+    : path(trim, `M${center - 11} 124L${center} 139L${center + 7} 125L${center + 2} 146Z`) +
+      line(`M${center} 139V${hem - 5}`, shadow, 2.4) +
+      [147, 157, 167].map(y => dot(center + 3, y, 1.65, trim)).join('')
+  const pocket = move(side ? -9 : 18, 156,
+    path(shadow, 'M-6 -3H6V7Q0 10 -6 7Z') +
+    path(m.cotton, 'M-5 -2H5V6Q0 8 -5 6Z') +
+    line('M-5 -1H5', trim, 1.3))
+  return group('', body + highlight + band + panel + (back ? '' : pocket),
+    top === 8 ? 'canvas-jacket' : 'field-vest')
+}
+
+function hatArt(cfg, side, back) {
+  if (!cfg.hat) return ''
+  const color = cfg.hatHex || (cfg.hat === 3 ? '#e998be' : '#8d4940')
+  const shade = mix(color, '#312034', .42)
+  const light = mix(color, '#ffe4b0', .25)
+  if (cfg.hat === 3) {
+    return move(side ? -22 : back ? -24 : 26, back ? -16 : -28,
+      group('rotate(-28)', line('M-9 -4H9M-9 4H9', shade, 5) +
+        line('M-8 -5H8M-8 3H8', light, 2.5)), 'cross-clips')
+  }
+  if (cfg.hat === 2) {
+    return group('', path(shade, 'M-37 -29Q-12 -50 37 -35L40 -28Q3 -42 -36 -22Z') +
+      path(light, 'M-36 -29Q-9 -47 37 -35L39 -31Q2 -43 -36 -25Z') +
+      move(side ? -32 : back ? 9 : 37, -29,
+        path(color, 'M0 0Q-17 -15 -17 -4Q-16 2 0 3Q15 -8 14 -1Q15 7 0 6Z') +
+        dot(0, 2, 3.5, shade)), 'hairband')
+  }
+  const position = side ? -12 : back ? 8 : -9
+  const height = [-46, -42, -47, -46, -48, -47, -41, -45][cfg.hair]
+  return move(position, height, group('rotate(-12)',
+    path(shade, 'M-28 9Q-39 1 -26 -9Q0 -20 23 -8Q38 1 24 11Q0 17 -28 9Z') +
+    path(color, 'M-28 6Q-36 -2 -23 -9Q-1 -17 20 -8Q31 -4 28 4Q5 14 -28 6Z') +
+    path(light, 'M-24 -7Q2 -18 24 -6Q17 -2 4 -4Q-11 -7 -24 -7Z') +
+    line('M-21 10Q4 17 22 10', shade, 3) +
+    line('M0 -13l2 -4', shade, 2.8)), 'beret')
+}
+
+function neckwear(cfg, side, back) {
+  if (!cfg.neckwear) return ''
+  const color = cfg.neckwearHex || (cfg.neckwear === 3 ? '#403242' : '#d08648')
+  const shade = mix(color, '#402333', .42)
+  const light = mix(color, '#ffe4b0', .31)
+  const x = side ? 11 : 0
+  if (cfg.neckwear === 3) {
+    return move(x, 124, group('',
+      path(shade, 'M-13 -3Q0 1 13 -3V4Q0 9 -13 4Z') +
+      line('M-11 0Q0 5 11 0', color, 3) +
+      [-8, 0, 8].map(x => dot(x, x === 0 ? 4 : 2.5, 1.6, '#f3d8aa')).join('')), 'stud-collar')
+  }
+  return move(x, 124, group('',
+    path(color, 'M-14 -2Q0 3 14 -2L13 7Q0 12 -14 6Z') +
+    path(light, 'M-13 -1Q0 3 13 -1L12 2Q0 6 -13 3Z') +
+    (back ? '' : cfg.neckwear === 1
+      ? path(shade, 'M-8 6Q3 3 10 6L8 20L1 26L-7 17Z') +
+        path(color, 'M-7 7Q3 4 9 7L5 18L1 22Z')
+      : path(shade, 'M0 8Q-14 0 -15 5L-14 17Q-7 18 0 12Q7 18 14 17L15 5Q14 0 0 8Z') +
+        path(light, 'M-13 6Q-8 4 -3 9Q-8 10 -13 8ZM13 6Q8 4 3 9Q8 10 13 8Z') +
+        rect(-3, 6, 6, 8, 2, color)), 'neckwear'))
+}
+
+function bagArt(cfg, side, back) {
+  if (!cfg.bag) return { rear: '', front: '' }
+  const color = cfg.bagHex || '#9c6444'
+  const shade = mix(color, '#321e2b', .44)
+  const light = mix(color, '#ffdfab', .28)
+  const buckle = '#f4ce86'
+  if (cfg.bag === 1) {
+    const pack = rect(-23, 133, 46, 42, 13, shade) +
+      rect(-21, 131, 42, 40, 12, color) +
+      path(light, 'M-20 144Q-17 131 -5 132H12Q21 134 20 145Q0 151 -20 144Z') +
+      rect(-12, 151, 24, 15, 5, shade) + rect(-10, 151, 20, 12, 4, color) +
+      rect(-2, 142, 4, 6, 1, buckle)
+    const straps = back ? '' : side ? line('M-9 133Q0 146 -4 167', shade, 5)
+      : pair(i => line(`M${i * 16} 130Q${i * 21} 151 ${i * 17} 168`, shade, 4))
+    return {
+      rear: side ? move(-27, 0, group('scale(.72 1)', pack), 'pack-side') : '',
+      front: group('', back ? pack : straps, 'backpack'),
+    }
+  }
+  const strap = side ? 'M2 132L-13 171' : back ? 'M21 132L-24 170' : 'M-19 132L23 172'
+  const pouch = rect(-16, -9, 32, 23, 6, shade) +
+    rect(-15, -9, 30, 20, 5, color) +
+    path(light, 'M-15 -6Q0 -12 15 -6L12 1Q0 5 -12 1Z') +
+    rect(-3, 0, 6, 6, 1.5, buckle)
+  return { rear: '', front: group('', line(strap, shade, 4) +
+    move(side ? -15 : back ? -23 : 23, 174, pouch), 'satchel') }
+}
+
 function outfit(top, side, back, m) {
+  if (top >= 8) return outerwear(top, side, back, m)
   const [shirt, shadow, trim] = m.shirtPalette
   const deep = mix(shadow, '#4b241e', 0.17)
   const sprout =
@@ -813,8 +952,18 @@ function outfit(top, side, back, m) {
   }
   return group(side ? 'scale(.88 1)' : '', chest, 'top')
 }
-function sleeve(top, m) {
+function sleeve(top, m, length) {
   const [, shadow, trim] = m.shirtPalette
+  if (top === 8 || top >= 10) {
+    const end = length - 9
+    const stripes = top === 11
+      ? [13, 24].map(y => line(`M-9 ${y}Q0 ${y + 3} 9 ${y}`, trim, 3.6)).join('')
+      : ''
+    return group('', path(m.sleeve,
+      `M-10 ${end}L-12 1C-12 -13 11 -13 12 1L10 ${end}Q0 ${end + 3} -10 ${end}Z`) + stripes +
+      path(m.hem, `M-10 ${end - 5}Q0 ${end - 3} 10 ${end - 5}V${end}Q0 ${end + 3} -10 ${end}Z`), 'sleeve')
+  }
+  if (top === 9) return path(m.hem, 'M-11 3Q-8 -13 10 -7L11 1Q0 -5 -10 7Z')
   const edge = top === 3 ? shadow : trim
   const cuff =
     top === 7
@@ -839,6 +988,30 @@ function sleeve(top, m) {
     'sleeve',
   )
 }
+function footwear(cfg, side, back, m) {
+  if (![2, 3, 4].includes(cfg.laces)) return ''
+  const width = side ? 22 : 17
+  const detail = cfg.lacesHex || '#e5be8d'
+  const sole = rect(-width, 7, width * 2, 7, 4, m.sole)
+  if (cfg.laces === 4) {
+    return group('', rect(-width, 5, width * 2, 10, 3, m.sole) +
+      path(m.leather, `M-13 -21Q0 -24 13 -21L14 -4Q${width} -4 ${width} 6Q${width} 10 0 8H-${width}L-13 -3Z`) +
+      line(`M-${width - 3} 8H${width - 3}`, detail, 2) +
+      (back ? line('M0 -18V-9', detail, 2) :
+        [ -16, -11, -6 ].map(y => line(`M-3 ${y}h10`, detail, 2)).join('')), 'platform-boot')
+  }
+  if (cfg.laces === 2) {
+    return group('', sole +
+      path(m.leather, `M-14 -17Q0 -20 13 -17L14 0Q${width} -2 ${width} 6Q${width} 11 0 10H-${width}L-13 0Z`) +
+      line('M-13 -14Q0 -11 13 -14', detail, 2.4) +
+      (back ? '' : rect(side ? 5 : -3, -5, 6, 5, 1, detail)), 'trail-boot')
+  }
+  return group('', sole +
+    rect(-width + 1, -4, width * 2 - 2, 13, 6, m.palm) +
+    path(m.leather, `M-${width - 2} 4Q0 -15 ${width - 2} 4L${width - 3} 8Q0 -3 -${width - 3} 8Z`) +
+    (back ? '' : line('M-7 3Q0 -2 7 3', detail, 2)), 'sandal')
+}
+
 function draw(config, dir, state, t = 0) {
   const source = typeof config === 'number' ? preset(config) : config
   const cfg = { ...source }
@@ -879,7 +1052,7 @@ function draw(config, dir, state, t = 0) {
   const headY = ride ? 80 : 80 + dy * 1.45
   const tilt = ride ? (side ? 5 : 0) : walk ? 0.85 * c : 1.1 * s
   const rotateHead = (art) => group(`rotate(${tilt} 0 35) scale(1.04)`, art)
-  const face = move(ride && side ? 9 : 0, headY, rotateHead(head), 'head')
+  const face = move(ride && side ? 9 : 0, headY, rotateHead(head + hatArt(cfg, side, back)), 'head')
   const arm = (i) => {
     const rot = side
       ? ride
@@ -918,7 +1091,7 @@ function draw(config, dir, state, t = 0) {
       ) +
       path(mix(skin, shade, 0.3), 'M-9 16H9V24Q-1 20 -9 25Z') +
       path(mix(skin, shade, 0.68), 'M-9 17H9V21Q0 19 -9 22Z') +
-      sleeve(cfg.top, m) +
+      sleeve(cfg.top, m, length) +
       hand
     return group(
       `translate(${side ? 0 : 19 * i} ${136 + dy}) rotate(${rot})`,
@@ -988,24 +1161,44 @@ function draw(config, dir, state, t = 0) {
               navy,
               23,
             )
+    const shoeX = footX + (side ? 4 : i * 3.5)
+    const extraShoe = footwear(cfg, side, back, m)
     const boot = group(
       side
         ? 'scale(.5) translate(-176 -463)'
         : 'scale(.49) translate(-123 -462)',
-      pilotShoes(m, side) + (cfg.laces && !back
+      pilotShoes(m, side) + (cfg.laces === 1 && !back
         ? move(side ? 178 : 123, 454, line('M-10 0H10M-10 7H10', cfg.lacesHex || '#fff5df', 4))
         : ''),
       'shoe',
     )
+    const track = `M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`
+    const fullLeg = line(track, mix(navy, ink, .24), 22) +
+      line(track, m.denim, 19)
+    const cargoPocket = move(kneeX + (side ? 1 : i * 4), kneeY - 8,
+      rect(-6, -5, 12, 12, 3, mix(navy, ink, .32)) +
+      rect(-5, -4, 10, 9, 2, navy) +
+      line('M-4 -2H4', mix(navy, '#fff5da', .28), 1.5))
+    const bermuda = line(
+      `M${x} 184L${kneeX} ${kneeY}`, m.denim, 23) +
+      move(kneeX, kneeY, line('M-9 0Q0 3 9 0', mix(navy, '#fff5da', .3), 3))
+    const tartan = line(`M${x} 184L${kneeX} ${kneeY - 1}`, m.denim, 23) +
+      line(`M${x - 6} 185L${kneeX - 6} ${kneeY - 2}M${x + 2} 185L${kneeX + 2} ${kneeY - 2}`, mix(navy, ink, .6), 2.5) +
+      [.28, .61, .86].map(t => move(x + (kneeX - x) * t, 184 + (kneeY - 184) * t,
+        line('M-9 0H9', mix(navy, '#ffdeab', .36), 1.5))).join('')
     return group(
       '',
-      (cfg.trousers
+      (cfg.trousers === 4 ? limb + group('', tartan, 'tartan')
+        : cfg.trousers === 2 ? fullLeg + cargoPocket
+        : cfg.trousers === 3 ? limb + bermuda
+        : (cfg.trousers
         ? line(`M${x} 181L${kneeX} ${kneeY}L${footX} ${footY - 5}`, navy, 21) +
           line(`M${x - 4} 184L${kneeX - 4} ${kneeY}L${footX - 4} ${footY - 7}`, mix(navy, '#fff5da', .14), 7)
-        : limb) + pants + move(footX + (side ? 4 : i * 3.5), footY, boot),
+        : limb) + pants) + move(shoeX, footY, extraShoe || boot),
       'leg' + i,
     )
   }
+  const bag = bagArt(cfg, side, back)
   const torso = move(
     0,
     dy,
@@ -1016,7 +1209,8 @@ function draw(config, dir, state, t = 0) {
       (cfg.top === 6
         ? ''
         : path(m.neck, 'M-10 120H10V126Q0 133 -10 126Z') +
-          path(mix(shade, skin, 0.18), 'M-10 120H10V123Q-3 126 -10 123Z')),
+          path(mix(shade, skin, 0.18), 'M-10 120H10V123Q-3 126 -10 123Z')) +
+      bag.front + neckwear(cfg, side, back),
     'torso',
   )
   const body = side
@@ -1026,7 +1220,7 @@ function draw(config, dir, state, t = 0) {
       (ride ? torso + arm(-1) + arm(1) : arm(-1) + arm(1) + torso)
   return group(
     'translate(128 0) scale(' + (dir === 'west' ? -1 : 1) + ' 1)',
-    move(headX, headY, rotateHead(under)) + body + face,
+    move(headX, headY, rotateHead(under)) + (bag.rear ? move(0, dy, bag.rear) : '') + body + face,
     'avatar',
   )
 }

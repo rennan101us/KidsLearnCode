@@ -161,3 +161,22 @@ test('Arcos filtra opções inválidas e cores recebidas de outros jogadores', (
   assert.equal(cfg.opacity, 1)
   assert.doesNotMatch(svg(draw(cfg, 'south', 'idle')), /onload/)
 })
+
+test('Arcos combina peças novas sem alterar o visual dos avatares já salvos', () => {
+  const original = playerLook({ hair: 4, top: 3 })
+  assert.deepEqual([original.hat, original.neckwear, original.bag], [0, 0, 0])
+  assert.doesNotMatch(draw(original, 'north', 'idle'), /data-part="(?:beret|neckwear|backpack)"/)
+
+  const outfit = playerLook({ hair: 4, top: 8, trousers: 2, laces: 2,
+    hat: 1, neckwear: 2, bag: 1, glasses: 3, hatHex: '#ba592f', bagHex: '#365a7b' })
+  assert.deepEqual(playerLook(JSON.parse(JSON.stringify(outfit))), outfit)
+  for (const dir of dirs) {
+    for (const pose of Object.keys(states)) {
+      const art = svg(draw(outfit, dir, pose, .25))
+      for (const part of ['canvas-jacket', 'trail-boot', 'beret', 'neckwear', 'backpack']) {
+        assert.ok(art.includes(`data-part="${part}"`), `${dir} ${pose} ${part}`)
+      }
+      assert.doesNotMatch(art, /undefined|NaN/)
+    }
+  }
+})

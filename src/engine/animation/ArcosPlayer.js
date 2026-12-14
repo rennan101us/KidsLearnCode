@@ -2,10 +2,28 @@ import { draw, fields, preset, states, svg } from './Arcos.js';
 
 export const playerFields = {
   ...fields,
-  glasses: ['Óculos', 'Sem óculos', 'Redondos', 'Retangulares'],
-  trousers: ['Modelo', 'Shorts', 'Calça'],
-  laces: ['Modelo', 'Sapato', 'Tênis'],
+  glasses: ['Óculos', 'Sem óculos', 'Redondos', 'Retangulares', 'Ovais'],
+  hat: ['Cabeça', 'Sem adereço', 'Boina', 'Faixa com laço', 'Presilhas duplas'],
+  neckwear: ['Pescoço', 'Sem adereço', 'Lenço', 'Gravata-borboleta', 'Gargantilha com rebites'],
+  bag: ['Bolsas', 'Sem bolsa', 'Mochila', 'Bolsa tiracolo'],
+  trousers: ['Modelo', 'Shorts', 'Calça', 'Calça cargo', 'Bermuda dobrada', 'Bermuda xadrez'],
+  laces: ['Modelo', 'Sapato', 'Tênis', 'Bota de trilha', 'Sandália', 'Coturno plataforma'],
 };
+
+export const stylePresets = [
+  {
+    label: 'Emo · Coração Partido',
+    look: { ...preset(4), top: 11, trousers: 1, laces: 4, hat: 3, neckwear: 3,
+      bottomHex: '#483649', shoeHex: '#373044', hair: 4, colorHex: '#332331', eyesHex: '#935070',
+      lacesHex: '#e88ab1', cheek: 2 },
+  },
+  {
+    label: 'Punk · Rebite e Xadrez',
+    look: { ...preset(3), top: 12, trousers: 4, laces: 4, neckwear: 3, bag: 2,
+      bottomHex: '#a63e42', shoeHex: '#303238', bagHex: '#7c503e', hair: 0, colorHex: '#35736a',
+      lacesHex: '#ddac65', eyes: 1, cheek: 1 },
+  },
+];
 
 // Only known choices and literal colours may reach inline SVG from a saved profile.
 export function playerLook(saved = {}) {
@@ -14,7 +32,7 @@ export function playerLook(saved = {}) {
     const n = saved[key];
     look[key] = Number.isInteger(n) && n >= 0 && n < labels.length - 1 ? n : 0;
   }
-  for (const key of ['skin','color','eyes','nose','mouth','cheek','top','trim','bottom','shoe','laces','glasses','lens']) {
+  for (const key of ['skin','color','eyes','nose','mouth','cheek','top','trim','bottom','shoe','laces','glasses','lens','hat','neckwear','bag']) {
     const value = saved[key + 'Hex'];
     if (typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value)) look[key + 'Hex'] = value;
   }
