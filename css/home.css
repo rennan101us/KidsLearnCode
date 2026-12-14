@@ -977,7 +977,7 @@ a, button, summary, [role="tab"] {
   position: relative;
   contain: layout style paint;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 92px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr) 146px;
   gap: 24px;
   align-items: center;
   background: var(--animal-bg-card, #fdfbf7);
@@ -1101,20 +1101,21 @@ a, button, summary, [role="tab"] {
   object-fit: contain;
 }
 
-/* Right-edge Vertical Circular Avatar Rail (Sea of Remnants inspired) */
+/* Right-edge 2-Column Circular Avatar Rail (8 heroes, masters & dragons) */
 .roster-rail {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, 66px);
+  justify-content: center;
   align-items: center;
   gap: 12px;
 }
 
 .roster-rail-btn {
-  width: 68px;
-  height: 68px;
-  padding: 3px;
+  width: 66px;
+  height: 66px;
+  padding: 5px;
   border-radius: 50%;
   border: 3px solid var(--animal-border, #c4b89e);
   background: var(--animal-bg, #f8f8f0);
@@ -1126,7 +1127,7 @@ a, button, summary, [role="tab"] {
 .roster-rail-btn img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 50%;
 }
 
@@ -1944,7 +1945,9 @@ a, button, summary, [role="tab"] {
   }
   .roster-rail {
     grid-column: 1 / -1;
+    display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
   }
   .polaroid-grid {
@@ -1974,8 +1977,8 @@ a, button, summary, [role="tab"] {
     max-width: 360px;
     justify-self: center;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(4px, 1.5vw, 10px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(6px, 2vw, 12px);
   }
 
   .roster-rail-btn {

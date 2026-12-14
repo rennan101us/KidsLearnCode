@@ -63,8 +63,8 @@ const ROSTER_CHARACTERS = [
     quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
     mp4: 'assets/videos/clip-characters.mp4',
     webm: 'assets/videos/clip-characters.webm',
-    poster: 'assets/homepage/clip-characters.jpg',
-    badgeImg: 'assets/homepage/char-hero-rennan.png',
+    poster: 'assets/homepage/clip-characters.jpg?v=2026',
+    badgeImg: 'assets/characters/stamps/char_cat_witch_f.svg',
     stats: [
       { label: 'Exploração', val: 95 },
       { label: 'Código Lua', val: 90 },
@@ -72,12 +72,40 @@ const ROSTER_CHARACTERS = [
     ]
   },
   {
+    id: 'astra',
+    name: 'Astra, Dragão Mítico da Lua',
+    quote: '“Brilhando sob a luz lunar, Astra cruza o arquipélago com velocidade estelar e acompanha os guardiões nas missões mais épicas.”',
+    mp4: 'assets/videos/clip-dragon-fly.mp4',
+    webm: 'assets/videos/clip-dragon-fly.webm',
+    poster: 'assets/homepage/clip-dragon-fly.jpg?v=2026',
+    badgeImg: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
+    stats: [
+      { label: 'Voo Estelar', val: 100 },
+      { label: 'Poder Lunar', val: 98 },
+      { label: 'Sintonia', val: 96 }
+    ]
+  },
+  {
+    id: 'arquimedes',
+    name: 'Dr. Arquimedes',
+    quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
+    mp4: 'assets/videos/clip-npc.mp4',
+    webm: 'assets/videos/clip-npc.webm',
+    poster: 'assets/homepage/clip-npc.jpg?v=2026',
+    badgeImg: 'assets/characters/stamps/npc_owl_professor.svg',
+    stats: [
+      { label: 'Sabedoria', val: 100 },
+      { label: 'Missões', val: 95 },
+      { label: 'Carisma', val: 88 }
+    ]
+  },
+  {
     id: 'volt',
-    name: 'Volt, o Dragão das Nuvens',
+    name: 'Volt, Dragão das Tempestades',
     quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
-    poster: 'assets/homepage/clip-dragon-battle.jpg',
+    poster: 'assets/homepage/clip-dragon-battle.jpg?v=2026',
     badgeImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg',
     animatedDragon: 'storm',
     stats: [
@@ -87,17 +115,31 @@ const ROSTER_CHARACTERS = [
     ]
   },
   {
-    id: 'arquimedes',
-    name: 'Dr. Arquimedes',
-    quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
-    mp4: 'assets/videos/clip-npc.mp4',
-    webm: 'assets/videos/clip-npc.webm',
-    poster: 'assets/homepage/clip-npc.jpg',
-    badgeImg: 'assets/homepage/char-npc-arquimedes.jpg',
+    id: 'takuna',
+    name: 'Takuna, Guardião do Eclipse',
+    quote: '“O lendário guardião das ilhas elementais. Desvende os mistérios do Eclipse usando lógica Lua para restaurar a harmonia do arquipélago.”',
+    mp4: 'assets/videos/clip-explore.mp4',
+    webm: 'assets/videos/clip-explore.webm',
+    poster: 'assets/homepage/clip-explore.jpg?v=2026',
+    badgeImg: 'assets/Dragon/stamps/takuna_eclipse.svg',
     stats: [
-      { label: 'Sabedoria', val: 100 },
-      { label: 'Missões', val: 95 },
-      { label: 'Carisma', val: 88 }
+      { label: 'Mistério', val: 100 },
+      { label: 'Força', val: 96 },
+      { label: 'Harmonia', val: 94 }
+    ]
+  },
+  {
+    id: 'bambu',
+    name: 'Bambu, o Engenheiro',
+    quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
+    mp4: 'assets/videos/clip-lua.mp4',
+    webm: 'assets/videos/clip-lua.webm',
+    poster: 'assets/homepage/clip-lua.jpg?v=2026',
+    badgeImg: 'assets/characters/stamps/npc_monkey_builder.svg',
+    stats: [
+      { label: 'Lógica Lua', val: 100 },
+      { label: 'Construção', val: 96 },
+      { label: 'Didática', val: 100 }
     ]
   },
   {
@@ -106,7 +148,7 @@ const ROSTER_CHARACTERS = [
     quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
     mp4: 'assets/videos/clip-zephyr.mp4',
     webm: 'assets/videos/clip-zephyr.webm',
-    poster: 'assets/homepage/clip-zephyr.jpg',
+    poster: 'assets/homepage/clip-zephyr.jpg?v=2026',
     badgeImg: 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg',
     animatedDragon: 'zephyr',
     stats: [
@@ -116,17 +158,17 @@ const ROSTER_CHARACTERS = [
     ]
   },
   {
-    id: 'bambu',
-    name: 'Bambu, o Engenheiro',
-    quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
-    mp4: 'assets/videos/clip-lua.mp4',
-    webm: 'assets/videos/clip-lua.webm',
-    poster: 'assets/homepage/clip-lua.jpg',
-    badgeImg: 'assets/homepage/preview-lua-studio.jpg',
+    id: 'ragnar',
+    name: 'Ragnar, o Caçador',
+    quote: '“Sempre pronto para novas trilhas nas ilhas vulcânicas e florestas antigas, ajudando a construir equipamentos e superar desafios.”',
+    mp4: 'assets/videos/clip-customize.mp4',
+    webm: 'assets/videos/clip-customize.webm',
+    poster: 'assets/homepage/clip-customize.jpg?v=2026',
+    badgeImg: 'assets/characters/stamps/char_wolf_hunter_m.svg',
     stats: [
-      { label: 'Lógica Lua', val: 100 },
-      { label: 'Construção', val: 96 },
-      { label: 'Didática', val: 100 }
+      { label: 'Coragem', val: 98 },
+      { label: 'Aventura', val: 95 },
+      { label: 'Oficina', val: 90 }
     ]
   }
 ];
@@ -153,7 +195,7 @@ function prefetchVideoClip(url) {
   const link = document.createElement('link');
   link.rel = 'prefetch';
   link.as = 'video';
-  link.href = `${url}?v=60fps`;
+  link.href = `${url}?v=2026`;
   document.head.appendChild(link);
 }
 
@@ -234,7 +276,7 @@ function initLoopingVideos() {
 }
 
 function setVideoSources(videoEl, mp4, webm, poster) {
-  const nextSrc = `${mp4}?v=60fps`;
+  const nextSrc = `${mp4}?v=2026`;
   const currentAttr = videoEl.getAttribute('data-active-src');
   if (currentAttr === nextSrc) {
     VISIBLE_VIDEOS.add(videoEl);
@@ -252,7 +294,7 @@ function setVideoSources(videoEl, mp4, webm, poster) {
   videoEl.addEventListener('error', () => {
     // Fallback to WebM if H.264 fails for any reason.
     if (webm && videoEl.src.includes('.mp4')) {
-      videoEl.src = `${webm}?v=60fps`;
+      videoEl.src = `${webm}?v=2026`;
       videoEl.load();
       safePlayVideo(videoEl);
     }
@@ -368,7 +410,7 @@ function initGameplayShowcase() {
   if (!videoEl || tabBtns.length === 0) return;
 
   let activeIdx = 0;
-  videoEl.setAttribute('data-active-src', `${GAMEPLAY_SCENES[0].mp4}?v=60fps`);
+  videoEl.setAttribute('data-active-src', `${GAMEPLAY_SCENES[0].mp4}?v=2026`);
 
   function renderScene(index) {
     activeIdx = (index + GAMEPLAY_SCENES.length) % GAMEPLAY_SCENES.length;
@@ -411,7 +453,7 @@ function initCharacterRoster() {
 
   if (!videoEl || railBtns.length === 0) return;
 
-  videoEl.setAttribute('data-active-src', `${ROSTER_CHARACTERS[0].mp4}?v=60fps`);
+  videoEl.setAttribute('data-active-src', `${ROSTER_CHARACTERS[0].mp4}?v=2026`);
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
