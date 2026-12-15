@@ -8448,7 +8448,7 @@ class RPGApplication {
           targetId: 'npc_turtle_elder',
           targetName: 'Mestre Casco',
           targetIsland: 'ilha_lua',
-          stampImg: 'assets/Dragon/stamps/dragon_land_forest.svg'
+          stampImg: 'assets/characters/stamps/npc_turtle_elder.svg'
         };
       }
       if (!completed.has('flora_01_energy_berry')) {
