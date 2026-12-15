@@ -580,18 +580,7 @@ class RPGApplication {
         this.setupP2PFriendCodeUI();
       }
 
-      // Escuta atualizações da Ilha Oficial publicadas pela conta de Admin em tempo real
-      if (this.firebaseClient && typeof this.firebaseClient.subscribeGlobalWorldMap === 'function') {
-        this.firebaseClient.subscribeGlobalWorldMap((loaded) => {
-          if (loaded?.map && loaded.map.layers && !this.firebaseClient.isVisitingFriendIsland) {
-            this.tileMap.fromJSON(loaded.map);
-            if (this.minimap) this.minimap.tileMap = this.tileMap;
-            if (this.editorController) this.editorController.tileMap = this.tileMap;
-            if (this.npcManager) this.npcManager.syncFromTileMap(this.tileMap);
-            this.showToast(`Ilha Oficial atualizada por ${loaded.updatedBy || 'Admin'}!`, 4000);
-          }
-        });
-      }
+      // Ilha Oficial entregue estaticamente via Vercel CDN (src/data/defaultWorldMap.json) — zero leituras no Firestore.
 
       const assetNames = new Map([
         ...LUA_LESSONS.map(lesson => [lesson.unlockedAssetId, lesson.unlockedAssetName]),
@@ -3126,13 +3115,10 @@ class RPGApplication {
       // 1. Persistência contínua 100% local no IndexedDB (sem custo/cota no Firestore)
       const res = await this.storageManager.saveGame(payload);
 
-      // 2. Edições de mapa do Admin ficam enfileiradas para publicação manual ao clicar em Salvar
+      // 2. Edições de mapa locais (broadcast P2P/local apenas; publicação oficial via Exportar JSON -> defaultWorldMap.json)
       if (!isIndoorNow && (broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
         this.hasUnsavedMapChanges = false;
         this.supabaseClient.broadcastMapUpdate(mapData);
-        if (this.isAdminUser?.()) {
-          this._pendingGlobalMapData = mapData;
-        }
       }
 
       const currentAuthUid = this.supabaseClient?.user?.id || null;
@@ -3167,16 +3153,7 @@ class RPGApplication {
 
       this.lastCloudSaveTime = Date.now();
       const cloudRes = await this.supabaseClient.saveCloudGame(payload, true);
-      let mapPublished = false;
-
-      if (this._pendingGlobalMapData && this.isAdminUser?.()) {
-        const toPublish = this._pendingGlobalMapData;
-        const mapRes = await this.supabaseClient.saveGlobalWorldMap?.(toPublish);
-        if (mapRes?.success !== false) {
-          this._pendingGlobalMapData = null;
-          mapPublished = true;
-        }
-      }
+      const mapPublished = false;
 
       if (cloudRes?.success) {
         this._hasPendingCloudSync = false;
@@ -3315,28 +3292,25 @@ class RPGApplication {
         ? null
         : await withLoadTimeout(this.storageManager.loadGame().catch(() => null), 4000, 'storageManager.loadGame');
 
-      // Busca o mapa oficial empacotado (sempre sem cache HTTP) em paralelo com nuvem/Firestore
+      // Busca o mapa oficial empacotado via Vercel CDN (reaproveitando cache HTTP) em paralelo com o save do jogador
       let defaultMap = null;
-      const defaultMapPromise = fetch('src/data/defaultWorldMap.json', { cache: 'no-store' })
+      const defaultMapPromise = fetch('src/data/defaultWorldMap.json', { cache: 'default' })
         .then(r => (r.ok ? r.json() : null))
         .catch(() => null);
 
-      let globalOnlineMap = null;
       let localNewerThanCloud = false;
       if (this.supabaseClient) {
         const currentUid = (!this.supabaseClient.user?.isGuest && this.supabaseClient.user?.id)
           ? this.supabaseClient.user.id
           : null;
         const isUserLoggedIn = Boolean(currentUid);
-        const [cloudDataResult, globalMapResult, defaultMapResult] = await Promise.allSettled([
+        const [cloudDataResult, defaultMapResult] = await Promise.allSettled([
           (isUserLoggedIn && !forceUrlReset) ? withLoadTimeout(this.supabaseClient.loadCloudGame(), 6000, 'loadCloudGame') : Promise.resolve(null),
-          withLoadTimeout(this.supabaseClient.loadGlobalWorldMap(), 6000, 'loadGlobalWorldMap'),
           defaultMapPromise
         ]);
 
         const cloudLoadOk = cloudDataResult.status === 'fulfilled';
         const cloudData = cloudLoadOk ? cloudDataResult.value : null;
-        globalOnlineMap = globalMapResult.status === 'fulfilled' ? globalMapResult.value : null;
         defaultMap = defaultMapResult.status === 'fulfilled' ? defaultMapResult.value : null;
 
         if (isUserLoggedIn && cloudLoadOk) {
@@ -3424,20 +3398,16 @@ class RPGApplication {
       }
 
       // VERSIONAMENTO AUTOMÁTICO DO MAPA (worldVersion):
-      // A maior versão vence automaticamente entre [Cache Local, Firestore Global, defaultWorldMap.json],
-      // garantindo que TODOS os usuários recebam atualizações sem limpar cache local e sem perder progresso!
+      // Compara [Cache Local (IndexedDB), defaultWorldMap.json (Vercel CDN)],
+      // garantindo que TODOS os usuários recebam atualizações sem limpar cache local e sem custo no Firestore!
       const isMapEmpty = !data || !data.map || !data.map.layers || !data.map.layers.ground || (data.map.layers.ground instanceof Map ? data.map.layers.ground.size === 0 : (typeof data.map.layers.ground === 'object' && Object.keys(data.map.layers.ground).length === 0));
       const localVersion = isMapEmpty ? 0 : Number(data?.map?.worldVersion || 1);
-      const cloudGlobalVersion = globalOnlineMap?.map ? Number(globalOnlineMap.worldVersion || globalOnlineMap.map.worldVersion || 1) : 0;
       const defaultVersion = defaultMap ? Number(defaultMap.worldVersion || 1) : 0;
 
       let chosenMap = null;
       let chosenSource = null;
 
-      if (globalOnlineMap?.map && cloudGlobalVersion >= defaultVersion && cloudGlobalVersion >= localVersion) {
-        chosenMap = globalOnlineMap.map;
-        chosenSource = 'firestore_global';
-      } else if (defaultMap && (defaultVersion > localVersion || isMapEmpty)) {
+      if (defaultMap && (defaultVersion > localVersion || isMapEmpty)) {
         chosenMap = defaultMap;
         chosenSource = 'default_world_update';
       }
@@ -3479,24 +3449,12 @@ class RPGApplication {
           data.savedAt = Math.max(data.savedAt || 0, Date.now());
         }
         await withLoadTimeout(this.storageManager.saveGame(data).catch(() => null), 4000, 'storageManager.saveGame');
-
-        // Se o Admin abriu um deploy com worldVersion mais novo que o Firestore, enfileira para publicar ao clicar em Salvar (zero writes automáticos)
-        if (
-          chosenSource === 'default_world_update' &&
-          this.supabaseClient?.user?.role === 'admin' &&
-          globalOnlineMap?.map &&
-          cloudGlobalVersion > 0 &&
-          defaultVersion > cloudGlobalVersion
-        ) {
-          this._pendingGlobalMapData = chosenMap;
-          localNewerThanCloud = true;
-        }
       }
 
       if (data) {
         // 1. Restaurar TileMap
         const mapPayload = data.map ? data.map : data;
-        this._canonicalWorldMap = defaultMap || globalOnlineMap?.map || null;
+        this._canonicalWorldMap = defaultMap || null;
         if (this.tileMap.fromJSON(mapPayload)) {
           if (this.updatePlayCameraZoomUI) {
             this.updatePlayCameraZoomUI(this.getPlatformPlayCameraZoom());

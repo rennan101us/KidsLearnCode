@@ -91,11 +91,15 @@ export class FirebaseClient {
     this._isSigningIn = false;
 
     // Controle de sessão única por conta (1 aparelho ativo por vez)
-    this.SESSION_HEARTBEAT_INTERVAL_MS = 60000;
-    this.SESSION_EXPIRY_MS = 180000;
+    this.SESSION_HEARTBEAT_INTERVAL_MS = 300000; // 5 min (reduz 80% das escritas/leituras de sessão)
+    this.SESSION_EXPIRY_MS = 900000; // 15 min (3x heartbeat)
     this.localSessionId = this._getOrCreateLocalSessionId();
     this._sessionHeartbeatTimer = null;
     this._sessionUnsubscribe = null;
+    this._userDocUnsubscribe = null;
+    this._userDocListenerUid = null;
+    this._sessionWatcherActive = false;
+    this._playtimeCallback = null;
     this._sessionDisplaced = false;
     this._pendingSessionConflict = null;
 
@@ -241,33 +245,83 @@ export class FirebaseClient {
     }
   }
 
-  _startSessionWatcher(uidOverride = null) {
-    this._stopSessionWatcher();
-    const uid = uidOverride || this.user?.uid || this.auth?.currentUser?.uid;
+  _ensureUserDocListener(uid) {
     if (!uid || !this.db) return;
+    if (this._userDocUnsubscribe && this._userDocListenerUid === uid) return;
+
+    this._stopUserDocListener();
+    this._userDocListenerUid = uid;
     const userRef = doc(this.db, 'users', uid);
-    this._sessionUnsubscribe = onSnapshot(userRef, (snap) => {
-      if (!snap.exists() || this._sessionDisplaced) return;
+
+    // Listener único compartilhado em users/{uid} (sessão única + controle parental/playtime)
+    this._userDocUnsubscribe = onSnapshot(userRef, (snap) => {
+      if (!snap.exists()) return;
       const data = snap.data();
-      const remoteSession = data?.activeSession;
-      if (
-        remoteSession
-        && typeof remoteSession === 'object'
-        && remoteSession.sessionId
-        && remoteSession.sessionId !== this.localSessionId
-      ) {
-        this._handleSessionDisplaced(remoteSession);
+
+      if (this._sessionWatcherActive && !this._sessionDisplaced) {
+        const remoteSession = data?.activeSession;
+        if (
+          remoteSession
+          && typeof remoteSession === 'object'
+          && remoteSession.sessionId
+          && remoteSession.sessionId !== this.localSessionId
+        ) {
+          this._handleSessionDisplaced(remoteSession);
+          return;
+        }
+      }
+
+      if (typeof this._playtimeCallback === 'function' && this.user?.uid === uid) {
+        const prevLimit = Number(this.profile?.dailyLimitMinutes || 0);
+        const prevLocked = Boolean(this.profile?.parentLocked);
+
+        this.profile = { ...(this.profile || {}), ...data, id: this.user.uid };
+
+        const todayKey = getTodayDateKey();
+        const baseToday = data.playtimeDateKey === todayKey
+          ? Number(data.playtimeTodayMinutes || 0)
+          : 0;
+        const projectedUsed = baseToday + (this._pendingPlaytimeMinutes || 0);
+        const limitMinutes = Number(data.dailyLimitMinutes || 0);
+        const parentLocked = Boolean(data.parentLocked);
+        const limitChanged = limitMinutes !== prevLimit || parentLocked !== prevLocked;
+
+        this.playtimeStatus = this._buildPlaytimeStatus(projectedUsed, limitMinutes, parentLocked);
+        this._playtimeCallback(this.playtimeStatus, { fromRealtime: true, limitChanged });
       }
     }, (err) => {
-      console.warn('[FirebaseClient] Listener de sessão única interrompido:', err?.message || err);
+      console.warn('[FirebaseClient] Listener unificado de usuário interrompido:', err?.message || err);
     });
   }
 
+  _stopUserDocListener() {
+    if (typeof this._userDocUnsubscribe === 'function') {
+      try { this._userDocUnsubscribe(); } catch (_) {}
+    }
+    this._userDocUnsubscribe = null;
+    this._userDocListenerUid = null;
+  }
+
+  _stopUserDocListenerIfUnused() {
+    if (!this._sessionWatcherActive && !this._playtimeCallback) {
+      this._stopUserDocListener();
+    }
+  }
+
+  _startSessionWatcher(uidOverride = null) {
+    const uid = uidOverride || this.user?.uid || this.auth?.currentUser?.uid;
+    if (!uid || !this.db) return;
+    this._sessionWatcherActive = true;
+    this._ensureUserDocListener(uid);
+  }
+
   _stopSessionWatcher() {
+    this._sessionWatcherActive = false;
     if (this._sessionUnsubscribe) {
-      this._sessionUnsubscribe();
+      try { this._sessionUnsubscribe(); } catch (_) {}
       this._sessionUnsubscribe = null;
     }
+    this._stopUserDocListenerIfUnused();
   }
 
   async _handleSessionDisplaced(newSession) {
@@ -1197,38 +1251,19 @@ export class FirebaseClient {
     this.unsubscribePlaytimeUpdates();
     if (!this.user?.uid || typeof callback !== 'function') return () => {};
 
-    const userRef = doc(this.db, 'users', this.user.uid);
-    this._playtimeUnsubscribe = onSnapshot(userRef, (snap) => {
-      if (!snap.exists()) return;
-      const data = snap.data();
-      const prevLimit = Number(this.profile?.dailyLimitMinutes || 0);
-      const prevLocked = Boolean(this.profile?.parentLocked);
-
-      this.profile = { ...(this.profile || {}), ...data, id: this.user.uid };
-
-      const todayKey = getTodayDateKey();
-      const baseToday = data.playtimeDateKey === todayKey
-        ? Number(data.playtimeTodayMinutes || 0)
-        : 0;
-      const projectedUsed = baseToday + (this._pendingPlaytimeMinutes || 0);
-      const limitMinutes = Number(data.dailyLimitMinutes || 0);
-      const parentLocked = Boolean(data.parentLocked);
-      const limitChanged = limitMinutes !== prevLimit || parentLocked !== prevLocked;
-
-      this.playtimeStatus = this._buildPlaytimeStatus(projectedUsed, limitMinutes, parentLocked);
-      callback(this.playtimeStatus, { fromRealtime: true, limitChanged });
-    }, (err) => {
-      console.warn('[FirebaseClient] Erro no listener parental em tempo real:', err);
-    });
+    this._playtimeCallback = callback;
+    this._ensureUserDocListener(this.user.uid);
 
     return () => this.unsubscribePlaytimeUpdates();
   }
 
   unsubscribePlaytimeUpdates() {
+    this._playtimeCallback = null;
     if (typeof this._playtimeUnsubscribe === 'function') {
       try { this._playtimeUnsubscribe(); } catch (_) {}
       this._playtimeUnsubscribe = null;
     }
+    this._stopUserDocListenerIfUnused();
   }
 
   async sendPlaytimeHeartbeat(minutesToAdd = 1) {
@@ -1476,134 +1511,19 @@ export class FirebaseClient {
   // Particionada em chunks de 200 KB para nunca estourar 1 MB no Firestore
   // ==========================================
 
-  async saveGlobalWorldMap(mapData, updatedBy = null) {
-    if (!mapData || !this.user?.uid) {
-      return { success: false, reason: 'invalid_map_or_unauthenticated' };
-    }
-    if (this.user.role !== 'admin') {
-      return { success: false, reason: 'admin_only' };
-    }
-
-    try {
-      const version = Date.now();
-      const baseVersion = Math.max(2, Number(mapData.worldVersion || 1));
-      const worldVersion = updatedBy === 'Admin (Auto-Sync)' ? baseVersion : baseVersion + 1;
-      const payloadToSave = { ...mapData, worldVersion };
-      const serialized = JSON.stringify(payloadToSave);
-      const totalChunks = Math.max(1, Math.ceil(serialized.length / MAP_CHUNK_SIZE));
-      const senderName = updatedBy || this.profile?.nickname || this.user?.nickname || 'Admin';
-
-      const batch = writeBatch(this.db);
-      for (let i = 0; i < totalChunks; i++) {
-        const chunkData = serialized.slice(i * MAP_CHUNK_SIZE, (i + 1) * MAP_CHUNK_SIZE);
-        const chunkRef = doc(this.db, 'world_maps', 'global', 'chunks', String(i).padStart(4, '0'));
-        batch.set(chunkRef, {
-          index: i,
-          version,
-          data: chunkData
-        });
-      }
-
-      const metaRef = doc(this.db, 'world_maps', 'global');
-      batch.set(metaRef, {
-        version,
-        worldVersion,
-        chunkCount: totalChunks,
-        byteLength: serialized.length,
-        updatedBy: senderName,
-        updatedByUid: this.user.uid,
-        updatedAt: serverTimestamp()
-      });
-
-      await batch.commit();
-      return { success: true, version, worldVersion, chunkCount: totalChunks };
-    } catch (err) {
-      console.error('[FirebaseClient] Erro ao salvar Ilha Oficial:', err);
-      return { success: false, reason: err?.message || 'firestore_error' };
-    }
+  async saveGlobalWorldMap() {
+    // Desativado: o mapa oficial é servido estaticamente via Vercel CDN (src/data/defaultWorldMap.json)
+    return { success: false, disabled: true, reason: 'static_cdn_world_map' };
   }
 
   async loadGlobalWorldMap() {
-    if (!this.auth.currentUser) return null;
-    try {
-      const metaSnap = await getDoc(doc(this.db, 'world_maps', 'global'));
-      if (!metaSnap.exists()) return null;
-
-      const meta = metaSnap.data();
-      // Suporte retrocompatível caso map_data esteja inline em um doc pequeno
-      if (meta.map_data && !meta.chunkCount) {
-        return {
-          map: meta.map_data,
-          updatedAt: meta.version || Date.now(),
-          updatedBy: meta.updatedBy || 'Admin'
-        };
-      }
-
-      const chunkCount = Number(meta.chunkCount || 0);
-      if (chunkCount <= 0) return null;
-
-      const chunksSnap = await getDocs(collection(this.db, 'world_maps', 'global', 'chunks'));
-      const parts = [];
-      chunksSnap.forEach((cDoc) => {
-        const c = cDoc.data();
-        if (typeof c.index === 'number' && c.index < chunkCount) {
-          parts[c.index] = c.data || '';
-        }
-      });
-
-      const fullJson = parts.join('');
-      if (!fullJson) return null;
-
-      const parsedMap = JSON.parse(fullJson);
-      const worldVersion = Number(meta.worldVersion || parsedMap.worldVersion || 1);
-      parsedMap.worldVersion = worldVersion;
-      return {
-        map: parsedMap,
-        worldVersion,
-        updatedAt: meta.version || Date.now(),
-        updatedBy: meta.updatedBy || 'Admin'
-      };
-    } catch (err) {
-      console.warn('[FirebaseClient] Erro ao carregar Ilha Oficial:', err);
-      return null;
-    }
+    // Desativado: o mapa oficial é servido estaticamente via Vercel CDN (src/data/defaultWorldMap.json)
+    return null;
   }
 
-  /**
-   * Escuta atualizações da Ilha Oficial publicadas pelo Admin em tempo real
-   * para que todos os jogadores recebam todas as alterações do jogo.
-   */
-  subscribeGlobalWorldMap(onOfficialMapChanged) {
-    if (this._globalMapUnsubscribe) {
-      this._globalMapUnsubscribe();
-      this._globalMapUnsubscribe = null;
-    }
-    if (!this.auth.currentUser) return;
-
-    let lastSeenVersion = null;
-    this._globalMapUnsubscribe = onSnapshot(
-      doc(this.db, 'world_maps', 'global'),
-      async (snap) => {
-        if (!snap.exists()) return;
-        const meta = snap.data();
-        if (!meta?.version) return;
-        if (lastSeenVersion === null) {
-          lastSeenVersion = meta.version;
-          return;
-        }
-        if (meta.version === lastSeenVersion) return;
-        lastSeenVersion = meta.version;
-
-        // Se o próprio admin acabou de salvar ou o jogador está visitando um amigo P2P, não sobrescrever
-        if (meta.updatedByUid === this.user?.uid || this.isVisitingFriendIsland) return;
-
-        const loaded = await this.loadGlobalWorldMap();
-        if (loaded?.map && typeof onOfficialMapChanged === 'function') {
-          onOfficialMapChanged(loaded);
-        }
-      },
-      (err) => console.warn('[FirebaseClient] Listener Ilha Oficial:', err?.message)
-    );
+  subscribeGlobalWorldMap() {
+    // Desativado: evita listener onSnapshot e leituras de chunks em world_maps/global
+    return () => {};
   }
 
   // ==========================================
