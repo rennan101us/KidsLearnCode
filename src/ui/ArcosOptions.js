@@ -67,7 +67,7 @@ function getIconCacheKey(key, index, option) {
   return out;
 }
 
-function showOptionIcon(button, key, index, option, name) {
+export function showOptionIcon(button, key, index, option, name) {
   const cacheKey = getIconCacheKey(key, index, option);
   const cached = iconCache.get(cacheKey);
   if (cached !== undefined) {

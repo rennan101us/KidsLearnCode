@@ -9,77 +9,94 @@
 
 import {
   STARTER_CLOTHING_IDS,
-  CROMOS_SHOP_TOPS,
-  CROMOS_SHOP_BOTTOMS,
-  getTopSvg,
-  getBottomSvg,
   normalizeTopId
 } from './CharacterCreatorAssets.js';
+import {
+  playerFields,
+  playerLook,
+  defaultAdventurerLook
+} from '../engine/animation/ArcosPlayer.js';
+import { showOptionIcon } from './ArcosOptions.js';
 
-const TOP_PRICE_BY_BASE = {
-  top_tee: 35,
-  top_sleeveless: 40,
-  top_crop_top: 45,
-  top_long_sleeve: 55,
-  top_sweater: 65,
-  top_puffy_sleeve: 75,
-  top_cupcake_dress: 90
-};
+const ARCOS_STARTER_TOP_INDICES = new Set([0, 39]);
+const ARCOS_STARTER_TROUSERS_INDICES = new Set([0]);
+const ARCOS_STARTER_LACES_INDICES = new Set([0, 1]);
 
-const BOTTOM_PRICE_BY_ID = {
-  shorts_esporte: 40,
-  shorts_praia: 40,
-  skinny_jeans: 55,
-  wide_leg: 60,
-  calca_jogger: 60,
-  saia_longa: 65
-};
+const ARCOS_STARTER_OUTFIT_IDS = [
+  ...STARTER_CLOTHING_IDS,
+  'arcos_top_0',
+  'arcos_top_39',
+  'arcos_trousers_0',
+  'arcos_laces_0',
+  'arcos_laces_1'
+];
 
-const TOP_UNLOCK_BY_BASE = {
-  top_tee: { minLevel: 1, minMissions: 0 },
-  top_sleeveless: { minLevel: 1, minMissions: 0 },
-  top_crop_top: { minLevel: 2, minMissions: 2 },
-  top_long_sleeve: { minLevel: 2, minMissions: 2 },
-  top_sweater: { minLevel: 4, minMissions: 6 },
-  top_puffy_sleeve: { minLevel: 4, minMissions: 6 },
-  top_cupcake_dress: { minLevel: 6, minMissions: 10 }
-};
+function getArcosTopTier(index) {
+  if (index <= 7) return { price: 35, minLevel: 1, minMissions: 0 };
+  if (index <= 15) return { price: 50, minLevel: 2, minMissions: 2 };
+  if (index <= 21) return { price: 65, minLevel: 3, minMissions: 4 };
+  if (index <= 30) return { price: 85, minLevel: 4, minMissions: 6 };
+  return { price: 110, minLevel: 6, minMissions: 10 };
+}
 
-const BOTTOM_UNLOCK_BY_ID = {
-  shorts_esporte: { minLevel: 1, minMissions: 0 },
-  shorts_praia: { minLevel: 1, minMissions: 0 },
-  skinny_jeans: { minLevel: 2, minMissions: 2 },
-  wide_leg: { minLevel: 2, minMissions: 2 },
-  calca_jogger: { minLevel: 4, minMissions: 6 },
-  saia_longa: { minLevel: 4, minMissions: 6 }
-};
+function getArcosTrousersTier(index) {
+  if (index <= 2) return { price: 40, minLevel: 1, minMissions: 0 };
+  if (index <= 4) return { price: 55, minLevel: 2, minMissions: 2 };
+  return { price: 65, minLevel: 4, minMissions: 6 };
+}
+
+function getArcosLacesTier(index) {
+  if (index <= 3) return { price: 40, minLevel: 1, minMissions: 0 };
+  if (index <= 4) return { price: 55, minLevel: 2, minMissions: 2 };
+  return { price: 70, minLevel: 4, minMissions: 6 };
+}
 
 const SHOP_CLOTHING_ITEMS = [
-  ...CROMOS_SHOP_TOPS.map(top => {
-    const req = TOP_UNLOCK_BY_BASE[top.baseId] || { minLevel: 1, minMissions: 0 };
+  ...playerFields.top.slice(1).map((name, index) => {
+    if (ARCOS_STARTER_TOP_INDICES.has(index)) return null;
+    const tier = getArcosTopTier(index);
     return {
-      id: top.id,
-      baseId: top.baseId,
-      name: top.name,
-      price: TOP_PRICE_BY_BASE[top.baseId] || 50,
+      id: `arcos_top_${index}`,
+      name,
+      price: tier.price,
       clothingSlot: 'top',
-      minLevel: req.minLevel,
-      minMissions: req.minMissions,
-      desc: `${top.desc}. Vai para Personalizar Personagem.`
+      arcosKey: 'top',
+      arcosIndex: index,
+      minLevel: tier.minLevel,
+      minMissions: tier.minMissions,
+      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
     };
-  }),
-  ...CROMOS_SHOP_BOTTOMS.map(bottom => {
-    const req = BOTTOM_UNLOCK_BY_ID[bottom.id] || { minLevel: 1, minMissions: 0 };
+  }).filter(Boolean),
+  ...playerFields.trousers.slice(1).map((name, index) => {
+    if (ARCOS_STARTER_TROUSERS_INDICES.has(index)) return null;
+    const tier = getArcosTrousersTier(index);
     return {
-      id: bottom.id,
-      name: bottom.name,
-      price: BOTTOM_PRICE_BY_ID[bottom.id] || 50,
+      id: `arcos_trousers_${index}`,
+      name,
+      price: tier.price,
       clothingSlot: 'bottom',
-      minLevel: req.minLevel,
-      minMissions: req.minMissions,
-      desc: `${bottom.desc}. Vai para Personalizar Personagem.`
+      arcosKey: 'trousers',
+      arcosIndex: index,
+      minLevel: tier.minLevel,
+      minMissions: tier.minMissions,
+      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
     };
-  })
+  }).filter(Boolean),
+  ...playerFields.laces.slice(1).map((name, index) => {
+    if (ARCOS_STARTER_LACES_INDICES.has(index)) return null;
+    const tier = getArcosLacesTier(index);
+    return {
+      id: `arcos_laces_${index}`,
+      name,
+      price: tier.price,
+      clothingSlot: 'shoes',
+      arcosKey: 'laces',
+      arcosIndex: index,
+      minLevel: tier.minLevel,
+      minMissions: tier.minMissions,
+      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
+    };
+  }).filter(Boolean)
 ];
 
 export const SHOP_CATALOG = {
@@ -131,8 +148,8 @@ export class CromosShopModal {
   constructor(game) {
     this.game = game;
     this.activeTab = 'outfits';
-    this.outfitFilter = 'all'; // 'all' | 'top' | 'bottom'
-    this.ownedOutfits = new Set(STARTER_CLOTHING_IDS);
+    this.outfitFilter = 'all'; // 'all' | 'top' | 'bottom' | 'shoes'
+    this.ownedOutfits = new Set(ARCOS_STARTER_OUTFIT_IDS);
     this.modalEl = null;
   }
 
@@ -189,6 +206,11 @@ export class CromosShopModal {
     if (avatarConfig.bottomStyle) {
       this.ownedOutfits.add(avatarConfig.bottomStyle);
     }
+    if (avatarConfig.arcos) {
+      if (Number.isInteger(avatarConfig.arcos.top)) this.ownedOutfits.add(`arcos_top_${avatarConfig.arcos.top}`);
+      if (Number.isInteger(avatarConfig.arcos.trousers)) this.ownedOutfits.add(`arcos_trousers_${avatarConfig.arcos.trousers}`);
+      if (Number.isInteger(avatarConfig.arcos.laces)) this.ownedOutfits.add(`arcos_laces_${avatarConfig.arcos.laces}`);
+    }
   }
 
   loseEquippedClothes(avatarConfig) {
@@ -199,6 +221,10 @@ export class CromosShopModal {
       }
       if (avatarConfig.bottomStyle) {
         this.ownedOutfits.delete(avatarConfig.bottomStyle);
+      }
+      if (avatarConfig.arcos) {
+        if (Number.isInteger(avatarConfig.arcos.top)) this.ownedOutfits.delete(`arcos_top_${avatarConfig.arcos.top}`);
+        if (Number.isInteger(avatarConfig.arcos.trousers)) this.ownedOutfits.delete(`arcos_trousers_${avatarConfig.arcos.trousers}`);
       }
     }
     if (this.game.player) {
@@ -221,6 +247,10 @@ export class CromosShopModal {
     if (this.game.player.customAvatarConfig) {
       this.game.player.customAvatarConfig.topStyle = 'top_tee';
       this.game.player.customAvatarConfig.bottomStyle = 'shorts_esporte';
+      if (this.game.player.customAvatarConfig.arcos) {
+        this.game.player.customAvatarConfig.arcos.top = 0;
+        this.game.player.customAvatarConfig.arcos.trousers = 0;
+      }
       this.game.player.setCustomAvatar?.(this.game.player.customAvatarConfig);
     }
     this.game.player.spawnCraftPoof?.();
@@ -247,7 +277,9 @@ export class CromosShopModal {
         this.game.player.spawnCraftPoof?.();
         this.game.triggerAutoSave?.();
       }
-      const targetCategory = item.clothingSlot === 'bottom' ? 'bottom' : 'top';
+      const targetCategory = item.clothingSlot === 'shoes'
+        ? 'shoes'
+        : (item.clothingSlot === 'bottom' ? 'bottom' : 'top');
       this.close();
       this.game.openCharacterCreator?.(this.game.player?.customAvatarConfig, {
         initialCategory: targetCategory
@@ -412,17 +444,17 @@ export class CromosShopModal {
         this.ownedOutfits.add(normalizeTopId(id));
       }
     } else {
-      this.ownedOutfits = new Set(STARTER_CLOTHING_IDS);
+      this.ownedOutfits = new Set(ARCOS_STARTER_OUTFIT_IDS);
     }
     this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
   }
 
-  getClothingPreviewHtml(item) {
-    if (item.clothingSlot === 'bottom') {
-      const color = this.game.player?.customAvatarConfig?.bottomColor || '#2563eb';
-      return getBottomSvg(item.id, color);
-    }
-    return getTopSvg(item.id);
+  getArcosPreviewLook(item) {
+    const base = this.game.player?.customAvatarConfig?.arcos || defaultAdventurerLook;
+    return playerLook({
+      ...base,
+      [item.arcosKey]: item.arcosIndex
+    });
   }
 
   getCoinIconHtml(size = 15, color = 'currentColor') {
@@ -526,10 +558,12 @@ export class CromosShopModal {
     if (this.activeTab === 'outfits') {
       const topsCount = SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'top').length;
       const bottomsCount = SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'bottom').length;
+      const shoesCount = SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'shoes').length;
       const filters = [
         { id: 'all', label: `Todas (${SHOP_CATALOG.outfits.length})` },
         { id: 'top', label: `Camisas (${topsCount})` },
-        { id: 'bottom', label: `Calças & Shorts (${bottomsCount})` }
+        { id: 'bottom', label: `Calças & Shorts (${bottomsCount})` },
+        { id: 'shoes', label: `Calçados (${shoesCount})` }
       ];
       subbarEl.style.display = 'flex';
       subbarEl.innerHTML = `
@@ -629,10 +663,18 @@ export class CromosShopModal {
       const btnBg = owned ? '#7a583e' : (isLocked ? '#a89b87' : '#19c8b9');
       const btnShadow = owned ? '#5c3c26' : (isLocked ? '#8a7b66' : '#0f8e83');
       const previewHtml = isOutfit
-        ? `<div style="width:52px;height:52px;flex-shrink:0;background:#fdfbf7;border:2px solid #e5dcc5;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;${isLocked ? 'filter:grayscale(0.65);opacity:0.7;' : ''}">${this.getClothingPreviewHtml(item)}</div>`
+        ? `<div class="cromos-item-preview" data-arcos-preview-id="${item.id}" style="width:52px;height:52px;flex-shrink:0;background:#fdfbf7;border:2px solid #e5dcc5;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;${isLocked ? 'filter:grayscale(0.65);opacity:0.7;' : ''}"></div>`
         : `<div style="width:46px;height:46px;flex-shrink:0;background:#fdfbf7;border:2px solid #e5dcc5;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;${isLocked ? 'filter:grayscale(0.65);opacity:0.7;' : ''}"><img src="${item.icon}" alt="${item.name}" style="width:100%;height:100%;object-fit:contain;" /></div>`;
+      const slotLabel = item.clothingSlot === 'shoes'
+        ? 'Calçado'
+        : (item.clothingSlot === 'bottom' ? 'Calça / Shorts' : 'Camisa');
+      const slotColors = item.clothingSlot === 'shoes'
+        ? { bg: '#fef3c7', text: '#92400e', border: '#f59e0b' }
+        : (item.clothingSlot === 'bottom'
+          ? { bg: '#e6f9f6', text: '#0f8e83', border: '#19c8b9' }
+          : { bg: '#f7f3df', text: '#794f27', border: '#c4b89e' });
       const slotBadge = isOutfit
-        ? `<span style="display:inline-block;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:50px;background:${item.clothingSlot === 'bottom' ? '#e6f9f6' : '#f7f3df'};color:${item.clothingSlot === 'bottom' ? '#0f8e83' : '#794f27'};border:1px solid ${item.clothingSlot === 'bottom' ? '#19c8b9' : '#c4b89e'};">${item.clothingSlot === 'bottom' ? 'Calça / Shorts' : 'Camisa'}</span>`
+        ? `<span style="display:inline-block;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:50px;background:${slotColors.bg};color:${slotColors.text};border:1px solid ${slotColors.border};">${slotLabel}</span>`
         : '';
       const lockBadge = isLocked
         ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:50px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;margin-top:4px;">${this.getLockIconHtml(11, '#92400e')} Desbloqueia: ${unlockStatus.label}</span>`
@@ -655,6 +697,15 @@ export class CromosShopModal {
         </div>
       `;
     }).join('');
+
+    if (this.activeTab === 'outfits') {
+      const itemById = new Map(list.map(i => [i.id, i]));
+      gridEl.querySelectorAll('[data-arcos-preview-id]').forEach(slotEl => {
+        const item = itemById.get(slotEl.dataset.arcosPreviewId);
+        if (!item || !item.arcosKey) return;
+        showOptionIcon(slotEl, item.arcosKey, item.arcosIndex, this.getArcosPreviewLook(item), item.name);
+      });
+    }
 
     gridEl.querySelector('#btn-cromos-free-restore')?.addEventListener('click', () => {
       const res = this.restoreFreeEmergencyOutfit();
