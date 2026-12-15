@@ -4411,6 +4411,14 @@ body:has(#backpack-modal.state-expanded) .tutorial-hud-container {
   z-index: 3050;
 }
 
+/* Modo Editor (Admin): oculta mochila, bússola e relógio para foco total na edição */
+body.editor-mode-active #backpack-modal,
+body.editor-mode-active #compass-hud-layer,
+body.editor-mode-active #tutorial-guide-arrow,
+body.editor-mode-active #ac-time-widget {
+  display: none !important;
+}
+
 /* Brass Pocket Compass Objective Guide */
 .tutorial-guide-arrow {
   position: fixed;

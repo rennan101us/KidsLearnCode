@@ -3788,6 +3788,7 @@ class RPGApplication {
     const playHint = document.getElementById('play-hint');
 
     if (!isEdit || !isAdmin) {
+      document.body.classList.remove('editor-mode-active');
       if (assetDrawer) {
         assetDrawer.classList.add('collapsed');
         assetDrawer.style.display = 'none';
@@ -3801,6 +3802,7 @@ class RPGApplication {
       this.updateQuickMountHUD?.(isMounted);
       this.canvasWrapper?.classList.remove('editing');
     } else {
+      document.body.classList.add('editor-mode-active');
       if (assetDrawer) {
         assetDrawer.classList.remove('collapsed');
         assetDrawer.style.display = 'flex';
