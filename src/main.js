@@ -3039,6 +3039,8 @@ class RPGApplication {
 
   async saveGameToStorage(instant = false, broadcastMap = false, { syncCloud = false } = {}) {
     if (!this.isGameLoaded) return { success: false, reason: 'not_loaded' };
+    // Após o logout, pagehide/visibilitychange não podem regravar o save local sem userId (isso fazia a conta voltar do zero).
+    if (this.exitingToHome && !this._exitSaving) return { success: false, reason: 'exiting' };
     try {
       const isIndoorNow = Boolean(this.indoorSceneManager?.isIndoor);
       if (isIndoorNow && this.indoorSceneManager.activeSceneId) {
@@ -6297,7 +6299,13 @@ class RPGApplication {
       try { this.stopPlaytimeController(); } catch (_) {}
       try { musicManager?.stop?.(150); } catch (_) {}
       if (save) {
-        await withTimeout(this.saveGameToStorage(true), 2000);
+        // Salva local e envia à nuvem ANTES de sair, para o progresso voltar ao entrar de novo.
+        this._exitSaving = true;
+        try {
+          await withTimeout(this.saveGameToStorage(true, false, { syncCloud: true }), 4000);
+        } finally {
+          this._exitSaving = false;
+        }
       }
       if (this.supabaseClient?.signOut) {
         await withTimeout(this.supabaseClient.signOut(), 2000);
