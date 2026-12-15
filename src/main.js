@@ -2013,16 +2013,13 @@ class RPGApplication {
           return;
         }
 
-        // Key L: Toggle local player illumination / flashlight (ilumina tudo e desliga)
+        // Key L: Toggle local player illumination / flashlight (desbloqueada na Ilha Tempestuosa com Kai)
         if (e.key === 'l' || e.key === 'L') {
           const activeTag = document.activeElement?.tagName?.toLowerCase();
           if (activeTag === 'input' || activeTag === 'textarea' || document.activeElement?.isContentEditable) {
             return;
           }
-          this.isFullLightActive = !this.isFullLightActive;
-          this.soundSystem?.playClickSound?.();
-          this.updateStatusBarShortcuts?.(true);
-          this.showToast(this.isFullLightActive ? 'Lanterna / Iluminação Total Ativada [L]' : 'Iluminação Noturna Restaurada [L]');
+          this.toggleLantern();
           return;
         }
 
@@ -3672,6 +3669,29 @@ class RPGApplication {
     } finally {
       this.isGameLoaded = true;
     }
+  }
+
+  toggleLantern() {
+    if (!this.storyManager?.lanternReceived) {
+      soundFX.playErrorBuzz?.();
+      this.showToast('Você ainda não possui a Lanterna — conquiste-a com Kai na Ilha Tempestuosa!', 3400);
+      return false;
+    }
+    const isStormIsland = !this.indoorSceneManager?.isInIndoorScene?.() &&
+      this.tutorialManager?.getPlayerIsland?.(this.player) === 'ilha_tempestade';
+    if (isStormIsland) {
+      this.isFullLightActive = false;
+      soundFX.playErrorBuzz?.();
+      this.tutorialManager?.updateLanternButtonState?.(this.player);
+      this.showToast('O magnetismo da Ilha Tempestuosa interfere na bateria da lanterna!', 3600);
+      return false;
+    }
+    this.isFullLightActive = !this.isFullLightActive;
+    soundFX.playPop?.(this.isFullLightActive ? 1.3 : 0.95);
+    this.updateStatusBarShortcuts?.(true);
+    this.tutorialManager?.updateLanternButtonState?.(this.player);
+    this.showToast(this.isFullLightActive ? 'Lanterna ativada [L]' : 'Lanterna desligada [L]', 2400);
+    return true;
   }
 
   openAdminTestPanel() {
@@ -11411,7 +11431,14 @@ class RPGApplication {
           const beatId = crystalBeatMap[guardian.id];
           if (beatId) {
             setTimeout(() => {
-              this.triggerStoryBeatOnce?.(beatId);
+              this.triggerStoryBeatOnce?.(beatId, () => {
+                if (beatId === 'beat_crystal_thunder' && this.storyManager && !this.storyManager.lanternReceived) {
+                  this.storyManager.lanternReceived = true;
+                  this.triggerAutoSave?.();
+                  this.tutorialManager?.updateLanternButtonState?.(this.player);
+                  this.showToast('Você recebeu a Lanterna do Kai! Clique no ícone à esquerda da mochila ou pressione [L].', 4800);
+                }
+              });
             }, 1300);
           }
         } else {

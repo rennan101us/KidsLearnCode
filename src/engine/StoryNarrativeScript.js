@@ -79,6 +79,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Kai — Mestre da Tempestade',
       pages: [
         `WOOHOO! Você dominou os raios, acalmou Volt e restaurou o Cristal do Trovão (3/4), ${hero}!`,
+        'Antes de zarpar, fique com a minha Lanterna! Eu vim todo preparado para a Ilha Tempestuosa com ela, mas o magnetismo daqui atrapalha a bateria e ela fica inútil nesta ilha — nas outras ilhas e cavernas ela vai iluminar tudo para você!',
         'Olhe para o horizonte: a energia dos três cristais elementais ecoou até a Ilha Lua e despertou Terran, o Guardião da Rocha!',
         'Retorne à Ilha Lua com o Baleio, enfrente Terran em um Duelo de Sintonia para conquistar o 4º Cristal e suba até o Altar da Lua!'
       ],

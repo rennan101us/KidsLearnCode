@@ -123,16 +123,26 @@ export class TutorialManager {
       layer.id = 'compass-hud-layer';
       layer.className = 'compass-hud-layer';
       layer.innerHTML = `
-        <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;">
+        <button type="button" id="hud-lantern-btn" class="hud-lantern-btn" style="display: none;" title="Ligar/Desligar Lanterna [L]" aria-label="Lanterna">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path>
+            <line x1="6" y1="6" x2="18" y2="6"></line>
+            <line x1="12" y1="12" x2="12" y2="12.01"></line>
+          </svg>
+        </button>
+        <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;" title="Bússola de Objetivos" aria-label="Bússola de Objetivos">
           <div class="tutorial-guide-arrow-icon" id="tutorial-guide-arrow-icon">
             ${this.getBrassCompassSvgMarkup('tutorial-guide-arrow-svg')}
           </div>
-          <span id="tutorial-arrow-label">Bambu</span>
         </div>`;
       document.body.appendChild(layer);
+      layer.querySelector('#hud-lantern-btn')?.addEventListener('click', () => {
+        this.game?.toggleLantern?.();
+      });
     }
     this.compassLayer = layer;
     this.guideArrow = document.getElementById('tutorial-guide-arrow');
+    this.lanternBtn = document.getElementById('hud-lantern-btn');
     return this.guideArrow;
   }
 
@@ -569,6 +579,28 @@ export class TutorialManager {
     arrow.style.left = `${Math.round(Math.max(gap, Math.min(left, window.innerWidth - width - gap)))}px`;
     arrow.style.top = `${Math.round(Math.max(gap, Math.min(top, window.innerHeight - height - gap)))}px`;
 
+    // Posiciona o botão da Lanterna simetricamente ao lado ESQUERDO da mochila
+    const lanternBtn = document.getElementById('hud-lantern-btn');
+    if (lanternBtn && lanternBtn.style.display !== 'none') {
+      const lw = lanternBtn.offsetWidth || 52;
+      const lh = lanternBtn.offsetHeight || 52;
+      let lLeft = (window.innerWidth - lw) / 2 - 72;
+      let lTop = window.innerHeight - lh - 96;
+      if (anchor) {
+        lTop = (anchor.top + anchor.bottom - lh) / 2;
+        if (anchor.left >= lw + 2 * gap) {
+          lLeft = anchor.left - lw - gap;
+        } else if (anchor.top >= lh + 2 * gap) {
+          lLeft = anchor.left;
+          lTop = anchor.top - lh - gap;
+        } else {
+          lLeft = gap;
+          lTop = anchor.top + 8;
+        }
+      }
+      lanternBtn.style.left = `${Math.round(Math.max(gap, Math.min(lLeft, window.innerWidth - lw - gap)))}px`;
+      lanternBtn.style.top = `${Math.round(Math.max(gap, Math.min(lTop, window.innerHeight - lh - gap)))}px`;
+    }
   }
 
   setGuideTarget(npcId = 'npc_monkey_builder', label = null) {
@@ -769,6 +801,8 @@ export class TutorialManager {
     const target = this.resolveSmartObjectiveTarget(player);
     if (!target) {
       arrow.style.display = 'none';
+      this.updateLanternButtonState(player);
+      this.updateSafeOverlayPositions();
       return;
     }
 
@@ -780,10 +814,38 @@ export class TutorialManager {
 
     arrow.style.display = 'flex';
     arrow.style.visibility = 'visible';
-    if (labelEl) labelEl.textContent = dist < 32 ? `${target.label} · Aqui` : target.label;
+    const labelText = dist < 32 ? `${target.label} · Aqui` : target.label;
+    arrow.title = labelText;
+    arrow.setAttribute('aria-label', labelText);
     const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+    this.updateLanternButtonState(player);
     this.updateSafeOverlayPositions();
+  }
+
+  updateLanternButtonState(player) {
+    const btn = document.getElementById('hud-lantern-btn');
+    if (!btn) return;
+    const sm = this.game?.storyManager;
+    const show = Boolean(
+      sm?.lanternReceived &&
+      this.game?.mode === 'play' &&
+      !this.game?.krekaActive
+    );
+    if (!show) {
+      btn.style.display = 'none';
+      return;
+    }
+    const isStormIsland = !this.game?.indoorSceneManager?.isInIndoorScene?.() && this.getPlayerIsland(player) === 'ilha_tempestade';
+    if (isStormIsland && this.game?.isFullLightActive) {
+      this.game.isFullLightActive = false;
+    }
+    btn.style.display = 'flex';
+    btn.classList.toggle('is-jammed', isStormIsland);
+    btn.classList.toggle('is-lit', !isStormIsland && Boolean(this.game?.isFullLightActive));
+    btn.title = isStormIsland
+      ? 'Interferência magnética na Ilha Tempestuosa'
+      : (this.game?.isFullLightActive ? 'Desligar Lanterna [L]' : 'Ligar Lanterna [L]');
   }
 
   update(camera, player) {
