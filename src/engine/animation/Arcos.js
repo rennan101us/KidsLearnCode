@@ -1976,11 +1976,12 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   const side = ['east', 'west'].includes(dir),
     back = dir === 'north',
     ride = state === 'riding',
-    walk = state === 'walk'
+    walk = state === 'walk',
+    cheer = state === 'celebrate'
   const phase = 2 * Math.PI * t,
     s = Math.sin(phase),
     c = Math.cos(phase)
-  const dy = ride ? 0 : walk ? -3 * s * s : 1.4 * Math.sin(phase * 2)
+  const dy = ride ? 0 : walk ? -3 * s * s : cheer ? -1.5 * Math.abs(s) : 1.4 * Math.sin(phase * 2)
   const blink = state === 'idle' && t >= 0.73 && t < 0.78
   const { under, head } = headParts(cfg, side, back, blink, m, isolated)
   const headX = ride && side ? 9 : 0
@@ -1990,7 +1991,9 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
   const face = move(ride && side ? 9 : 0, headY, rotateHead(head + hatArt(cfg, side, back)), 'head')
   const islandTop = islandClothes[cfg.top - islandTopStart]
   const arm = (i) => {
-    const rot = side
+    const rot = cheer
+      ? side ? -150 + 10 * s : -i * (128 + 16 * s * i)
+      : side
       ? ride
         ? -54
         : walk
@@ -2197,7 +2200,7 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
     'avatar',
   )
 }
-const states = { idle: [48, 4.2], walk: [24, Math.PI / 4], riding: [1, 0] }
+const states = { idle: [48, 4.2], walk: [24, Math.PI / 4], riding: [1, 0], celebrate: [24, 1.0] }
 // Uma sequência compartilhada pelo estúdio e pelo exportador de arquivos.
 // Um grupo por instante mantém as quatro vistas no mesmo passo.
 function cycle(config, mode, directions = dirs) {

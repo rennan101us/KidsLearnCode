@@ -96,6 +96,7 @@ const RUNTIME_STATES = {
   idle: [16, states.idle[1]],
   walk: [12, states.walk[1]],
   riding: [1, 0],
+  celebrate: [16, states.celebrate[1]],
 };
 
 // Share pre-rasterized bitmap frames between the creator, passport and game.
@@ -235,7 +236,6 @@ export function renderArcos(ctx, x, y, direction, state, time, saved, scale, sti
     ctx.fill();
   }
   if (isWest) ctx.scale(-1, 1);
-  const jump = state === 'celebrate' ? Math.abs(Math.sin(time * 6)) * 15 : 0;
-  ctx.drawImage(bitmap, -128 * s, -(18 + jump) * s, 256 * s, 256 * s);
+  ctx.drawImage(bitmap, -128 * s, -18 * s, 256 * s, 256 * s);
   ctx.restore();
 }
