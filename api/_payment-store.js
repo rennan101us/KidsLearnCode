@@ -4,7 +4,20 @@
  */
 
 import crypto from 'node:crypto';
-import { firestoreAdminPatch, getRequiredSecret } from './_firebase-admin.js';
+import { firestoreAdminGet, firestoreAdminPatch, getRequiredSecret } from './_firebase-admin.js';
+
+export async function isBillingAlreadyRecorded(uid, billingId) {
+  if (!uid || !billingId) return false;
+  try {
+    const doc = await firestoreAdminGet(`payments/${encodeURIComponent(uid)}`);
+    if (!doc?.fields) return false;
+    const status = doc.fields.status?.stringValue || '';
+    const existingBillingId = doc.fields.billingId?.stringValue || '';
+    return status === 'active' && existingBillingId === String(billingId);
+  } catch {
+    return false;
+  }
+}
 
 function getPaymentSecret() {
   return getRequiredSecret(

@@ -1,7 +1,7 @@
 /**
  * Vercel Serverless Function: /api/payment-status
- * Confirma o pagamento Pix diretamente na API da AbacatePay quando o usuário retorna do checkout
- * (?payment=success), garantindo ativação imediata no Firestore mesmo antes do webhook chegar.
+ * Confirma o pagamento Pix diretamente na API v2 da AbacatePay quando o usuário retorna do checkout
+ * (?payment=success ou ?payment=family_success), garantindo ativação imediata no Firestore.
  */
 
 import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
@@ -10,6 +10,17 @@ import {
   recordFamilyPackInFirestore,
   normalizeFamilyEmails
 } from './_payment-store.js';
+
+function isFamilyCheckout(checkout) {
+  const metaPlan = String(checkout?.metadata?.planType || '').toLowerCase();
+  if (metaPlan === 'family') return true;
+  const familyProductId = (process.env.ABACATEPAY_PRODUCT_ID_FAMILY || '').trim();
+  if (!familyProductId) return false;
+  const items = Array.isArray(checkout?.items)
+    ? checkout.items
+    : (Array.isArray(checkout?.products) ? checkout.products : []);
+  return items.some((item) => item?.id === familyProductId || item?.productId === familyProductId);
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -31,7 +42,9 @@ export default async function handler(req, res) {
   }
 
   const { billingId = '' } = req.body || {};
+  const cleanBillingId = String(billingId || '').trim();
   const uid = auth.uid;
+  const userEmail = String(auth.email || '').trim().toLowerCase();
 
   const apiKey = (process.env.ABACATEPAY_API_KEY || '').trim();
   if (!apiKey) {
@@ -39,53 +52,88 @@ export default async function handler(req, res) {
     return;
   }
 
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json'
+  };
+
   try {
-    const listRes = await fetch('https://api.abacatepay.com/v1/billing/list', {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json'
+    let matched = null;
+
+    // 1. Consulta direta pelo ID do checkout (mais rápido e exato na API v2)
+    if (cleanBillingId) {
+      const getRes = await fetch(
+        `https://api.abacatepay.com/v2/checkouts/get?id=${encodeURIComponent(cleanBillingId)}`,
+        { method: 'GET', headers }
+      );
+      if (getRes.ok) {
+        const getData = await getRes.json().catch(() => ({}));
+        const candidate = getData?.data || getData;
+        const candidateStatus = String(candidate?.status || '').toUpperCase();
+        const ownsCheckout =
+          !candidate?.metadata?.uid ||
+          candidate.metadata.uid === uid ||
+          (userEmail && String(candidate?.metadata?.email || '').toLowerCase() === userEmail);
+        if (candidateStatus === 'PAID' && ownsCheckout) {
+          matched = candidate;
+        }
       }
-    });
+    }
 
-    const data = await listRes.json().catch(() => ({}));
-    const billings = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+    // 2. Fallback: lista os últimos checkouts pagos na API v2
+    if (!matched) {
+      const listRes = await fetch(
+        'https://api.abacatepay.com/v2/checkouts/list?status=PAID&limit=50',
+        { method: 'GET', headers }
+      );
+      const listData = await listRes.json().catch(() => ({}));
+      const checkouts = Array.isArray(listData?.data)
+        ? listData.data
+        : (Array.isArray(listData) ? listData : []);
 
-    const matched = billings.find((b) => {
-      const status = String(b?.status || '').toUpperCase();
-      if (status !== 'PAID') return false;
-      if (billingId && b?.id === billingId) return true;
-      if (b?.metadata?.uid === uid) return true;
-      const products = Array.isArray(b?.products) ? b.products : [];
-      return products.some((p) => p?.externalId === `kidslearncode_${uid}` || p?.externalId === `kidslearncode_family_${uid}`);
-    });
+      matched = checkouts.find((c) => {
+        const status = String(c?.status || '').toUpperCase();
+        if (status !== 'PAID') return false;
+        if (cleanBillingId && c?.id === cleanBillingId) return true;
+        if (c?.metadata?.uid === uid) return true;
+        if (userEmail && String(c?.metadata?.email || '').toLowerCase() === userEmail) return true;
+        if (userEmail && String(c?.customer?.email || '').toLowerCase() === userEmail) return true;
+        return false;
+      }) || null;
+    }
 
     if (!matched) {
       res.status(200).json({ paid: false, status: 'PENDING' });
       return;
     }
 
-    const planType = String(matched?.metadata?.planType || 'individual').toLowerCase();
+    const familyPack = isFamilyCheckout(matched);
     const familyEmails = normalizeFamilyEmails(matched?.metadata?.familyEmails || '');
-    const recorded = (planType === 'family' && familyEmails.length > 0)
+    const resolvedBillingId = matched.id || cleanBillingId || 'PIX';
+    const resolvedAmountCents = Number(
+      matched.paidAmount ?? matched.amount ?? matched.total ?? (familyPack ? 8990 : 2990)
+    );
+
+    const recorded = (familyPack && familyEmails.length > 0)
       ? await recordFamilyPackInFirestore({
         buyerUid: uid,
-        buyerEmail: matched?.metadata?.email || '',
+        buyerEmail: matched?.metadata?.email || userEmail,
         familyEmails,
-        billingId: matched.id || billingId || 'PIX',
+        billingId: resolvedBillingId,
         couponCode: matched?.metadata?.couponCode || '',
-        amountCents: matched.amount || matched.paidAmount || 8990
+        amountCents: resolvedAmountCents
       })
       : await recordActivePaymentInFirestore({
         uid,
-        plan: 'pix_abacatepay',
-        billingId: matched.id || billingId || 'PIX',
+        plan: familyPack ? 'family_pack_pix' : 'pix_abacatepay',
+        billingId: resolvedBillingId,
         couponCode: matched?.metadata?.couponCode || '',
-        amountCents: matched.amount || matched.paidAmount || 0
+        amountCents: resolvedAmountCents
       });
 
     res.status(200).json({
       paid: true,
+      planType: familyPack ? 'family' : 'individual',
       billingId: recorded.billingId,
       subscription: recorded
     });

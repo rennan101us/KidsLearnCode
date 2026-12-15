@@ -182,6 +182,33 @@ export async function firestoreAdminPatch(documentPath, fields) {
   return res.json().catch(() => ({}));
 }
 
+/**
+ * Lê um documento no Firestore com privilégios de Service Account. Retorna null se não existir (404).
+ */
+export async function firestoreAdminGet(documentPath) {
+  const cleanPath = String(documentPath || '').replace(/^\/+/, '');
+  if (!cleanPath) throw new Error('documentPath obrigatório para firestoreAdminGet.');
+
+  const accessToken = await getFirestoreAdminAccessToken();
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/${cleanPath}`;
+
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`
+    }
+  });
+
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Firestore Admin GET error (${res.status}): ${errText.slice(0, 240)}`);
+  }
+
+  return res.json().catch(() => null);
+}
+
 async function fetchGooglePublicCerts() {
   const now = Date.now();
   if (cachedCerts && now < cachedCertsExpMs) {

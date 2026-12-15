@@ -161,6 +161,8 @@ export class ParentPortal {
 
     const isVerifyAction = params.get('action') === 'verify';
     const isTokenVerificationFlow = isVerifyAction && Boolean(this.childUidParam || this.verifyTokenParam);
+    this.pendingFamilyPaymentReturn = params.get('payment') === 'family_success';
+    this.pendingBillingIdParam = params.get('billingId') || '';
 
     if (isVerifyAction) {
       this.showSection('verify');
@@ -180,6 +182,10 @@ export class ParentPortal {
       }
 
       if (user) {
+        if (this.pendingFamilyPaymentReturn) {
+          this.pendingFamilyPaymentReturn = false;
+          await this.confirmFamilyPaymentReturn(user);
+        }
         if (isVerifyAction && this.childUidParam) {
           this.showSection('verify');
           this.showStep(1);
@@ -190,6 +196,52 @@ export class ParentPortal {
         this.showLoginView();
       }
     });
+  }
+
+  async confirmFamilyPaymentReturn(user) {
+    let billingId = String(this.pendingBillingIdParam || '').trim();
+    if (!billingId && typeof sessionStorage !== 'undefined') {
+      try {
+        billingId = String(sessionStorage.getItem('klc_pending_billing_id') || '').trim();
+      } catch {}
+    }
+
+    try {
+      const idToken = await user.getIdToken();
+      const res = await fetch('/api/payment-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ billingId })
+      });
+      const data = await res.json().catch(() => ({}));
+      window.history.replaceState({}, '', window.location.pathname);
+
+      if (res.ok && data?.paid) {
+        if (typeof sessionStorage !== 'undefined') {
+          try {
+            sessionStorage.removeItem('klc_pending_billing_id');
+          } catch {}
+        }
+        this.showAlert(
+          'Pacote Família confirmado! Os acessos cadastrados já estão liberados para jogar na Ilha Lua.',
+          'success'
+        );
+      } else {
+        this.showAlert(
+          data?.error || 'Pagamento Pix em processamento. Assim que compensar, os acessos do Pacote Família serão liberados automaticamente.',
+          'info'
+        );
+      }
+    } catch {
+      window.history.replaceState({}, '', window.location.pathname);
+      this.showAlert(
+        'Pagamento Pix em processamento. Assim que compensar, os acessos do Pacote Família serão liberados automaticamente.',
+        'info'
+      );
+    }
   }
 
   updateProgressBar(prefix, { percent, label }) {

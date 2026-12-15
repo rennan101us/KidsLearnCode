@@ -126,76 +126,86 @@ export default async function handler(req, res) {
     }
   }
 
-  const apiKey = process.env.ABACATEPAY_API_KEY;
+  const apiKey = (process.env.ABACATEPAY_API_KEY || '').trim();
   if (!apiKey) {
     res.status(503).json({
       success: false,
-      error: 'ABACATEPAY_API_KEY não configurada nas variáveis de ambiente do Vercel.'
+      error: 'ABACATEPAY_API_KEY não configurada nas variáveis de ambiente da Vercel.'
     });
     return;
   }
 
-  const frequency = process.env.ABACATEPAY_FREQUENCY || 'ONE_TIME';
-  const productName = normalizedPlan === 'family'
-    ? 'Pacote Família (4 Acessos) — Ilha Lua'
-    : (process.env.ABACATEPAY_PRODUCT_NAME || 'Passaporte Ilha Lua — KidsLearnCode');
-  const productDesc = normalizedPlan === 'family'
-    ? (appliedCoupon
-      ? `Acesso vitalício para até 4 filhos/amigos (Cupom ${appliedCoupon} aplicado)`
-      : 'Acesso vitalício completo à Ilha Lua para até 4 filhos ou amigos')
-    : (appliedCoupon
-      ? `Acesso completo à Ilha Lua (Cupom ${appliedCoupon} aplicado)`
-      : 'Acesso completo à plataforma educativa KidsLearnCode');
+  const productId = (
+    normalizedPlan === 'family'
+      ? process.env.ABACATEPAY_PRODUCT_ID_FAMILY
+      : process.env.ABACATEPAY_PRODUCT_ID_INDIVIDUAL
+   || '').trim();
+
+  if (!productId) {
+    res.status(503).json({
+      success: false,
+      error: normalizedPlan === 'family'
+        ? 'ABACATEPAY_PRODUCT_ID_FAMILY não configurada nas variáveis de ambiente da Vercel.'
+        : 'ABACATEPAY_PRODUCT_ID_INDIVIDUAL não configurada nas variáveis de ambiente da Vercel.'
+    });
+    return;
+  }
+
+  const checkoutPayload = {
+    items: [
+      {
+        id: productId,
+        quantity: 1
+      }
+    ],
+    methods: ['PIX'],
+    returnUrl,
+    completionUrl,
+    metadata: {
+      uid,
+      email: String(email).trim().toLowerCase(),
+      parentEmail: parentEmail ? String(parentEmail).trim().toLowerCase() : '',
+      name: String(name).trim().slice(0, 60),
+      couponCode: appliedCoupon || '',
+      planType: normalizedPlan,
+      familyEmails: normalizedFamilyEmails.join(',')
+    }
+  };
+
+  if (appliedCoupon) {
+    checkoutPayload.coupons = [appliedCoupon];
+  }
 
   try {
-    const response = await fetch('https://api.abacatepay.com/v1/billing/create', {
+    const response = await fetch('https://api.abacatepay.com/v2/checkouts/create', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
       },
-      body: JSON.stringify({
-        frequency,
-        methods: ['PIX'],
-        products: [
-          {
-            externalId: normalizedPlan === 'family' ? `kidslearncode_family_${uid}` : `kidslearncode_${uid}`,
-            name: productName,
-            description: productDesc,
-            quantity: 1,
-            price: finalPriceCents
-          }
-        ],
-        returnUrl,
-        completionUrl,
-        metadata: {
-          uid,
-          email: String(email).trim().toLowerCase(),
-          parentEmail: parentEmail ? String(parentEmail).trim().toLowerCase() : '',
-          name: String(name).trim().slice(0, 60),
-          couponCode: appliedCoupon || '',
-          planType: normalizedPlan,
-          familyEmails: normalizedFamilyEmails.join(',')
-        }
-      })
+      body: JSON.stringify(checkoutPayload)
     });
 
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data?.error) {
+    if (!response.ok || data?.error || data?.success === false) {
+      const apiErrMsg = typeof data?.error === 'string'
+        ? data.error
+        : (data?.error?.message || data?.message || 'Erro ao gerar cobrança Pix na AbacatePay.');
       res.status(502).json({
         success: false,
-        error: data?.error || data?.message || 'Erro ao gerar cobrança Pix na AbacatePay.'
+        error: apiErrMsg
       });
       return;
     }
 
-    const billing = data?.data || data;
+    const checkout = data?.data || data;
     res.status(200).json({
       success: true,
       isFree: false,
-      billingId: billing?.id || null,
-      url: billing?.url || null,
-      amountCents: finalPriceCents,
+      billingId: checkout?.id || null,
+      url: checkout?.url || null,
+      amountCents: Number(checkout?.amount || finalPriceCents),
       couponCode: appliedCoupon
     });
   } catch (err) {

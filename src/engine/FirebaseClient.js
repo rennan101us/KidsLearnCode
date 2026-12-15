@@ -1030,6 +1030,12 @@ export class FirebaseClient {
         };
       }
 
+      if (data.billingId && typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.setItem('klc_pending_billing_id', String(data.billingId));
+        } catch {}
+      }
+
       return {
         success: true,
         isFree: false,
@@ -1051,19 +1057,33 @@ export class FirebaseClient {
   async markPaymentCompletedFromReturn(billingId = '') {
     const current = this.auth?.currentUser;
     if (!current) return { success: false };
+    let effectiveBillingId = String(billingId || '').trim();
+    if (!effectiveBillingId && typeof sessionStorage !== 'undefined') {
+      try {
+        effectiveBillingId = String(sessionStorage.getItem('klc_pending_billing_id') || '').trim();
+      } catch {}
+    }
+    const clearPendingBillingId = () => {
+      if (typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.removeItem('klc_pending_billing_id');
+        } catch {}
+      }
+    };
     try {
       const headers = await this._getAuthHeaders();
       const res = await fetch('/api/payment-status', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ uid: current.uid, billingId })
+        body: JSON.stringify({ uid: current.uid, billingId: effectiveBillingId })
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.paid) {
+        clearPendingBillingId();
         const nextSub = data.subscription || {
           status: 'active',
           plan: 'pix_abacatepay',
-          billingId: data.billingId || billingId || 'PIX',
+          billingId: data.billingId || effectiveBillingId || 'PIX',
           activatedAt: new Date().toISOString()
         };
         if (this.profile) this.profile.subscription = nextSub;
@@ -1073,6 +1093,7 @@ export class FirebaseClient {
       // Fallback: verifica se o webhook já gravou em payments/{uid}
       const paymentRec = await this._checkFirestorePaymentActive(current.uid, current.email);
       if (paymentRec.active) {
+        clearPendingBillingId();
         if (this.profile) this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
         return { success: true, paid: true };
       }
