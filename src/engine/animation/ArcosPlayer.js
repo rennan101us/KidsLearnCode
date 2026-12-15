@@ -50,7 +50,7 @@ export const defaultAdventurerLook = {
 
 const FIELD_KEYS = Object.keys(playerFields);
 const HEX_KEYS = [
-  'skin', 'color', 'eyes', 'nose', 'mouth', 'cheek', 'top', 'trim', 'bottom',
+  'skin', 'color', 'eyes', 'brow', 'nose', 'mouth', 'cheek', 'top', 'trim', 'bottom',
   'shoe', 'laces', 'glasses', 'lens', 'hat', 'neckwear', 'bag', 'waist', 'badge', 'wrists',
 ];
 const HEX_RE = /^#[a-f0-9]{6}$/i;

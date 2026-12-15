@@ -1136,7 +1136,7 @@ function headParts(cfg, side, back, blink, m, isolated) {
     return open
   }
   const brow = path(
-    mix(palette[0], skin, side ? 0.24 : 0.61),
+    cfg.browHex || mix(palette[0], skin, side ? 0.24 : 0.61),
     'M-6 -15Q-1 -21 6 -15Q6 -13 4 -14Q0 -16 -5 -14Z',
   )
   const cheek = [
