@@ -2185,3 +2185,73 @@ img, video, svg {
     animation: none !important;
   }
 }
+
+/* Botão Flutuante do WhatsApp — visível a partir da seção #faq (Dúvidas) */
+.home-whatsapp-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px 11px 13px;
+  border-radius: 50px;
+  border: 2.5px solid #0e7c6b;
+  background: #25d366;
+  color: #fdfbf7;
+  font-family: 'Nunito', 'Outfit', sans-serif;
+  font-weight: 900;
+  font-size: 0.92rem;
+  text-decoration: none;
+  box-shadow: 0 4px 0 0 #0e7c6b, 0 10px 24px rgba(14, 124, 107, 0.28);
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s ease;
+}
+
+.home-whatsapp-fab.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.home-whatsapp-fab:hover {
+  background: #22c55e;
+  transform: translateY(-2px) scale(1.02);
+}
+
+.home-whatsapp-fab:active {
+  transform: translateY(3px) scale(0.99);
+  box-shadow: 0 1px 0 0 #0e7c6b, 0 4px 12px rgba(14, 124, 107, 0.22);
+}
+
+.home-whatsapp-fab-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.home-whatsapp-fab-label {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .home-whatsapp-fab {
+    right: 14px;
+    bottom: 16px;
+    padding: 10px 14px 10px 11px;
+    font-size: 0.84rem;
+    gap: 8px;
+  }
+  .home-whatsapp-fab-icon {
+    width: 30px;
+    height: 30px;
+  }
+}

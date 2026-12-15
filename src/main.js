@@ -34,6 +34,7 @@ import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
 import { AdminNpcEditorModal } from './ui/AdminNpcEditorModal.js';
+import { AdminTestPanelModal } from './ui/AdminTestPanelModal.js';
 import {
   MASTER_NPC_CONFIGS,
   loadBundledNpcAppearances,
@@ -2563,6 +2564,12 @@ class RPGApplication {
       this.openAdminNpcEditor();
     });
 
+    // Admin QA Test Panel Button (Chapters & Backpack items, Edit Mode only)
+    const btnAdminQa = document.getElementById('tool-admin-qa');
+    btnAdminQa?.addEventListener('click', () => {
+      this.openAdminTestPanel();
+    });
+
     // Clique direto em um NPC no Modo Editor com a ferramenta Selecionar [V] abre o editor de aparência dele
     this.canvas?.addEventListener('click', (e) => {
       if (this.mode !== 'edit' || !this.isAdminUser()) return;
@@ -3667,6 +3674,17 @@ class RPGApplication {
     }
   }
 
+  openAdminTestPanel() {
+    if (!this.isAdminUser()) {
+      this.showToast('Acesso restrito ao Administrador.');
+      return;
+    }
+    if (!this.adminTestPanelModal) {
+      this.adminTestPanelModal = new AdminTestPanelModal(this);
+    }
+    this.adminTestPanelModal.open();
+  }
+
   openAdminNpcEditor(npcId = null) {
     if (!this.isAdminUser()) {
       this.showToast('Acesso restrito ao Administrador.');
@@ -3729,6 +3747,10 @@ class RPGApplication {
     const btnEditNpcs = document.getElementById('tool-edit-npcs');
     if (btnEditNpcs) {
       btnEditNpcs.style.display = allowEditor ? 'flex' : 'none';
+    }
+    const btnAdminQa = document.getElementById('tool-admin-qa');
+    if (btnAdminQa) {
+      btnAdminQa.style.display = allowEditor ? 'flex' : 'none';
     }
     if (!this._npcAppearancesSyncedForRole || this._npcAppearancesSyncedForRole !== (isAdmin ? 'admin' : 'user')) {
       this._npcAppearancesSyncedForRole = isAdmin ? 'admin' : 'user';

@@ -1074,9 +1074,26 @@ class HomePageController {
   }
 }
 
+function initHomeWhatsAppFab() {
+  const fab = document.getElementById('home-whatsapp-fab');
+  const faq = document.getElementById('faq');
+  if (!fab || !faq) return;
+
+  const updateVisibility = () => {
+    const rect = faq.getBoundingClientRect();
+    const reachedFaq = rect.top <= window.innerHeight * 0.85;
+    fab.classList.toggle('is-visible', reachedFaq);
+  };
+
+  updateVisibility();
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  window.addEventListener('resize', updateVisibility, { passive: true });
+}
+
 function bootHomePage() {
   const controller = new HomePageController();
   controller.init();
+  initHomeWhatsAppFab();
 }
 
 if (document.readyState === 'loading') {
