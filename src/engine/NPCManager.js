@@ -628,6 +628,15 @@ export class NPCManager {
   }
 
   /**
+   * Atualiza imediatamente a aparência dos NPCs vivos no mapa a partir do registro (usado pelo Editor de NPCs do Admin).
+   */
+  refreshAppearancesFromRegistry() {
+    for (const npc of this.entities.values()) {
+      npc.avatarConfig = generateNPCAppearance(npc.id, npc.data?.role || 'villager');
+    }
+  }
+
+  /**
    * Retorna todas as entidades para serem incluídas na ordenação de profundidade (Y-Sort).
    */
   getEntities() {

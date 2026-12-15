@@ -561,8 +561,33 @@ export function withTalkingMouth(avatarConfig, mouthIndex) {
   };
 }
 
+// Mapeamento oficial dos 17 personagens (9 Mestres + 8 Heróis) para seus arquivos em assets/characters/visual-atual/<slug>.svg
+export const NPC_ASSET_SLUGS = {
+  npc_monkey_builder: 'bambu',
+  npc_bull_blacksmith: 'brutus',
+  npc_rabbit_farmer: 'flora',
+  npc_alligator_ferryman: 'barnabe',
+  npc_turtle_elder: 'mestre_casco',
+  npc_chameleon_magician: 'cromos',
+  npc_penguin_angler: 'pingo',
+  npc_owl_professor: 'dr_arquimedes',
+  npc_shark_surfer: 'kai',
+  char_wolf_hunter_m: 'ragnar',
+  char_wolf_hunter_f: 'lyra',
+  char_eagle_archer_m: 'zephyr',
+  char_eagle_archer_f: 'astra',
+  char_bat_vampire_m: 'vlad',
+  char_bat_vampire_f: 'carmilla',
+  char_cat_mage_m: 'merlin',
+  char_cat_witch_f: 'luna',
+};
+
+export const NPC_DRAFT_STORAGE_KEY = 'kidslearncode_admin_npc_drafts';
+
+const DEFAULT_MASTER_ARCOS = {};
+
 // Os looks oficiais e os trajes da personalização usam as mesmas peças.
-for (const profile of Object.values(MASTER_NPC_CONFIGS)) {
+for (const [id, profile] of Object.entries(MASTER_NPC_CONFIGS)) {
   const outfit = islandOutfits.find(({ label }) => label === profile.name);
   const hair = islandHairLooks.find(([label]) => label === profile.name);
   if (!outfit || !hair) continue;
@@ -575,6 +600,107 @@ for (const profile of Object.values(MASTER_NPC_CONFIGS)) {
     skinHex: profile.skinTone,
     eyesHex: profile.eyeColor,
   });
+  DEFAULT_MASTER_ARCOS[id] = { ...profile.arcos };
+}
+
+export function getDefaultNpcArcos(npcId) {
+  const base = DEFAULT_MASTER_ARCOS[npcId];
+  return base ? playerLook(base) : playerLook(defaultAdventurerLook);
+}
+
+export function applyNpcAppearanceOverrides(overrides = {}) {
+  if (!overrides || typeof overrides !== 'object') return [];
+  const updated = [];
+  for (const [id, rawLook] of Object.entries(overrides)) {
+    if (!Object.hasOwn(MASTER_NPC_CONFIGS, id) || !rawLook || typeof rawLook !== 'object') continue;
+    MASTER_NPC_CONFIGS[id].arcos = playerLook(rawLook);
+    updated.push(id);
+  }
+  return updated;
+}
+
+export function resetNpcAppearance(npcId) {
+  if (!Object.hasOwn(MASTER_NPC_CONFIGS, npcId)) return false;
+  MASTER_NPC_CONFIGS[npcId].arcos = getDefaultNpcArcos(npcId);
+  return true;
+}
+
+export function resetAllNpcAppearances() {
+  for (const id of Object.keys(DEFAULT_MASTER_ARCOS)) {
+    MASTER_NPC_CONFIGS[id].arcos = getDefaultNpcArcos(id);
+  }
+}
+
+export function loadAdminNpcDrafts() {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(NPC_DRAFT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean = {};
+    for (const [id, look] of Object.entries(parsed)) {
+      if (Object.hasOwn(MASTER_NPC_CONFIGS, id) && look && typeof look === 'object') {
+        clean[id] = playerLook(look);
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function saveAdminNpcDrafts(drafts = {}) {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const clean = {};
+    for (const [id, look] of Object.entries(drafts || {})) {
+      if (Object.hasOwn(MASTER_NPC_CONFIGS, id) && look && typeof look === 'object') {
+        clean[id] = playerLook(look);
+      }
+    }
+    localStorage.setItem(NPC_DRAFT_STORAGE_KEY, JSON.stringify(clean));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearAdminNpcDrafts() {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(NPC_DRAFT_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function buildNpcAppearancesExportPayload() {
+  const characters = {};
+  for (const id of Object.keys(MASTER_NPC_CONFIGS)) {
+    const profile = MASTER_NPC_CONFIGS[id];
+    if (!profile?.arcos) continue;
+    characters[id] = playerLook(profile.arcos);
+  }
+  return {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    characters,
+  };
+}
+
+let _bundledNpcAppearancesPromise = null;
+export function loadBundledNpcAppearances() {
+  if (_bundledNpcAppearancesPromise) return _bundledNpcAppearancesPromise;
+  if (typeof fetch !== 'function') {
+    _bundledNpcAppearancesPromise = Promise.resolve([]);
+    return _bundledNpcAppearancesPromise;
+  }
+  _bundledNpcAppearancesPromise = fetch(new URL('../../data/npcAppearances.json', import.meta.url))
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => (data && data.characters ? applyNpcAppearanceOverrides(data.characters) : []))
+    .catch(() => []);
+  return _bundledNpcAppearancesPromise;
 }
 
 const defaultAdventurerAppearance = {

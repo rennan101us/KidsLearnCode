@@ -33,6 +33,13 @@ import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
+import { AdminNpcEditorModal } from './ui/AdminNpcEditorModal.js';
+import {
+  MASTER_NPC_CONFIGS,
+  loadBundledNpcAppearances,
+  loadAdminNpcDrafts,
+  applyNpcAppearanceOverrides
+} from './engine/animation/NPCAppearanceGenerator.js';
 import { FirstTimeOnboarding } from './ui/FirstTimeOnboarding.js';
 import { DEFAULT_AVATAR_CONFIG } from './engine/animation/AvatarConfig.js';
 import { NPCManager } from './engine/NPCManager.js';
@@ -2550,6 +2557,27 @@ class RPGApplication {
       this.showToast(`Rotação do pincel: ${newRot}°`);
     });
 
+    // Admin NPC & Masters Appearance Editor Button (Edit Mode only)
+    const btnEditNpcs = document.getElementById('tool-edit-npcs');
+    btnEditNpcs?.addEventListener('click', () => {
+      this.openAdminNpcEditor();
+    });
+
+    // Clique direto em um NPC no Modo Editor com a ferramenta Selecionar [V] abre o editor de aparência dele
+    this.canvas?.addEventListener('click', (e) => {
+      if (this.mode !== 'edit' || !this.isAdminUser()) return;
+      if (this.editorController?.activeTool !== 'select') return;
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const worldPos = this.camera?.screenToWorld?.(sx, sy);
+      if (!worldPos) return;
+      const nearby = this.npcManager?.findNearbyNPC?.(worldPos.x - 32, worldPos.y - 32, 54);
+      if (nearby?.id && Object.hasOwn(MASTER_NPC_CONFIGS, nearby.id)) {
+        this.openAdminNpcEditor(nearby.id);
+      }
+    });
+
     // Flip / Mirror Tool Button
     const btnFlip = document.getElementById('tool-flip');
     btnFlip?.addEventListener('click', () => {
@@ -3639,6 +3667,32 @@ class RPGApplication {
     }
   }
 
+  openAdminNpcEditor(npcId = null) {
+    if (!this.isAdminUser()) {
+      this.showToast('Acesso restrito ao Administrador.');
+      return;
+    }
+    if (!this.adminNpcEditorModal) {
+      this.adminNpcEditorModal = new AdminNpcEditorModal(this);
+    }
+    if (npcId && Object.hasOwn(MASTER_NPC_CONFIGS, npcId)) {
+      this.adminNpcEditorModal.editCharacter(npcId, false);
+    } else {
+      this.adminNpcEditorModal.open();
+    }
+  }
+
+  async syncNpcAppearances() {
+    await loadBundledNpcAppearances();
+    if (this.isAdminUser()) {
+      const drafts = loadAdminNpcDrafts();
+      if (Object.keys(drafts).length > 0) {
+        applyNpcAppearanceOverrides(drafts);
+      }
+    }
+    this.npcManager?.refreshAppearancesFromRegistry?.();
+  }
+
   isAdminUser() {
     if (this.supabaseClient?.user?.role === 'admin') return true;
     const email = this.supabaseClient?.user?.email?.toLowerCase().trim();
@@ -3671,6 +3725,14 @@ class RPGApplication {
     const btnModeEdit = document.getElementById('btn-mode-edit');
     if (btnModeEdit) {
       btnModeEdit.style.display = allowEditor ? 'inline-flex' : 'none';
+    }
+    const btnEditNpcs = document.getElementById('tool-edit-npcs');
+    if (btnEditNpcs) {
+      btnEditNpcs.style.display = allowEditor ? 'flex' : 'none';
+    }
+    if (!this._npcAppearancesSyncedForRole || this._npcAppearancesSyncedForRole !== (isAdmin ? 'admin' : 'user')) {
+      this._npcAppearancesSyncedForRole = isAdmin ? 'admin' : 'user';
+      this.syncNpcAppearances?.();
     }
 
     // 1. Badge de status de persistência (Apenas no Modo de Edição)

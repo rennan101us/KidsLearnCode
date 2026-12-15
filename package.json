@@ -10,6 +10,7 @@
     "open": "open http://localhost:8000 && npx -y serve . -p 8000",
     "server": "python3 -m http.server 8000",
     "check:syntax": "find src api server -not -path '*/node_modules/*' -name '*.js' -exec node --check {} +",
+    "export:npcs": "node tools/export-npc-assets.mjs",
     "deploy:rules": "node tools/deploy-firestore-rules.mjs",
     "test:integrity": "node --test tests/integrity.test.mjs",
     "test:api": "node --test tests/api.test.mjs",

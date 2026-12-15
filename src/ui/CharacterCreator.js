@@ -60,6 +60,9 @@ export class CharacterCreator {
     this.animationFrameId = null;
     this.isOpen = false;
     this.isOnboarding = false;
+    this.npcEditMode = null;
+    this.saveOverrideCallback = null;
+    this.closeOverrideCallback = null;
     this.onSaveCallback = options.onSave || null;
     this.onCloseCallback = options.onClose || null;
     this.getOwnedClothesCallback = typeof options.getOwnedClothes === 'function' ? options.getOwnedClothes : null;
@@ -124,6 +127,9 @@ export class CharacterCreator {
     this.currentConfig.arcos = playerLook(initialConfig?.arcos ?? defaultAdventurerLook);
     this.arcosOriginal = { ...this.currentConfig.arcos };
     this.isOnboarding = Boolean(options.isOnboarding);
+    this.npcEditMode = options.npcEditMode || null;
+    this.saveOverrideCallback = typeof options.onSave === 'function' ? options.onSave : null;
+    this.closeOverrideCallback = typeof options.onClose === 'function' ? options.onClose : null;
     this.ownedClothesOverride = options.ownedClothes || null;
     if (options.initialCategory) {
       this.currentCategory = options.initialCategory === 'skin' ? 'head' : options.initialCategory;
@@ -138,6 +144,10 @@ export class CharacterCreator {
   close() {
     this.isOpen = false;
     this.isOnboarding = false;
+    const onClose = this.closeOverrideCallback || this.onCloseCallback;
+    this.npcEditMode = null;
+    this.saveOverrideCallback = null;
+    this.closeOverrideCallback = null;
     if (this.animationFrameId) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
@@ -146,8 +156,8 @@ export class CharacterCreator {
       this.container.parentNode.removeChild(this.container);
       this.container = null;
     }
-    if (typeof this.onCloseCallback === 'function') {
-      this.onCloseCallback();
+    if (typeof onClose === 'function') {
+      onClose();
     }
   }
 
@@ -205,7 +215,7 @@ export class CharacterCreator {
         <div class="cc-header">
           <div class="cc-title-group">
             <div>
-              <h2 class="cc-title">Personalizar Personagem</h2>
+              <h2 class="cc-title">${this.npcEditMode ? `Editar Aparência — ${this.npcEditMode.name}` : 'Personalizar Personagem'}</h2>
             </div>
           </div>
           <button class="cc-close-btn" id="cc-btn-close" title="Fechar" style="${this.isOnboarding ? 'display: none;' : ''}">
@@ -282,14 +292,21 @@ export class CharacterCreator {
         <!-- Footer -->
         <div class="cc-footer">
           <div class="cc-name-input-group">
-            <span class="cc-name-label">Nome do Personagem:</span>
-            <input type="text" id="cc-name-input" class="cc-name-input" value="${this.currentConfig.name || 'Aventureiro'}" maxlength="20" placeholder="Seu nome...">
+            ${this.npcEditMode
+              ? `<span class="cc-name-label">Personagem Oficial (Admin):</span>
+                 <span style="display:inline-flex;align-items:center;gap:8px;background:#f7f3df;border:2px solid #c4b89e;border-radius:50px;padding:7px 16px;font-weight:900;color:#794f27;font-size:14px;">
+                   <span>${this.npcEditMode.name}</span>
+                   <code style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#0f8e83;background:#e6f9f6;padding:2px 8px;border-radius:50px;">${this.npcEditMode.id}</code>
+                 </span>`
+              : `<span class="cc-name-label">Nome do Personagem:</span>
+                 <input type="text" id="cc-name-input" class="cc-name-input" value="${this.currentConfig.name || 'Aventureiro'}" maxlength="20" placeholder="Seu nome...">`
+            }
           </div>
           <button class="cc-save-btn" id="cc-btn-save">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="ui-icon">
               <path d="M5 13l4 4L19 7"/>
             </svg>
-            ${this.isOnboarding ? 'Confirmar e Voltar ao Passaporte' : 'Pronto para a Aventura!'}
+            ${this.npcEditMode ? `Salvar Aparência de ${this.npcEditMode.name}` : (this.isOnboarding ? 'Confirmar e Voltar ao Passaporte' : 'Pronto para a Aventura!')}
           </button>
         </div>
       </div>
@@ -362,14 +379,17 @@ export class CharacterCreator {
 
     // Botão Salvar
     overlay.querySelector('#cc-btn-save')?.addEventListener('click', () => {
-      const finalName = nameInput ? nameInput.value.trim() : this.currentConfig.name;
+      const finalName = this.npcEditMode
+        ? this.npcEditMode.name
+        : (nameInput ? nameInput.value.trim() : this.currentConfig.name);
       if (this.currentConfig.arcos) this.currentConfig.arcos = playerLook(this.currentConfig.arcos);
       this.currentConfig.visualStyle = this.currentConfig.arcos ? 'arcos' : 'classic';
       this.currentConfig.name = finalName || 'Aventureiro';
       const wasOnboarding = this.isOnboarding;
+      const onSave = this.saveOverrideCallback || this.onSaveCallback;
 
-      if (typeof this.onSaveCallback === 'function') {
-        this.onSaveCallback({ ...this.currentConfig }, wasOnboarding);
+      if (typeof onSave === 'function') {
+        onSave({ ...this.currentConfig }, wasOnboarding);
       }
       this.close();
     });
