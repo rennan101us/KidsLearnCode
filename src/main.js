@@ -3196,7 +3196,7 @@ class RPGApplication {
         soundFX?.playPop?.(0.8);
         this.showToast('Salvo localmente neste navegador! Entre na sua conta para salvar na nuvem.');
       } else if (result?.localSaved) {
-        this.showToast('Salvo no dispositivo! Não foi possível sincronizar com a nuvem agora.');
+        this.showToast(`Salvo no dispositivo! Não foi possível sincronizar com a nuvem agora (${result.reason || 'erro'}).`);
       } else {
         this.showToast('Não foi possível salvar agora. Tente novamente.');
       }

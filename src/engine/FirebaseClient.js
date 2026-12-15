@@ -1443,7 +1443,9 @@ export class FirebaseClient {
       savedAt: payload.savedAt || Date.now()
     };
 
+    // Firestore rejeita `undefined`; remove-os (e valores não serializáveis) antes de gravar.
     const fingerprint = JSON.stringify(saveBodyObj);
+    const cleanBody = JSON.parse(fingerprint);
     if (!force && this.lastSavedFingerprint === fingerprint) {
       return { success: true, cached: true };
     }
@@ -1451,7 +1453,7 @@ export class FirebaseClient {
     try {
       const saveRef = doc(this.db, 'game_saves', this.user.uid);
       await setDoc(saveRef, {
-        ...saveBodyObj,
+        ...cleanBody,
         userId: this.user.uid,
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -1483,8 +1485,8 @@ export class FirebaseClient {
       this.lastSavedFingerprint = fingerprint;
       return { success: true };
     } catch (err) {
-      console.warn('[FirebaseClient] Erro ao salvar jogo na nuvem:', err);
-      return { success: false, reason: err?.message || 'firestore_error' };
+      console.error('[FirebaseClient] Erro ao salvar jogo na nuvem:', err?.code, err?.message, `(${fingerprint.length} bytes)`);
+      return { success: false, reason: err?.code || err?.message || 'firestore_error' };
     }
   }
 
