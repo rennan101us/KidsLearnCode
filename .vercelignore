@@ -22,3 +22,5 @@ serviceAccountKey.json
 .env.*.local
 *.md
 firebase-debug.log
+
+downloaded tools

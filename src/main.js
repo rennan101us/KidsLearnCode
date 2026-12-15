@@ -28,6 +28,7 @@ import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
+import { playPrologue } from './ui/Prologue.js';
 import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
@@ -11601,10 +11602,23 @@ class RPGApplication {
             console.warn('TutorialManager start error after onboarding:', tutErr);
           }
         };
-        // Prólogo narrativo da campanha "Takuna e o Eclipse do Código Lunar" antes do tutorial!
-        if (!this.triggerStoryBeatOnce('prologue_eclipse', startTut)) {
+        if (this.prologuePlaying) return;
+        if (!this.storyManager || this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
           startTut();
+          return;
         }
+        this.prologuePlaying = true;
+        this.player.isDialogueActive = true;
+        this.player.resetKeys?.();
+        this.mobileControls?.resetJoystick?.();
+        playPrologue({ mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX })
+          .catch(err => console.warn('Prólogo indisponível', err))
+          .finally(() => {
+            this.prologuePlaying = false;
+            this.player.isDialogueActive = false;
+            // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
+            this.triggerStoryBeatOnce('prologue_eclipse', startTut);
+          });
       } else {
         this.showToast(`Seu personagem ${cleanName} foi atualizado!`);
       }

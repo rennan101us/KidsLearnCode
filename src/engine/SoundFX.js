@@ -40,11 +40,21 @@ export class SoundFX {
     } catch (_) {}
   }
 
+  // Temporary mix change only. Never persist this in the player's settings.
+  setCinematicMuted(active) {
+    this.cinematicMuted = active;
+    if (this.masterGain && this.ctx) {
+      const gain = this.masterGain.gain;
+      gain.cancelScheduledValues(this.ctx.currentTime);
+      gain.setTargetAtTime(active || this.isMuted ? 0 : this.volume, this.ctx.currentTime, active ? 0.025 : 0.16);
+    }
+  }
+
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, Number(val) || 0));
     this._saveSettings();
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.isMuted || this.cinematicMuted ? 0 : this.volume, this.ctx.currentTime);
     }
   }
 
@@ -52,7 +62,7 @@ export class SoundFX {
     this.isMuted = !!muted;
     this._saveSettings();
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.isMuted || this.cinematicMuted ? 0 : this.volume, this.ctx.currentTime);
     }
   }
 
@@ -74,7 +84,7 @@ export class SoundFX {
       if (AudioContext) {
         this.ctx = new AudioContext();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+        this.masterGain.gain.setValueAtTime(this.isMuted || this.cinematicMuted ? 0 : this.volume, this.ctx.currentTime);
         this.masterGain.connect(this.ctx.destination);
       }
     }

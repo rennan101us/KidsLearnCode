@@ -57,3 +57,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
+
+# Local voice models and video encoding workspace
+/downloaded tools/

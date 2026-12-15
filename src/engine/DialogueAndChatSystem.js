@@ -102,6 +102,8 @@ export class DialogueAndChatSystem {
         if (!modalEl || modalEl.style.display === 'none') return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         
+        // A held skip key must not also advance Barnabé's dialogue.
+        if (e.repeat && e.key === ' ') return;
         // Advance dialogue on [E], [Space] or [Enter]
         if (e.key === 'e' || e.key === 'E' || e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();

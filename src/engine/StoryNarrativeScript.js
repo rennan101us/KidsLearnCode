@@ -16,10 +16,10 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_alligator_ferryman',
       speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `Ei, ${hero}! Que alívio ver você acordar aqui no cais da Ilha Lua! Por pouco a gente não conta história depois daquela travessia...`,
-        'Quando um monstro na tempestade partiu o nosso barco ao meio e todo mundo afundou no mar agitado, quem salvou a minha vida e a sua foi o Baleio, a baleia! Ele mergulhou, nos protegeu dentro da boca e nos trouxe em segurança até este cais.',
-        'Essas tempestades estranhas começaram depois que o Eclipse de Código caiu sobre o Arquipélago Lunar: os 4 Cristais Elementais perderam o equilíbrio, os dragões ficaram agitados e Astra adormeceu no Altar ao norte.',
-        'Agora que estamos a salvo em terra firme, sua jornada começa: fale com Bambu na praça para aprender seus primeiros feitiços em Lua, desperte seu primeiro dragão com Mestre Casco e ajude a devolver a luz ao arquipélago!'
+        `Ei, ${hero}! Você finalmente acordou! Por um instante achei que o mar tinha levado todos nós…`,
+        'Ainda bem que o velho Baleio estava por perto. Ele nos trouxe até este cais. Boas-vindas à Ilha Lua!',
+        'O Eclipse de Código desequilibrou os quatro Cristais Elementais. Os dragões estão agitados, e Astra adormeceu no altar ao norte.',
+        'Procure Bambu na praça para aprender seus primeiros feitiços em Lua. Depois, Mestre Casco vai ajudar você a despertar seu primeiro dragão!'
       ],
       buttonLabel: 'Começar minha jornada!'
     },
