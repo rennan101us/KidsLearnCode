@@ -283,7 +283,7 @@ export function renderArcosOptions(creator, container) {
       optionGroup(g => {
         choices('eyes', g);
         if (look.eyes !== 2) palette('eyes', 'Cor dos olhos', '#622d16', EYE_COLORS.map(p => p.color), [], g);
-        palette('brow', 'Cor da sobrancelha', '#5c3c26', HAIR_COLORS.map(p => p.color), colors.map(p => p[1]), g);
+        palette('brow', 'Cor da sobrancelha', '#5c3c26', [...colors.map(p => p[1]), ...HAIR_COLORS.map(p => p.color)], [], g);
       });
       optionGroup(g => {
         choices('nose', g);
