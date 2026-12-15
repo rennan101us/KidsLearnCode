@@ -223,17 +223,15 @@ a, button, summary, [role="tab"] {
   position: relative;
   isolation: isolate;
   contain: layout style paint;
-  min-height: min(88vh, 760px);
-  display: flex;
-  align-items: center;
   overflow: hidden;
-  background: #1c3d3a;
-  padding: 56px 0 112px;
+  background: #151332;
+  padding: 39vw 0 max(60px, 5vw);
 }
 
 .hero-bg-media {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
   z-index: 1;
 }
 
@@ -250,20 +248,22 @@ a, button, summary, [role="tab"] {
   position: absolute;
   inset: 0;
   z-index: 2;
-  /* Warm earth-teal atmospheric gradient — absorbs subtle video dimming without CSS filter */
+  /* Keep the cast clear above the copy and fade into the section on mobile. */
   background:
-    linear-gradient(100deg, rgba(42, 31, 20, 0.84) 0%, rgba(42, 31, 20, 0.59) 48%, rgba(15, 78, 72, 0.39) 100%),
-    linear-gradient(180deg, rgba(42, 31, 20, 0.28) 0%, rgba(28, 22, 16, 0.08) 35%, rgba(42, 31, 20, 0.58) 100%);
+    linear-gradient(180deg, transparent 40vw, #151332 56vw),
+    radial-gradient(ellipse 75% 17vw at 23% 46vw, #151332ee, transparent);
   pointer-events: none;
 }
 
 .hero-content-grid {
+  position: static;
+  display: grid;
+  gap: 20px;
+}
+
+.hero-content-grid > div {
   position: relative;
   z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  gap: 36px;
-  align-items: center;
 }
 
 /* Swallowtail Mint Ribbon Badge */
@@ -362,7 +362,11 @@ a, button, summary, [role="tab"] {
 }
 
 .hero-passport {
-  position: relative;
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  right: 3vw;
+  width: min(20vw, 365px);
   min-width: 0;
 }
 
@@ -1924,14 +1928,13 @@ a, button, summary, [role="tab"] {
    RESPONSIVE BREAKPOINTS
    ============================================================ */
 @media (max-width: 1024px) {
-  .hero-content-grid {
-    grid-template-columns: 1fr;
-  }
   .hero-passport {
-    grid-row: 1;
+    position: relative;
+    inset: auto;
     justify-self: center;
-    width: min(100%, 440px);
+    width: min(100%, 360px);
   }
+  .passport-cord { display: none; }
   .gameplay-stage-top {
     grid-template-columns: 1fr;
   }
@@ -2005,8 +2008,11 @@ a, button, summary, [role="tab"] {
   .home-header-actions .ac-btn span {
     font-size: 0.8rem;
   }
+  .hero-bg-scrim {
+    background: linear-gradient(180deg, transparent 42vw, #151332 56vw);
+  }
   .home-hero-cinema {
-    padding: 36px 0 88px;
+    padding: 52vw 0 88px;
   }
   .gameplay-horizon-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
