@@ -437,6 +437,7 @@ class RPGApplication {
     this.dialogueSystem.onDialogueClose = () => {
       if (this.activeDialogueNPC?.entityRef) {
         this.activeDialogueNPC.entityRef.state = 'idle';
+        this.activeDialogueNPC.entityRef.talkingMouth = null;
         this.activeDialogueNPC.entityRef.pauseAfterDialogueTimer = 2.0;
         this.activeDialogueNPC.entityRef.stateTimer = 2.5 + Math.random() * 3.0;
       } else if (this.activeDialogueNPC?.id) {

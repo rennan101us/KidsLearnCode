@@ -1,6 +1,7 @@
 // Animal Crossing Style Dialogue & In-Game Chat Bubble Queue System (Max 2 Bubbles Stack)
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
+import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAppearanceGenerator.js';
 import { getReactiveMasterGreeting, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
@@ -677,7 +678,14 @@ export class DialogueAndChatSystem {
     let resolvedPortrait = fullNpc?.portrait || '';
     if (fullNpc?.avatarConfig && this.avatarRenderer) {
       try {
-        resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(fullNpc.avatarConfig, 128);
+        const talkingMouth = Number.isInteger(anchorNpc?.entityRef?.talkingMouth)
+          ? anchorNpc.entityRef.talkingMouth
+          : getTalkingMouthForCharacter(beatData.speakerId || fullNpc.id || fullNpc.name);
+        if (anchorNpc?.entityRef) anchorNpc.entityRef.talkingMouth = talkingMouth;
+        resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(
+          withTalkingMouth(fullNpc.avatarConfig, talkingMouth),
+          128
+        );
       } catch (_) {
         // fallback portrait
       }
@@ -741,7 +749,14 @@ export class DialogueAndChatSystem {
     let resolvedPortrait = fullNpcData.portrait;
     if (fullNpcData.avatarConfig && this.avatarRenderer) {
       try {
-        resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(fullNpcData.avatarConfig, 128);
+        const talkingMouth = Number.isInteger(npcData.entityRef?.talkingMouth)
+          ? npcData.entityRef.talkingMouth
+          : getTalkingMouthForCharacter(fullNpcData.id || npcData.id || fullNpcData.name);
+        if (npcData.entityRef) npcData.entityRef.talkingMouth = talkingMouth;
+        resolvedPortrait = this.avatarRenderer.getAvatarHeadPortrait(
+          withTalkingMouth(fullNpcData.avatarConfig, talkingMouth),
+          128
+        );
       } catch (e) {
         console.warn('Erro ao gerar retrato modular do NPC:', e);
       }

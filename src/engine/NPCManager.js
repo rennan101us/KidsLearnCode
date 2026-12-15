@@ -14,7 +14,12 @@
 
 import { CharacterRegistry, getNPCData, hasAvailableQuestForNpc } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
-import { MASTER_NPC_CONFIGS, resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
+import {
+  MASTER_NPC_CONFIGS,
+  resolveHeroAppearance,
+  getTalkingMouthForCharacter,
+  withTalkingMouth,
+} from './animation/NPCAppearanceGenerator.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 
 export class NPCEntity {
@@ -557,6 +562,7 @@ export class NPCManager {
     for (const [, npc] of this.entities) {
       if (npc.id === npcId || npc.name === npcId || (npcId && (npc.id === npcId.id || npc.id === npcId.tileId))) {
         npc.state = 'talking';
+        npc.talkingMouth = getTalkingMouthForCharacter(npc.id || npc.name);
         npc.direction = this.getDirectionTowards(npc.x, npc.y, playerX, playerY);
         npc.targetX = npc.x;
         npc.targetY = npc.y;
@@ -573,6 +579,7 @@ export class NPCManager {
     for (const [, npc] of this.entities) {
       if (npc.id === npcId || npc.name === npcId || (npcId && (npc.id === npcId.id || npc.id === npcId.tileId))) {
         npc.state = 'idle';
+        npc.talkingMouth = null;
         npc.pauseAfterDialogueTimer = 2.0;
         npc.stateTimer = 2.5 + Math.random() * 3.0;
         return;
@@ -637,7 +644,17 @@ export class NPCManager {
       ctx.restore();
     }
 
-    // 1. Renderiza o Avatar Modular com animações e piscar de olhos
+    // 1. Renderiza o Avatar Modular com animações, piscar de olhos e boca aberta apenas ao falar
+    let renderConfig = npc.avatarConfig || DEFAULT_AVATAR_CONFIG;
+    if (npc.state === 'talking') {
+      if (!Number.isInteger(npc.talkingMouth)) {
+        npc.talkingMouth = getTalkingMouthForCharacter(npc.id || npc.name);
+      }
+      renderConfig = withTalkingMouth(renderConfig, npc.talkingMouth);
+    } else if (npc.talkingMouth != null) {
+      npc.talkingMouth = null;
+    }
+
     this.avatarRenderer.render(
       ctx,
       targetX,
@@ -645,7 +662,7 @@ export class NPCManager {
       npc.direction,
       animState,
       npc.animTimer,
-      npc.avatarConfig || DEFAULT_AVATAR_CONFIG,
+      renderConfig,
       avatarScale
     );
 

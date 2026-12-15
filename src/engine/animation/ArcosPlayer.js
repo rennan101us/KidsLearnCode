@@ -43,6 +43,7 @@ const adventurerOutfit = islandOutfits.find(({ label }) => label === 'Aventureir
 const [, adventurerHair, adventurerHairColor] = islandHairLooks.find(([label]) => label === 'Aventureiro Padrão');
 export const defaultAdventurerLook = {
   ...adventurerOutfit.clothes,
+  mouth: 3,
   hair: islandHairStart + adventurerHair,
   color: islandColorStart + adventurerHairColor,
 };

@@ -500,26 +500,66 @@ export const MASTER_NPC_CONFIGS = {
  */
 const MASTER_ARCOS_FACES = {
   // === 9 MESTRES DA ILHA LUA ===
-  Bambu: { eyes: 6, nose: 4, mouth: 1, cheek: 1 },             // Engenheiro caloroso e entusiasmado
-  Brutus: { eyes: 1, nose: 6, mouth: 7, cheek: 2 },            // Ferreiro durão, olhar firme e sorriso confiante
+  Bambu: { eyes: 6, nose: 4, mouth: 3, cheek: 1 },             // Engenheiro caloroso e entusiasmado
+  Brutus: { eyes: 1, nose: 6, mouth: 3, cheek: 2 },            // Ferreiro durão, olhar firme e sorriso confiante
   Flora: { eyes: 8, nose: 7, mouth: 3, cheek: 1 },             // Herbalista doce, cílios suaves, nariz pinguinho e sardas
   Barnabé: { eyes: 1, nose: 9, mouth: 3, cheek: 2 },           // Barqueiro experiente, calmo e acolhedor
-  Pingo: { eyes: 7, nose: 1, mouth: 2, cheek: 0 },             // Guia glacial animado, brilho nos olhos e bochechas rosadas
-  Cromos: { eyes: 3, nose: 5, mouth: 0, cheek: 0 },            // Tecelão de cores excêntrico com brilho de estrela
-  Kai: { eyes: 1, nose: 3, mouth: 4, cheek: 1 },               // Tubarão das ondas radical com olhar confiante e dentes afiados
+  Pingo: { eyes: 7, nose: 1, mouth: 3, cheek: 0 },             // Guia glacial animado, brilho nos olhos e bochechas rosadas
+  Cromos: { eyes: 3, nose: 5, mouth: 3, cheek: 0 },            // Tecelão de cores excêntrico com brilho de estrela
+  Kai: { eyes: 1, nose: 3, mouth: 5, cheek: 1 },               // Tubarão das ondas radical com olhar confiante e uma presa à mostra
   'Dr. Arquimedes': { eyes: 4, nose: 8, mouth: 3, cheek: 2 },  // Grão-mestre acadêmico, observador e sereno
   'Mestre Casco': { eyes: 2, nose: 9, mouth: 3, cheek: 0 },    // Guardião ancestral sereno, olhos em arco acolhedores
 
   // === 8 HERÓIS DA ILHA LUA ===
   Ragnar: { eyes: 1, nose: 8, mouth: 5, cheek: 2 },            // Caçador alfa feroz, olhar firme e presa à mostra
-  Lyra: { eyes: 8, nose: 5, mouth: 1, cheek: 1 },              // Rastreadora ágil e espirituosa com sardas
+  Lyra: { eyes: 8, nose: 5, mouth: 3, cheek: 1 },              // Rastreadora ágil e espirituosa com sardas
   Vlad: { eyes: 1, nose: 8, mouth: 6, cheek: 2 },              // Andarilho noturno aristocrático, olhar sereno e duas presas
   Carmilla: { eyes: 8, nose: 7, mouth: 6, cheek: 2 },          // Dama das sombras elegante, cílios marcantes e duas presas
-  Zephyr: { eyes: 4, nose: 3, mouth: 7, cheek: 2 },            // Vigia dos ventos perspicaz com sorriso de canto
+  Zephyr: { eyes: 4, nose: 3, mouth: 3, cheek: 2 },            // Vigia dos ventos perspicaz
   Astra: { eyes: 8, nose: 7, mouth: 3, cheek: 0 },             // Franco-atiradora precisa, calma e elegante
   Merlin: { eyes: 4, nose: 4, mouth: 3, cheek: 2 },            // Arcanista contemplativo e misterioso
   Luna: { eyes: 3, nose: 2, mouth: 5, cheek: 0 },              // Mística lunar travessa, brilho de estrela e presinha
 };
+
+const SHARP_TEETH_SPEAKERS = new Set([
+  'npc_shark_surfer',
+  'kai',
+  'char_bat_vampire_m',
+  'vlad',
+  'char_bat_vampire_f',
+  'carmilla',
+]);
+
+// Bocas abertas disponíveis para sorteio quando um NPC/Herói comum fala com o jogador:
+// 0 Aberta, 1 Dentinho, 2 Dois dentes, 7 Sorriso de canto
+const RANDOM_OPEN_MOUTHS = [0, 1, 2, 7];
+
+/**
+ * Retorna o índice da boca aberta do sistema Arcos para um NPC/Herói durante diálogo:
+ * - Kai e Vampiros (Vlad, Carmilla): 4 (Dentes afiados)
+ * - Demais personagens: sorteio aleatório entre as bocas abertas [0, 1, 2, 7]
+ */
+export function getTalkingMouthForCharacter(idOrName = '') {
+  const key = String(idOrName || '').trim().toLowerCase();
+  if (SHARP_TEETH_SPEAKERS.has(key)) return 4;
+  return RANDOM_OPEN_MOUTHS[Math.floor(Math.random() * RANDOM_OPEN_MOUTHS.length)];
+}
+
+/**
+ * Retorna uma cópia rasa da configuração de avatar com a boca Arcos substituída (sem mutar o original).
+ */
+export function withTalkingMouth(avatarConfig, mouthIndex) {
+  if (!avatarConfig || !avatarConfig.arcos || !Number.isInteger(mouthIndex)) {
+    return avatarConfig;
+  }
+  return {
+    ...avatarConfig,
+    arcos: {
+      ...avatarConfig.arcos,
+      mouth: mouthIndex,
+    },
+  };
+}
 
 // Os looks oficiais e os trajes da personalização usam as mesmas peças.
 for (const profile of Object.values(MASTER_NPC_CONFIGS)) {
