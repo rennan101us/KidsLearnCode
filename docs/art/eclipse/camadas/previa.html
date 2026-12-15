@@ -1,0 +1,21 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eclipse mágico • Estudo de movimento</title>
+<style>
+body{margin:0;background:#090917;color:white;font:15px system-ui;display:grid;place-content:center;min-height:100dvh}
+main{width:min(100vw, 173vh, 1800px)}section{position:relative;aspect-ratio:16/9}video{width:100%;position:absolute;inset:0}video+video{opacity:0;pointer-events:none}nav{display:flex;gap:8px;align-items:center;justify-content:center;padding:14px 0}button{font:inherit;border-radius:30px;background:#201c35;color:white;padding:8px 16px;border:1px solid #575071;cursor:pointer}button[aria-pressed=true]{color:#161228;background:#ffe4ad;border-color:#fff1c3}
+</style>
+<main><section><video src="B-final.mp4" muted loop autoplay playsinline controls aria-label="Eclipse mágico em camadas"></video><video src="B-brutus.mp4" muted loop playsinline preload="auto" aria-label="Versão anterior"></video></section>
+<nav><button aria-pressed="true">Nova prévia</button><button aria-pressed="false">2.5D anterior</button></nav></main>
+<script>
+const clips=[...document.querySelectorAll('video')],buttons=[...document.querySelectorAll('button')]
+let current=0
+buttons.forEach((button,i)=>button.onclick=()=>{
+ if(current===i)return
+ const from=clips[current],to=clips[i],play=!from.paused
+ from.pause();to.currentTime=from.currentTime
+ from.style.opacity=0;from.style.pointerEvents='none';from.controls=false
+ to.style.opacity=1;to.style.pointerEvents='auto';to.controls=true
+ buttons[current].setAttribute('aria-pressed','false');button.setAttribute('aria-pressed','true')
+ if(play)to.play()
+ current=i
+})
+</script></html>

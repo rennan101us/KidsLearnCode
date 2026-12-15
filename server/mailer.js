@@ -9,7 +9,7 @@ import nodemailer from 'nodemailer';
 export class Mailer {
   constructor(config = {}) {
     this.enabled = config.SMTP_ENABLED === 'true' || config.SMTP_ENABLED === true;
-    this.from = config.SMTP_FROM || '"Ilha Lua - KidsLearnCode" <no-reply@kidslearncode.local>';
+    this.from = config.SMTP_FROM || '"Ilha Lua - Takuna" <no-reply@kidslearncode.local>';
     this.publicUrl = config.PUBLIC_URL || 'http://localhost:8080';
 
     if (this.enabled && config.SMTP_HOST && config.SMTP_USER) {
@@ -41,7 +41,7 @@ export class Mailer {
 
     const subject = isMinor 
       ? `[Ilha Lua] Autorização e Verificação Parental para o Aventureiro ${nickname}` 
-      : `[Ilha Lua] Confirme seu cadastro no KidsLearnCode!`;
+      : `[Ilha Lua] Confirme seu cadastro no Takuna!`;
 
     const html = `
       <div style="font-family: 'Nunito', Arial, sans-serif; background-color: #f8f8f0; padding: 30px; color: #794f27;">
@@ -51,7 +51,7 @@ export class Mailer {
           </h2>
           <p style="font-size: 16px; line-height: 1.6;">
             ${isMinor 
-              ? `Olá! O aventureiro(a) <strong>${nickname}</strong> solicitou cadastro na plataforma educativa <strong>KidsLearnCode (Ilha Lua)</strong>.`
+              ? `Olá! O aventureiro(a) <strong>${nickname}</strong> solicitou cadastro na plataforma educativa <strong>Takuna (Ilha Lua)</strong>.`
               : `Olá, <strong>${nickname}</strong>!`
             }
           </p>
@@ -88,7 +88,7 @@ export class Mailer {
   async sendPasswordResetEmail({ email, token, nickname = 'Aventureiro', publicUrl = null }) {
     const rootUrl = publicUrl || this.publicUrl || 'http://localhost:8080';
     const resetLink = `${rootUrl.replace(/\/$/, '')}/api/auth/reset-password?token=${encodeURIComponent(token)}`;
-    const subject = `[Ilha Lua] Recuperação de Senha - KidsLearnCode`;
+    const subject = `[Ilha Lua] Recuperação de Senha - Takuna`;
     const text = `Ola, ${nickname}!\n\nRecebemos um pedido para redefinir a senha da sua conta na Ilha Lua.\nPara cadastrar uma nova senha, acesse o link abaixo (valido por 1 hora):\n\n${resetLink}\n\nSe voce nao solicitou isso, desconsidere este e-mail.`;
 
     const html = `

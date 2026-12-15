@@ -92,7 +92,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(title)} — Kids Learn Code</title>
+  <title>${escapeHtml(title)} — Takuna</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@700;800&display=swap" rel="stylesheet" />
@@ -234,7 +234,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
 <body>
   <div class="card">
     <div class="header">
-      <h1>Kids Learn Code</h1>
+      <h1>Takuna</h1>
       <p>${escapeHtml(subtitle)}</p>
     </div>
     <div class="body">
@@ -243,7 +243,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
       ${contentHtml}
     </div>
     <div class="footer">
-      Kids Learn Code &bull; Ilha Lua &bull; Plataforma Educacional de Programação
+      Takuna &bull; Ilha Lua &bull; Plataforma Educacional de Programação
     </div>
   </div>
 </body>

@@ -413,7 +413,7 @@ app.get('/api/auth/reset-password', async (req, res) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
-        <title>Token Ausente - KidsLearnCode</title>
+        <title>Token Ausente - Takuna</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
         <style>
@@ -445,7 +445,7 @@ app.get('/api/auth/reset-password', async (req, res) => {
         <html lang="pt-BR">
         <head>
           <meta charset="UTF-8">
-          <title>Link Expirado - KidsLearnCode</title>
+          <title>Link Expirado - Takuna</title>
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
           <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
           <style>
@@ -472,7 +472,7 @@ app.get('/api/auth/reset-password', async (req, res) => {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8">
-        <title>Redefinir Senha - KidsLearnCode</title>
+        <title>Redefinir Senha - Takuna</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
         <style>

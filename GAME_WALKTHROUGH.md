@@ -1,7 +1,7 @@
 # Walkthrough Completo & Bíblia de Gameplay — Takuna (Ilha Lua)
 
 > **Jogo:** **Takuna** (*KidsLearnCode — Ilha Lua*)  
-> **Inspiração Mitológica:** *Takuna* — o lendário dragão-serpente marinho gigante da mitologia filipina, conhecido por emergir dos oceanos para "engolir" a Lua durante os eclipses.  
+> **Inspiração Mitológica:** *Takuna* — na lenda das pinturas rupestres do arquipélago, o dragão-serpente marinho gigante acusado de "engolir" a Lua durante os eclipses (até o plot twist do Ato 5 revelar que **Takuna é o próprio Astra**, e que o verdadeiro causador do Eclipse é **Kreka, o Kraken das Profundezas**).  
 > **Documento Mestre de Narrativa, Progressão, Core Loop e Sistemas**  
 > **Público-alvo:** Crianças e jovens estudantes (6 a 14 anos)  
 > **Gênero:** Cozy RPG 2D Educativo / Aventura de Dragões / Programação em Blocos para **Lua**  
@@ -46,8 +46,9 @@ flowchart TD
     I1["Ato 1: Ilha Lua (Vila, Floresta & Costa)"] --> I2["Ato 2: Ilha Glacial (Pico dos Icebergs)"]
     I2 --> I3["Ato 3: Ilha Vulcânica (Forja de Magma)"]
     I3 --> I4["Ato 4: Ilha da Tempestade (Arquipélago dos Trovões)"]
-    I4 --> I5["Ato 5: Santuário Lunar (Despertar de Astra)"]
-    I5 --> END["Endgame Cozy & Multiplayer (Casa, Loja, 100% Grimório & Dragonpédia)"]
+    I4 --> I5["Ato 5: Altar da Lua (Plot Twist & Despertar de Astra)"]
+    I5 --> BOSS["Batalha Final: Arena dos 8 Pilares vs. Kreka"]
+    BOSS --> END["Endgame: Guardião da Lua Plena (Casa Modular, 100% Grimório, Side Quests & Co-op)"]
 ```
 
 - **Grimório Lua:** Registro visual de todos os conceitos dominados (Variáveis, Condicionais, Loops, Listas, Funções e Eventos) — sincronizado com o Portal dos Pais.
@@ -64,14 +65,18 @@ Há muito tempo, o **Arquipélago Lunar** vivia em equilíbrio perfeito sob o br
 3. **Cristal de Magma** (Ilha Vulcânica — calor subterrâneo e forjas)
 4. **Cristal do Trovão** (Ilha da Tempestade — ventos, nuvens e chuvas)
 
-Nas lendas antigas do arquipélago, existe **Takuna** — um dragão-serpente marinho colossal, nascido nas profundezas do oceano, fascinado pela luz da Lua e conhecido por emergir das águas durante os eclipses para tentar **engoli-la**.
-
-Em uma noite de eclipse raro, **Takuna emergiu dos mares** e envolveu a Lua em sua sombra, desencadeando o **Eclipse de Código**:
+### A Lenda Contada no Início (Prólogo)
+Segundo as antigas pinturas rupestres do arquipélago, o colossal **Dragão Lunar Takuna** teria engolido a Lua, lançando o **Eclipse de Código** e violentas tempestades sobre as quatro ilhas:
 - Sem o brilho pleno da Lua para manter as linhas do Código Ancestral em ordem, os **4 Cristais Elementais** entraram em desequilíbrio, isolando as rotas marítimas e aéreas entre as ilhas.
-- **Astra** usou o resto de sua energia estelar para impedir que Takuna engolisse a Lua por completo, mas acabou entrando em sono profundo no **Santuário Lunar**.
+- **Astra**, o Guardião da Lua, caiu em sono profundo no **Altar da Lua** ao norte da Ilha Lua.
 - Os **dragões selvagens** das ilhas elementais ficaram sobrecarregados pela energia do eclipse: agitados, confusos e territoriais, congelando portos, rachando estradas com magma e disparando raios sem parar.
 
-**O papel do jogador:** Você é o novo **Aprendiz de Código** que acaba de desembarcar na **Ilha Lua**. Com a ajuda dos **9 Mestres da Vila**, dos **8 Heróis Batedores** e da sua equipe de dragões companheiros, você vai aprender a linguagem **Lua** passo a passo, reconstruir a vila, navegar e voar até cada ilha elemental, acalmar os dragões em **Duelos de Sintonia**, restaurar os 4 Cristais, despertar **Astra** e encerrar o **Eclipse de Takuna** para devolver a luz da Lua ao arquipélago.
+### O Plot Twist (Ato 5 — A Verdade das Pinturas Rupestres)
+Ao longo da jornada, pistas sutis (como os comentários de **Luna, a Mística Lunar** sobre um pedaço escondido nas pinturas rupestres) preparam a grande revelação. Quando o jogador restaura os 4 Cristais e executa o **Script Mestre da Lua Plena** no Altar da Lua, a verdade vem à tona:
+- **Takuna e Astra são o mesmo dragão!** "Takuna" era o nome que os antigos deram a Astra, que sempre protegeu a Lua — nunca a engoliu.
+- O verdadeiro culpado pelo Eclipse de Código e pelo ataque ao barco do jogador na tempestade inicial é **Kreka, o Kraken das Profundezas**, que aguarda em um anel de **oito pilares** no mar ao norte da Ilha Lua.
+
+**O papel do jogador:** Você é o novo **Aprendiz de Código** que sobreviveu à tempestade e desembarcou na **Ilha Lua**. Com a ajuda dos **9 Mestres da Vila**, dos **8 Heróis Batedores** e da sua equipe de dragões companheiros, você aprende a linguagem **Lua** passo a passo, reconstrói a vila, navega com o **Baleio** até cada ilha elemental, acalma os dragões em **Duelos de Sintonia**, restaura os 4 Cristais, desperta **Astra**, descobre a inocência de Takuna e voa com Astra para derrotar **Kreka** e devolver a Lua Plena ao arquipélago.
 
 ---
 
@@ -230,20 +235,48 @@ Os 8 heróis aparecem respeitando o ciclo **Dia / Noite** (`DayNightSystem`), da
 
 ---
 
-### Ato 5 — Clímax: O Fim do Eclipse de Takuna & Despertar de Astra (Endgame)
-> **Local:** Ruínas Elevadas no centro/norte da **Ilha Lua**, acessíveis agora com voo de alta altitude ou ponte completa.  
-> **Mentores:** **Mestre Casco**, **Dr. Arquimedes**, **Merlin & Luna** (especialmente brilhante à noite).
+### Ato 5 — Clímax: A Revelação de Takuna, Despertar de Astra & Batalha Final contra Kreka
+> **Locais:** **Altar da Lua** (`struct_lunar_altar`) no norte da Ilha Lua e **Anel dos 8 Pilares** no mar ao norte do Altar (`KrekaRing.js` / `KrekaArena.js`).  
+> **Mentores:** **Mestre Casco**, **Dr. Arquimedes**, **Merlin & Luna**.
 
-1. **Altar dos 4 Cristais:** O jogador encaixa os Cristais de **Harmonia, Gelo, Magma e Trovão**, enquanto a silhueta colossal de **Takuna** cruza o mar ao redor da ilha tentando completar o eclipse.
-2. **O Desafio Final de Lua (Script Mestre da Lua Plena):**
-   - Um desafio integrador no Estúdio de Código que reúne tudo o que a criança aprendeu: **variável** (lista dos 4 cristais) + **laço `para`** (ativar cada cristal em ressonância) + **condicional `se`** (checar a sintonia lunar) + **função** (`restaurar_lua("astra")`).
-3. **O Despertar de Astra (`dragon_mythic_lua`) e a Paz com Takuna:**
-   - O código executa em um feixe de luz estelar que atravessa o céu; **Astra, o Dragão Guardião da Lua** desperta, devolve o brilho pleno à Lua e acalma **Takuna**, que mergulha pacificamente de volta às profundezas do oceano (assim como na tradição dos antigos povos que faziam som e luz para espantar o eclipse sem destruir a criatura mítica).
-   - **Astra** reconhece o jogador como **Guardião do Código Lunar** e se junta à sua equipe com voo supremo e travessia total.
-4. **Endgame Cozy & Multiplayer:**
-   - Evoluir a moradia até a **Casa Pequena de Enxaimel** (e futuras expansões), decorar livremente toda a Ilha Lua.
-   - Completar **100% do Grimório Lua** (todas as 41 lições + desafios bônus) e **100% da Dragonpédia** (10 espécies, escolhendo treinar ou **libertar na natureza** por sementes/itens raros).
-   - Visitar amigos no multiplayer, exibir roupas raras do Ateliê do Cromos e voar em grupo pelos céus do arquipélago.
+1. **O 4º Cristal — Retorno à Ilha Lua e Duelo contra Terran:**
+   - A ressonância dos 3 Cristais Elementais (Gelo, Magma e Trovão) desperta **Terran, o Guardião da Rocha** na Ilha Lua.
+   - Ao acalmá-lo em um Duelo de Sintonia, o jogador conquista o **Cristal da Harmonia (4/4)** e vê a silhueta colossal de Takuna nadando sob as águas ao norte do Altar (`EclipseWorldFX.js`).
+2. **Altar dos 4 Cristais & O Plot Twist:**
+   - No **Altar da Lua**, o jogador encaixa os 4 Cristais nos pedestais (os 4 orbes acendem fisicamente ao redor do altar e a aura do Eclipse vai clareando de 0/4 a 4/4).
+   - Ao ativar o **Script da Lua Plena** no Altar, um feixe de luz lunar atravessa os céus e **Mestre Casco** revela o segredo das pinturas rupestres: **Takuna é o nome ancestral de Astra**, que sempre protegeu a Lua — quem lançou o Eclipse e atacou o barco do jogador na tempestade foi **Kreka, o Kraken das Profundezas**!
+   - **Astra (`dragon_mythic_lua`)** desperta e entra imediatamente na equipe do jogador com voo supremo.
+3. **Batalha Final — Arena dos 8 Pilares contra Kreka (`KrekaArena.js`):**
+   - Enquanto `krekaDefeated` for `false`, os 9 Mestres alertam que Kreka ainda ronda o arquipélago e o objetivo aponta para a **Arena de Kreka** no mar ao norte do Altar.
+   - O jogador voa montado em **Astra** até o octógono dos oito pilares e pressiona **`R`** (ou clica na arena) para iniciar o confronto aéreo.
+   - **Controles:** `WASD`/Setas (ou arrastar no toque/mouse) para voar dentro do octógono; `Espaço` para disparar no alvo mais próximo ou clicar para mirar com precisão. Astra possui **15 HP** (com curta invulnerabilidade após dano e botão *"Tentar novamente"* em caso de derrota).
+   - **Fase 1 — Os 8 Tentáculos:** O jogador precisa derrubar os **8 tentáculos** (5 HP cada) distribuídos ao redor da arena, cada um com padrão próprio telegrafado no chão:
+     - `impacto` (golpe em área circular grande, dano 2)
+     - `abissal` (projéteis energéticos perseguidores, dano 2)
+     - `varredura` (faixa horizontal atravessando a arena, dano 1)
+     - `captura` (área circular que causa dano 1 e prende o jogador por 1s)
+   - **Fase 2 — Fúria Abissal (Cabeça de Kreka):** Com os 8 tentáculos derrotados, os projéteis são limpos e a cabeça de **Kreka** (26 HP) entra em **Fúria Abissal**, alternando disparos direcionados e **ondas de choque circulares expansivas**. Mirar/clicar diretamente na **runa brilhante** da cabeça causa **dano dobrado (crítico)**.
+   - **Vitória:** Ao zerar o HP de Kreka, o kraken afunda nas profundezas (*"Kreka afundou! A Lua Plena voltou a brilhar."*), o jogo salva automaticamente (`krekaDefeated = true`), a aura do Altar muda permanentemente para a luz da Lua Plena e todos os 9 Mestres passam a celebrar a paz (com **Dr. Arquimedes** reescrevendo os registros da Academia para eternizar a inocência de Takuna/Astra).
+
+---
+
+### Endgame — "Guardião da Lua Plena" (Pós-Kreka)
+Após derrotar Kreka, o objetivo permanente muda para **Campanha Concluída — Guardião da Lua Plena**, o mar ao norte fica em paz (*"O mar está em paz. Kreka foi derrotado!"*) e todo o arquipélago fica livre para exploração e criatividade:
+
+1. **Exploração Livre com Astra:** Voar livremente com **Astra** (e todos os dragões) entre as 4 ilhas do overworld contínuo sem barreiras de progressão.
+2. **Casa Diorama 3D & Urbanismo da Ilha Lua (`IndoorSceneManager.js`):**
+   - Evoluir da tenda até a casa completa e **construir/expandir alas modulares** (Esquerda, Direita e Cima: cômodo pequeno `6×6` por 250 moedas → grande `10×8` por 400 moedas).
+   - Decorar livremente toda a Ilha Lua, praças, trilhas e interiores com a Bancada DIY e o Empório do Cromos.
+3. **100% Grimório Lua, Puzzles & Automação:**
+   - Concluir todas as **41 lições Lua** dos 9 Mestres no Grimório.
+   - Completar todos os **Puzzles Programáveis de Dragão** nas ilhas elementais (*Ice Sliding*, *Move Boulders* e *Connect Lightning*) buscando as **Estrelas de Eficiência** (`LuaDragonPuzzleManager.js`).
+   - Programar rotinas em Lua na **Horta da Flora** (`FarmLuaAutomationUI.js`) para plantar, regar e colher automaticamente os 18 canteiros.
+4. **100% Dragonpédia, 8 Side Quests & Arena de Duelos:**
+   - Colecionar, evoluir (desbloqueando skills nos níveis 1, 3, 6 e 12) e treinar as **10 espécies oficiais de dragões**.
+   - Concluir as **8 Side Quests dos Heróis** (4 diurnas + 4 noturnas), incluindo a missão *"Lenda de Takuna"* de **Luna** que desbloqueia o exclusivo **Manto Lunar de Astra**, e desafiar qualquer um dos 8 heróis para revanches na arena (cooldown de 90s).
+5. **Colecionismo no Empório do Cromos & Multiplayer Co-op P2P:**
+   - Desbloquear todo o guarda-roupa, paletas e itens decorativos no **Empório & Ateliê do Cromos**.
+   - Convidar até 3 amigos via **Código de Amigo (`XXX-XXX`)** no Multiplayer P2P WebRTC (`P2PManager.js`) para construir na ilha do host, visitar interiores e voar juntos pelos céus do arquipélago.
 
 ---
 
@@ -331,15 +364,17 @@ Localizada na Praça Central da **Ilha Lua** e operada por **Cromos, o Tecelão 
 
 ---
 
-## 7. Mapeamento Técnico: O que Já Existe vs. Próximos Passos
+## 7. Mapeamento Técnico: Status Atual no Código
 
-| Sistema / Recurso | Status Atual no Código | O que Precisa para Completar este Walkthrough |
+| Sistema / Recurso | Status Atual no Código | Referência Principal |
 | :--- | :--- | :--- |
-| **9 NPCs + 8 Heróis + IA de Passeio** | Pronto (`CharacterRegistry.js`, `NPCManager.js`) | Distribuir âncoras/instâncias por ilha quando o sistema multi-ilha entrar. |
-| **41 Lições Lua + Estúdio de Blocos** | Pronto (`BlocklyLuaSystem.js`, `ScratchBlockEngine.js`) | Fazer missões-chave (ex.: ponte, ninho, comporta de lava) aplicarem efeito direto no `TileMap` ao vivo. |
-| **10 Dragões + 4 Skills + Voo + Reverse Hatch** | Pronto (`DragonManager.js`) | Adicionar tabela de vantagem elemental simples e fluxo visual de re-incubação do Ovo Protetor. |
-| **Desmaio do Jogador a Pé + Fade-Out → Spawn** | **Novo** | Adicionar HP/Energia do `Player` quando `!player.isMounted`, dano de dragões selvagens, overlay de fade-out e teleporte ao spawn da Ilha Lua. |
-| **Remoção do AP** | **Ajuste** | Remover checagens/textos de AP de `DayNightSystem.js`, `CraftingSystem.js` e HUD (mantendo o relógio Dia/Noite intacto). |
-| **Unificação de Inventário e Coleta Real** | **Ajuste** | Conectar `CraftingSystem.js` diretamente ao `InventorySystem.js` e ativar coleta real ao usar Pá, Machado, Picareta, Regador, Vara e Rede. |
-| **Loja do Cromos (Roupas + Materiais)** | **Novo** | Criar modal Animal Island UI da Loja ligado ao `gold_coin`, `AvatarConfig.js` e `InventorySystem.js`. |
-| **Multi-Ilhas (Glacial, Vulcânica, Tempestade)** | **Novo** | Criar presets de mapa JSON + sistema de viagem via Balsa do Barnabé (ou voo) com transição de cena e shaders de bioma (neve, magma, chuva/raios). |
+| **Campanha 5 Atos + Plot Twist (Takuna = Astra) + 8 Side Quests** | **Implementado** | `StoryProgressionManager.js`, `StoryNarrativeScript.js`, `EclipseWorldFX.js` |
+| **Batalha Final contra Kreka (8 Tentáculos + Fúria Abissal)** | **Implementado** | `KrekaArena.js`, `KrekaRing.js`, `main.js` |
+| **9 NPCs Mestres + 8 Heróis (Dia/Noite) + Saudações Reativas** | **Implementado** | `CharacterRegistry.js`, `NPCManager.js`, `DayNightSystem.js` |
+| **41 Lições Lua + Live World Executor + Puzzles + Automação Horta** | **Implementado** | `BlocklyLuaSystem.js`, `ScratchBlockEngine.js`, `LiveLuaWorldExecutor.js`, `LuaDragonPuzzleManager.js`, `FarmLuaAutomationUI.js` |
+| **10 Dragões + 4 Skills + Voo + Reverse Hatch + Arena de Duelos** | **Implementado** | `DragonManager.js`, `BattleArenaManager.js` |
+| **Dano na Roupa (`intact` → `torn` → `undressed`) + Desmaio** | **Implementado** | `Player.js`, `main.js` |
+| **Remoção do AP + Desbloqueio Progressivo de HUD** | **Implementado** | `FeatureUnlockManager.js`, `DayNightSystem.js` |
+| **Empório & Ateliê do Cromos (4 Abas + Anti-Softlock)** | **Implementado** | `CromosShopModal.js`, `CharacterCreatorAssets.js` |
+| **Overworld Contínuo (4 Ilhas) + Barreira do Baleio + Interiores 3D** | **Implementado** | `OceanWhaleGuardian.js`, `IndoorSceneManager.js`, `BiomeWeatherController.js` |
+| **Horta da Flora (18 Canteiros, 4 Cultivos) + Multiplayer P2P** | **Implementado** | `FarmingSystem.js`, `P2PManager.js` |

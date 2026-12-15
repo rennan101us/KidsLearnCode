@@ -11,7 +11,6 @@ const noseVariants = [
   ['Triângulo suave', 'M-5 0Q-5 -2 -3 -2H3Q5 -2 5 0L2 4Q0 6 -2 4Z', 'M-3 -4Q2 -4 6 0Q7 2 4 4L-3 4Z', 'M-3 -1Q0 -2 3 -1L1 1H-2Z', 'M-1 -2Q2 -2 4 0L-1 1Z'],
   ['Arrebitado', 'M-5 1Q-3 3 -2 -1Q0 -4 2 -1Q3 3 5 1Q5 5 0 5Q-5 5 -5 1Z', 'M-3 -5Q-1 -1 2 -1Q5 -1 6 -4Q8 -3 7 0Q6 4 2 4Q-1 4 -3 2Z', 'M-2 0Q0 -2 2 0Q0 2 -2 0Z', 'M2 0Q4 0 6 -2Q6 1 3 2Z'],
   ['Oval largo', 'M-7 1Q-7 -2 0 -2Q7 -2 7 1Q7 5 0 5Q-7 5 -7 1Z', 'M-3 -3Q2 -4 5 -2Q8 0 6 3Q3 6 -3 4Z', 'M-4 0Q0 -2 3 0Q0 2 -4 1Z', 'M0 -2Q3 -3 5 -1Q5 1 1 0Z'],
-  ['Coração', 'M0 -1Q-4 -6 -6 -2Q-8 1 0 6Q8 1 6 -2Q4 -6 0 -1Z', 'M-3 -3Q0 -5 2 -2Q6 -6 7 -1Q8 2 2 5L-3 3Z', 'M-5 -1Q-4 -3 -2 -2L-3 0Z', 'M3 -2Q5 -4 5 -1L4 0Z'],
   ['Pinguinho', 'M0 -2Q3 -2 3 1Q3 4 0 4Q-3 4 -3 1Q-3 -2 0 -2Z', 'M-2 -2Q3 -3 4 0Q5 3 2 4L-2 3Z', 'M-1 -1Q1 -2 1 0Q0 1 -1 0Z', 'M0 -1Q2 -2 2 0Q1 1 0 0Z'],
   ['Ponte reta', 'M-1 -7Q0 -8 1 -7L3 2Q3 5 0 5Q-3 5 -3 2Z', 'M-3 -8Q-1 -8 0 -6L6 0Q8 3 4 4L-3 4Z', 'M-1 -5H0L1 0H-1Z', 'M-1 -5L4 0L1 -1L-1 -3Z'],
   ['Pontinha curva', 'M-2 -6Q2 -7 2 -2Q2 0 4 1Q5 5 1 6Q-3 6 -3 2Q0 0 -2 -6Z', 'M-3 -7Q3 -7 5 -3Q9 3 4 6Q1 7 0 4Q4 4 3 0Q1 -3 -3 -3Z', 'M0 -4Q1 -2 0 0L-1 -2Z', 'M0 -5Q4 -4 5 -1L3 -2Z'],
@@ -232,8 +231,7 @@ const fields = {
     ...islandHairColors.map(([name]) => name),
   ],
   eyes: [
-    'Olhos', 'Redondos', 'Semicerrados', 'Arcos', 'Amendoados',
-    'Cílios', 'Rímel gótico', 'Brilho de estrela', 'Ovais',
+    'Olhos', 'Redondos', 'Semicerrados', 'Arcos', 'Brilho de estrela',
     'Redondos miúdos', 'Redondos surpresos', 'Íris grandes',
     'Brilho duplo', 'Redondos com cílios',
   ],
@@ -1101,7 +1099,7 @@ function headParts(cfg, side, back, blink, m, isolated) {
   const closed = blink || cfg.eyes === 2
   const eye = (i) => {
     const irisX = side ? 3 : -i * 1.2
-    const round = roundEyeVariants[cfg.eyes - 8]
+    const round = roundEyeVariants[cfg.eyes - 4]
     if (round) {
       const edge = round.radius - 1
       const outerLashes = mirror(side ? -1 : i,
@@ -1122,34 +1120,11 @@ function headParts(cfg, side, back, blink, m, isolated) {
     }
     const iris = dot(irisX, 0, 6, m.iris)
     const lid = 'M-9 1Q0 -12 9 1'
-    const goth = cfg.eyes === 5
-    const makeup = goth ? '#291a31' : ink
-    const outer = (art) => mirror(side ? -1 : i, art)
-    const lashes = cfg.eyes === 4
-      ? outer(line('M7 -3q4 -1 5 -5M8 -1q4 0 6 -3', makeup, 1.6))
-      : goth
-        ? outer(path(makeup, 'M6 -3Q11 -5 14 -10Q14 -2 9 2L6 3Z') +
-            line('M8 2l4 3M6 4l2 3', makeup, 1.4))
-        : ''
-    if (closed) return line(lid, makeup, goth ? 3.1 : 2.6) + lashes
+    if (closed) return line(lid, ink, 2.6)
 
-    if (cfg.eyes >= 3 && cfg.eyes <= 5) {
-      const squint = goth ? 'M-11 -2Q0 -11 11 -2Q5 8 0 8Q-6 8 -11 -2Z'
-        : 'M-11 0Q0 -15 11 0Q0 14 -11 0Z'
-      const white = goth ? 'M-9 -1Q0 -7 9 -1Q4 6 0 6Q-5 6 -9 -1Z'
-        : 'M-9.5 0Q0 -12 9.5 0Q0 11 -9.5 0Z'
-      return path(makeup, squint) + path(m.white, white) +
-        dot(irisX, 0, goth ? 4 : 4.8, m.iris) +
-        dot(irisX - 1.4, -1.8, 1.1, '#fff7df') + lashes
-    }
-    if (cfg.eyes === 6)
+    if (cfg.eyes === 3)
       return dot(0, 0, 10, ink) + dot(0, 0, 8.6, m.white) + iris +
         move(irisX, -0.5, path('#fff3bb', 'M0 -5Q1 -1 5 0Q1 1 0 5Q-1 1 -5 0Q-1 -1 0 -5Z'))
-    if (cfg.eyes === 7)
-      return path(ink, 'M-8 0C-8 -15 8 -15 8 0S-8 15 -8 0Z') +
-        path(m.white, 'M-6.5 0C-6.5 -12 6.5 -12 6.5 0S-6.5 12 -6.5 0Z') +
-        dot(side ? 1.9 : irisX, 1.2, 4.8, m.iris) +
-        dot(side ? 0.7 : irisX - 1.2, -0.9, 1.3, '#fff7df')
 
     const open =
       cfg.eyes === 1

@@ -106,7 +106,7 @@ function buildAnimalIslandWrapper({ pageTitle, headerSubtitle, heading, bodyHtml
           <tr>
             <td align="center" style="background-color: #19c8b9; background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
               <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.8px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);">
-                Kids Learn Code
+                Takuna
               </h1>
               <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6; letter-spacing: 0.4px;">
                 ${escapeHtml(headerSubtitle)}
@@ -120,14 +120,14 @@ function buildAnimalIslandWrapper({ pageTitle, headerSubtitle, heading, bodyHtml
               </h2>
               ${bodyHtml}
               <p style="margin: 24px 0 0 0; font-size: 12px; color: #8a7b66; line-height: 1.5;">
-                ${escapeHtml(footerNote || 'Se você não solicitou esta ação no Kids Learn Code, pode desconsiderar esta mensagem com segurança.')}
+                ${escapeHtml(footerNote || 'Se você não solicitou esta ação no Takuna, pode desconsiderar esta mensagem com segurança.')}
               </p>
             </td>
           </tr>
           <tr>
             <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
               <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
-                Kids Learn Code &bull; Plataforma Educacional de Programação em Jogos 2D
+                Takuna &bull; Plataforma Educacional de Programação em Jogos 2D
               </p>
             </td>
           </tr>
@@ -151,14 +151,14 @@ function buildEmailTemplate(type, payload = {}) {
 
     if (isMinor) {
       return {
-        subject: `Autorização de Acesso — ${payload.childName || 'Menor de Idade'} no Kids Learn Code (ECA)`,
+        subject: `Autorização de Acesso — ${payload.childName || 'Menor de Idade'} no Takuna (ECA)`,
         html: buildAnimalIslandWrapper({
-          pageTitle: 'Kids Learn Code - Autorização do Responsável Legal',
+          pageTitle: 'Takuna - Autorização do Responsável Legal',
           headerSubtitle: 'Autorização de Acesso de Menor de Idade',
           heading: 'Olá, Pai, Mãe ou Responsável Legal!',
           bodyHtml: `
             <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-              Um cadastro foi iniciado para <strong>${childName}</strong> (${childEmail}) jogar o <strong>Kids Learn Code</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
+              Um cadastro foi iniciado para <strong>${childName}</strong> (${childEmail}) jogar o <strong>Takuna</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
             </p>
             <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
               Em cumprimento ao <strong>Estatuto da Criança e do Adolescente (ECA - Lei Federal 8.069/90)</strong> e à <strong>LGPD</strong>, clique no botão abaixo para confirmar seu e-mail e realizar a verificação segura de responsável (conferência privada de documento + reconhecimento facial):
@@ -191,11 +191,11 @@ function buildEmailTemplate(type, payload = {}) {
           `
         }),
         text: [
-          'Kids Learn Code — Ilha Lua',
+          'Takuna — Ilha Lua',
           'Autorização de Acesso de Menor de Idade (ECA - Lei 8.069/90)',
           '',
           'Olá, Pai, Mãe ou Responsável Legal!',
-          `Um cadastro foi iniciado para ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) na plataforma educacional Kids Learn Code (Ilha Lua).`,
+          `Um cadastro foi iniciado para ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) na plataforma educacional Takuna (Ilha Lua).`,
           '',
           'Para confirmar seu e-mail e concluir a verificação parental (documento + reconhecimento facial), abra o link abaixo (válido por 24 horas):',
           payload.verifyUrl || appOrigin,
@@ -209,14 +209,14 @@ function buildEmailTemplate(type, payload = {}) {
     }
 
     return {
-      subject: 'Ative seu Passaporte da Ilha Lua — Kids Learn Code',
+      subject: 'Ative seu Passaporte da Ilha Lua — Takuna',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Kids Learn Code - Confirmação de E-mail',
+        pageTitle: 'Takuna - Confirmação de E-mail',
         headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
         heading: 'Bem-vindo(a) à Ilha, Aventureiro(a)!',
         bodyHtml: `
           <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Seu cadastro no jogo <strong>Kids Learn Code</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso à <strong>Ilha Lua</strong>, confirme o seu endereço de e-mail clicando no botão abaixo:
+            Seu cadastro no jogo <strong>Takuna</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso à <strong>Ilha Lua</strong>, confirme o seu endereço de e-mail clicando no botão abaixo:
           </p>
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
             <tr>
@@ -243,11 +243,11 @@ function buildEmailTemplate(type, payload = {}) {
         `
       }),
       text: [
-        'Kids Learn Code — Ilha Lua',
+        'Takuna — Ilha Lua',
         'Ative seu Passaporte da Ilha Lua',
         '',
         'Bem-vindo(a) à Ilha, Aventureiro(a)!',
-        'Seu cadastro no Kids Learn Code foi recebido com sucesso. Para confirmar seu e-mail e ativar sua conta, acesse o link abaixo (válido por 24 horas):',
+        'Seu cadastro no Takuna foi recebido com sucesso. Para confirmar seu e-mail e ativar sua conta, acesse o link abaixo (válido por 24 horas):',
         payload.verifyUrl || appOrigin,
         '',
         'Se você não solicitou a criação desta conta, pode desconsiderar esta mensagem.'
@@ -262,12 +262,12 @@ function buildEmailTemplate(type, payload = {}) {
     return {
       subject: `Portal dos Pais — Acesso de ${payload.childName || 'seu filho(a)'} na Ilha Lua`,
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Kids Learn Code - Portal dos Pais',
+        pageTitle: 'Takuna - Portal dos Pais',
         headerSubtitle: 'Portal dos Pais • ECA (Lei 8.069/90)',
         heading: 'Autorização Parental Necessária',
         bodyHtml: `
           <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>Kids Learn Code (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
+            Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>Takuna (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
           </p>
           <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
             Conforme o ECA (Lei 8.069/90), acesse o Portal dos Pais abaixo para concluir a aprovação (documento com foto e reconhecimento facial), acompanhar o progresso pedagógico e configurar o limite diário de uso:
@@ -287,7 +287,7 @@ function buildEmailTemplate(type, payload = {}) {
         `
       }),
       text: [
-        'Kids Learn Code — Portal dos Pais',
+        'Takuna — Portal dos Pais',
         `Olá! ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) informou seu e-mail como responsável legal.`,
         `Acesse o Portal dos Pais: ${payload.portalUrl || `${appOrigin}/parent-portal.html`}`
       ].join('\n')
@@ -299,9 +299,9 @@ function buildEmailTemplate(type, payload = {}) {
     const childEmail = escapeHtml(payload.childEmail || '');
     const billingId = escapeHtml(payload.billingId || 'PIX');
     return {
-      subject: 'Recibo de Pagamento — Kids Learn Code (Ilha Lua)',
+      subject: 'Recibo de Pagamento — Takuna (Ilha Lua)',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Kids Learn Code - Recibo de Pagamento',
+        pageTitle: 'Takuna - Recibo de Pagamento',
         headerSubtitle: 'Ilha Lua • Confirmação de Pagamento',
         heading: 'Pagamento Confirmado!',
         bodyHtml: `
@@ -322,7 +322,7 @@ function buildEmailTemplate(type, payload = {}) {
           </p>
         `
       }),
-      text: `Pagamento confirmado no Kids Learn Code.\nConta: ${payload.childEmail || ''}\nValor: ${payload.amountFormatted || 'R$ 29,90'}\nReferência: ${payload.billingId || 'PIX'}`
+      text: `Pagamento confirmado no Takuna.\nConta: ${payload.childEmail || ''}\nValor: ${payload.amountFormatted || 'R$ 29,90'}\nReferência: ${payload.billingId || 'PIX'}`
     };
   }
 
@@ -331,12 +331,12 @@ function buildEmailTemplate(type, payload = {}) {
     return {
       subject: 'Seu Passaporte da Ilha Lua foi Autorizado!',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Kids Learn Code - Passaporte Autorizado',
+        pageTitle: 'Takuna - Passaporte Autorizado',
         headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
         heading: `Tudo pronto, ${payload.childName || 'Aventureiro'}!`,
         bodyHtml: `
           <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Sua conta na <strong>Ilha Lua (Kids Learn Code)</strong> foi autorizada e ativada! Agora você já pode entrar na ilha, explorar e completar os desafios de programação.
+            Sua conta na <strong>Ilha Lua (Takuna)</strong> foi autorizada e ativada! Agora você já pode entrar na ilha, explorar e completar os desafios de programação.
           </p>
           <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
             <tr>
@@ -349,7 +349,7 @@ function buildEmailTemplate(type, payload = {}) {
           </table>
         `
       }),
-      text: `Tudo pronto, ${payload.childName || 'Aventureiro'}! Sua conta no Kids Learn Code foi autorizada. Acesse: ${payload.gameUrl || appOrigin}`
+      text: `Tudo pronto, ${payload.childName || 'Aventureiro'}! Sua conta no Takuna foi autorizada. Acesse: ${payload.gameUrl || appOrigin}`
     };
   }
 
@@ -360,9 +360,9 @@ function parseFromHeader(rawFrom) {
   const str = String(rawFrom || '').trim();
   const match = str.match(/^(.*)<([^>]+)>$/);
   if (match) {
-    return { name: match[1].trim().replace(/^"|"$/g, '') || 'Kids Learn Code', email: match[2].trim() };
+    return { name: match[1].trim().replace(/^"|"$/g, '') || 'Takuna', email: match[2].trim() };
   }
-  return { name: 'Kids Learn Code', email: str };
+  return { name: 'Takuna', email: str };
 }
 
 async function sendViaResend({ to, subject, html, text }) {
@@ -416,7 +416,7 @@ async function sendViaBrevo({ to, subject, html, text }) {
   if (!apiKey) return { attempted: false };
 
   const sender = parseFromHeader(
-    process.env.BREVO_FROM_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER || 'Kids Learn Code <no-reply@kidslearncode.com.br>'
+    process.env.BREVO_FROM_EMAIL || process.env.SMTP_FROM || process.env.SMTP_USER || 'Takuna <no-reply@kidslearncode.com.br>'
   );
 
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -460,7 +460,7 @@ async function sendViaSmtp({ to, subject, html, text }) {
 
   const port = Number(process.env.SMTP_PORT || 587);
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
-  const from = (process.env.SMTP_FROM || `Kids Learn Code <${user}>`).trim();
+  const from = (process.env.SMTP_FROM || `Takuna <${user}>`).trim();
 
   const transporter = nodemailer.createTransport({
     host,

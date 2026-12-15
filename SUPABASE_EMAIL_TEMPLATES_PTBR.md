@@ -1,6 +1,6 @@
-# Modelos de E-mail do Supabase em PT-BR (Kids Learn Code - Ilha Lua)
+# Modelos de E-mail do Supabase em PT-BR (Takuna - Ilha Lua)
 
-Este documento contém os modelos de e-mail prontos para configuração no painel do **Supabase** (**Authentication -> Email Templates**), com layout responsivo acolhedor no padrão visual da **Ilha Lua (Kids Learn Code)** e em total conformidade com a legislação brasileira (**ECA - Lei 8.069/90** e **LGPD**).
+Este documento contém os modelos de e-mail prontos para configuração no painel do **Supabase** (**Authentication -> Email Templates**), com layout responsivo acolhedor no padrão visual da **Ilha Lua (Takuna)** e em total conformidade com a legislação brasileira (**ECA - Lei 8.069/90** e **LGPD**).
 
 ---
 
@@ -8,7 +8,7 @@ Este documento contém os modelos de e-mail prontos para configuração no paine
 
 ### Assunto do E-mail (Subject):
 ```text
-Ative seu Passaporte da Ilha Lua - Kids Learn Code
+Ative seu Passaporte da Ilha Lua - Takuna
 ```
 
 ### Código HTML do Template:
@@ -18,7 +18,7 @@ Ative seu Passaporte da Ilha Lua - Kids Learn Code
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kids Learn Code - Confirmação de E-mail</title>
+  <title>Takuna - Confirmação de E-mail</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', Arial, sans-serif; color: #794f27;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 40px 10px;">
@@ -31,7 +31,7 @@ Ative seu Passaporte da Ilha Lua - Kids Learn Code
           <tr>
             <td align="center" style="background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
               <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.25);">
-                Kids Learn Code
+                Takuna
               </h1>
               <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6; letter-spacing: 0.5px;">
                 Ilha Lua &bull; Aventura, Construção e Programação
@@ -47,7 +47,7 @@ Ative seu Passaporte da Ilha Lua - Kids Learn Code
               </h2>
               
               <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-                Seu cadastro no jogo <strong>Kids Learn Code</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso ilimitado à Ilha Lua, confirme o seu endereço de e-mail clicando no botão abaixo:
+                Seu cadastro no jogo <strong>Takuna</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso ilimitado à Ilha Lua, confirme o seu endereço de e-mail clicando no botão abaixo:
               </p>
 
               <!-- Botão 3D Tátil Animal Island UI -->
@@ -73,7 +73,7 @@ Ative seu Passaporte da Ilha Lua - Kids Learn Code
               </table>
 
               <p style="margin: 24px 0 0 0; font-size: 12px; color: #9f927d; line-height: 1.4;">
-                Se você não solicitou a criação desta conta no jogo Kids Learn Code, por favor desconsidere este e-mail.
+                Se você não solicitou a criação desta conta no jogo Takuna, por favor desconsidere este e-mail.
               </p>
             </td>
           </tr>
@@ -82,7 +82,7 @@ Ative seu Passaporte da Ilha Lua - Kids Learn Code
           <tr>
             <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
               <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
-                Kids Learn Code &bull; Plataforma Educacional de Programação em Jogos 2D
+                Takuna &bull; Plataforma Educacional de Programação em Jogos 2D
               </p>
             </td>
           </tr>
@@ -103,7 +103,7 @@ Se você utilizar um template específico para autorização de menores:
 
 ### Assunto do E-mail (Subject):
 ```text
-Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
+Autorização de Acesso - Takuna (ECA - Lei 8.069/90)
 ```
 
 ### Código HTML do Template:
@@ -113,7 +113,7 @@ Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kids Learn Code - Autorização do Responsável Legal</title>
+  <title>Takuna - Autorização do Responsável Legal</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', Arial, sans-serif; color: #794f27;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 40px 10px;">
@@ -125,7 +125,7 @@ Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
           <tr>
             <td align="center" style="background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
               <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 1px;">
-                Kids Learn Code
+                Takuna
               </h1>
               <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6;">
                 Autorização de Acesso de Menor de Idade
@@ -141,7 +141,7 @@ Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
               </h2>
               
               <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-                Um cadastro foi iniciado para jogar o <strong>Kids Learn Code</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
+                Um cadastro foi iniciado para jogar o <strong>Takuna</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
               </p>
 
               <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
@@ -169,7 +169,7 @@ Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
           <tr>
             <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
               <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
-                Kids Learn Code &bull; Ambiente 100% Seguro e Educativo para Crianças
+                Takuna &bull; Ambiente 100% Seguro e Educativo para Crianças
               </p>
             </td>
           </tr>
@@ -188,7 +188,7 @@ Autorização de Acesso - Kids Learn Code (ECA - Lei 8.069/90)
 
 ### Assunto do E-mail (Subject):
 ```text
-Recupere sua Senha da Ilha Lua - Kids Learn Code
+Recupere sua Senha da Ilha Lua - Takuna
 ```
 
 ### Código HTML do Template:
@@ -198,7 +198,7 @@ Recupere sua Senha da Ilha Lua - Kids Learn Code
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kids Learn Code - Redefinição de Senha</title>
+  <title>Takuna - Redefinição de Senha</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', Arial, sans-serif; color: #794f27;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 40px 10px;">
@@ -209,7 +209,7 @@ Recupere sua Senha da Ilha Lua - Kids Learn Code
           <tr>
             <td align="center" style="background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
               <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 1px;">
-                Kids Learn Code
+                Takuna
               </h1>
               <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6;">
                 Recuperação do Passaporte da Ilha
@@ -224,7 +224,7 @@ Recupere sua Senha da Ilha Lua - Kids Learn Code
               </h2>
               
               <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-                Recebemos um pedido para alterar a senha da sua conta no jogo <strong>Kids Learn Code</strong>. Clique no botão abaixo para escolher uma nova senha de acesso:
+                Recebemos um pedido para alterar a senha da sua conta no jogo <strong>Takuna</strong>. Clique no botão abaixo para escolher uma nova senha de acesso:
               </p>
 
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
@@ -246,7 +246,7 @@ Recupere sua Senha da Ilha Lua - Kids Learn Code
           <tr>
             <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
               <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
-                Kids Learn Code &bull; Aventura, Construção e Programação
+                Takuna &bull; Aventura, Construção e Programação
               </p>
             </td>
           </tr>
@@ -266,9 +266,9 @@ Recupere sua Senha da Ilha Lua - Kids Learn Code
 1. Acesse o painel do seu projeto no **[Supabase](https://supabase.com/dashboard)**.
 2. No menu lateral, clique em **Authentication -> Email Templates**.
 3. Na aba **Confirm signup**:
-   - Cole o assunto: `Ative seu Passaporte da Ilha Lua - Kids Learn Code`
+   - Cole o assunto: `Ative seu Passaporte da Ilha Lua - Takuna`
    - Cole o código HTML do **Item 1** acima.
 4. Na aba **Reset password**:
-   - Cole o assunto: `Recupere sua Senha da Ilha Lua - Kids Learn Code`
+   - Cole o assunto: `Recupere sua Senha da Ilha Lua - Takuna`
    - Cole o código HTML do **Item 3** acima.
 5. Clique em **Save** em cada aba para salvar as alterações.

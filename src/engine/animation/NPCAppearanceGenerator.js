@@ -489,36 +489,36 @@ export const MASTER_NPC_CONFIGS = {
 /**
  * Expressões faciais Arcos artesanais por personalidade (9 Mestres + 8 Heróis).
  * Índices conforme Arcos.js:
- * - eyes: 0 Redondos, 1 Semicerrados, 2 Arcos, 3 Amendoados, 4 Cílios, 5 Rímel gótico,
- *         6 Brilho de estrela, 7 Ovais, 8 Redondos miúdos, 9 Redondos surpresos,
- *         10 Íris grandes, 11 Brilho duplo, 12 Redondos com cílios
+ * - eyes: 0 Redondos, 1 Semicerrados, 2 Arcos, 3 Brilho de estrela,
+ *         4 Redondos miúdos, 5 Redondos surpresos, 6 Íris grandes,
+ *         7 Brilho duplo, 8 Redondos com cílios
  * - nose: 0 Arco, 1 Botão, 2 Botão brilhante, 3 Gota, 4 Triângulo suave, 5 Arrebitado,
- *         6 Oval largo, 7 Coração, 8 Pinguinho, 9 Ponte reta, 10 Pontinha curva
+ *         6 Oval largo, 7 Pinguinho, 8 Ponte reta, 9 Pontinha curva
  * - mouth: 0 Aberta, 1 Dentinho, 2 Dois dentes, 3 Sorriso, 4 Dentes afiados,
  *          5 Uma presa à mostra, 6 Duas presas à mostra, 7 Sorriso de canto
  * - cheek: 0 Risquinhos, 1 Sardas, 2 Lisas
  */
 const MASTER_ARCOS_FACES = {
   // === 9 MESTRES DA ILHA LUA ===
-  Bambu: { eyes: 10, nose: 4, mouth: 1, cheek: 1 },            // Engenheiro caloroso e entusiasmado
+  Bambu: { eyes: 6, nose: 4, mouth: 1, cheek: 1 },             // Engenheiro caloroso e entusiasmado
   Brutus: { eyes: 1, nose: 6, mouth: 7, cheek: 2 },            // Ferreiro durão, olhar firme e sorriso confiante
-  Flora: { eyes: 12, nose: 7, mouth: 3, cheek: 1 },            // Herbalista doce, cílios suaves, nariz coração e sardas
-  Barnabé: { eyes: 1, nose: 10, mouth: 3, cheek: 2 },          // Barqueiro experiente, calmo e acolhedor
-  Pingo: { eyes: 11, nose: 1, mouth: 2, cheek: 0 },            // Guia glacial animado, brilho nos olhos e bochechas rosadas
-  Cromos: { eyes: 6, nose: 5, mouth: 0, cheek: 0 },            // Tecelão de cores excêntrico com brilho de estrela
-  Kai: { eyes: 3, nose: 3, mouth: 4, cheek: 1 },               // Tubarão das ondas radical com sorriso de dentes afiados
-  'Dr. Arquimedes': { eyes: 8, nose: 9, mouth: 3, cheek: 2 },  // Grão-mestre acadêmico, observador e sereno
-  'Mestre Casco': { eyes: 2, nose: 10, mouth: 3, cheek: 0 },   // Guardião ancestral sereno, olhos em arco acolhedores
+  Flora: { eyes: 8, nose: 7, mouth: 3, cheek: 1 },             // Herbalista doce, cílios suaves, nariz pinguinho e sardas
+  Barnabé: { eyes: 1, nose: 9, mouth: 3, cheek: 2 },           // Barqueiro experiente, calmo e acolhedor
+  Pingo: { eyes: 7, nose: 1, mouth: 2, cheek: 0 },             // Guia glacial animado, brilho nos olhos e bochechas rosadas
+  Cromos: { eyes: 3, nose: 5, mouth: 0, cheek: 0 },            // Tecelão de cores excêntrico com brilho de estrela
+  Kai: { eyes: 1, nose: 3, mouth: 4, cheek: 1 },               // Tubarão das ondas radical com olhar confiante e dentes afiados
+  'Dr. Arquimedes': { eyes: 4, nose: 8, mouth: 3, cheek: 2 },  // Grão-mestre acadêmico, observador e sereno
+  'Mestre Casco': { eyes: 2, nose: 9, mouth: 3, cheek: 0 },    // Guardião ancestral sereno, olhos em arco acolhedores
 
   // === 8 HERÓIS DA ILHA LUA ===
-  Ragnar: { eyes: 3, nose: 9, mouth: 5, cheek: 2 },            // Caçador alfa feroz, olhar aguçado e presa à mostra
-  Lyra: { eyes: 4, nose: 5, mouth: 1, cheek: 1 },              // Rastreadora ágil e espirituosa com sardas
-  Vlad: { eyes: 5, nose: 9, mouth: 6, cheek: 2 },              // Andarilho noturno aristocrático, olhar gótico e duas presas
-  Carmilla: { eyes: 5, nose: 8, mouth: 6, cheek: 2 },          // Dama das sombras elegante, rímel gótico e duas presas
-  Zephyr: { eyes: 3, nose: 3, mouth: 7, cheek: 2 },            // Vigia dos ventos perspicaz com sorriso de canto
-  Astra: { eyes: 4, nose: 8, mouth: 3, cheek: 0 },             // Franco-atiradora precisa, calma e elegante
-  Merlin: { eyes: 7, nose: 4, mouth: 3, cheek: 2 },            // Arcanista contemplativo e misterioso
-  Luna: { eyes: 6, nose: 7, mouth: 5, cheek: 0 },              // Mística lunar travessa, brilho de estrela e presinha
+  Ragnar: { eyes: 1, nose: 8, mouth: 5, cheek: 2 },            // Caçador alfa feroz, olhar firme e presa à mostra
+  Lyra: { eyes: 8, nose: 5, mouth: 1, cheek: 1 },              // Rastreadora ágil e espirituosa com sardas
+  Vlad: { eyes: 1, nose: 8, mouth: 6, cheek: 2 },              // Andarilho noturno aristocrático, olhar sereno e duas presas
+  Carmilla: { eyes: 8, nose: 7, mouth: 6, cheek: 2 },          // Dama das sombras elegante, cílios marcantes e duas presas
+  Zephyr: { eyes: 4, nose: 3, mouth: 7, cheek: 2 },            // Vigia dos ventos perspicaz com sorriso de canto
+  Astra: { eyes: 8, nose: 7, mouth: 3, cheek: 0 },             // Franco-atiradora precisa, calma e elegante
+  Merlin: { eyes: 4, nose: 4, mouth: 3, cheek: 2 },            // Arcanista contemplativo e misterioso
+  Luna: { eyes: 3, nose: 2, mouth: 5, cheek: 0 },              // Mística lunar travessa, brilho de estrela e presinha
 };
 
 // Os looks oficiais e os trajes da personalização usam as mesmas peças.
