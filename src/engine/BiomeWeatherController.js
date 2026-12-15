@@ -165,7 +165,7 @@ export class BiomeWeatherController {
 
     this.biomeCheckCooldown = 0;
 
-    // Atmosfera do Monte Lunar (Altar da Lua): noite estrelada + estrelas de 4 pontas + nuvens na subida
+    // Atmosfera exclusiva do Altar da Lua: noite estrelada + estrelas de 4 pontas (sem nuvens)
     this.lunarIntensity = 0;
     this.lunarTime = 0;
     this._lunarAltarCache = null;
@@ -176,12 +176,6 @@ export class BiomeWeatherController {
       size: 4 + Math.random() * 6,
       phase: Math.random() * Math.PI * 2,
       speed: 1.6 + Math.random() * 2.4
-    }));
-    this.lunarClouds = Array.from({ length: 8 }, (_, idx) => ({
-      nx: (idx / 8) + Math.random() * 0.1,
-      ny: 0.12 + (idx % 4) * 0.22 + Math.random() * 0.08,
-      scale: 0.75 + Math.random() * 0.7,
-      speed: 0.012 + Math.random() * 0.016
     }));
   }
 
@@ -415,7 +409,7 @@ export class BiomeWeatherController {
       }
     }
 
-    // Atualiza atmosfera gradual do Monte Lunar (escurece + estrelas de 4 pontas + nuvens na subida)
+    // Atualiza atmosfera gradual exclusiva do Altar da Lua (escurece + estrelas de 4 pontas + nuvens apenas no topo do altar)
     this.lunarTime += dt;
     this._lunarAltarCacheTimer -= dt;
     if (this._lunarAltarCacheTimer <= 0 && tileMap) {
@@ -425,18 +419,15 @@ export class BiomeWeatherController {
     let targetLunar = 0;
     if (player && this._lunarAltarCache) {
       const ts = tileMap?.tileSize || 64;
-      const distTiles = Math.hypot((player.x + 32) - this._lunarAltarCache.x, (player.y + 32) - this._lunarAltarCache.y) / ts;
-      if (distTiles < 24) {
-        targetLunar = Math.max(0, Math.min(1, 1 - (distTiles - 3) / 21));
+      const px = player.x + 32;
+      const py = player.y + 32;
+      const distTiles = Math.hypot(px - this._lunarAltarCache.x, py - this._lunarAltarCache.y) / ts;
+      const onAltarPlateau = py <= this._lunarAltarCache.y + 5.5 * ts;
+      if (onAltarPlateau && distTiles < 8.5) {
+        targetLunar = Math.max(0, Math.min(1, 1 - (distTiles - 3) / 5.5));
       }
     }
     this.lunarIntensity += (targetLunar - this.lunarIntensity) * Math.min(1, dt * 2.2);
-    if (this.lunarIntensity > 0.01) {
-      for (const cl of this.lunarClouds) {
-        cl.nx += cl.speed * dt;
-        if (cl.nx > 1.2) cl.nx = -0.2;
-      }
-    }
 
     this.biomeCheckCooldown -= dt;
     if (this.biomeCheckCooldown <= 0 && player) {
@@ -596,7 +587,7 @@ export class BiomeWeatherController {
       ctx.restore();
     }
 
-    // Atmosfera do Monte Lunar: céu noturno/crepúsculo + nuvens na subida + estrelas de 4 pontas piscando
+    // Atmosfera exclusiva do Altar da Lua: céu noturno/crepúsculo + estrelas de 4 pontas piscando (sem nuvens)
     if (this.lunarIntensity > 0.01) {
       const li = this.lunarIntensity;
       ctx.save();
@@ -605,20 +596,7 @@ export class BiomeWeatherController {
       ctx.fillStyle = `rgba(10, 14, 42, ${(0.52 * li).toFixed(3)})`;
       ctx.fillRect(0, 0, viewportW, viewportH);
 
-      // 2. Nuvens fofas passando enquanto o jogador sobe o monte
-      ctx.fillStyle = `rgba(235, 242, 255, ${(0.24 * li).toFixed(3)})`;
-      for (const cl of this.lunarClouds) {
-        const cx = cl.nx * viewportW;
-        const cy = cl.ny * viewportH;
-        const r = 46 * cl.scale;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.arc(cx - r * 0.75, cy + r * 0.18, r * 0.72, 0, Math.PI * 2);
-        ctx.arc(cx + r * 0.8, cy + r * 0.15, r * 0.78, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 3. Estrelas de 4 pontas piscando suavemente
+      // 2. Estrelas de 4 pontas piscando suavemente
       for (const st of this.lunarStars) {
         const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(this.lunarTime * st.speed + st.phase));
         const alpha = twinkle * li * 0.95;

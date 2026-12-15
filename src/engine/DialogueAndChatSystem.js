@@ -891,14 +891,25 @@ export class DialogueAndChatSystem {
 
         if (sqRes && sqRes.found && sqScript) {
           if (sqRes.completed && !sqRes.alreadyClaimed) {
-            pages = sqScript.complete;
+            pages = [...sqScript.complete];
           } else if (sqRes.alreadyClaimed) {
             pages = [sqScript.after];
           } else {
-            pages = sqScript.intro;
+            pages = [...sqScript.intro];
           }
         } else if (sqRes && sqRes.found && !sqRes.alreadyClaimed && sqRes.message) {
           pages = [fullNpcData.greeting || 'Olá!', sqRes.message];
+        }
+
+        // Luna reconhece a bússola de latão do barco que afundou no prólogo!
+        if (npcData.id === 'char_cat_witch_f' && storyManager && !storyManager.compassOwnerFound) {
+          storyManager.compassOwnerFound = true;
+          this.game?.triggerAutoSave?.();
+          pages = [
+            'Espere um segundo… essa bússola de latão ao lado da sua mochila! Ela é minha! Eu estava estudando o mapa estelar com ela no barco antes de a tempestade de Kreka afundar tudo!',
+            'Fico tão feliz que o Barnabé a tenha encontrado nos destroços! Pode ficar com ela — a agulha encantada escolheu guiar você até encerrar o Eclipse!',
+            ...pages
+          ];
         }
 
         const choices = [

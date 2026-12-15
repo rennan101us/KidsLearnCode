@@ -260,9 +260,9 @@ export class NPCManager {
 
       // 1. Tratamento de Diálogo Ativo
       if (npc.state === 'talking') {
-        // Encarar o jogador enquanto conversa
+        // Encarar o jogador enquanto conversa (com histerese para evitar flick em diagonais)
         if (player) {
-          npc.direction = this.getDirectionTowards(npc.x, npc.y, player.x, player.y);
+          npc.direction = this.getDirectionTowards(npc.x, npc.y, player.x, player.y, npc.direction);
         }
         continue;
       }
@@ -311,16 +311,15 @@ export class NPCManager {
             break;
           }
 
-          // Movimentação suave contínua em passos
+          // Movimentação suave contínua em passos (mantém a direção travada durante todo o segmento reto para evitar flick em diagonais)
           const stepDist = npc.speed * dt;
           const moveX = (dx / dist) * Math.min(stepDist, dist);
           const moveY = (dy / dist) * Math.min(stepDist, dist);
 
-          // Atualiza direção principal do movimento
-          if (Math.abs(dx) > Math.abs(dy)) {
-            npc.direction = dx > 0 ? 'east' : 'west';
-          } else {
-            npc.direction = dy > 0 ? 'south' : 'north';
+          if (!npc.direction) {
+            npc.direction = Math.abs(dx) > Math.abs(dy)
+              ? (dx > 0 ? 'east' : 'west')
+              : (dy > 0 ? 'south' : 'north');
           }
 
           const nextX = npc.x + moveX;
@@ -545,10 +544,21 @@ export class NPCManager {
   /**
    * Calcula a direção cardinal ('south', 'north', 'east', 'west') entre duas coordenadas.
    */
-  getDirectionTowards(fromX, fromY, toX, toY) {
+  getDirectionTowards(fromX, fromY, toX, toY, currentDir = null) {
     const dx = toX - fromX;
     const dy = toY - fromY;
-    if (Math.abs(dx) > Math.abs(dy)) {
+    const absX = Math.abs(dx);
+    const absY = Math.abs(dy);
+    // Histerese de 6px evita alternar east/west <-> south/north quando o alvo está em diagonal ~45°
+    if (currentDir === 'east' || currentDir === 'west') {
+      if (absX + 6 >= absY) return dx >= 0 ? 'east' : 'west';
+      return dy >= 0 ? 'south' : 'north';
+    }
+    if (currentDir === 'north' || currentDir === 'south') {
+      if (absY + 6 >= absX) return dy >= 0 ? 'south' : 'north';
+      return dx >= 0 ? 'east' : 'west';
+    }
+    if (absX > absY) {
       return dx > 0 ? 'east' : 'west';
     } else {
       return dy > 0 ? 'south' : 'north';

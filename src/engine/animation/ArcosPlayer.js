@@ -101,9 +101,9 @@ const RUNTIME_STATES = {
 
 // Share pre-rasterized bitmap frames between the creator, passport and game.
 // Storing offscreen <canvas> bitmaps avoids re-rasterizing complex SVG gradients every frame.
-const MAX_CACHED_FRAMES = 1400;
-const MAX_CONCURRENT_DECODES = 6;
-const MAX_DECODES_PER_TICK = 3;
+const MAX_CACHED_FRAMES = 2400;
+const MAX_CONCURRENT_DECODES = 8;
+const MAX_DECODES_PER_TICK = 4;
 const frames = new Map();
 const pendingFrames = new Set();
 const lastReady = new Map();
@@ -205,20 +205,41 @@ export function renderArcos(ctx, x, y, direction, state, time, saved, scale, sti
   const key = `${id}:${canonicalDir}:${pose}:${frame}:${bitmapSize}`;
 
   let bitmap = frames.get(key);
+  let bitmapDir = canonicalDir;
   if (bitmap) {
     // Refresh LRU recency on hit
     frames.delete(key);
     frames.set(key, bitmap);
-    touchLRU(lastReady, `${id}:${canonicalDir}`, bitmap, 128);
-    touchLRU(lastReady, id, bitmap, 64);
+    touchLRU(lastReady, `${id}:${canonicalDir}`, { bitmap, dir: canonicalDir }, 512);
+    touchLRU(lastReady, id, { bitmap, dir: canonicalDir }, 256);
     if (sticky) {
       stickyLast.set(`${canonicalDir}:${pose}`, bitmap);
       stickyAny = bitmap;
     }
   } else {
     scheduleFrameDecode(key, saved, canonicalDir, pose, frame / count, bitmapSize, sticky);
-    bitmap = lastReady.get(`${id}:${canonicalDir}`) || lastReady.get(id);
-    if (!bitmap && sticky) bitmap = stickyLast.get(`${canonicalDir}:${pose}`) || stickyAny;
+    // Prioriza sempre um frame já pronto da MESMA direção canônica (evita flick para outra direção ao andar)
+    const sameDirEntry = lastReady.get(`${id}:${canonicalDir}`);
+    if (sameDirEntry?.bitmap) {
+      bitmap = sameDirEntry.bitmap;
+      bitmapDir = sameDirEntry.dir;
+    } else {
+      const idleFallback = frames.get(`${id}:${canonicalDir}:idle:0:${bitmapSize}`);
+      if (idleFallback) {
+        bitmap = idleFallback;
+        bitmapDir = canonicalDir;
+      } else {
+        const anyEntry = lastReady.get(id);
+        if (anyEntry?.bitmap) {
+          bitmap = anyEntry.bitmap;
+          bitmapDir = anyEntry.dir;
+        }
+      }
+    }
+    if (!bitmap && sticky) {
+      bitmap = stickyLast.get(`${canonicalDir}:${pose}`) || stickyAny;
+      bitmapDir = canonicalDir;
+    }
   }
   if (sticky && stickyId !== `${id}:${canonicalDir}:${pose}`) {
     stickyId = `${id}:${canonicalDir}:${pose}`;
@@ -235,7 +256,7 @@ export function renderArcos(ctx, x, y, direction, state, time, saved, scale, sti
     ctx.ellipse(0, 261 * scale, 46 * scale, 8 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  if (isWest) ctx.scale(-1, 1);
+  if (isWest && bitmapDir === 'east') ctx.scale(-1, 1);
   ctx.drawImage(bitmap, -128 * s, -18 * s, 256 * s, 256 * s);
   ctx.restore();
 }

@@ -1,3 +1,4 @@
+import { ring } from './KrekaRing.js';
 /**
  * TutorialManager.js - KidsLearnCode
  * 
@@ -15,7 +16,9 @@ export class TutorialManager {
     this.movementKeysPressed = { w: false, a: false, s: false, d: false };
     this.isCompleted = false;
     this.tutorialOverlay = null;
+    this.compassLayer = null;
     this.guideArrow = null;
+    this._isGlidingCompass = false;
     this.targetNpcId = 'npc_monkey_builder';
     this.codingCoachStep = 0;
     this.codingStudioTourStep = 0; // 0 = none, 1 = palette, 2 = workspace, 3 = code, 4 = craft
@@ -73,17 +76,6 @@ export class TutorialManager {
         <span class="tut-keys-hint">Pressione as teclas para dar seus primeiros passos!</span>
       </div>
 
-      <!-- Directional Guide Arrow pointing to NPC -->
-      <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;">
-        <div class="tutorial-guide-arrow-icon" id="tutorial-guide-arrow-icon">
-          <svg id="tutorial-guide-arrow-svg" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5"></line>
-            <polyline points="5 12 12 5 19 12"></polyline>
-          </svg>
-        </div>
-        <span id="tutorial-arrow-label">Siga até Bambu</span>
-      </div>
-
       <!-- Interactive Coding Challenge Coach Overlay -->
       <div id="tutorial-coding-coach" class="tutorial-coding-coach" style="display: none;">
         <div id="tutorial-coach-pointer" class="tutorial-coach-pointer">
@@ -104,6 +96,119 @@ export class TutorialManager {
 
     document.body.appendChild(container);
     this.tutorialOverlay = container;
+    this.ensureCompassDOM();
+  }
+
+  getBrassCompassSvgMarkup(needleId = 'tutorial-guide-arrow-svg') {
+    return `
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="#f7f1de" stroke="#8f621f" stroke-width="2.6"/>
+        <circle cx="24" cy="24" r="18" fill="none" stroke="#d4a24c" stroke-width="1.4" stroke-dasharray="2 3"/>
+        <line x1="24" y1="5" x2="24" y2="9" stroke="#7a583e" stroke-width="2" stroke-linecap="round"/>
+        <line x1="24" y1="39" x2="24" y2="43" stroke="#7a583e" stroke-width="2" stroke-linecap="round"/>
+        <line x1="5" y1="24" x2="9" y2="24" stroke="#7a583e" stroke-width="2" stroke-linecap="round"/>
+        <line x1="39" y1="24" x2="43" y2="24" stroke="#7a583e" stroke-width="2" stroke-linecap="round"/>
+        <g id="${needleId}">
+          <polygon points="24,8 28.5,24 24,21.5 19.5,24" fill="#dc2626" stroke="#7f1d1d" stroke-width="1" stroke-linejoin="round"/>
+          <polygon points="24,40 28.5,24 24,26.5 19.5,24" fill="#d6c6a5" stroke="#7a583e" stroke-width="1" stroke-linejoin="round"/>
+          <circle cx="24" cy="24" r="3.2" fill="#f59e0b" stroke="#7a583e" stroke-width="1.2"/>
+        </g>
+      </svg>`;
+  }
+
+  ensureCompassDOM() {
+    let layer = document.getElementById('compass-hud-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.id = 'compass-hud-layer';
+      layer.className = 'compass-hud-layer';
+      layer.innerHTML = `
+        <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;">
+          <div class="tutorial-guide-arrow-icon" id="tutorial-guide-arrow-icon">
+            ${this.getBrassCompassSvgMarkup('tutorial-guide-arrow-svg')}
+          </div>
+          <span id="tutorial-arrow-label">Bambu</span>
+        </div>`;
+      document.body.appendChild(layer);
+    }
+    this.compassLayer = layer;
+    this.guideArrow = document.getElementById('tutorial-guide-arrow');
+    return this.guideArrow;
+  }
+
+  playCompassRevealAnimation(onDone = null) {
+    const arrow = this.ensureCompassDOM();
+    if (!arrow || typeof document === 'undefined') {
+      onDone?.();
+      return;
+    }
+
+    const existing = document.getElementById('compass-reveal-backdrop');
+    if (existing) existing.remove();
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'compass-reveal-backdrop';
+    backdrop.className = 'compass-reveal-backdrop';
+    backdrop.innerHTML = `
+      <div class="compass-reveal-card">
+        <span class="compass-reveal-badge">Presente do Barnabé</span>
+        <div class="compass-reveal-dial">${this.getBrassCompassSvgMarkup('compass-reveal-needle')}</div>
+        <h3 class="compass-reveal-title">Bússola de Latão</h3>
+        <p class="compass-reveal-desc">Encontrada nos destroços do barco que afundou. Ela ficará sempre ao lado da sua mochila apontando o próximo objetivo — procure o dono dela pela ilha!</p>
+        <button type="button" class="compass-reveal-btn" id="compass-reveal-ok">Encaixar ao lado da mochila</button>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const revealNeedle = backdrop.querySelector('#compass-reveal-needle');
+    if (revealNeedle) {
+      revealNeedle.style.transformOrigin = '24px 24px';
+      revealNeedle.animate(
+        [
+          { transform: 'rotate(-140deg)' },
+          { transform: 'rotate(25deg)' },
+          { transform: 'rotate(-10deg)' },
+          { transform: 'rotate(0deg)' }
+        ],
+        { duration: 1100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+      );
+    }
+    soundFX.playSuccess?.();
+
+    let settled = false;
+    const dockNow = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(autoTimer);
+      backdrop.style.opacity = '0';
+      setTimeout(() => backdrop.remove(), 260);
+
+      // Posiciona a bússola no centro da tela e desliza até o lado direito da mochila
+      this._isGlidingCompass = true;
+      arrow.style.display = 'flex';
+      arrow.style.visibility = 'visible';
+      arrow.classList.remove('is-compact', 'is-gliding');
+      const w = arrow.offsetWidth || 72;
+      const h = arrow.offsetHeight || 82;
+      arrow.style.left = `${Math.round((window.innerWidth - w) / 2)}px`;
+      arrow.style.top = `${Math.round((window.innerHeight - h) / 2)}px`;
+      arrow.style.transform = 'scale(1.55)';
+      void arrow.offsetWidth;
+
+      arrow.classList.add('is-gliding');
+      this._isGlidingCompass = false;
+      this.updateSafeOverlayPositions();
+      arrow.style.transform = 'scale(1)';
+      soundFX.playPop?.(1.35);
+
+      setTimeout(() => {
+        arrow.classList.remove('is-gliding');
+        onDone?.();
+      }, 800);
+    };
+
+    const autoTimer = setTimeout(dockNow, 3800);
+    backdrop.querySelector('#compass-reveal-ok')?.addEventListener('click', dockNow);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dockNow(); });
   }
 
   setupListeners() {
@@ -200,7 +305,8 @@ export class TutorialManager {
       keysVisualizer.style.opacity = '1';
       keysVisualizer.style.display = 'flex';
     }
-    if (arrow) arrow.style.display = 'none';
+    const hasCompass = Boolean(this.game?.storyManager?.compassReceived || this.game?.storyManager?.hasSeenStoryBeat?.('prologue_eclipse'));
+    if (arrow && !hasCompass) arrow.style.display = 'none';
     this.updateSafeOverlayPositions();
   }
 
@@ -385,11 +491,14 @@ export class TutorialManager {
     if (computed.display === 'none' || computed.visibility === 'hidden') {
       return { visible: false, expanded: false, top: window.innerHeight - 24 };
     }
-    const rect = dockEl.getBoundingClientRect();
+    const shell = [...dockEl.querySelectorAll('.ac-dock-shell, .ac-dock-collapsed-pill')]
+      .find(element => element.getClientRects().length);
+    const rect = (shell || dockEl).getBoundingClientRect();
     const expanded = dockEl.dataset.dockState === 'expanded' || dockEl.classList.contains('state-expanded');
     return {
       visible: rect.width > 0 && rect.height > 0,
       expanded,
+      rect,
       top: rect.height > 0 ? rect.top : window.innerHeight - 24
     };
   }
@@ -411,23 +520,55 @@ export class TutorialManager {
       }
     }
 
-    // Step 2: Directional guide arrow must also stay cleanly above the inventory dock
     const arrow = document.getElementById('tutorial-guide-arrow');
-    if (arrow && arrow.style.display !== 'none') {
-      if (dock.visible && dock.expanded) {
-        arrow.style.visibility = 'hidden';
+    if (!arrow || arrow.style.display === 'none' || this._isGlidingCompass) return;
+
+    const mobileButton = document.getElementById('btn-mobile-backpack');
+    const anchor = dock.visible ? dock.rect
+      : mobileButton?.getClientRects().length ? mobileButton.getBoundingClientRect() : null;
+    const gap = window.innerWidth <= 540 ? 8 : 12;
+
+    // Primeiro mede no tamanho normal
+    arrow.classList.remove('is-compact', 'is-side-compact');
+    let width = arrow.offsetWidth || 76;
+    let height = arrow.offsetHeight || 82;
+    let left = (window.innerWidth - width) / 2;
+    let top = window.innerHeight - height - 96;
+
+    if (anchor) {
+      top = (anchor.top + anchor.bottom - height) / 2;
+      if (anchor.right + gap + width <= window.innerWidth - gap) {
+        // Preferência principal: sempre ao lado direito da mochila (aberta ou fechada)
+        left = anchor.right + gap;
+      } else if (anchor.left >= width + 2 * gap) {
+        // Fallback: lado esquerdo da mochila
+        left = anchor.left - width - gap;
+      } else if (!dock.expanded && anchor.right + gap + 64 <= window.innerWidth - gap) {
+        // Celular estreito com mochila fechada: modo vertical compacto ao lado direito sem estourar a tela
+        arrow.classList.add('is-side-compact');
+        width = arrow.offsetWidth || 88;
+        height = arrow.offsetHeight || 62;
+        left = anchor.right + gap;
+        top = (anchor.top + anchor.bottom - height) / 2;
+      } else if (anchor.top >= height + 2 * gap) {
+        // Mochila expandida ocupando quase toda a largura: modo compacto logo acima da borda direita (zero sobreposição nas abas/slots)
+        arrow.classList.add('is-compact');
+        width = arrow.offsetWidth || 120;
+        height = arrow.offsetHeight || 40;
+        left = anchor.right - width;
+        top = anchor.top - height - gap;
       } else {
-        arrow.style.visibility = 'visible';
-        const arrowW = arrow.offsetWidth || 140;
-        const arrowH = arrow.offsetHeight || 72;
-        const screenX = (window.innerWidth - arrowW) / 2;
-        const safeTop = dock.visible
-          ? Math.max(148, Math.min(window.innerHeight - arrowH - 24, Math.floor(dock.top - arrowH - 20)))
-          : window.innerHeight - 110;
-        arrow.style.left = `${Math.round(screenX)}px`;
-        arrow.style.top = `${Math.round(safeTop)}px`;
+        arrow.classList.add('is-compact');
+        width = arrow.offsetWidth || 120;
+        height = arrow.offsetHeight || 40;
+        const close = document.getElementById('btn-close-backpack')?.getBoundingClientRect();
+        left = close ? close.left - width - 8 : anchor.right - width - gap;
+        top = close ? close.top + (close.height - height) / 2 : anchor.top + 8;
       }
     }
+    arrow.style.left = `${Math.round(Math.max(gap, Math.min(left, window.innerWidth - width - gap)))}px`;
+    arrow.style.top = `${Math.round(Math.max(gap, Math.min(top, window.innerHeight - height - gap)))}px`;
+
   }
 
   setGuideTarget(npcId = 'npc_monkey_builder', label = null) {
@@ -504,13 +645,24 @@ export class TutorialManager {
     return 'ilha_lua';
   }
 
-  findNearestEntityOrTile(targetId, player, matchPrefix = false) {
+  getIslandForWorldPos(x, y) {
+    const ts = this.game?.tileMap?.tileSize || 64;
+    const tx = Math.floor(x / ts);
+    const ty = Math.floor(y / ts);
+    if (tx <= -24) return 'ilha_vulcanica';
+    if (ty >= 42) return 'ilha_glacial';
+    if (tx >= 85) return 'ilha_tempestade';
+    return 'ilha_lua';
+  }
+
+  findNearestEntityOrTile(targetId, player, matchPrefix = false, restrictIsland = null) {
     const px = (player?.x || 0) + 32;
     const py = (player?.y || 0) + 32;
     let best = null;
     let bestDist = Infinity;
 
     const consider = (x, y) => {
+      if (restrictIsland && this.getIslandForWorldPos(x, y) !== restrictIsland) return;
       const d = Math.hypot(x - px, y - py);
       if (d < bestDist) {
         bestDist = d;
@@ -555,37 +707,61 @@ export class TutorialManager {
       }
     }
 
+    if (!best && restrictIsland) {
+      return this.findNearestEntityOrTile(targetId, player, matchPrefix, null);
+    }
+
     return best;
   }
 
   resolveSmartObjectiveTarget(player) {
     if (!this.game || typeof this.game.getCurrentPlayerObjective !== 'function') return null;
-    if (this.game.mode !== 'play' || this.game.indoorSceneManager?.isInIndoorScene?.()) return null;
+    if (this.game.mode !== 'play' || this.game.krekaActive) return null;
+
+    const sm = this.game.storyManager;
+    const hasCompass = !sm || sm.compassReceived || sm.hasSeenStoryBeat?.('prologue_eclipse') || this.isCompleted;
+    if (!hasCompass) return null;
+
     const obj = this.game.getCurrentPlayerObjective();
     if (!obj || !obj.targetId) return null;
+
+    const size = this.game.tileMap?.tileSize || 64;
+
+    // Dentro de casa ou caverna com objetivo pendente fora: aponta para a saída
+    if (this.game.indoorSceneManager?.isInIndoorScene?.()) {
+      const meta = this.game.indoorSceneManager.activeSceneMeta;
+      if (meta && typeof meta.exitTx === 'number' && typeof meta.exitTy === 'number') {
+        const ew = meta.exitWidth || 1;
+        return {
+          x: (meta.exitTx + ew * 0.5) * size,
+          y: (meta.exitTy + 0.5) * size,
+          label: 'Saída (Mapa)'
+        };
+      }
+      return null;
+    }
 
     const currentIsland = this.getPlayerIsland(player);
     if (obj.targetIsland && obj.targetIsland !== currentIsland) {
       // Objetivo em outra ilha: aponta inteligentemente para o Barco / Barnabé mais próximo na ilha atual
       const ferryPos =
-        this.findNearestEntityOrTile('npc_alligator_ferryman', player, false) ||
-        this.findNearestEntityOrTile('struct_barnabe_ferry', player, true);
+        this.findNearestEntityOrTile('npc_alligator_ferryman', player, false, currentIsland) ||
+        this.findNearestEntityOrTile('struct_barnabe_ferry', player, true, currentIsland);
       if (ferryPos) {
         return { x: ferryPos.x, y: ferryPos.y, label: 'Baleio (Cais)' };
       }
     }
 
-    const targetPos = this.findNearestEntityOrTile(obj.targetId, player, false);
+    const targetPos = obj.targetType === 'arena' && obj.targetId === 'kreka'
+      ? { x: ring.x * size, y: ring.y * size }
+      : this.findNearestEntityOrTile(obj.targetId, player, false, obj.targetIsland || null);
     if (!targetPos) return null;
     return { x: targetPos.x, y: targetPos.y, label: obj.targetName || 'Objetivo' };
   }
 
   updateSmartObjectiveArrow(player) {
     if (!player) return;
-    if (!document.getElementById('tutorial-guide-arrow') && typeof this.injectOverlayDOM === 'function') {
-      this.injectOverlayDOM();
-    }
-    const arrow = document.getElementById('tutorial-guide-arrow');
+    const arrow = this.ensureCompassDOM();
     const arrowSvg = document.getElementById('tutorial-guide-arrow-svg');
     const labelEl = document.getElementById('tutorial-arrow-label');
     if (!arrow || !arrowSvg) return;
@@ -602,14 +778,9 @@ export class TutorialManager {
     const dy = target.y - playerCenterY;
     const dist = Math.hypot(dx, dy);
 
-    if (dist < 140) {
-      arrow.style.display = 'none';
-      return;
-    }
-
     arrow.style.display = 'flex';
     arrow.style.visibility = 'visible';
-    if (labelEl) labelEl.textContent = target.label;
+    if (labelEl) labelEl.textContent = dist < 32 ? `${target.label} · Aqui` : target.label;
     const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
     arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
     this.updateSafeOverlayPositions();
@@ -621,10 +792,12 @@ export class TutorialManager {
       this.updateSafeOverlayPositions();
       if (this.currentStep === 2) {
         this.updateGuideArrowDirection(player);
+      } else {
+        this.updateSmartObjectiveArrow(player);
       }
       return;
     }
-    // Fora do tutorial: seta inteligente permanente apontando para o objetivo atual
+    // Fora do tutorial: bússola permanente ao lado da mochila apontando para o objetivo atual
     this.updateSmartObjectiveArrow(player);
   }
 }

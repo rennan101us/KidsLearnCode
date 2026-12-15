@@ -147,6 +147,8 @@ export class StoryProgressionManager {
     this.astraAwakened = false;
     this.krekaDefeated = false;
     this.takunaEclipseActive = false;
+    this.compassReceived = false;
+    this.compassOwnerFound = false;
   }
 
   hasSeenStoryBeat(beatId) {
@@ -425,7 +427,9 @@ export class StoryProgressionManager {
       seenStoryBeats: Array.from(this.seenStoryBeats),
       astraAwakened: this.astraAwakened,
       krekaDefeated: this.krekaDefeated,
-      takunaEclipseActive: this.takunaEclipseActive
+      takunaEclipseActive: this.takunaEclipseActive,
+      compassReceived: this.compassReceived,
+      compassOwnerFound: this.compassOwnerFound
     };
   }
 
@@ -442,6 +446,9 @@ export class StoryProgressionManager {
     this.astraAwakened = Boolean(data.astraAwakened);
     this.krekaDefeated = this.astraAwakened && Boolean(data.krekaDefeated);
     this.takunaEclipseActive = Boolean(data.takunaEclipseActive);
+    const hasLegacyProgress = this.seenStoryBeats.has('prologue_eclipse') || this.collectedCrystals.size > 0 || this.astraAwakened;
+    this.compassReceived = typeof data.compassReceived === 'boolean' ? data.compassReceived : hasLegacyProgress;
+    this.compassOwnerFound = Boolean(data.compassOwnerFound);
   }
 }
 

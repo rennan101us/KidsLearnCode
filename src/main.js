@@ -8282,6 +8282,44 @@ class RPGApplication {
     const ts = this.tileMap.tileSize || 64;
     const px = this.player.x + 32;
     const py = this.player.y + 40;
+
+    // Prompt flutuante Animal Island UI quando o jogador voa sobre a Arena de Kreka
+    if (!this.krekaActive && !this.indoorSceneManager?.isInIndoorScene?.() && ringDistance(px, py, ts) <= 1.05) {
+      const sm = this.storyManager;
+      const isMobile = Boolean(this.mobileEnv?.isMobile);
+      const label = !sm?.astraAwakened
+        ? 'Desperte Astra no Altar da Lua'
+        : sm?.krekaDefeated
+          ? (isMobile ? 'Toque para revanche com Kreka' : 'Revanche com Kreka (R ou Clique)')
+          : (isMobile ? 'Toque para enfrentar Kreka' : 'Enfrentar Kreka (R ou Clique)');
+      const bob = Math.sin(performance.now() * 0.006) * 3.5;
+      const bx = px;
+      const by = this.player.y - 26 + bob;
+      ctx.save();
+      ctx.font = '900 14px Nunito, Outfit, sans-serif';
+      const padX = 16;
+      const bw = Math.max(180, ctx.measureText(label).width + padX * 2);
+      const bh = 34;
+      const bg = !sm?.astraAwakened ? '#f7f3df' : (sm?.krekaDefeated ? '#e6f9f6' : '#fef9c3');
+      const borderCol = !sm?.astraAwakened ? '#7a583e' : (sm?.krekaDefeated ? '#0f8e83' : '#d97706');
+      ctx.fillStyle = '#5c3c26';
+      ctx.beginPath();
+      ctx.roundRect(bx - bw / 2, by - bh / 2 + 4, bw, bh, 50);
+      ctx.fill();
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 50);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#794f27';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by + 1);
+      ctx.restore();
+      return;
+    }
     const ptx = Math.floor(px / ts);
     const pty = Math.floor(py / ts);
     const maxDist = 44;
@@ -8384,7 +8422,7 @@ class RPGApplication {
       return {
         badge: 'Ato 5 — Batalha final', title: 'Enfrente Kreka com Astra',
         description: 'Voe para o norte da Ilha Lua, além do altar, até os oito pilares. Derrote os oito tentáculos para expor a cabeça de Kreka.',
-        hint: 'Dentro do octógono, pressione R ou clique na arena. A runa recebe dano dobrado.', progress: 4,
+        hint: 'Dentro do octógono, pressione R ou clique na arena. Desvie dos projéteis e ataque quando a runa brilhar.', progress: 4,
         targetType: 'arena', targetId: 'kreka', targetName: 'Arena de Kreka', targetIsland: 'ilha_lua'
       };
     }
@@ -8405,7 +8443,8 @@ class RPGApplication {
         title: 'Despertar Astra no Altar da Lua',
         description: 'Os 4 Cristais de Código já estão encaixados e brilhando no Altar da Lua! Interaja com o Altar no topo norte da Ilha Lua e conclua o Script Mestre da Lua Plena.',
         hint: 'Siga para o norte da Ilha Lua passando pelo Arco Floral até o Altar da Lua.',
-        progress: 4
+        progress: 4,
+        targetType: 'altar', targetId: 'struct_lunar_altar', targetName: 'Altar da Lua', targetIsland: 'ilha_lua'
       };
     }
 
@@ -9045,26 +9084,115 @@ class RPGApplication {
     if (this.krekaActive || this.indoorSceneManager?.isInIndoorScene?.()) return false;
     if (ringDistance(this.player.x+32, this.player.y+32, this.tileMap.tileSize) > 1) return false;
     const sm = this.storyManager;
-    if (sm.krekaDefeated) this.showToast('O mar está em paz. Kreka foi derrotado!', 3000);
-    else if (!sm.astraAwakened) this.showToast('Os oito pilares aguardam o despertar de Astra no Altar da Lua.', 4000);
-    else this.startKrekaFight();
+    if (!sm.astraAwakened) {
+      this.showToast('Os oito pilares aguardam o despertar de Astra no Altar da Lua.', 4000);
+    } else if (sm.krekaDefeated) {
+      this.openKrekaRematchModal();
+    } else {
+      this.startKrekaFight(false);
+    }
     return true;
   }
 
-  async startKrekaFight() {
+  openKrekaRematchModal() {
+    const existing = document.getElementById('kreka-rematch-modal');
+    if (existing) existing.remove();
+    if (this.player) {
+      this.player.isDialogueActive = true;
+      this.player.resetKeys?.();
+    }
+    const overlay = document.createElement('div');
+    overlay.id = 'kreka-rematch-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(30,20,12,0.48);display:flex;align-items:center;justify-content:center;padding:18px;';
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:440px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:24px;box-shadow:0 10px 0 0 rgba(92,60,38,0.35);font-family:Nunito,Outfit,sans-serif;color:#794f27;text-align:center;">
+        <div style="width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:#e6f9f6;border:3px solid #19c8b9;display:flex;align-items:center;justify-content:center;color:#0f8e83;">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <h2 style="margin:0 0 8px;font-size:21px;font-weight:900;color:#794f27;">O Mar Está em Paz</h2>
+        <p style="margin:0 0 18px;font-size:14px;font-weight:700;color:#725d42;line-height:1.45;">Kreka já foi derrotado e a Lua Plena brilha sobre o arquipélago. Deseja desafiar Kreka novamente na arena?</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" id="kreka-rematch-go" style="border:none;border-radius:50px;background:#19c8b9;color:#fdfbf7;padding:11px 22px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Desafiar Kreka novamente</button>
+          <button type="button" id="kreka-rematch-cancel" style="border:none;border-radius:50px;background:#f7f3df;color:#794f27;border:2px solid #c4b89e;padding:10px 20px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #c4b89e;">Voltar ao mar</button>
+        </div>
+      </div>`;
+    const close = () => {
+      overlay.remove();
+      if (this.player) this.player.isDialogueActive = false;
+    };
+    overlay.querySelector('#kreka-rematch-cancel')?.addEventListener('click', () => {
+      soundFX.playPop?.(0.95);
+      close();
+    });
+    overlay.querySelector('#kreka-rematch-go')?.addEventListener('click', () => {
+      soundFX.playPop?.(1.2);
+      close();
+      this.startKrekaFight(true);
+    });
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    document.body.appendChild(overlay);
+  }
+
+  showKrekaVictoryModal(isFirstVictory = true) {
+    const existing = document.getElementById('kreka-victory-modal');
+    if (existing) existing.remove();
+    if (this.player) {
+      this.player.isDialogueActive = true;
+      this.player.resetKeys?.();
+    }
+    const playerName = this.getLocalPlayerName?.() || 'Guardião';
+    const title = isFirstVictory ? 'Vitória! Guardião da Lua Plena' : 'Kreka Derrotado Novamente!';
+    const subtitle = isFirstVictory
+      ? `Parabéns, ${playerName}! Você e Astra afundaram Kreka e encerraram o Eclipse de vez. As quatro ilhas agora brilham em paz — aproveite o pós-jogo para decorar sua casa, evoluir seus dragões, completar missões dos heróis ou voltar aos pilares para uma revanche!`
+      : `Excelente voo, ${playerName}! Você e Astra dominaram a arena mais uma vez e mantiveram o oceano lunar em harmonia.`;
+    const overlay = document.createElement('div');
+    overlay.id = 'kreka-victory-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(30,20,12,0.52);display:flex;align-items:center;justify-content:center;padding:18px;';
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:480px;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;padding:26px 24px;box-shadow:0 12px 0 0 rgba(92,60,38,0.38);font-family:Nunito,Outfit,sans-serif;color:#794f27;text-align:center;">
+        <div style="display:inline-flex;align-items:center;gap:6px;background:#fef9c3;border:2px solid #f59e0b;color:#92400e;border-radius:50px;padding:4px 14px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:12px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          ${isFirstVictory ? 'Campanha Concluída' : 'Revanche Vencida'}
+        </div>
+        <div style="width:68px;height:68px;margin:0 auto 12px;border-radius:50%;background:#e6f9f6;border:3px solid #19c8b9;display:flex;align-items:center;justify-content:center;color:#0f8e83;box-shadow:0 4px 0 0 #0f8e83;">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </div>
+        <h2 style="margin:0 0 10px;font-size:23px;font-weight:900;color:#794f27;">${title}</h2>
+        <p style="margin:0 0 20px;font-size:14.5px;font-weight:700;color:#725d42;line-height:1.5;">${subtitle}</p>
+        <button type="button" id="kreka-victory-continue" style="border:none;border-radius:50px;background:#19c8b9;color:#fdfbf7;padding:12px 28px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Continuar no Pós-Jogo</button>
+      </div>`;
+    const close = () => {
+      overlay.remove();
+      if (this.player) this.player.isDialogueActive = false;
+    };
+    overlay.querySelector('#kreka-victory-continue')?.addEventListener('click', () => {
+      soundFX.playSuccess?.();
+      close();
+    });
+    document.body.appendChild(overlay);
+  }
+
+  async startKrekaFight(isRematch = false) {
     this.krekaActive = true;
+    const wasAlreadyDefeated = Boolean(this.storyManager?.krekaDefeated);
+    let won = false;
     try {
       const { fightKreka } = await import('./engine/KrekaArena.js');
-      await fightKreka(this, () => {
+      const result = await fightKreka(this, () => {
+        won = true;
         this.storyManager.krekaDefeated = true;
         this.triggerAutoSave();
         soundFX.playSuccess?.();
       });
+      if (result?.won) won = true;
     } catch (error) {
       console.error('Kreka', error);
       this.showToast('Não foi possível abrir a batalha. Tente novamente na arena.', 4500);
     } finally {
       this.krekaActive = false;
+    }
+    if (won) {
+      this.showKrekaVictoryModal(!wasAlreadyDefeated && !isRematch);
     }
   }
 
@@ -11617,7 +11745,17 @@ class RPGApplication {
             this.prologuePlaying = false;
             this.player.isDialogueActive = false;
             // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
-            this.triggerStoryBeatOnce('prologue_eclipse', startTut);
+            this.triggerStoryBeatOnce('prologue_eclipse', () => {
+              if (this.storyManager) {
+                this.storyManager.compassReceived = true;
+                this.triggerAutoSave?.();
+              }
+              if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
+                this.tutorialManager.playCompassRevealAnimation(startTut);
+              } else {
+                startTut();
+              }
+            });
           });
       } else {
         this.showToast(`Seu personagem ${cleanName} foi atualizado!`);

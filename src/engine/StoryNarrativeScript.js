@@ -18,6 +18,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       pages: [
         `Ei, ${hero}! Você finalmente acordou! Por um instante achei que o mar tinha levado todos nós…`,
         'Ainda bem que o velho Baleio estava por perto. Ele nos trouxe até este cais. Boas-vindas à Ilha Lua!',
+        'Olhe o que encontrei entre os destroços do barco que afundou: esta bússola de latão! Talvez pertença a alguém da tripulação — fique com ela para se guiar pelas ilhas e procure o dono dela quando puder.',
         'O Eclipse de Código desequilibrou os quatro Cristais Elementais. Os dragões estão agitados, e Astra adormeceu no altar ao norte.',
         'Procure Bambu na praça para aprender seus primeiros feitiços em Lua. Depois, Mestre Casco vai ajudar você a despertar seu primeiro dragão!'
       ],
