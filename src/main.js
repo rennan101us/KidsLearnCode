@@ -6729,18 +6729,20 @@ class RPGApplication {
           this.camera.follow(puzzleCam.x, puzzleCam.y, 0.12);
         }
       } else if (this.player.isDialogueActive && this.activeDialogueNPC) {
-        const targetZoom = 1.48;
-        this.camera.zoom += (targetZoom - this.camera.zoom) * 0.08;
-        
         // Localiza a entidade viva mais atualizada no mundo
         const liveNpc = this.activeDialogueNPC.entityRef || (this.npcManager?.entities ? Array.from(this.npcManager.entities.values()).find(e => e.id === this.activeDialogueNPC.id || e.id === this.activeDialogueNPC.tileId || e.name === this.activeDialogueNPC.name) : null);
         const targetWorldX = liveNpc ? liveNpc.x : (this.activeDialogueNPC.worldX ?? (this.activeDialogueNPC.tx ? this.activeDialogueNPC.tx * 64 : this.player.x));
         const targetWorldY = liveNpc ? liveNpc.y : (this.activeDialogueNPC.worldY ?? (this.activeDialogueNPC.ty ? this.activeDialogueNPC.ty * 64 : this.player.y));
-        const midX = ((this.player.x + targetWorldX) / 2) + 32;
-        // Desloca levemente a câmera para cima para deixar espaço confortável acima da cabeça do NPC
-        // para o balão de fala Animal Island UI, mantendo o NPC bem acima do inventário dock
-        const midY = ((this.player.y + targetWorldY) / 2) - 18;
-        this.camera.follow(midX, midY, 0.08);
+
+        // Ajusta a câmera dinamicamente para enquadrar o personagem e o balão de fala completo acima dele
+        const framing = this.dialogueSystem.getDialogueCameraFraming(
+          this.camera,
+          { x: targetWorldX, y: targetWorldY },
+          { x: this.player.x, y: this.player.y },
+          { baseZoom: 1.48 }
+        );
+        this.camera.zoom += (framing.zoom - this.camera.zoom) * 0.08;
+        this.camera.follow(framing.x, framing.y, 0.1);
         this.dialogueSystem.updateDialoguePosition(this.camera, { x: targetWorldX, y: targetWorldY });
       } else {
         const baseZoom = this.getPlatformPlayCameraZoom();

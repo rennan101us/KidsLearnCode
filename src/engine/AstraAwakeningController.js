@@ -549,15 +549,27 @@ export class AstraAwakeningController {
     // Smooth cinematic camera focus + gentle zoom on the Altar / Astra
     const cam = this.game?.camera;
     const anchor = this.resolveAltarAnchor();
+    const isDialoguePhase = this.phase === 'egg_reveal' || this.phase === 'astra_revealed' || this.phase === 'victory_dialogue';
     if (cam && anchor) {
       const baseZoom = this._savedZoom ?? this.game.getPlatformPlayCameraZoom?.() ?? 1.0;
-      const targetZoom = baseZoom * 1.18;
-      cam.zoom += (targetZoom - cam.zoom) * Math.min(1, dt * 3.2);
-      cam.follow(anchor.x, anchor.y - 36, Math.min(1, dt * 4.5));
+      const defaultTargetZoom = baseZoom * 1.18;
+      if (isDialoguePhase && this.game?.dialogueSystem?.getDialogueCameraFraming) {
+        const framing = this.game.dialogueSystem.getDialogueCameraFraming(
+          cam,
+          null,
+          null,
+          { baseZoom: defaultTargetZoom, minZoom: Math.min(1.0, baseZoom) }
+        );
+        cam.zoom += (framing.zoom - cam.zoom) * Math.min(1, dt * 3.2);
+        cam.follow(framing.x, framing.y, Math.min(1, dt * 4.5));
+      } else {
+        cam.zoom += (defaultTargetZoom - cam.zoom) * Math.min(1, dt * 3.2);
+        cam.follow(anchor.x, anchor.y - 36, Math.min(1, dt * 4.5));
+      }
     }
 
     // Keep dialogue balloon cleanly anchored above the Altar / Astra
-    if (this.phase === 'egg_reveal' || this.phase === 'astra_revealed' || this.phase === 'victory_dialogue') {
+    if (isDialoguePhase) {
       this.game?.dialogueSystem?.updateDialoguePosition?.(cam);
     }
 

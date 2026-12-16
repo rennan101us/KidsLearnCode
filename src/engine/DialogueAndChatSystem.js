@@ -2,7 +2,7 @@
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAppearanceGenerator.js';
-import { getReactiveMasterGreeting, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
+import { getReactiveMasterGreeting, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
 export class DialogueAndChatSystem {
@@ -569,8 +569,101 @@ export class DialogueAndChatSystem {
     }
   }
 
-  // Anchor floating Animal Island UI speech balloon directly above the speaking NPC's head
-  // while strictly avoiding overlap with the inventory dock and screen edges.
+  // Compute ideal camera target (world X/Y + zoom) so the speaking character AND the entire
+  // overhead speech balloon (including name ribbon and choices) stay comfortably visible.
+  getDialogueCameraFraming(camera = this.cameraRef, speakerWorldPos = null, playerWorldPos = null, options = {}) {
+    const cam = camera || this.cameraRef;
+    const baseZoom = (typeof options.baseZoom === 'number' && isFinite(options.baseZoom) && options.baseZoom > 0)
+      ? options.baseZoom
+      : 1.48;
+    const minZoom = (typeof options.minZoom === 'number' && isFinite(options.minZoom) && options.minZoom > 0)
+      ? options.minZoom
+      : 1.0;
+
+    const worldX = speakerWorldPos
+      ? speakerWorldPos.x
+      : (this.activeNpc?.worldX ?? (this.activeNpc?.tx ? this.activeNpc.tx * 64 : 0));
+    const worldY = speakerWorldPos
+      ? speakerWorldPos.y
+      : (this.activeNpc?.worldY ?? (this.activeNpc?.ty ? this.activeNpc.ty * 64 : 0));
+
+    const speakerHeadX = worldX + 32;
+    const speakerHeadY = worldY - 46;
+
+    const modalEl = typeof document !== 'undefined' ? document.getElementById('ac-dialogue-modal') : null;
+    const boxEl = modalEl?.querySelector('.ac-dialogue-box');
+    const boxWidth = (boxEl && boxEl.offsetWidth > 0) ? boxEl.offsetWidth : 380;
+    const boxHeight = (boxEl && boxEl.offsetHeight > 0) ? boxEl.offsetHeight : 110;
+    const tailGap = 18;
+    const nameRibbonMargin = 24;
+    const aboveHeadPx = boxHeight + tailGap + nameRibbonMargin;
+
+    const bounds = this.getInventorySafeBounds();
+    const { canvasRect, safeLeft, safeRight, safeTop, safeBottom } = bounds;
+    const vw = (cam?.viewportWidth > 0) ? cam.viewportWidth : (canvasRect.width || 800);
+    const vh = (cam?.viewportHeight > 0) ? cam.viewportHeight : (canvasRect.height || 600);
+
+    const safeHeight = Math.max(120, safeBottom - safeTop);
+    // Space below head anchor to keep the speaking character's body clearly visible above the dock
+    let targetZoom = baseZoom;
+    let belowHeadPx = Math.round(92 * targetZoom);
+
+    // On short screens with very tall dialogue boxes, gently zoom out to fit both balloon and character
+    if (aboveHeadPx + belowHeadPx > safeHeight && targetZoom > minZoom) {
+      const neededBelow = Math.max(48, safeHeight - aboveHeadPx);
+      const fittedZoom = neededBelow / 92;
+      targetZoom = Math.max(minZoom, Math.min(baseZoom, fittedZoom));
+      belowHeadPx = Math.round(92 * targetZoom);
+    }
+
+    // Ideal vertical position of the speaker's head on screen:
+    // Center the combined [balloonTop .. speakerFeet] block inside [safeTop .. safeBottom],
+    // always prioritizing keeping the top of the balloon >= safeTop so no text is ever clipped.
+    const totalBlockHeight = aboveHeadPx + belowHeadPx;
+    let desiredHeadScreenY;
+    if (totalBlockHeight <= safeHeight) {
+      const blockTop = safeTop + (safeHeight - totalBlockHeight) * 0.5;
+      desiredHeadScreenY = blockTop + aboveHeadPx;
+    } else {
+      desiredHeadScreenY = safeTop + aboveHeadPx;
+    }
+
+    // Invert camera.worldToScreen for Y:
+    // headScreenY = canvasRect.top + (speakerHeadY - (targetCamY - (vh / zoom) / 2)) * zoom
+    //             = canvasRect.top + (speakerHeadY - targetCamY) * zoom + vh / 2
+    const targetCamY = speakerHeadY + (canvasRect.top + (vh / 2) - desiredHeadScreenY) / targetZoom;
+
+    // Horizontal framing: start from midpoint between player and speaker (or speaker if solo),
+    // then bias toward speakerHeadX if the balloon would cross safeLeft or safeRight.
+    let targetCamX = playerWorldPos
+      ? (((playerWorldPos.x + worldX) / 2) + 32)
+      : speakerHeadX;
+
+    const projectedHeadScreenX = canvasRect.left + (speakerHeadX - targetCamX) * targetZoom + (vw / 2);
+    const halfBoxW = (boxWidth / 2) + 12;
+    const minHeadScreenX = safeLeft + halfBoxW;
+    const maxHeadScreenX = safeRight - halfBoxW;
+
+    if (minHeadScreenX <= maxHeadScreenX) {
+      if (projectedHeadScreenX < minHeadScreenX) {
+        targetCamX = speakerHeadX + (canvasRect.left + (vw / 2) - minHeadScreenX) / targetZoom;
+      } else if (projectedHeadScreenX > maxHeadScreenX) {
+        targetCamX = speakerHeadX + (canvasRect.left + (vw / 2) - maxHeadScreenX) / targetZoom;
+      }
+    } else {
+      // Viewport narrower than balloon: center directly on speaker
+      targetCamX = speakerHeadX;
+    }
+
+    return {
+      x: targetCamX,
+      y: targetCamY,
+      zoom: targetZoom
+    };
+  }
+
+  // Anchor floating Animal Island UI speech balloon directly above the speaking NPC's head.
+  // Camera framing (getDialogueCameraFraming) moves smoothly to keep the balloon in view.
   updateDialoguePosition(camera = this.cameraRef, anchorWorldPos = null) {
     if (camera) this.cameraRef = camera;
     const cam = camera || this.cameraRef;
@@ -579,7 +672,7 @@ export class DialogueAndChatSystem {
     if (!modalEl || modalEl.style.display === 'none' || !boxEl) return;
 
     const bounds = this.getInventorySafeBounds();
-    const { canvasRect, safeLeft, safeRight, safeTop, safeBottom } = bounds;
+    const { canvasRect, safeBottom } = bounds;
 
     const boxWidth = boxEl.offsetWidth || 380;
     const boxHeight = boxEl.offsetHeight || 110;
@@ -603,37 +696,14 @@ export class DialogueAndChatSystem {
       headScreenY = canvasRect.top + projected.y;
     }
 
-    // Desired balloon placement: centered above NPC head
-    let left = headScreenX - boxWidth / 2;
-    let top = headScreenY - boxHeight - tailGap;
-    let flippedBelow = false;
-
-    // If NPC head is too close to the top HUD and there is room below the NPC *above* the inventory dock, flip below
-    if (top < safeTop) {
-      const belowTop = headScreenY + 95;
-      if (belowTop + boxHeight <= safeBottom) {
-        top = belowTop;
-        flippedBelow = true;
-      } else {
-        top = safeTop;
-      }
-    }
-
-    // Strict horizontal clamping inside viewport
-    const maxLeft = Math.max(safeLeft, safeRight - boxWidth);
-    left = Math.max(safeLeft, Math.min(maxLeft, left));
-
-    // Strict vertical clamping: NEVER overlap top HUD or inventory dock (neither behind nor above it)
-    const maxTop = Math.max(safeTop, safeBottom - boxHeight);
-    top = Math.max(safeTop, Math.min(maxTop, top));
-
-    // Dynamic pointer tail X so it always aims straight at the NPC's head
-    const tailX = Math.max(28, Math.min(boxWidth - 28, headScreenX - left));
+    // Always place balloon centered directly above the speaking character's head
+    const left = headScreenX - boxWidth / 2;
+    const top = headScreenY - boxHeight - tailGap;
 
     boxEl.style.left = `${Math.round(left)}px`;
     boxEl.style.top = `${Math.round(top)}px`;
-    boxEl.style.setProperty('--tail-x', `${Math.round(tailX)}px`);
-    boxEl.classList.toggle('is-flipped-below', flippedBelow);
+    boxEl.style.setProperty('--tail-x', '50%');
+    boxEl.classList.remove('is-flipped-below');
   }
 
   renderChoices(container, choices, onComplete) {
@@ -912,6 +982,9 @@ export class DialogueAndChatSystem {
         } else if (sqRes && sqRes.found && !sqRes.alreadyClaimed && sqRes.message) {
           pages = [fullNpcData.greeting || 'Olá!', sqRes.message];
         }
+
+        const celebration = HERO_POST_GAME_GREETINGS[npcData.id];
+        if (storyManager?.krekaDefeated && celebration) pages.unshift(celebration);
 
         // Luna reconhece a bússola de latão do barco que afundou no prólogo!
         if (npcData.id === 'char_cat_witch_f' && storyManager && !storyManager.compassOwnerFound) {
