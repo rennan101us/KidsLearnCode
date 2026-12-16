@@ -1971,6 +1971,30 @@ export class DragonManager {
     // Cartoon smoke poof + "poof" sound: dragon vanishes cleanly on defeat!
     this.spawnCartoonPoof(animX, animY);
 
+    // Astra (Guardiã Mítica da Lua) nunca vira ovo nem sai da aba Dragões da mochila
+    if (dragon.id === 'dragon_mythic_lua') {
+      const maxHp = dragon.maxHp || 200;
+      dragon.hp = Math.max(1, Math.round(maxHp * 0.35));
+      dragon.status = 'ready';
+
+      const nextSlotIndex = this.activeFormation.findIndex(id => !!id && id !== dragon.id);
+      if (nextSlotIndex !== -1) {
+        this.switchActiveDragonFromSlot(nextSlotIndex);
+      } else {
+        const other = this.dragonParty.find(d => d.id !== dragon.id);
+        if (other) {
+          this.activeDragonId = other.id;
+        } else {
+          this.mode = 'follow';
+        }
+      }
+
+      if (typeof this.onDragonDefeated === 'function') {
+        this.onDragonDefeated(dragon, null);
+      }
+      return { success: true, transformedToEgg: false, dragon, egg: null };
+    }
+
     // Convert dragon to Egg and insert into Inventory System
     let egg = null;
     if (inventorySystem && typeof inventorySystem.addEggFromDragon === 'function') {

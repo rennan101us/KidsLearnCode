@@ -89,7 +89,27 @@ export class InventorySystem {
     );
   }
 
+  isAstraEntry(entryOrId, metadata = {}) {
+    const ids = [
+      typeof entryOrId === 'string' ? entryOrId : entryOrId?.id,
+      entryOrId?.assetId,
+      entryOrId?.tileId,
+      entryOrId?.speciesId,
+      metadata?.assetId,
+      metadata?.tileId,
+      metadata?.speciesId
+    ].filter(Boolean).map(v => String(v).toLowerCase());
+    return ids.some(id =>
+      id === 'dragon_mythic_lua' ||
+      id === 'item_dragon_egg_lunar' ||
+      id.includes('dragon_mythic_lua')
+    );
+  }
+
   addItem(itemId, count = 1, metadata = {}) {
+    if (this.isAstraEntry(itemId, metadata)) {
+      return { success: false, blocked: true, reason: 'Astra pertence à aba Dragões da Mochila!', slotIndex: -1, isNew: false, addedCount: 0 };
+    }
     const safeCount = Math.max(1, Number(count) || 1);
     const existingIdx = this.getSlotIndexForItem(itemId, metadata);
     let slotIndex = existingIdx;
@@ -188,7 +208,7 @@ export class InventorySystem {
   }
 
   addEggFromDragon(dragon) {
-    if (!dragon) return null;
+    if (!dragon || dragon.id === 'dragon_mythic_lua') return null;
     let iconKey = 'egg_solar';
     if (dragon.element?.includes('Gelo') || dragon.element?.includes('Água') || dragon.id?.includes('water') || dragon.id?.includes('frost')) {
       iconKey = 'egg_frost';

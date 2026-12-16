@@ -513,6 +513,7 @@ export class AstraAwakeningController {
     soundFX.playSuccess?.();
     if (game) {
       game._astraSlotRevealPending = true;
+      game.inventorySystem?.notify?.();
       game.updateDragonQuickHUD?.(true);
       game.updateDragonSkillBar?.();
       game.triggerAutoSave?.();

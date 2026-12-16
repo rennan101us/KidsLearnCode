@@ -262,6 +262,10 @@ export class AdminTestPanelModal {
   grantDragonEgg(dragon) {
     const inv = this.game.inventorySystem;
     if (!inv || !dragon) return;
+    if (dragon.id === 'dragon_mythic_lua') {
+      this.grantDragonDirectly(dragon);
+      return;
+    }
     const egg = {
       id: `egg_${dragon.id}_${Date.now()}`,
       name: `Ovo de ${dragon.name}`,
@@ -502,8 +506,8 @@ export class AdminTestPanelModal {
                   <div style="font-weight:900;font-size:13.5px;color:#794f27;">${d.name}</div>
                   <div style="font-size:11px;font-weight:800;color:#8a7b66;">${d.element || d.category || 'Dragão'}</div>
                   <div style="display:flex;gap:6px;">
-                    <button type="button" data-qa-egg="${d.id}" style="flex:1;border:none;border-radius:50px;background:#19c8b9;color:#fdfbf7;padding:6px 8px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:11.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">+ Ovo</button>
-                    <button type="button" data-qa-dragon="${d.id}" style="flex:1;border:none;border-radius:50px;background:#7a583e;color:#fdfbf7;padding:6px 8px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:11.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #5c3c26;">+ Equipe</button>
+                    ${d.id !== 'dragon_mythic_lua' ? `<button type="button" data-qa-egg="${d.id}" style="flex:1;border:none;border-radius:50px;background:#19c8b9;color:#fdfbf7;padding:6px 8px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:11.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">+ Ovo</button>` : ''}
+                    <button type="button" data-qa-dragon="${d.id}" style="flex:1;border:none;border-radius:50px;background:#7a583e;color:#fdfbf7;padding:6px 8px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:11.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #5c3c26;">${d.id === 'dragon_mythic_lua' ? '+ Aba Dragões' : '+ Equipe'}</button>
                   </div>
                 </div>
               `).join('')}

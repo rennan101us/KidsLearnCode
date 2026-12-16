@@ -3616,15 +3616,33 @@ class RPGApplication {
         }
 
         // 3. Restaurar Inventário & Mochila
+        let hadLegacyAstraEgg = false;
+        let hadLegacyAstraItem = false;
         if (data.inventory) {
           if (data.inventory.items && Array.isArray(data.inventory.items)) {
-            // Filtra ferramentas manuais legadas (removidas na Fase 0)
-            this.inventorySystem.items = data.inventory.items.filter(item =>
-              item && !String(item.id || '').startsWith('tool_') && !String(item.assetId || '').startsWith('tool_')
-            );
+            // Filtra ferramentas manuais legadas (removidas na Fase 0) e impede Astra de ficar como item na aba Itens
+            this.inventorySystem.items = data.inventory.items.filter(item => {
+              if (!item) return false;
+              const idStr = String(item.id || '');
+              const assetStr = String(item.assetId || '');
+              if (idStr.startsWith('tool_') || assetStr.startsWith('tool_')) return false;
+              if (this.inventorySystem.isAstraEntry?.(item)) {
+                hadLegacyAstraItem = true;
+                return false;
+              }
+              return true;
+            });
           }
           if (data.inventory.eggs && Array.isArray(data.inventory.eggs)) {
-            this.inventorySystem.eggs = data.inventory.eggs;
+            // Remove eventuais ovos legados da Astra e migra para a aba Dragões
+            this.inventorySystem.eggs = data.inventory.eggs.filter(egg => {
+              if (!egg) return false;
+              if (this.inventorySystem.isAstraEntry?.(egg)) {
+                hadLegacyAstraEgg = true;
+                return false;
+              }
+              return true;
+            });
           }
           this.inventorySystem.notify();
         }
@@ -3657,21 +3675,21 @@ class RPGApplication {
             this.blocklySystem.syncUnlockedAssetsFromCompletedLessons();
             this.blocklySystem.completedLessons.forEach(lessonId => {
               const lesson = this.blocklySystem.lessons.find(l => l.id === lessonId);
-              if (lesson?.unlockedAssetId) {
+              if (lesson?.unlockedAssetId && lesson.unlockedAssetId !== 'dragon_mythic_lua') {
                 this.craftingSystem.unlockRecipe(lesson.unlockedAssetId);
               }
             });
           }
           if (data.codingProgress.unlockedAssets && Array.isArray(data.codingProgress.unlockedAssets)) {
             data.codingProgress.unlockedAssets.forEach(id => {
-              if (String(id || '').startsWith('tool_')) return;
+              if (String(id || '').startsWith('tool_') || id === 'dragon_mythic_lua') return;
               this.blocklySystem.unlockedAssets.add(id);
               this.craftingSystem.unlockRecipe(id);
             });
           }
           if (data.codingProgress.unlockedRecipes && Array.isArray(data.codingProgress.unlockedRecipes)) {
             data.codingProgress.unlockedRecipes.forEach(id => {
-              if (String(id || '').startsWith('tool_')) return;
+              if (String(id || '').startsWith('tool_') || id === 'dragon_mythic_lua') return;
               this.craftingSystem.unlockRecipe(id);
             });
           }
@@ -3704,6 +3722,17 @@ class RPGApplication {
         if (data.storyProgress && this.storyManager) {
           this.storyManager.importState(data.storyProgress);
           this.astraAwakening?.syncAltarStateWithStory?.();
+        }
+        // Migração automática: se havia ovo/item legado da Astra ou se Astra já despertou, garante Astra na aba Dragões
+        if (
+          this.dragonManager &&
+          !this.dragonManager.getAstraDragon?.() &&
+          (hadLegacyAstraEgg || this.storyManager?.astraAwakened || (hadLegacyAstraItem && !this.storyManager?.astraTrialPending))
+        ) {
+          this.dragonManager.adoptHatchedDragon?.('dragon_mythic_lua');
+          this.updateDragonQuickHUD?.(true);
+          this.updateDragonSkillBar?.();
+          this.inventorySystem?.notify?.();
         }
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
         this._hasPendingCloudSync = Boolean(isCloud && localNewerThanCloud);
@@ -11577,7 +11606,11 @@ class RPGApplication {
     if (this.dragonManager) {
       this.dragonManager.onDragonDefeated = (dragon, egg) => {
         this.soundSystem?.playHitSound?.();
-        this.showToast(`✦ ${dragon.name || 'Seu dragão'} retornou à forma de Ovo e foi guardado na sua Mochila!`, 'warning');
+        if (egg) {
+          this.showToast(`✦ ${dragon.name || 'Seu dragão'} retornou à forma de Ovo e foi guardado na sua Mochila!`, 'warning');
+        } else {
+          this.showToast(`✦ ${dragon.name || 'Astra'} recuou para descansar na aba Dragões da sua Mochila!`, 'warning');
+        }
         
         lastFormationState = '';
         lastSkillDragonId = '';
@@ -13836,7 +13869,7 @@ class RPGApplication {
         const goldAmount = res.rewardGold !== undefined ? res.rewardGold : (currentLesson?.rewardGold || 0);
 
         const addedItems = [];
-        if (res.unlockedAssetId) {
+        if (res.unlockedAssetId && res.unlockedAssetId !== 'dragon_mythic_lua') {
           this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
           // Deposita 1 item no inventário e captura o slot exato (recusa com bolsa cheia não gera bolha de item)
           const addRes = this.inventorySystem.addItem(res.unlockedAssetId, 1, {
