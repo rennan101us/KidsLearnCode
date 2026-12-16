@@ -37,7 +37,7 @@
       </g>
     </g>
     <g id="cauda">
-      <path fill="#485F9F" d="M468 164C562 176 628 139 623 121C619 99 562 110 577 42Q583 25 587 40C601 58 668 21 678 86C723 31 771 70 795 46C804 37 799 81 756 110C723 132 685 122 656 181Q630 232 576 248Z" />
+      <path fill="#485F9F" d="M468 183C562 190 628 139 623 121C619 99 562 110 577 42Q583 25 587 40C601 58 668 21 678 86C723 31 771 70 795 46C804 37 799 81 756 110C723 132 685 122 656 181Q630 232 576 248Z" />
       <path fill="#869DE0" d="M579 37C586 60 668 18 678 86C727 31 765 73 795 46Q791 69 758 83L763 70Q690 91 669 129Q667 106 675 86Q660 79 647 106Q642 81 595 65L596 74Q576 64 579 37Z" />
       <path fill="#B4C6F6" d="M582 33C591 64 666 18 678 86Q736 40 761 56Q708 67 677 94Q664 59 638 60L648 76Q627 57 609 54L604 60Q589 54 582 33Z" />
       <ellipse fill="#B4C6F6" cx="606" cy="83" rx="11" ry="5" transform="rotate(41 606 83)" />
@@ -64,8 +64,6 @@
       <ellipse fill="#B4C6F6" cx="299" cy="234" rx="19" ry="7" transform="rotate(55 299 234)" />
       <ellipse fill="#B4C6F6" cx="371" cy="312" rx="12" ry="5" transform="rotate(49 371 312)" />
       <path fill="#E8C3B4" d="M379 270L435 315L412 291L422 271L405 286Z M397 307L411 289L405 285Z" />
-    </g>
-    <g id="cicatriz-nadadeira">
       <path fill="#E8C3B4" d="M453 189Q509 226 500 277Q494 227 453 189Z M480 248L514 237L489 248Z M469 269L484 251L475 265Z" />
     </g>
     <g id="cicatrizes">
@@ -164,7 +162,6 @@
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -172,11 +169,10 @@
   <g id="quadro-1" transform="translate(1663 39) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(-3.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(2.00 540 165)" />
+    <use href="#cauda" transform="rotate(1.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-4.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-4.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -184,11 +180,10 @@
   <g id="quadro-2" transform="translate(2495 39) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(-5.20 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(3.46 540 165)" />
+    <use href="#cauda" transform="rotate(1.73 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-6.93 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-6.93 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -196,11 +191,10 @@
   <g id="quadro-3" transform="translate(3327 39) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(-6.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(4.00 540 165)" />
+    <use href="#cauda" transform="rotate(2.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-8.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-8.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -208,11 +202,10 @@
   <g id="quadro-4" transform="translate(831 507) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(-5.20 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(3.46 540 165)" />
+    <use href="#cauda" transform="rotate(1.73 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-6.93 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-6.93 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -220,11 +213,10 @@
   <g id="quadro-5" transform="translate(1663 507) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(-3.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(2.00 540 165)" />
+    <use href="#cauda" transform="rotate(1.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-4.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-4.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -236,7 +228,6 @@
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -244,11 +235,10 @@
   <g id="quadro-7" transform="translate(3327 507) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(3.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(-2.00 540 165)" />
+    <use href="#cauda" transform="rotate(-1.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(4.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(4.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -256,11 +246,10 @@
   <g id="quadro-8" transform="translate(831 975) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(5.20 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(-3.46 540 165)" />
+    <use href="#cauda" transform="rotate(-1.73 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(6.93 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(6.93 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -268,11 +257,10 @@
   <g id="quadro-9" transform="translate(1663 975) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(6.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(-4.00 540 165)" />
+    <use href="#cauda" transform="rotate(-2.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(8.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(8.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <g id="piscada" transform="translate(216 151) scale(0.9583333333333334)">
@@ -284,11 +272,10 @@
   <g id="quadro-10" transform="translate(2495 975) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(5.20 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(-3.46 540 165)" />
+    <use href="#cauda" transform="rotate(-1.73 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(6.93 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(6.93 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -296,11 +283,10 @@
   <g id="quadro-11" transform="translate(3327 975) scale(-1 1)">
     <use href="#nadadeira-distante" transform="rotate(3.00 197 266)" />
     <use href="#placas" />
-    <use href="#cauda" transform="rotate(-2.00 540 165)" />
+    <use href="#cauda" transform="rotate(-1.00 540 165)" />
     <use href="#dorso" />
     <use href="#ventre" />
     <use href="#nadadeira" transform="rotate(4.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(4.00 292 211)" />
     <use href="#cicatrizes" />
     <use href="#cracas" />
     <use href="#olho" />
@@ -325,7 +311,6 @@
       <path fill="none" stroke="#E9D1BD" d="M94 228.20 Q109 249.53  144 264.12 M126 221.73 Q148 259.85  207 287.43 M156 210.58 Q188 269.36  273 302.00 M182 196.79 Q214 263.69  324 289.00 M206 179.70 Q229 235.56  299 259.00 " stroke-width="1.9" stroke-linecap="round" />
     </g>
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <g id="cicatrizes-12">
       <path fill="#E8C3B4" d="M134 48Q150 52 160 94L146 64Z M134 68Q154 51 192 63Q157 60 134 68Z M162 50L178 76Q175 58 162 50Z" transform="translate(0 42.75)" />
     </g>
@@ -383,7 +368,6 @@
       <path fill="none" stroke="#E9D1BD" d="M94 233.80 Q109 257.02  144 271.08 M126 226.49 Q148 266.23  207 290.95 M156 213.38 Q188 273.58  273 302.00 M182 198.19 Q214 266.12  324 289.00 M206 180.14 Q229 236.71  299 259.00 " stroke-width="1.9" stroke-linecap="round" />
     </g>
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <g id="cicatrizes-13">
       <path fill="#E8C3B4" d="M134 48Q150 52 160 94L146 64Z M134 68Q154 51 192 63Q157 60 134 68Z M162 50L178 76Q175 58 162 50Z" transform="translate(0 28.5)" />
     </g>
@@ -441,7 +425,6 @@
       <path fill="none" stroke="#E9D1BD" d="M94 239.40 Q109 264.51  144 278.04 M126 231.24 Q148 272.62  207 294.48 M156 216.19 Q188 277.79  273 302.00 M182 199.60 Q214 268.56  324 289.00 M206 180.57 Q229 237.85  299 259.00 " stroke-width="1.9" stroke-linecap="round" />
     </g>
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <g id="cicatrizes-14">
       <path fill="#E8C3B4" d="M134 48Q150 52 160 94L146 64Z M134 68Q154 51 192 63Q157 60 134 68Z M162 50L178 76Q175 58 162 50Z" transform="translate(0 14.25)" />
     </g>
@@ -499,7 +482,6 @@
       <path fill="none" stroke="#E9D1BD" d="M94 245.00 Q109 272.00  144 285.00 M126 236.00 Q148 279.00  207 298.00 M156 219.00 Q188 282.00  273 302.00 M182 201.00 Q214 271.00  324 289.00 M206 181.00 Q229 239.00  299 259.00 " stroke-width="1.9" stroke-linecap="round" />
     </g>
     <use href="#nadadeira" transform="rotate(-0.00 292 211)" />
-    <use href="#cicatriz-nadadeira" transform="rotate(-0.00 292 211)" />
     <g id="cicatrizes-15">
       <path fill="#E8C3B4" d="M134 48Q150 52 160 94L146 64Z M134 68Q154 51 192 63Q157 60 134 68Z M162 50L178 76Q175 58 162 50Z" transform="translate(0 0.0)" />
     </g>

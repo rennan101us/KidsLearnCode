@@ -1,5 +1,5 @@
 // The first three rows are a swim cycle. The last row opens the jaw.
-const DOCK_SHEET = 'assets/ilha-lua/animacoes/whale_dock.svg';
+const DOCK_SHEET = 'assets/ilha-lua/animacoes/whale_dock.svg?v=3';
 
 export const DOCK_SHEETS = {
   east: DOCK_SHEET, west: DOCK_SHEET,
