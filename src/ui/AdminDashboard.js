@@ -11,6 +11,7 @@ import {
   firestoreDb,
   BOOTSTRAP_ADMIN_EMAILS,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   fbSignOut,
   onAuthStateChanged,
   collection,
@@ -139,22 +140,71 @@ class AdminDashboard {
   }
 
   bindEvents() {
+    const emailInput = document.getElementById('admin-email');
+    const rememberCheckbox = document.getElementById('admin-remember-me');
+    try {
+      const savedEmail = localStorage.getItem('kidslearn_admin_saved_email');
+      if (savedEmail && emailInput && !emailInput.value) {
+        emailInput.value = savedEmail;
+      }
+    } catch (_) {}
+
     document.getElementById('admin-login-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       this.hideAlert();
-      const email = document.getElementById('admin-email')?.value.trim().toLowerCase();
-      const password = document.getElementById('admin-password')?.value;
+      const email = emailInput?.value.trim().toLowerCase() || '';
+      const password = document.getElementById('admin-password')?.value || '';
       const submitBtn = document.getElementById('btn-admin-login-submit');
       if (submitBtn) submitBtn.disabled = true;
       try {
         if (!AUTHORIZED_ADMIN_EMAILS.has(email)) {
           throw new Error('Acesso negado: apenas contas de administrador autorizadas podem entrar neste painel.');
         }
+        try {
+          if (rememberCheckbox?.checked) {
+            localStorage.setItem('kidslearn_admin_saved_email', email);
+          } else {
+            localStorage.removeItem('kidslearn_admin_saved_email');
+          }
+        } catch (_) {}
         await signInWithEmailAndPassword(firebaseAuth, email, password);
       } catch (err) {
-        this.showAlert(err?.message || 'E-mail ou senha inválidos.', true);
+        const code = err?.code || '';
+        let msg = err?.message || 'E-mail ou senha inválidos.';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          msg = 'E-mail ou senha incorretos. Se não lembrar a senha, clique em "Lembrar / Redefinir senha".';
+        } else if (code === 'auth/too-many-requests') {
+          msg = 'Muitas tentativas seguidas. Aguarde alguns instantes ou redefina sua senha.';
+        } else if (code === 'auth/network-request-failed') {
+          msg = 'Falha de conexão com o Firebase. Verifique sua internet e tente novamente.';
+        }
+        this.showAlert(msg, true);
       } finally {
         if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('btn-admin-forgot-password')?.addEventListener('click', async () => {
+      this.hideAlert();
+      const email = emailInput?.value.trim().toLowerCase() || '';
+      if (!email) {
+        this.showAlert('Digite seu e-mail de administrador no campo acima para receber o link de redefinição de senha.', true);
+        emailInput?.focus();
+        return;
+      }
+      if (!AUTHORIZED_ADMIN_EMAILS.has(email)) {
+        this.showAlert('Apenas contas de administrador autorizadas podem solicitar redefinição por este painel.', true);
+        return;
+      }
+      const btn = document.getElementById('btn-admin-forgot-password');
+      if (btn) btn.disabled = true;
+      try {
+        await sendPasswordResetEmail(firebaseAuth, email);
+        this.showAlert(`Link de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada e spam.`);
+      } catch (err) {
+        this.showAlert(err?.message || 'Não foi possível enviar o e-mail de redefinição.', true);
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 
@@ -1045,7 +1095,14 @@ class AdminDashboard {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('DOMContentLoaded', () => {
-    window.adminDashboard = new AdminDashboard();
-  });
+  const bootAdminDashboard = () => {
+    if (!window.adminDashboard) {
+      window.adminDashboard = new AdminDashboard();
+    }
+  };
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootAdminDashboard);
+  } else {
+    bootAdminDashboard();
+  }
 }
