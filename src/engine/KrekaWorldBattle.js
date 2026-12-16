@@ -1,26 +1,29 @@
 import { ring, octagonDistance } from './KrekaRing.js';
 import { soundFX } from './SoundFX.js';
+import { musicManager } from './MusicManager.js';
 
 const TILE_SIZE = 64;
 const EPS = 1e-9;
+const HEAD_SCALE = 2.1; // ~3x a altura do jogador montado na Astrá
 
-// Normalized tentacle positions around the octagon ring
+// Tentáculos em anel interno (~44%-54% do raio), deixando corredor amplo de 5 a 7 tiles até os pilares externos.
+// Escala k (~0.96 a 1.18) deixa os tentáculos 2x a 2.5x mais altos que o jogador montado na Astrá.
 const PHASE1_TENTACLE_LAYOUT = [
-  { type: 'impacto',   nx:  0.00, ny: -0.60, k: 0.44, flip: false },
-  { type: 'abissal',   nx: -0.50, ny: -0.38, k: 0.52, flip: false },
-  { type: 'varredura', nx:  0.50, ny: -0.38, k: 0.52, flip: true  },
-  { type: 'captura',   nx: -0.74, ny:  0.10, k: 0.58, flip: false },
-  { type: 'captura',   nx:  0.74, ny:  0.10, k: 0.58, flip: true  },
-  { type: 'varredura', nx: -0.48, ny:  0.54, k: 0.60, flip: false },
-  { type: 'abissal',   nx:  0.48, ny:  0.54, k: 0.60, flip: true  },
-  { type: 'impacto',   nx:  0.00, ny:  0.72, k: 0.48, flip: true  }
+  { type: 'impacto',   nx:  0.00, ny: -0.46, k: 0.96, flip: false },
+  { type: 'abissal',   nx: -0.38, ny: -0.32, k: 1.04, flip: false },
+  { type: 'varredura', nx:  0.38, ny: -0.32, k: 1.04, flip: true  },
+  { type: 'captura',   nx: -0.52, ny:  0.08, k: 1.12, flip: false },
+  { type: 'captura',   nx:  0.52, ny:  0.08, k: 1.12, flip: true  },
+  { type: 'varredura', nx: -0.38, ny:  0.42, k: 1.16, flip: false },
+  { type: 'abissal',   nx:  0.38, ny:  0.42, k: 1.16, flip: true  },
+  { type: 'impacto',   nx:  0.00, ny:  0.54, k: 1.02, flip: true  }
 ];
 
 const PHASE3_ELITE_LAYOUT = [
-  { type: 'abissal',   nx: -0.62, ny: -0.34, k: 0.56, flip: false },
-  { type: 'varredura', nx:  0.62, ny: -0.34, k: 0.56, flip: true  },
-  { type: 'captura',   nx: -0.58, ny:  0.48, k: 0.60, flip: false },
-  { type: 'impacto',   nx:  0.58, ny:  0.48, k: 0.60, flip: true  }
+  { type: 'abissal',   nx: -0.46, ny: -0.28, k: 1.14, flip: false },
+  { type: 'varredura', nx:  0.46, ny: -0.28, k: 1.14, flip: true  },
+  { type: 'captura',   nx: -0.44, ny:  0.38, k: 1.18, flip: false },
+  { type: 'impacto',   nx:  0.44, ny:  0.38, k: 1.18, flip: true  }
 ];
 
 const PHASE_CYCLE_CONFIG = {
@@ -99,7 +102,7 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE) {
       id: `p1_arm_${i}`,
       type: cfg.type,
       x: baseX,
-      y: baseY - 82 * cfg.k,
+      y: baseY - 145 * cfg.k,
       baseX,
       baseY,
       k: cfg.k,
@@ -130,9 +133,9 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE) {
     arms,
     head: {
       x: cx,
-      y: cy - 36,
+      y: cy - 72,
       baseX: cx,
-      baseY: cy + 52,
+      baseY: cy + 96,
       hp: headMaxHp,
       maxHp: headMaxHp,
       displayHp: headMaxHp, // Trailing ghost-damage bar (Elden Ring style)
@@ -189,8 +192,8 @@ export function getWorldVulnerabilityRatio(s) {
 export function getWorldKrekaRune(s) {
   const dir = Math.round(s.angle / (Math.PI / 2)) * (Math.PI / 2);
   return {
-    x: s.head.x + Math.sin(dir) * 54,
-    y: s.head.y - 44
+    x: s.head.x + Math.sin(dir) * 108,
+    y: s.head.y - 94
   };
 }
 
@@ -273,7 +276,7 @@ export function applyWorldKrekaDamage(s, target, amount, isCritical = false) {
           id: `p3_elite_${idx}`,
           type: cfg.type,
           x: baseX,
-          y: baseY - 82 * cfg.k,
+          y: baseY - 145 * cfg.k,
           baseX,
           baseY,
           k: cfg.k,
@@ -290,10 +293,10 @@ export function applyWorldKrekaDamage(s, target, amount, isCritical = false) {
       });
       s.arms.push(...elites);
 
-      // Spawn 2 abyssal whirlpools
+      // Spawn 2 abyssal whirlpools in the mid-corridor
       s.whirlpools = [
-        { x: s.cx - s.rx * 0.44, y: s.cy + s.ry * 0.14, radius: 135, pull: 120, angle: 0 },
-        { x: s.cx + s.rx * 0.44, y: s.cy + s.ry * 0.14, radius: 135, pull: 120, angle: Math.PI }
+        { x: s.cx - s.rx * 0.62, y: s.cy + s.ry * 0.10, radius: 195, pull: 145, angle: 0 },
+        { x: s.cx + s.rx * 0.62, y: s.cy + s.ry * 0.10, radius: 195, pull: 145, angle: Math.PI }
       ];
     }
     // Trigger Phase 4 at <= 25% HP
@@ -403,7 +406,7 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
       s.healOrbs.splice(i, 1);
       continue;
     }
-    if (dist2d(px, py, orb.x, orb.y) < 52) {
+    if (dist2d(px, py, orb.x, orb.y) < 66) {
       const before = s.player.hp;
       s.player.hp = Math.min(s.player.maxHp, s.player.hp + orb.heal);
       result.healedAmount += s.player.hp - before;
@@ -430,22 +433,22 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
       result.pullX += (dx / d) * strength * dt;
       result.pullY += (dy / d) * strength * dt;
     }
-    if (d < 34) {
+    if (d < 48) {
       hurtPlayer(8, false);
     }
   }
 
   // Tentacle AI (Phase 1 & Phase 3/4 Elite Tentacles)
-  const fireOrb = (ox, oy, tx, ty, speed = 235) => {
+  const fireOrb = (ox, oy, tx, ty, speed = 290) => {
     const d = Math.max(1, dist2d(ox, oy, tx, ty));
     s.shots.push({
       x: ox,
       y: oy,
       vx: ((tx - ox) / d) * speed,
       vy: ((ty - oy) / d) * speed,
-      r: 13,
+      r: 19,
       dmg: 12,
-      until: t + 4.4
+      until: t + 6.5
     });
   };
 
@@ -460,19 +463,19 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
     if (age >= windup && !a.fired) {
       a.fired = true;
       const b = a.aim;
-      s.waterRipples.push({ x: b.x, y: b.y, radius: 14, speed: 95, life: 0, maxLife: 0.7, color: '#ff8174' });
+      s.waterRipples.push({ x: b.x, y: b.y, radius: 22, speed: 120, life: 0, maxLife: 0.75, color: '#ff8174' });
       if (a.type === 'abissal') {
-        fireOrb(a.x, a.y, b.x, b.y, a.elite ? 260 : 230);
+        fireOrb(a.x, a.y, b.x, b.y, a.elite ? 320 : 285);
         if (a.elite) {
           const ang = Math.atan2(b.y - a.y, b.x - a.x);
-          fireOrb(a.x, a.y, a.x + Math.cos(ang + 0.24) * 100, a.y + Math.sin(ang + 0.24) * 100, 240);
-          fireOrb(a.x, a.y, a.x + Math.cos(ang - 0.24) * 100, a.y + Math.sin(ang - 0.24) * 100, 240);
+          fireOrb(a.x, a.y, a.x + Math.cos(ang + 0.24) * 100, a.y + Math.sin(ang + 0.24) * 100, 300);
+          fireOrb(a.x, a.y, a.x + Math.cos(ang - 0.24) * 100, a.y + Math.sin(ang - 0.24) * 100, 300);
         }
-      } else if (a.type === 'impacto' && dist2d(px, py, b.x, b.y) < 92) {
+      } else if (a.type === 'impacto' && dist2d(px, py, b.x, b.y) < 135) {
         hurtPlayer(16, false);
-      } else if (a.type === 'captura' && dist2d(px, py, b.x, b.y) < 72) {
+      } else if (a.type === 'captura' && dist2d(px, py, b.x, b.y) < 105) {
         hurtPlayer(10, true);
-      } else if (a.type === 'varredura' && Math.abs(py - b.y) < 42) {
+      } else if (a.type === 'varredura' && Math.abs(py - b.y) < 58) {
         hurtPlayer(14, false);
       }
     }
@@ -497,7 +500,7 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
         const aimed = Math.atan2(py - h.y, px - h.x);
         const radial = cycle % 2 === 0;
         const count = radial ? cfg.radialCount : cfg.aimedCount;
-        const speed = radial ? (s.phase >= 4 ? 220 : 195) : (s.phase >= 4 ? 275 : 240);
+        const speed = radial ? (s.phase >= 4 ? 295 : 260) : (s.phase >= 4 ? 355 : 315);
         for (let i = 0; i < count; i++) {
           const ang = radial
             ? (i * Math.PI * 2) / count + s.nextVolley * 0.55
@@ -507,9 +510,9 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
             y: h.y,
             vx: Math.cos(ang) * speed,
             vy: Math.sin(ang) * speed,
-            r: 13,
+            r: 19,
             dmg: s.phase >= 4 ? 14 : 11,
-            until: t + 4.8
+            until: t + 6.8
           });
         }
         s.nextVolley += cfg.volleyInterval;
@@ -541,7 +544,7 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
           const proj = clamp(((px - lx1) * segDx + (py - ly1) * segDy) / lenSq, 0, 1);
           const nearX = lx1 + proj * segDx;
           const nearY = ly1 + proj * segDy;
-          if (dist2d(px, py, nearX, nearY) < 28) {
+          if (dist2d(px, py, nearX, nearY) < 38) {
             hurtPlayer(20, false);
           }
         }
@@ -637,20 +640,21 @@ export class KrekaWorldBattle {
     this.active = true;
     this.game.krekaActive = true;
 
-    // Position player smoothly inside the southern side of the ring facing Kreka
+    // Position player smoothly inside the southern corridor of the ring facing Kreka
     if (player) {
       const pCx = player.x + 32;
       const pCy = player.y + 32;
-      const ext = octagonDistance((pCx - this.state.cx) / (this.state.rx * 0.88), (pCy - this.state.cy) / (this.state.ry * 0.88));
+      const ext = octagonDistance((pCx - this.state.cx) / (this.state.rx * 0.90), (pCy - this.state.cy) / (this.state.ry * 0.90));
       if (ext > 1.0) {
         player.x = this.state.cx - 32;
-        player.y = this.state.cy + this.state.ry * 0.68 - 32;
+        player.y = this.state.cy + this.state.ry * 0.80 - 32;
       }
       player.direction = 'north';
     }
 
     this._mountHUD();
     this._updateHUD();
+    musicManager.playBossTheme?.('kreka');
     this.game.camera?.shake?.(0.45, 9);
     soundFX.playRoar?.() || soundFX.playSuccess?.();
   }
@@ -681,21 +685,23 @@ export class KrekaWorldBattle {
     const player = this.game.player;
     if (player) {
       player.x = this.state.cx - 32;
-      player.y = this.state.cy + this.state.ry * 0.68 - 32;
+      player.y = this.state.cy + this.state.ry * 0.80 - 32;
       player.direction = 'north';
       player.isDialogueActive = false;
     }
     this._mountHUD();
     this._updateHUD();
+    musicManager.playBossTheme?.('kreka');
     this.game.camera?.shake?.(0.35, 8);
   }
 
-  stop() {
+  stop(resumeIslandMusic = true) {
     this.active = false;
     this.game.krekaActive = false;
     this.state = null;
     this._removeHUD();
     this._removeDefeatModal();
+    musicManager.stopBossTheme?.(resumeIslandMusic);
     if (this.game.player) {
       this.game.player.isDialogueActive = false;
     }
@@ -705,56 +711,17 @@ export class KrekaWorldBattle {
     if (!this.active || !this.state || !player) return null;
     const s = this.state;
 
-    // During sinking animation: focus smoothly on Kreka's head
+    // Durante a luta: sem zoom-out! Retorna null para manter a câmera normal seguindo o jogador.
+    // Apenas nos ~2.6s finais do afundamento a câmera foca suavemente no Kreka no zoom padrão.
     if (s.sinking) {
       return {
         x: s.head.x,
         y: s.head.y + 12,
-        zoom: clamp(Math.min(viewportWidth / 980, viewportHeight / 700), 0.72, 1.05)
+        zoom: null
       };
     }
 
-    const px = player.x + 32;
-    const py = player.y + 32;
-
-    // Base framing: follow Astra with slight lean toward Kreka
-    let focusX = px * 0.68 + s.cx * 0.32;
-    let focusY = py * 0.68 + s.cy * 0.32;
-
-    const baseZoom = clamp(Math.min(viewportWidth / 1180, viewportHeight / 820), 0.62, 0.92);
-    let targetZoom = baseZoom;
-
-    // Dynamic zoom-out when any distant tentacle is telegraphing an attack!
-    let minX = Math.min(px, s.head.x) - 130;
-    let maxX = Math.max(px, s.head.x) + 130;
-    let minY = Math.min(py, s.head.y) - 130;
-    let maxY = Math.max(py, s.head.y) + 130;
-    let hasDistantAttack = false;
-
-    for (const a of s.arms) {
-      if (a.hp <= 0 || !a.aim || a.fired) continue;
-      const d = dist2d(px, py, a.x, a.y);
-      if (d > 210) {
-        hasDistantAttack = true;
-        minX = Math.min(minX, a.x - 110, a.aim.x - 95);
-        maxX = Math.max(maxX, a.x + 110, a.aim.x + 95);
-        minY = Math.min(minY, a.y - 110, a.aim.y - 95);
-        maxY = Math.max(maxY, a.y + 110, a.aim.y + 95);
-      }
-    }
-
-    if (hasDistantAttack) {
-      const spanW = Math.max(400, maxX - minX);
-      const spanH = Math.max(320, maxY - minY);
-      const fitZoom = Math.min((viewportWidth * 0.88) / spanW, (viewportHeight * 0.82) / spanH);
-      targetZoom = clamp(Math.min(baseZoom, fitZoom), 0.54, baseZoom);
-      const midX = (minX + maxX) * 0.5;
-      const midY = (minY + maxY) * 0.5;
-      focusX = focusX * 0.45 + midX * 0.55;
-      focusY = focusY * 0.45 + midY * 0.55;
-    }
-
-    return { x: focusX, y: focusY, zoom: targetZoom };
+    return null;
   }
 
   onDragonSkillCast({ dragon, slotIndex, skill, affectedTiles, finalDamage, camera }) {
@@ -771,8 +738,8 @@ export class KrekaWorldBattle {
       let hitArm = false;
       for (const tile of affectedTiles) {
         const dTop = dist2d(a.x, a.y, tile.x, tile.y);
-        const dBase = dist2d(a.baseX, a.baseY - 24, tile.x, tile.y);
-        if (dTop < 74 || dBase < 74) {
+        const dBase = dist2d(a.baseX, a.baseY - 40, tile.x, tile.y);
+        if (dTop < 105 || dBase < 105) {
           hitArm = true;
           break;
         }
@@ -807,12 +774,12 @@ export class KrekaWorldBattle {
       let hitHead = false;
       let hitRune = false;
       for (const tile of affectedTiles) {
-        if (dist2d(rune.x, rune.y, tile.x, tile.y) < 62) {
+        if (dist2d(rune.x, rune.y, tile.x, tile.y) < 95) {
           hitRune = true;
           hitHead = true;
           break;
         }
-        if (dist2d(s.head.x, s.head.y, tile.x, tile.y) < 118 || dist2d(s.head.baseX, s.head.baseY - 30, tile.x, tile.y) < 110) {
+        if (dist2d(s.head.x, s.head.y, tile.x, tile.y) < 195 || dist2d(s.head.baseX, s.head.baseY - 60, tile.x, tile.y) < 185) {
           hitHead = true;
         }
       }
@@ -848,6 +815,7 @@ export class KrekaWorldBattle {
           if (res.bossDefeated && !this._victoryTriggered) {
             this._victoryTriggered = true;
             this._hideHUDForSinking();
+            musicManager.stopBossTheme?.(false);
             camera?.shake?.(0.85, 16);
             soundFX.playSuccess?.();
             // Persist victory immediately so progress is safe
@@ -931,7 +899,7 @@ export class KrekaWorldBattle {
     // Automatic transition once Kreka finishes sinking into the sea!
     if (stepRes.sinkingDone) {
       const cb = this.onVictoryCallback;
-      this.stop();
+      this.stop(false);
       cb?.('sinking_complete');
     }
   }
@@ -999,10 +967,10 @@ export class KrekaWorldBattle {
       ctx.lineWidth = 3;
       ctx.setLineDash([10, 6]);
       if (a.type === 'varredura') {
-        ctx.fillRect(s.cx - s.rx, b.y - 42, s.rx * 2, 84);
-        ctx.strokeRect(s.cx - s.rx, b.y - 42, s.rx * 2, 84);
+        ctx.fillRect(s.cx - s.rx, b.y - 58, s.rx * 2, 116);
+        ctx.strokeRect(s.cx - s.rx, b.y - 58, s.rx * 2, 116);
       } else {
-        const rad = a.type === 'impacto' ? 92 : a.type === 'captura' ? 72 : 34;
+        const rad = a.type === 'impacto' ? 135 : a.type === 'captura' ? 105 : 46;
         ctx.beginPath();
         ctx.arc(b.x, b.y, rad, 0, Math.PI * 2);
         ctx.fill();
@@ -1047,24 +1015,24 @@ export class KrekaWorldBattle {
         ctx.lineTo(lx2, ly2);
         ctx.stroke();
       } else {
-        // Full abyssal beam
+        // Full abyssal beam (colossal scale)
         ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(220, 38, 38, 0.35)';
-        ctx.lineWidth = 46;
+        ctx.lineWidth = 64;
         ctx.beginPath();
         ctx.moveTo(h.x, h.y);
         ctx.lineTo(lx2, ly2);
         ctx.stroke();
 
         ctx.strokeStyle = '#ff3355';
-        ctx.lineWidth = 22;
+        ctx.lineWidth = 32;
         ctx.beginPath();
         ctx.moveTo(h.x, h.y);
         ctx.lineTo(lx2, ly2);
         ctx.stroke();
 
         ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 12;
         ctx.beginPath();
         ctx.moveTo(h.x, h.y);
         ctx.lineTo(lx2, ly2);
@@ -1223,7 +1191,7 @@ export class KrekaWorldBattle {
       age = t;
     }
 
-    this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, 1.05, flip);
+    this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip);
 
     if (h.hp <= 0) return;
 
@@ -1233,11 +1201,11 @@ export class KrekaWorldBattle {
       ctx.save();
       ctx.strokeStyle = blockedFlash ? '#fde68a' : (s.phase === 4 ? '#f43f5e' : '#c084fc');
       ctx.fillStyle = blockedFlash ? 'rgba(245, 158, 11, 0.22)' : 'rgba(124, 58, 237, 0.14)';
-      ctx.lineWidth = blockedFlash ? 6 : 4;
-      ctx.setLineDash([14, 10]);
-      ctx.lineDashOffset = -(t * 48) % 24;
+      ctx.lineWidth = blockedFlash ? 8 : 5;
+      ctx.setLineDash([18, 12]);
+      ctx.lineDashOffset = -(t * 56) % 30;
       ctx.beginPath();
-      ctx.ellipse(h.x, h.y + 8, 112, 102, 0, 0, Math.PI * 2);
+      ctx.ellipse(h.x, h.y + 12, 215, 195, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -1247,26 +1215,26 @@ export class KrekaWorldBattle {
       const ratio = getWorldVulnerabilityRatio(s);
       const pulse = 1 + Math.sin(t * 11) * 0.12;
       ctx.save();
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.32)';
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.34)';
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.arc(rune.x, rune.y, 24 * pulse, 0, Math.PI * 2);
+      ctx.arc(rune.x, rune.y, 40 * pulse, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Countdown ring
       ctx.strokeStyle = 'rgba(25, 200, 185, 0.35)';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 7;
       ctx.beginPath();
-      ctx.arc(rune.x, rune.y, 34, 0, Math.PI * 2);
+      ctx.arc(rune.x, rune.y, 56, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.strokeStyle = '#19c8b9';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 7;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(rune.x, rune.y, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+      ctx.arc(rune.x, rune.y, 56, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       ctx.stroke();
       ctx.restore();
     }
@@ -1275,7 +1243,8 @@ export class KrekaWorldBattle {
   renderScreenOverlay(ctx, width, height) {
     if (!this.active || !this.state) return;
     const s = this.state;
-    // Brief warm-red damage vignette when Astra gets hit
+
+    // 1. Brief warm-red damage vignette when Astra gets hit
     if (s.time < s.player.hitFlashUntil) {
       const alpha = clamp((s.player.hitFlashUntil - s.time) / 0.35, 0, 1) * 0.34;
       const g = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.28, width / 2, height / 2, Math.max(width, height) * 0.65);
@@ -1283,6 +1252,63 @@ export class KrekaWorldBattle {
       g.addColorStop(1, `rgba(220, 38, 38, ${alpha})`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, width, height);
+    }
+
+    // 2. Discreet Animal Island UI edge-of-screen arrows when an off-screen tentacle telegraphs an attack
+    if (s.sinking || !this.game.camera?.worldToScreen) return;
+    const margin = 38;
+    const topSafe = 112;
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const pulse = 1 + Math.sin(s.time * 12) * 0.1;
+
+    for (const a of s.arms) {
+      if (a.hp <= 0 || !a.aim || a.fired) continue;
+      const sp = this.game.camera.worldToScreen(a.x, a.y);
+      if (sp.x >= 24 && sp.x <= width - 24 && sp.y >= 24 && sp.y <= height - 24) {
+        continue; // Already visible on screen
+      }
+      const ang = Math.atan2(sp.y - cy, sp.x - cx);
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const maxDx = (width * 0.5) - margin;
+      const maxDyTop = cy - topSafe;
+      const maxDyBot = (height * 0.5) - margin;
+      const scaleX = Math.abs(cos) > 1e-4 ? maxDx / Math.abs(cos) : Infinity;
+      const scaleY = sin < -1e-4 ? maxDyTop / Math.abs(sin) : (sin > 1e-4 ? maxDyBot / sin : Infinity);
+      const distEdge = Math.min(scaleX, scaleY);
+      const ex = clamp(cx + cos * distEdge, margin, width - margin);
+      const ey = clamp(cy + sin * distEdge, topSafe, height - margin);
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.scale(pulse, pulse);
+
+      // Warm Animal Island parchment badge with chocolate wood border
+      ctx.fillStyle = '#5c3c26';
+      ctx.beginPath();
+      ctx.arc(0, 3, 21, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fdfbf7';
+      ctx.strokeStyle = '#7a583e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Directional warning chevron pointing straight toward the off-screen tentacle
+      ctx.rotate(ang);
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-6, -8);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-6, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
   }
 

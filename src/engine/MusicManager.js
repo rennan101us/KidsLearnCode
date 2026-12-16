@@ -31,6 +31,9 @@ export const MUSIC_MANIFEST = {
   npcIndividualOverrides: {
     // Mapeamento individual pronto para sobrescrever qualquer NPC específico (Heróis ou Mestres)
   },
+  bossBattles: {
+    kreka: 'audio/music/battle_boss_kreka.wav'
+  },
   fanfares: {
     victory: 'audio/music/fanfare_victory.wav',
     defeat: 'audio/music/fanfare_defeat.wav'
@@ -330,6 +333,40 @@ export class MusicManager {
 
     const url = this.resolveNpcBattleUrl(npcId, islandId);
     this._playBattleUrl(key, url, { loop: true, crossfadeMs });
+  }
+
+  /**
+   * Toca o tema épico de batalha contra um Chefe (ex: 'kreka') em loop contínuo.
+   */
+  playBossTheme(bossId = 'kreka', crossfadeMs = 420) {
+    const url = MUSIC_MANIFEST.bossBattles?.[bossId] || MUSIC_MANIFEST.bossBattles?.kreka;
+    if (!url) return;
+    const key = `battle_boss:${bossId}`;
+    if (this.inBattle && this.battleTrackKey === key && this.battleNode) return;
+
+    this.inBattle = true;
+    this._clearFanfareTimer();
+    this._pauseIslandForBattle(crossfadeMs);
+    this._playBattleUrl(key, url, { loop: true, crossfadeMs });
+  }
+
+  /**
+   * Encerra o tema de Chefe com fade suave (opcionalmente retomando a trilha da ilha).
+   */
+  stopBossTheme(resumeIsland = true, fadeMs = 650) {
+    if (resumeIsland) {
+      this.returnToIslandTheme(fadeMs);
+      return;
+    }
+    this.inBattle = false;
+    this._clearFanfareTimer();
+    this._battleRequestSeq++;
+    if (this.battleNode) {
+      this._stopNodeWithFade(this.battleNode, this.battleGain, fadeMs);
+      this.battleNode = null;
+      this.battleGain = null;
+      this.battleTrackKey = null;
+    }
   }
 
   resolveNpcBattleUrl(npcId, islandId = null) {

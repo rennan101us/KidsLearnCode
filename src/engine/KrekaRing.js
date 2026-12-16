@@ -1,5 +1,6 @@
 // Coordenadas em tiles do mapa oficial, em mar aberto mais ao norte do Altar da Lua.
-export const ring = { x: 39.5, y: -66.5, rx: 6.6, ry: 5.1 };
+// Arena 2x maior em raio (4x mais área) para liberdade de voo e combate colossal.
+export const ring = { x: 39.5, y: -72.5, rx: 13.5, ry: 10.5 };
 export const vertices = Array.from({length:8}, (_,i) => {
   const angle = i * Math.PI / 4;
   return [Math.sin(angle), -Math.cos(angle)];
@@ -13,6 +14,18 @@ export function octagonDistance(x,y) {
 
 export function ringDistance(x,y,size=64) {
   return octagonDistance((x/size-ring.x)/ring.rx,(y/size-ring.y)/ring.ry);
+}
+
+// Caixas de colisão da base dos 8 pilares do anel de Kreka (funcionam como troncos de árvores)
+export function getKrekaPillarColliders(size = 64) {
+  const halfW = 0.44 * size; // ~28px
+  const topH = 0.31 * size;  // ~20px acima da base
+  const totalH = 0.38 * size; // ~24px de altura da base
+  return vertices.map(([vx, vy]) => {
+    const px = (ring.x + vx * ring.rx) * size;
+    const py = (ring.y + vy * ring.ry) * size;
+    return { x: px - halfW, y: py - topH, w: halfW * 2, h: totalH };
+  });
 }
 
 export function pillar(color) {

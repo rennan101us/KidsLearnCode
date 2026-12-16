@@ -6715,15 +6715,17 @@ class RPGApplication {
     if (this.mode === 'play') {
       this.tutorialManager?.update(this.camera, this.player);
 
-      // Astra Awakening Cutscene, Kreka Sea Battle, Battle Arena Lock, Lua Puzzle Overview, NPC Dialogue Camera Zoom, or Normal Follow
+      // Astra Awakening Cutscene, Kreka Sinking Focus, Battle Arena Lock, Lua Puzzle Overview, NPC Dialogue Camera Zoom, or Normal Follow
+      const krekaCam = this.krekaBattle?.isActive()
+        ? this.krekaBattle.getCameraTarget(this.canvas.width, this.canvas.height, this.player)
+        : null;
       if (this.astraAwakening?.isCutsceneActive?.()) {
         // Camera follow & zoom controlled smoothly by AstraAwakeningController
-      } else if (this.krekaBattle?.isActive()) {
-        const krekaCam = this.krekaBattle.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
-        if (krekaCam) {
+      } else if (krekaCam) {
+        if (typeof krekaCam.zoom === 'number') {
           this.camera.zoom += (krekaCam.zoom - this.camera.zoom) * 0.085;
-          this.camera.follow(krekaCam.x, krekaCam.y, 0.11);
         }
+        this.camera.follow(krekaCam.x, krekaCam.y, 0.09);
       } else if (this.battleArena?.isActive()) {
         const arenaCam = this.battleArena.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
         if (arenaCam) {

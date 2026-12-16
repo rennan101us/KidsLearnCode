@@ -2,6 +2,7 @@ import { PLAYABLE_HEROES } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
 import { resolveHeroAppearance } from './animation/NPCAppearanceGenerator.js';
+import { getKrekaPillarColliders } from './KrekaRing.js';
 
 export class Player {
   constructor(x = 320, y = 320, heroId = 'custom_avatar') {
@@ -504,6 +505,22 @@ export class Player {
       const fCy = feet.y + feet.h * 0.5;
       if (tileMap.isMagmaAt(fCx, fCy, assetLoader)) {
         return true;
+      }
+    }
+
+    // Colisão física com a base dos 8 pilares do Anel de Kreka (funciona igual aos troncos de árvores na camada 'solid')
+    if (!indoorMgr?.isIndoor && flightAlt < 30) {
+      const ts = tileMap.tileSize || 64;
+      const pillars = getKrekaPillarColliders(ts);
+      for (const box of pillars) {
+        if (
+          feet.x < box.x + box.w &&
+          feet.x + feet.w > box.x &&
+          feet.y < box.y + box.h &&
+          feet.y + feet.h > box.y
+        ) {
+          return true;
+        }
       }
     }
 
