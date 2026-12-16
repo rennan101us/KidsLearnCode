@@ -162,8 +162,7 @@ body.is-mobile-device .cloud-account-btn {
 }
 
 body.is-mobile-device .mobile-only-btn,
-body.is-mobile-device #btn-p2p-friends,
-body.is-mobile-device #btn-manual-save-cloud {
+body.is-mobile-device #btn-p2p-friends {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -181,28 +180,8 @@ body.is-mobile-device #btn-manual-save-cloud {
   position: relative;
 }
 
-body.is-mobile-device #btn-manual-save-cloud .save-cloud-label {
-  display: none;
-}
-
-body.is-mobile-device #btn-manual-save-cloud .save-cloud-dot {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid #fdfbf7;
-}
-
-body.is-mobile-device #btn-manual-save-cloud.dirty {
-  background: #fef3c7;
-  border-color: #d97706;
-  box-shadow: 0 3px 0 0 #92400e;
-}
-
 body.is-mobile-device .mobile-only-btn svg,
-body.is-mobile-device #btn-p2p-friends svg,
-body.is-mobile-device #btn-manual-save-cloud svg {
+body.is-mobile-device #btn-p2p-friends svg {
   width: 16px;
   height: 16px;
 }

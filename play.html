@@ -191,17 +191,6 @@
         </svg>
       </button>
 
-      <!-- Manual Cloud Save Button (Local-First + On-Demand Firestore Sync) -->
-      <button id="btn-manual-save-cloud" class="header-save-cloud-btn" title="Salvar progresso na nuvem (Ctrl+S)" aria-label="Salvar na Nuvem">
-        <span class="save-cloud-dot" aria-hidden="true"></span>
-        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-          <polyline points="17 21 17 13 7 13 7 21"></polyline>
-          <polyline points="7 3 7 8 15 8"></polyline>
-        </svg>
-        <span class="save-cloud-label">Salvar</span>
-      </button>
-
       <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only + Invite "+" badge) -->
       <button id="btn-p2p-friends" class="action-btn" title="Convidar / Jogar com Amigos (1/4)" aria-label="Convidar e Jogar com Amigos" style="position: relative; background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -2238,6 +2227,16 @@
               <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
             </svg>
             <span>Personalizar Personagem</span>
+          </button>
+
+          <button type="button" id="btn-manual-save-cloud" class="header-save-cloud-btn" title="Salvar progresso na nuvem (Ctrl+S)" aria-label="Salvar Jogo na Nuvem" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 16px; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <span class="save-cloud-dot" aria-hidden="true"></span>
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span class="save-cloud-label">Salvar Jogo</span>
           </button>
 
           <button type="button" id="btn-profile-settings" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 0; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: #e6f9f6; color: #0f8e83; border: 2px solid #19c8b9; box-shadow: 0 3px 0 0 #0f8e83; cursor: pointer; transition: all 0.15s ease;">
