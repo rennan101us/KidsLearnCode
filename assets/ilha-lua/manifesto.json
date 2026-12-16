@@ -337,12 +337,12 @@
   },
   "gold_coin": {
     "areaVisivelIconePx": [
-      14,
-      15,
-      36,
-      34
+      1,
+      0,
+      22,
+      24
     ],
-    "icone": "icones/gold_coin.svg"
+    "icone": "icones/moeda-da-ilha.svg"
   },
   "gold_ingot": {
     "areaVisivelIconePx": [

@@ -17,6 +17,7 @@ import {
   defaultAdventurerLook
 } from '../engine/animation/ArcosPlayer.js';
 import { showOptionIcon } from './ArcosOptions.js';
+import { getCoinIconHtml } from './CoinIcon.js';
 
 const ARCOS_STARTER_TOP_INDICES = new Set([0, 39]);
 const ARCOS_STARTER_TROUSERS_INDICES = new Set([0]);
@@ -457,10 +458,6 @@ export class CromosShopModal {
     });
   }
 
-  getCoinIconHtml(size = 15, color = 'currentColor') {
-    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:inline-block;" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path></svg>`;
-  }
-
   getInventoryPreviewHtml(item) {
     if (typeof this.game?.getInventoryItemVisual === 'function') {
       const visual = this.game.getInventoryItemVisual(item);
@@ -532,7 +529,7 @@ export class CromosShopModal {
       goldEl.style.display = 'inline-flex';
       goldEl.style.alignItems = 'center';
       goldEl.style.gap = '6px';
-      goldEl.innerHTML = `${this.getCoinIconHtml(16, '#d97706')}<span>${this.getGold()} Moedas</span>`;
+      goldEl.innerHTML = `${getCoinIconHtml(16)}<span>${this.getGold()} Moedas</span>`;
     }
 
     const tabs = [
@@ -604,8 +601,8 @@ export class CromosShopModal {
                 <span style="display:inline-block;font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:50px;background:#f7f3df;color:#794f27;border:1px solid #c4b89e;">Qtd: x${it.count}</span>
               </div>
             </div>
-            <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem;color:#8a7b66;font-weight:700;">Valor: +${this.getCoinIconHtml(14, '#d97706')} ${price} cada</span>
-            <button data-sell-id="${it.id}" style="margin-top:auto;padding:8px 12px;border-radius:50px;border:none;background:#f59e0b;color:#fdfbf7;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #b45309;display:inline-flex;align-items:center;justify-content:center;gap:5px;">Vender 1 (+${this.getCoinIconHtml(14, '#fdfbf7')} ${price})</button>
+            <span style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem;color:#8a7b66;font-weight:700;">Valor: +${getCoinIconHtml(14)} ${price} cada</span>
+            <button data-sell-id="${it.id}" style="margin-top:auto;padding:8px 12px;border-radius:50px;border:none;background:#f59e0b;color:#fdfbf7;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #b45309;display:inline-flex;align-items:center;justify-content:center;gap:5px;">Vender 1 (+${getCoinIconHtml(14)} ${price})</button>
           </div>
         `;
       }).join('');
@@ -659,7 +656,7 @@ export class CromosShopModal {
         ? 'Em Personalizar'
         : isLocked
           ? `${this.getLockIconHtml(14, '#fdfbf7')} Requer ${unlockStatus.label}`
-          : `Comprar (${this.getCoinIconHtml(14, '#fdfbf7')} ${price})`;
+          : `Comprar (${getCoinIconHtml(14)} ${price})`;
       const btnBg = owned ? '#7a583e' : (isLocked ? '#a89b87' : '#19c8b9');
       const btnShadow = owned ? '#5c3c26' : (isLocked ? '#8a7b66' : '#0f8e83');
       const previewHtml = isOutfit

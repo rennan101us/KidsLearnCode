@@ -31,6 +31,7 @@ import { soundFX } from './engine/SoundFX.js';
 import { playPrologue } from './ui/Prologue.js';
 import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
+import { getCoinIconHtml } from './ui/CoinIcon.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
 import { AdminNpcEditorModal } from './ui/AdminNpcEditorModal.js';
@@ -2696,6 +2697,9 @@ class RPGApplication {
     const toast = document.getElementById('rpg-toast');
     if (!toast) return;
     toast.innerHTML = `<span>${message}</span>`;
+    if (/\b\d+\s+moedas\b/i.test(toast.textContent)) {
+      toast.firstElementChild.insertAdjacentHTML('afterbegin', `${getCoinIconHtml(16)} `);
+    }
     toast.classList.add('show');
     clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
@@ -9540,7 +9544,7 @@ class RPGApplication {
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:50px;background:#f7f3df;border:2px solid #d8ccb6;margin-bottom:14px;font-size:0.88rem;font-weight:800;color:#794f27;">
           <span>Suas Moedas</span>
           <span style="display:inline-flex;align-items:center;gap:5px;color:#b45309;">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+            ${getCoinIconHtml(15)}
             ${currentGold}
           </span>
         </div>
@@ -9558,7 +9562,7 @@ class RPGApplication {
               : (p.fare === 0
                 ? `<span style="padding:3px 10px;border-radius:50px;background:#19c8b9;color:#fdfbf7;font-size:0.78rem;font-weight:800;">Grátis</span>`
                 : `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:50px;background:${canAfford ? '#fef3c7' : '#fee2e2'};color:${canAfford ? '#92400e' : '#b91c1c'};border:1.5px solid ${canAfford ? '#f59e0b' : '#f87171'};font-size:0.8rem;font-weight:800;">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="#f59e0b" stroke="#92400e" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                    ${getCoinIconHtml(13)}
                     ${p.fare}
                   </span>`);
             const lockedStyle = isLocked
@@ -10380,7 +10384,7 @@ class RPGApplication {
             : 'Cômodo completo (10×8) concluído';
         const btnHtml = isMax
           ? `<span style="padding:7px 14px;border-radius:50px;background:#e6f9f6;color:#0f8e83;border:2px solid #19c8b9;font-size:12px;font-weight:800;">Máximo</span>`
-          : `<button class="house-wing-btn" data-dir="${w.dir}" style="padding:8px 16px;border-radius:50px;border:none;background:${canAfford ? '#19c8b9' : '#d6cbb8'};color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 ${canAfford ? '#0f8e83' : '#a89b84'};white-space:nowrap;">${w.level === 0 ? 'Construir' : 'Ampliar'} · ${cost}</button>`;
+          : `<button class="house-wing-btn" data-dir="${w.dir}" style="padding:8px 16px;border-radius:50px;border:none;background:${canAfford ? '#19c8b9' : '#d6cbb8'};color:#fdfbf7;font-family:Nunito,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 ${canAfford ? '#0f8e83' : '#a89b84'};white-space:nowrap;">${w.level === 0 ? 'Construir' : 'Ampliar'} · ${getCoinIconHtml(14)} ${cost}</button>`;
 
         return `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:#f7f3df;border:2px solid #d8ccb6;">
@@ -10402,7 +10406,7 @@ class RPGApplication {
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-radius:50px;background:#e6f9f6;border:2px solid #19c8b9;margin-bottom:14px;font-size:13px;font-weight:800;color:#0f8e83;">
             <span>Suas Moedas</span>
-            <span>${gold} moedas</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;">${getCoinIconHtml(15)} ${gold} moedas</span>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px;">${rowsHtml}</div>
         </div>`;
@@ -12084,8 +12088,6 @@ class RPGApplication {
     const closeBtn = document.getElementById('btn-close-backpack');
     const quickBackpackBtn = document.getElementById('btn-open-backpack');
     const tabsContainer = document.getElementById('backpack-tabs');
-    const walletGold = document.getElementById('pocket-wallet-gold');
-    const walletXp = document.getElementById('pocket-wallet-xp');
 
     let selectedItem = null;
     let selectedEgg = null;

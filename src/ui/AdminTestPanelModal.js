@@ -2,6 +2,7 @@ import { CODE_CRYSTALS } from '../engine/StoryProgressionManager.js';
 import { DRAGON_CATALOG } from '../engine/DragonManager.js';
 import { LUA_LESSONS } from '../engine/BlocklyLuaSystem.js';
 import { soundFX } from '../engine/SoundFX.js';
+import { getCoinIconHtml } from './CoinIcon.js';
 
 const CHAPTER_PRESETS = [
   {
@@ -509,7 +510,7 @@ export class AdminTestPanelModal {
           <section>
             <div style="font-size:13px;font-weight:900;text-transform:uppercase;letter-spacing:0.05em;color:#8a7b66;margin-bottom:10px;">4. Recursos, Consumíveis e Moedas</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button type="button" id="admin-qa-add-gold" style="border:none;border-radius:50px;background:#f59e0b;color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #b45309;">+500 Moedas</button>
+              <button type="button" id="admin-qa-add-gold" style="border:none;border-radius:50px;background:#f59e0b;color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #b45309;">${getCoinIconHtml(16)} +500 Moedas</button>
               <button type="button" id="admin-qa-toggle-lantern" style="border:none;border-radius:50px;background:${sm?.lanternReceived ? '#0f8e83' : '#19c8b9'};color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">${sm?.lanternReceived ? 'Remover Lanterna' : '+ Dar Lanterna'}</button>
               ${QUICK_RESOURCES.map((r, idx) => `
                 <button type="button" data-qa-res="${idx}" style="border:none;border-radius:50px;background:#fdfbf7;color:#794f27;border:2px solid #c4b89e;padding:7px 14px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:12.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">+${r.count} ${r.name}</button>

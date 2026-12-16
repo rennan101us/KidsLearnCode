@@ -9,18 +9,12 @@
  */
 
 import { soundFX } from '../engine/SoundFX.js';
+import { getCoinIconHtml } from './CoinIcon.js';
 import { spawnDockSparkles } from './DockSparkles.js';
 
 const XP_ICON_SVG = `
   <svg class="reward-bubble-svg reward-svg-xp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-  </svg>
-`;
-
-const GOLD_ICON_SVG = `
-  <svg class="reward-bubble-svg reward-svg-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9"></circle>
-    <path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path>
   </svg>
 `;
 
@@ -313,9 +307,8 @@ export class RewardBubbleSystem {
         <span class="reward-bubble-label">+${descriptor.amount}</span>
       `;
     } else if (descriptor.type === 'gold') {
-      const visualHtml = this.getItemVisual({ id: 'gold_coin', name: 'Moedas da Ilha' }) || GOLD_ICON_SVG;
       innerHtml = `
-        <div class="reward-bubble-icon reward-bubble-coin-visual">${visualHtml}</div>
+        <div class="reward-bubble-icon reward-bubble-coin-visual">${getCoinIconHtml(26)}</div>
         <span class="reward-bubble-label">+${descriptor.amount}</span>
       `;
     } else {
