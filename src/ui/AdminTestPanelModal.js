@@ -332,6 +332,104 @@ export class AdminTestPanelModal {
     this.game.showToast?.('Mochila (itens e ovos) limpa localmente!', 2800);
   }
 
+  async resetProgressToFirstTime() {
+    if (!this.game?.isAdminUser?.()) return;
+    if (!window.confirm('Resetar todo o progresso local desta conta Admin e reiniciar o jogo do zero (como se fosse a primeira vez entrando)?')) {
+      return;
+    }
+
+    const sm = this.game.storyManager;
+    const bs = this.game.blocklySystem;
+    const inv = this.game.inventorySystem;
+    const dm = this.game.dragonManager;
+    const sp = this.game.tileMap?.spawnPoint || { x: 1792, y: 0 };
+    const uid = this.game.supabaseClient?.user?.id || this.game.supabaseClient?.user?.uid || null;
+
+    // 1. Limpa flags de onboarding e tutorial no localStorage
+    try {
+      if (uid) localStorage.removeItem(`kidslearn_onboarding_done_${uid}`);
+      localStorage.removeItem('kidslearncode_tutorial_completed');
+      localStorage.removeItem('kidslearncode_coding_tour_done');
+      localStorage.removeItem('kidslearn_active_hero');
+    } catch {
+      // ignore storage errors
+    }
+
+    // 2. Zera todo o estado em memória
+    if (sm) {
+      sm.collectedCrystals.clear();
+      sm.insertedCrystals.clear();
+      sm.completedSideQuests?.clear?.();
+      sm.seenStoryBeats.clear();
+      sm.astraAwakened = false;
+      sm.krekaDefeated = false;
+      sm.takunaEclipseActive = false;
+      sm.compassReceived = false;
+      sm.compassOwnerFound = false;
+      sm.lanternReceived = false;
+    }
+    bs?.completedLessons?.clear?.();
+    this.game.featureUnlockManager?.unlocked?.clear?.();
+    if (inv) {
+      if (Array.isArray(inv.slots)) inv.slots.fill(null);
+      if (Array.isArray(inv.questItems)) inv.questItems.length = 0;
+      if (Array.isArray(inv.eggs)) inv.eggs.length = 0;
+      inv.gold = 0;
+    }
+    if (dm) {
+      if (Array.isArray(dm.party)) dm.party.length = 0;
+      if (Array.isArray(dm.storage)) dm.storage.length = 0;
+      dm.activeDragonId = null;
+    }
+    if (this.game.player) {
+      this.game.player.x = sp.x;
+      this.game.player.y = sp.y;
+      this.game.player.level = 1;
+      this.game.player.xp = 0;
+      this.game.player.onboardingCompleted = false;
+      this.game.player.customAvatarConfig = null;
+    }
+    this.game.isFullLightActive = false;
+
+    // 3. Salva um save local limpo com timestamp novo (para vencer o save da nuvem no reload)
+    const freshSave = {
+      userId: uid,
+      savedAt: Date.now(),
+      player: {
+        x: sp.x,
+        y: sp.y,
+        level: 1,
+        xp: 0,
+        gold: 0,
+        onboardingCompleted: false
+      },
+      inventory: { slots: Array(20).fill(null), questItems: [], eggs: [], gold: 0 },
+      dragons: { party: [], storage: [], activeDragonId: null },
+      codingProgress: { completedLessons: [], unlockedAssets: [] },
+      ownedOutfits: [],
+      placedObjects: [],
+      indoorMaps: {},
+      storyProgress: sm ? sm.exportState() : null,
+      farming: null,
+      customAvatar: null,
+      activeHero: 'custom_avatar'
+    };
+
+    try {
+      if (this.game.storageManager?.saveGame) {
+        await this.game.storageManager.saveGame(freshSave);
+      } else {
+        localStorage.setItem('kidslearn_rpg_active_save', JSON.stringify(freshSave));
+      }
+    } catch (err) {
+      console.warn('Admin reset local save warning:', err);
+    }
+
+    soundFX.playPop?.(0.95);
+    this.close();
+    window.location.reload();
+  }
+
   render() {
     const currentIdx = this.getCurrentChapterIndex();
     const sm = this.game.storyManager;
@@ -417,6 +515,7 @@ export class AdminTestPanelModal {
                 <button type="button" data-qa-res="${idx}" style="border:none;border-radius:50px;background:#fdfbf7;color:#794f27;border:2px solid #c4b89e;padding:7px 14px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:12.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">+${r.count} ${r.name}</button>
               `).join('')}
               <button type="button" id="admin-qa-clear-bag" style="border:none;border-radius:50px;background:#ea580c;color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #9a3412;">Limpar Mochila</button>
+              <button type="button" id="admin-qa-reset-first-time" style="border:none;border-radius:50px;background:#b91c1c;color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #7f1d1d;">Resetar Progresso (1ª Vez)</button>
             </div>
           </section>
         </div>
@@ -478,6 +577,7 @@ export class AdminTestPanelModal {
       this.open();
     });
     overlay.querySelector('#admin-qa-clear-bag')?.addEventListener('click', () => this.clearBackpack());
+    overlay.querySelector('#admin-qa-reset-first-time')?.addEventListener('click', () => this.resetProgressToFirstTime());
 
     document.body.appendChild(overlay);
     this.overlay = overlay;
