@@ -5078,3 +5078,961 @@ body:has(#character-creator-modal) #compass-hud-layer {
   padding: 7px 12px;
   font-size: 0.78rem;
 }
+
+/* ==========================================================================
+   REDESIGN 2026: ESTÚDIO DE CÓDIGOS AUTOEXPLICATIVO & BANCADA DIY LÚDICA
+   Padrão Animal Island UI — Cores quentes, 3D táteis, zero emojis
+   ========================================================================== */
+
+/* 1. Cabeçalho do Estúdio: Mentor Interativo + Balão + Prévia Viva do Item */
+#coding-modal .codekit-mission-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px 16px !important;
+  padding: 12px 18px !important;
+  background: linear-gradient(180deg, #876346 0%, #66462e 100%) !important;
+  border-bottom: 4px solid #4e331f !important;
+  color: #fdfbf7 !important;
+}
+
+.codekit-mentor-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.codekit-mentor-avatar-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: var(--animal-cursor-pointer, pointer);
+  flex-shrink: 0;
+  transition: transform 0.2s var(--animal-ease, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+.codekit-mentor-avatar-btn:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.codekit-mentor-avatar-btn:active {
+  transform: translateY(2px) scale(0.97);
+}
+
+.codekit-mentor-avatar-btn .codekit-mentor-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #fdfbf7;
+  border: 3.5px solid #ffcc00;
+  box-shadow: 0 4px 0 0 #5c3c26, 0 6px 14px rgba(30, 18, 8, 0.3);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.codekit-mentor-avatar-btn.is-assisting .codekit-mentor-avatar {
+  border-color: #19c8b9;
+  box-shadow: 0 0 0 4px rgba(25, 200, 185, 0.35), 0 4px 0 0 #0f8e83;
+}
+
+.codekit-mentor-assist-badge {
+  margin-top: -10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 50px;
+  background: #ffcc00;
+  color: #5c3c26;
+  border: 2px solid #7a583e;
+  box-shadow: 0 2px 0 0 #5c3c26;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.codekit-mentor-assist-badge .ui-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.codekit-mentor-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #fdfbf7;
+  color: #794f27;
+  border: 2.5px solid #e6dbc3;
+  border-radius: 18px;
+  padding: 9px 14px;
+  box-shadow: 0 3px 0 0 #5c3c26;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.codekit-mentor-bubble::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  background: #fdfbf7;
+  border-left: 2.5px solid #e6dbc3;
+  border-bottom: 2.5px solid #e6dbc3;
+}
+
+.codekit-mentor-bubble[data-mood="happy"] {
+  background: #e6f9f6;
+  border-color: #3dd4c6;
+}
+.codekit-mentor-bubble[data-mood="happy"]::before {
+  background: #e6f9f6;
+  border-color: #3dd4c6;
+}
+
+.codekit-mentor-bubble[data-mood="hint"] {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+.codekit-mentor-bubble[data-mood="hint"]::before {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.codekit-mentor-bubble[data-mood="error"] {
+  background: #fff7ed;
+  border-color: #ea580c;
+}
+.codekit-mentor-bubble[data-mood="error"]::before {
+  background: #fff7ed;
+  border-color: #ea580c;
+}
+
+.codekit-mentor-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  flex-wrap: wrap;
+}
+
+#coding-modal .codekit-mentor-name {
+  font-size: 0.84rem !important;
+  font-weight: 900 !important;
+  color: #794f27 !important;
+  text-shadow: none !important;
+}
+
+.codekit-pedagogy-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 50px;
+  background: #e6f9f6;
+  color: #0f8e83;
+  border: 1.5px solid #3dd4c6;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+#coding-modal .codekit-mission-desc {
+  color: #5c4630 !important;
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+  line-height: 1.32 !important;
+  margin: 0 !important;
+}
+
+/* 2. Prévia Viva do Item (ganha cor conforme encaixa + celebra ao fabricar) */
+.codekit-item-preview-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fdfbf7;
+  border: 2.5px solid #c4b89e;
+  border-radius: 20px;
+  padding: 8px 14px 8px 10px;
+  box-shadow: 0 3px 0 0 #5c3c26;
+  min-width: 245px;
+  max-width: 340px;
+  transition: transform 0.25s var(--animal-ease, ease), border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.codekit-item-preview-card[data-ready="true"] {
+  background: linear-gradient(135deg, #fffbeb 0%, #e6f9f6 100%);
+  border-color: #19c8b9;
+  box-shadow: 0 3px 0 0 #0f8e83, 0 0 0 3px rgba(25, 200, 185, 0.28);
+}
+
+.codekit-item-preview-card.is-celebrating {
+  animation: codekitPreviewCelebrate 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 6px rgba(255, 204, 0, 0.45), 0 6px 20px rgba(245, 158, 11, 0.45);
+}
+
+@keyframes codekitPreviewCelebrate {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.12) rotate(-2deg); }
+  70% { transform: scale(1.06) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+
+.codekit-item-preview-card .codekit-unlock-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: #f7f3df;
+  border: 2px solid #d4c5a9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: filter 0.35s ease, transform 0.35s ease, background 0.35s ease, border-color 0.35s ease;
+  filter: grayscale(0.75) opacity(0.72);
+}
+
+.codekit-item-preview-card[data-progress-stage="mid"] .codekit-unlock-icon {
+  filter: grayscale(0.25) opacity(0.92);
+  border-color: #3dd4c6;
+  background: #e6f9f6;
+}
+
+.codekit-item-preview-card[data-ready="true"] .codekit-unlock-icon {
+  filter: none;
+  background: #ffffff;
+  border-color: #19c8b9;
+  transform: scale(1.06);
+  box-shadow: 0 3px 10px rgba(25, 200, 185, 0.28);
+}
+
+.codekit-item-preview-card .codekit-unlock-icon svg,
+.codekit-item-preview-card .codekit-unlock-icon img {
+  width: 34px !important;
+  height: 34px !important;
+  object-fit: contain;
+}
+
+.codekit-item-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.codekit-item-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.codekit-item-preview-card .codekit-unlock-label {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #794f27;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.codekit-progress-chip {
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 50px;
+  background: #f7f3df;
+  color: #794f27;
+  border: 1.5px solid #c4b89e;
+  flex-shrink: 0;
+}
+
+.codekit-item-preview-card[data-ready="true"] .codekit-progress-chip {
+  background: #19c8b9;
+  color: #ffffff;
+  border-color: #0f8e83;
+}
+
+.codekit-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 50px;
+  background: #e8e0cc;
+  overflow: hidden;
+}
+
+.codekit-progress-fill {
+  height: 100%;
+  border-radius: 50px;
+  background: linear-gradient(90deg, #19c8b9 0%, #34d399 100%);
+  transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.codekit-item-preview-card .codekit-reward-badges {
+  margin-left: 0;
+  gap: 6px;
+}
+
+.codekit-item-preview-card .codekit-badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  box-shadow: none;
+}
+
+.codekit-preview-sparkles {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.codekit-sparkle-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: codekitSparkleBurst 0.68s ease-out forwards;
+}
+
+@keyframes codekitSparkleBurst {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  100% { transform: translate(var(--sx, 20px), var(--sy, -24px)) scale(1.25); opacity: 0; }
+}
+
+/* Botão Ver Código Lua no topo */
+.codekit-btn-lua-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 50px;
+  border: 2px solid #e6dbc3;
+  background: #fdfbf7;
+  color: #794f27;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: var(--animal-cursor-pointer, pointer);
+  box-shadow: 0 3px 0 0 #5c3c26;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.codekit-btn-lua-toggle .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: #0f8e83;
+}
+
+.codekit-btn-lua-toggle:hover {
+  background: #e6f9f6;
+  border-color: #3dd4c6;
+}
+
+.codekit-btn-lua-toggle:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #5c3c26;
+}
+
+.codekit-btn-lua-toggle.is-open {
+  background: #19c8b9;
+  color: #ffffff;
+  border-color: #0f8e83;
+  box-shadow: 0 3px 0 0 #0b6e66;
+}
+
+.codekit-btn-lua-toggle.is-open .ui-icon {
+  color: #ffffff;
+}
+
+/* 3. Layout 2 Colunas Principais + Gaveta Recolhível de Código Lua */
+#coding-modal .codekit-studio-card.full-screen-card .codekit-main-layout,
+#coding-modal .codekit-main-layout {
+  display: grid !important;
+  grid-template-columns: minmax(250px, 310px) 1fr !important;
+  gap: 14px !important;
+  padding: 14px 18px !important;
+  transition: grid-template-columns 0.25s var(--animal-ease, ease);
+}
+
+#coding-modal .codekit-code-col {
+  display: none !important;
+}
+
+#coding-modal.is-lua-drawer-open .codekit-studio-card.full-screen-card .codekit-main-layout,
+#coding-modal.is-lua-drawer-open .codekit-main-layout {
+  grid-template-columns: minmax(230px, 275px) 1fr 330px !important;
+}
+
+#coding-modal.is-lua-drawer-open .codekit-code-col {
+  display: flex !important;
+  animation: codekitDrawerSlideIn 0.22s var(--animal-ease, ease);
+}
+
+@keyframes codekitDrawerSlideIn {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.codekit-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 50px;
+  background: #e6f9f6;
+  color: #0f8e83;
+  border: 1.5px solid #3dd4c6;
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.codekit-workspace-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.codekit-workspace-tools .codekit-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 50px;
+  font-weight: 800;
+}
+
+.codekit-drawer-close-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important;
+}
+
+/* 4. Pulso na Próxima Peça Certa da Paleta */
+#coding-modal .palette-block {
+  position: relative;
+  cursor: var(--animal-cursor-pointer, pointer) !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+#coding-modal .palette-block:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+
+#coding-modal .palette-block.is-next-piece {
+  box-shadow: 0 0 0 3px #ffcc00, 0 6px 16px rgba(245, 158, 11, 0.38) !important;
+  animation: codekitNextPiecePulse 1.5s ease-in-out infinite;
+}
+
+#coding-modal .palette-block.is-next-piece::after {
+  content: 'Próxima';
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 2px 9px;
+  border-radius: 50px;
+  background: #ffcc00;
+  color: #5c3c26;
+  border: 2px solid #7a583e;
+  box-shadow: 0 2px 0 0 #5c3c26;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+@keyframes codekitNextPiecePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.028); }
+}
+
+/* 5. Slots Fantasma Numerados na Mesa de Montagem (inclusive dentro de if/for) */
+.codekit-ghost-slot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 46px;
+  padding: 8px 14px;
+  margin-top: 6px;
+  border-radius: 16px;
+  border: 2.5px dashed #b9ab8f;
+  background: rgba(247, 243, 223, 0.72);
+  color: #794f27;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 800;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.codekit-ghost-slot.is-next-slot {
+  border-color: #19c8b9;
+  background: rgba(230, 249, 246, 0.92);
+  box-shadow: 0 0 0 3px rgba(25, 200, 185, 0.16);
+}
+
+.codekit-ghost-slot.is-nested-slot {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  margin: 4px 0;
+  font-size: 0.8rem;
+}
+
+.codekit-ghost-slot.drag-over-slot {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  transform: scale(1.02);
+}
+
+.codekit-ghost-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #c4b89e;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.codekit-ghost-slot.is-next-slot .codekit-ghost-step-num {
+  background: #19c8b9;
+  box-shadow: 0 2px 0 0 #0f8e83;
+}
+
+.codekit-ghost-cat-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.codekit-ghost-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #725d42;
+}
+
+.codekit-ghost-slot.is-next-slot .codekit-ghost-label {
+  color: #0f8e83;
+}
+
+.codekit-ghost-action-hint {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 50px;
+  background: #ffffff;
+  color: #0f8e83;
+  border: 1.5px solid #3dd4c6;
+  flex-shrink: 0;
+}
+
+.codekit-block-fix-flash {
+  animation: codekitFixFlash 0.65s ease;
+}
+
+@keyframes codekitFixFlash {
+  0%, 100% { box-shadow: none; }
+  40% { box-shadow: 0 0 0 5px rgba(255, 204, 0, 0.7); transform: scale(1.03); }
+}
+
+/* 6. Rodapé Fixo com Botão 3D Herói "Executar & Fabricar" */
+.codekit-workspace-footer {
+  padding: 12px 16px;
+  background: var(--animal-bg-content, #f7f3df);
+  border-top: 2px solid var(--animal-border, #c4b89e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.codekit-btn-run-hero {
+  width: 100%;
+  max-width: 380px;
+  padding: 13px 26px !important;
+  border-radius: 50px !important;
+  border: 2.5px solid #0f8e83 !important;
+  background: linear-gradient(180deg, #22d6c7 0%, #19c8b9 100%) !important;
+  color: #ffffff !important;
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif) !important;
+  font-size: 1.05rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.3px;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 5px 0 0 #0f8e83, 0 8px 18px rgba(17, 168, 155, 0.32) !important;
+  cursor: var(--animal-cursor-pointer, pointer);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.codekit-btn-run-hero:hover {
+  filter: brightness(1.05);
+}
+
+.codekit-btn-run-hero:active {
+  transform: translateY(4px) !important;
+  box-shadow: 0 1px 0 0 #0f8e83 !important;
+}
+
+.codekit-btn-run-hero.is-ready-pulse {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 100%) !important;
+  border-color: #047857 !important;
+  box-shadow: 0 5px 0 0 #047857, 0 0 0 4px rgba(52, 211, 153, 0.35), 0 10px 22px rgba(16, 185, 129, 0.42) !important;
+  animation: codekitReadyRunPulse 1.35s ease-in-out infinite;
+}
+
+@keyframes codekitReadyRunPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+/* ==========================================================================
+   BANCADA DE CRIAÇÃO DIY (#crafting-modal) — FILTROS & CARDS LÚDICOS
+   ========================================================================== */
+.ac-diy-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  background: var(--animal-bg-content, #f7f3df);
+  border-bottom: 2px solid var(--animal-border, #c4b89e);
+  flex-shrink: 0;
+}
+
+.ac-diy-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: var(--animal-cursor-pointer, pointer);
+  box-shadow: 0 3px 0 0 var(--animal-border, #c4b89e);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.ac-diy-filter-pill .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.ac-diy-filter-pill:hover {
+  background: #e6f9f6;
+  border-color: #3dd4c6;
+}
+
+.ac-diy-filter-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--animal-border, #c4b89e);
+}
+
+.ac-diy-filter-pill.is-active {
+  background: #19c8b9;
+  color: #ffffff;
+  border-color: #0f8e83;
+  box-shadow: 0 3px 0 0 #0f8e83;
+}
+
+.ac-diy-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 50px;
+  background: rgba(121, 79, 39, 0.12);
+  color: inherit;
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.ac-diy-filter-pill.is-active .ac-diy-filter-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+#crafting-modal .ac-diy-recipe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2.5px solid var(--animal-border, #c4b89e);
+  box-shadow: 0 4px 0 0 var(--animal-border, #c4b89e);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#crafting-modal .ac-diy-recipe-card:hover {
+  transform: translateY(-2px);
+}
+
+#crafting-modal .ac-diy-recipe-card.is-craft-ready {
+  border-color: #19c8b9;
+  box-shadow: 0 4px 0 0 #0f8e83, 0 8px 18px rgba(25, 200, 185, 0.14);
+}
+
+.ac-diy-ready-badge {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 50px;
+  background: #10b981;
+  color: #ffffff;
+  border: 2px solid #047857;
+  box-shadow: 0 2px 0 0 #047857;
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.ac-diy-ready-badge .ui-icon {
+  width: 13px;
+  height: 13px;
+}
+
+#crafting-modal .ac-diy-recipe-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#crafting-modal .ac-diy-recipe-icon {
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 18px !important;
+  background: #f7f3df !important;
+  border: 2px solid #d4c5a9 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#crafting-modal .ac-diy-recipe-card.is-craft-ready .ac-diy-recipe-icon {
+  background: #e6f9f6 !important;
+  border-color: #3dd4c6 !important;
+}
+
+#crafting-modal .ac-diy-recipe-icon img,
+#crafting-modal .ac-diy-recipe-icon svg {
+  width: 44px !important;
+  height: 44px !important;
+  object-fit: contain;
+}
+
+#crafting-modal .ac-diy-recipe-title {
+  font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif);
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--animal-text, #794f27);
+  line-height: 1.25;
+}
+
+#crafting-modal .ac-diy-materials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#crafting-modal .ac-diy-material {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 50px;
+  background: #dcfce7;
+  border: 1.5px solid #34d399;
+  color: #065f46;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+#crafting-modal .ac-diy-material.is-short {
+  background: #fee2e2;
+  border-color: #f87171;
+  color: #991b1b;
+}
+
+#crafting-modal .ac-diy-material img,
+#crafting-modal .ac-diy-material svg {
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain;
+}
+
+#crafting-modal .ac-diy-material-count {
+  font-family: var(--animal-font-mono, 'JetBrains Mono', monospace);
+  font-weight: 900;
+}
+
+#crafting-modal .ac-diy-recipe-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+#crafting-modal .ac-btn-diy-blocks,
+#crafting-modal .ac-btn-diy-quick {
+  flex: 1;
+  padding: 9px 12px !important;
+  border-radius: 50px !important;
+  font-family: var(--animal-font, 'Nunito', sans-serif) !important;
+  font-size: 0.82rem !important;
+  font-weight: 900 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: var(--animal-cursor-pointer, pointer);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#crafting-modal .ac-btn-diy-blocks {
+  background: #19c8b9 !important;
+  color: #ffffff !important;
+  border: 2px solid #0f8e83 !important;
+  box-shadow: 0 3px 0 0 #0f8e83 !important;
+}
+
+#crafting-modal .ac-btn-diy-quick {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  border: 2px solid #b45309 !important;
+  box-shadow: 0 3px 0 0 #b45309 !important;
+}
+
+#crafting-modal .ac-btn-diy-quick:disabled {
+  background: #e7dfd0 !important;
+  color: #9f927d !important;
+  border-color: #c4b89e !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+#crafting-modal .ac-btn-diy-blocks:active,
+#crafting-modal .ac-btn-diy-quick:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0f8e83 !important;
+}
+
+@media (max-width: 980px) {
+  #coding-modal .codekit-item-preview-card {
+    min-width: 210px;
+  }
+  #coding-modal.is-lua-drawer-open .codekit-main-layout {
+    grid-template-columns: 1fr !important;
+  }
+  #coding-modal.is-lua-drawer-open .codekit-palette-col,
+  #coding-modal.is-lua-drawer-open .codekit-workspace-col {
+    display: none !important;
+  }
+}
+
+/* Responsividade horizontal compacta (tablets e smartphones em paisagem com rolagem vertical) */
+@media (max-width: 900px) {
+  #coding-modal .codekit-mission-bar {
+    padding: 8px 12px !important;
+    gap: 8px 12px !important;
+  }
+
+  #coding-modal .codekit-mentor-avatar-btn .codekit-mentor-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  #coding-modal .codekit-item-preview-card {
+    min-width: 165px;
+    max-width: 240px;
+    padding: 6px 10px;
+  }
+
+  #coding-modal .codekit-item-preview-card .codekit-reward-badges {
+    display: none;
+  }
+
+  #coding-modal .codekit-studio-card.full-screen-card .codekit-main-layout,
+  #coding-modal .codekit-main-layout {
+    grid-template-columns: minmax(185px, 38%) 1fr !important;
+    gap: 10px !important;
+    padding: 10px 12px !important;
+  }
+
+  #coding-modal .codekit-palette-items,
+  #coding-modal .codekit-workspace-canvas {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #coding-modal .codekit-hint-box {
+    display: none;
+  }
+
+  #crafting-modal .ac-diy-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  #crafting-modal .ac-diy-filter-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #crafting-modal .ac-diy-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

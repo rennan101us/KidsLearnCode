@@ -415,11 +415,10 @@ export class TutorialManager {
   }
 
   onCodingModalOpened() {
-    // When code studio opens, start the guided mentor tour
-    const tourAlreadyDone = localStorage.getItem('kidslearncode_coding_tour_done') === 'true';
-    if (!tourAlreadyDone || this.currentStep === 2 || this.currentStep === 3) {
+    // O Estúdio de Códigos agora é 100% autoexplicativo (slots fantasma + pulso na próxima peça)
+    localStorage.setItem('kidslearncode_coding_tour_done', 'true');
+    if (this.currentStep === 2 || this.currentStep === 3) {
       this.currentStep = 3;
-      this.startCodingStudioTour();
     }
   }
 

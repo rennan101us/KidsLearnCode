@@ -11243,52 +11243,119 @@ class RPGApplication {
     const craftingModal = document.getElementById('crafting-modal');
     const closeBtn = document.getElementById('btn-close-crafting');
     const recipeList = document.getElementById('crafting-recipe-list');
+    const filterBar = document.getElementById('diy-filter-bar');
+    let activeDiyFilter = 'all';
 
     closeBtn?.addEventListener('click', () => {
+      soundFX.playPop(0.85);
       craftingModal.style.display = 'none';
     });
 
-    this.openCraftingModal = () => {
-      if (!craftingModal || !recipeList) return;
-      if (this.isAnyModalOpen()) return;
-      this.updateGlobalWalletPills();
-      craftingModal.style.display = 'flex';
+    const isToolRecipe = (rec) => {
+      const cat = String(rec.category || '').toLowerCase();
+      const id = String(rec.id || '').toLowerCase();
+      const asset = String(rec.assetId || '').toLowerCase();
+      return (
+        cat === 'tools' || cat === 'tool' || cat === 'equipment' ||
+        id.startsWith('tool_') || asset.startsWith('tool_') ||
+        id.startsWith('item_') || asset.startsWith('item_') ||
+        id === 'training_dummy_straw' || id === 'dragon_whistle_call'
+      );
+    };
+
+    const isFurnitureRecipe = (rec) => {
+      if (isToolRecipe(rec)) return false;
+      const cat = String(rec.category || '').toLowerCase();
+      const id = String(rec.id || '').toLowerCase();
+      const asset = String(rec.assetId || '').toLowerCase();
+      return (
+        cat === 'furniture' || cat === 'structure' || cat === 'decor' ||
+        id.startsWith('prop_') || asset.startsWith('prop_') ||
+        id.startsWith('struct_') || asset.startsWith('struct_')
+      );
+    };
+
+    const hasAllMaterials = (rec) => {
+      return (rec.materials || []).every(({ item: id, count }) => {
+        return this.craftingSystem.getMaterialCount(id) >= count;
+      });
+    };
+
+    const renderDiyRecipes = () => {
+      if (!recipeList) return;
       recipeList.innerHTML = '';
 
-      // A bancada exibe as receitas iniciais e as desbloqueadas nas missões de código.
       const allRecipes = this.craftingSystem.getRecipes();
-      const unlockedRecipes = allRecipes.filter(rec => 
+      const unlockedRecipes = allRecipes.filter(rec =>
         this.craftingSystem.isRecipeUnlocked(rec.id) ||
         this.craftingSystem.isRecipeUnlocked(rec.assetId) ||
         this.blocklySystem?.isAssetUnlocked?.(rec.assetId) ||
         this.blocklySystem?.isAssetUnlocked?.(rec.id)
       );
 
-      if (unlockedRecipes.length === 0) {
+      // Ordena: receitas prontas para criar aparecem primeiro!
+      const sortedUnlocked = [...unlockedRecipes].sort((a, b) => {
+        const aReady = hasAllMaterials(a) ? 1 : 0;
+        const bReady = hasAllMaterials(b) ? 1 : 0;
+        return bReady - aReady;
+      });
+
+      const readyCount = sortedUnlocked.filter(hasAllMaterials).length;
+      const furnitureCount = sortedUnlocked.filter(isFurnitureRecipe).length;
+      const toolsCount = sortedUnlocked.filter(isToolRecipe).length;
+
+      const setCount = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+      };
+      setCount('diy-count-all', sortedUnlocked.length);
+      setCount('diy-count-ready', readyCount);
+      setCount('diy-count-furniture', furnitureCount);
+      setCount('diy-count-tools', toolsCount);
+
+      filterBar?.querySelectorAll('.ac-diy-filter-pill').forEach((btn) => {
+        const isAct = btn.dataset.diyFilter === activeDiyFilter;
+        btn.classList.toggle('is-active', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
+      const filteredRecipes = sortedUnlocked.filter((rec) => {
+        if (activeDiyFilter === 'ready') return hasAllMaterials(rec);
+        if (activeDiyFilter === 'furniture') return isFurnitureRecipe(rec);
+        if (activeDiyFilter === 'tools') return isToolRecipe(rec);
+        return true;
+      });
+
+      if (filteredRecipes.length === 0) {
+        const emptyTitle = sortedUnlocked.length === 0
+          ? 'Nenhuma Receita Ainda'
+          : (activeDiyFilter === 'ready' ? 'Faltam Materiais' : 'Nada nesta categoria');
+        const emptyHint = sortedUnlocked.length === 0
+          ? 'Converse com os moradores da ilha para aprender receitas novas!'
+          : (activeDiyFilter === 'ready' ? 'Colete madeira, pedra ou ferro pela ilha para fabricar!' : 'Escolha outra aba acima para ver suas receitas.');
         recipeList.innerHTML = `
-          <div style="grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 36px 16px; gap: 12px; color: var(--animal-text-body, #725d42);">
+          <div style="grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 36px 16px; gap: 10px; color: var(--animal-text-body, #725d42);">
             <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); display: flex; align-items: center; justify-content: center;">
               <svg class="ui-icon" style="width: 28px; height: 28px; color: var(--animal-text-muted, #8a7b66);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
             </div>
-            <h4 style="margin: 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.12rem; color: var(--animal-text, #794f27);">Nenhuma Receita Desbloqueada</h4>
-            <p style="margin: 0; font-size: 0.86rem; max-width: 330px; line-height: 1.45; font-weight: 600;">
-              Converse com os moradores da ilha e conclua missões no <strong>Estúdio de Códigos</strong> para liberar receitas para fabricação nesta bancada!
-            </p>
+            <h4 style="margin: 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.12rem; color: var(--animal-text, #794f27);">${emptyTitle}</h4>
+            <p style="margin: 0; font-size: 0.86rem; max-width: 310px; line-height: 1.4; font-weight: 700;">${emptyHint}</p>
           </div>
         `;
         return;
       }
 
-      unlockedRecipes.forEach((rec) => {
+      filteredRecipes.forEach((rec) => {
+        const canCraft = hasAllMaterials(rec);
         const item = document.createElement('div');
-        item.className = 'ac-diy-recipe-card';
+        item.className = `ac-diy-recipe-card${canCraft ? ' is-craft-ready' : ''}`;
         const iconHtml = this.getInventoryItemVisual(rec);
         const materialsHtml = rec.materials.map(({ item: id, count }) => {
           const available = this.craftingSystem.getMaterialCount(id);
-          const name = CRAFTING_MATERIAL_NAMES[id];
+          const name = CRAFTING_MATERIAL_NAMES[id] || id;
           return `
             <li class="ac-diy-material ${available < count ? 'is-short' : ''}">
               ${this.getInventoryItemVisual({ id })}
@@ -11299,21 +11366,24 @@ class RPGApplication {
           `;
         }).join('');
 
+        const readyBadgeHtml = canCraft
+          ? `<span class="ac-diy-ready-badge"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Pronto para Criar!</span></span>`
+          : '';
+
         item.innerHTML = `
-          <div class="ac-diy-recipe-header">
+          ${readyBadgeHtml}
+          <div class="ac-diy-recipe-hero">
             <div class="ac-diy-recipe-icon">${iconHtml}</div>
-            <div>
-              <div class="ac-diy-recipe-title">${rec.name}</div>
-            </div>
+            <div class="ac-diy-recipe-title">${rec.name}</div>
           </div>
-          <div class="ac-diy-recipe-desc">${rec.description}</div>
-          <ul class="ac-diy-materials" aria-label="Materiais (estoque / exigido)">${materialsHtml}</ul>
+          <ul class="ac-diy-materials" aria-label="Materiais necessários">${materialsHtml}</ul>
           <div class="ac-diy-recipe-actions">
-            <button class="ac-btn-diy-blocks" data-id="${rec.id}">
-              <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <button type="button" class="ac-btn-diy-blocks" data-id="${rec.id}">
+              <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
               <span>Montar Blocos</span>
             </button>
-            <button class="ac-btn-diy-quick" data-id="${rec.id}">
+            <button type="button" class="ac-btn-diy-quick" data-id="${rec.id}" ${canCraft ? '' : 'disabled'}>
+              <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
               <span>Criar Rápido</span>
             </button>
           </div>
@@ -11321,6 +11391,7 @@ class RPGApplication {
 
         // "Montar com Blocos" -> Opens Scratch studio configured for this recipe
         item.querySelector('.ac-btn-diy-blocks')?.addEventListener('click', () => {
+          soundFX.playPop(1.08);
           craftingModal.style.display = 'none';
           let actionCall = `fabricar_movel("${rec.assetId}", material)`;
           if (rec.id === 'training_dummy_straw' || rec.id === 'item_portable_warmer' || rec.id === 'struct_magma_brazier') {
@@ -11333,9 +11404,9 @@ class RPGApplication {
           const starterCode = `-- Criando ${rec.name}\nlocal material = "carvalho"\n${actionCall}`;
           this.openCodingChallengeModal(null, {
             title: `Bancada DIY: ${rec.name}`,
-            mentor: 'Bancada DIY',
+            mentor: 'Bambu, o Engenheiro',
             mentorRole: 'Oficina da Ilha',
-            description: `Encaixe o bloco na área de montagem para fabricar ${rec.name} e guardar na sua Bolsa.`,
+            description: `Vamos criar ${rec.name}! Toque ou arraste a peça brilhando.`,
             reward: 'Item Pronto',
             unlock: rec.name,
             unlockId: rec.assetId,
@@ -11355,7 +11426,6 @@ class RPGApplication {
 
           const addRes = this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
           if (!addRes.success) {
-            // Mochila cheia: devolve os materiais para não perder recursos.
             this.craftingSystem.refundMaterials(rec);
             soundFX.playErrorBuzz();
             this.showToast(addRes.reason || 'Sua mochila está cheia! Materiais devolvidos.');
@@ -11364,24 +11434,36 @@ class RPGApplication {
           craftingModal.style.display = 'none';
           this.player.spawnCraftPoof();
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-
-          if (addRes.success) {
-            this.showToast(`${rec.name} fabricado e guardado na sua Bolsa!`);
-          } else {
-            this.showToast(addRes.reason || 'Sua mochila está cheia!');
-          }
+          this.showToast(`${rec.name} fabricado e guardado na sua Bolsa!`);
 
           this.grantReward({
             xp: 40,
             gold: 0,
             alreadyCreditedCurrency: false,
-            alreadyAddedItems: addRes.success ? [addRes] : []
+            alreadyAddedItems: [addRes]
           });
           this.triggerAutoSave();
         });
 
         recipeList.appendChild(item);
       });
+    };
+
+    filterBar?.querySelectorAll('.ac-diy-filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        soundFX.playPop(1.05);
+        activeDiyFilter = btn.dataset.diyFilter || 'all';
+        renderDiyRecipes();
+      });
+    });
+
+    this.openCraftingModal = () => {
+      if (!craftingModal || !recipeList) return;
+      if (this.isAnyModalOpen()) return;
+      this.updateGlobalWalletPills();
+      activeDiyFilter = 'all';
+      craftingModal.style.display = 'flex';
+      renderDiyRecipes();
     };
 
     // Shortcut 'C' in Play Mode to open Crafting
@@ -13693,26 +13775,44 @@ class RPGApplication {
     const modal = document.getElementById('coding-modal') || document.getElementById('coding-studio-modal');
     if (!modal) return;
 
+    // Sempre abre com a gaveta de Código Lua recolhida para manter a tela limpa e focada nos blocos
+    modal.classList.remove('is-lua-drawer-open', 'mobile-show-code');
+    const btnToggleDrawer = document.getElementById('btn-toggle-lua-drawer');
+    if (btnToggleDrawer) {
+      btnToggleDrawer.classList.remove('is-open');
+      btnToggleDrawer.setAttribute('aria-expanded', 'false');
+      const lbl = btnToggleDrawer.querySelector('span');
+      if (lbl) lbl.textContent = 'Ver Código Lua';
+    }
+
     modal.setAttribute('aria-label', customOptions?.title || 'Estúdio de Códigos');
     const mentorNameEl = document.getElementById('coding-mentor-name');
-    const lessonDesc = document.getElementById('lesson-desc');
+    const pedagogyPillEl = document.getElementById('coding-pedagogy-pill');
     const unlockIconEl = document.getElementById('lesson-unlock-icon');
     const unlockNameEl = document.getElementById('lesson-unlock-name');
     const xpTextEl = document.getElementById('lesson-xp-text');
     const goldTextEl = document.getElementById('lesson-gold-text');
     const codeEditor = document.getElementById('lua-code-editor');
-    const consoleOut = document.getElementById('lua-console-output');
+    const mentorAvatarEl = document.getElementById('lesson-mentor-avatar');
 
     if (customOptions) {
+      const targetName = customOptions.unlock || 'Novo Item';
+      this._currentCodingTargetName = targetName;
       if (mentorNameEl) mentorNameEl.innerText = customOptions.mentor || 'Bancada DIY';
-      if (lessonDesc) lessonDesc.innerText = customOptions.description || 'Encaixe o bloco no tabuleiro para fabricar o item!';
+      if (pedagogyPillEl) pedagogyPillEl.style.display = 'none';
       if (xpTextEl) xpTextEl.innerText = '+100 XP';
       if (goldTextEl) goldTextEl.innerText = '+50 Moedas';
-      if (unlockNameEl) unlockNameEl.innerText = customOptions.unlock || 'Novo Item';
+      if (unlockNameEl) unlockNameEl.innerText = targetName;
       if (unlockIconEl) {
         unlockIconEl.innerHTML = this.getInventoryItemVisual({
-          id: customOptions.unlockId, iconKey: customOptions.iconKey, name: customOptions.unlock
+          id: customOptions.unlockId, iconKey: customOptions.iconKey, name: targetName
         });
+      }
+      if (mentorAvatarEl) {
+        const npcPortrait = this.getNpcPortrait('npc_monkey_builder');
+        mentorAvatarEl.innerHTML = npcPortrait
+          ? `<img src="${npcPortrait}" alt="Mestre" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+          : mentorAvatarEl.innerHTML;
       }
       if (codeEditor) codeEditor.value = customOptions.starterLua || '';
       if (this.scratchEngine) {
@@ -13724,13 +13824,11 @@ class RPGApplication {
             title: customOptions.title || 'Bancada DIY',
             starterLua: customOptions.starterLua || '',
             unlockedAssetId: customOptions.unlockId || 'prop_chair_wood',
-            unlockedAssetName: customOptions.unlock || 'Item'
+            unlockedAssetName: targetName
           }
         );
       }
-      if (consoleOut) {
-        consoleOut.innerText = `> Estúdio de Códigos pronto!\n> Arraste a peça para a área de montagem e clique em 'Montar & Fabricar'.`;
-      }
+      this.setCodingMentorSpeech?.(`Vamos criar ${targetName}! Toque ou arraste a peça brilhando.`, 'neutral');
     } else {
       let lesson = null;
       if (lessonIdOrIndex !== null && lessonIdOrIndex !== undefined) {
@@ -13744,54 +13842,49 @@ class RPGApplication {
       }
 
       if (lesson) {
+        const targetName = lesson.unlockedAssetName || 'Item Especial';
+        this._currentCodingTargetName = targetName;
         if (mentorNameEl) mentorNameEl.innerText = lesson.mentor || 'Mestre da Ilha';
-        if (lessonDesc) lessonDesc.innerText = lesson.description;
         if (xpTextEl) xpTextEl.innerText = `+${lesson.rewardXP} XP`;
         if (goldTextEl) goldTextEl.innerText = `+${lesson.rewardGold} Moedas`;
-        if (unlockNameEl) unlockNameEl.innerText = lesson.unlockedAssetName || 'Item Especial';
+        if (unlockNameEl) unlockNameEl.innerText = targetName;
         if (unlockIconEl) {
           unlockIconEl.innerHTML = this.getInventoryItemVisual({
-            id: lesson.unlockedAssetId, name: lesson.unlockedAssetName
+            id: lesson.unlockedAssetId, name: targetName
           });
         }
 
-        const mentorAvatarEl = document.getElementById('lesson-mentor-avatar');
         if (mentorAvatarEl) {
           const npcId = lesson.npcId || 'npc_monkey_builder';
           const npcPortrait = this.getNpcPortrait(npcId);
           mentorAvatarEl.innerHTML = `<img src="${npcPortrait}" alt="Mentor" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         }
 
-        const tutAvatarEl = document.getElementById('coding-tutorial-img');
-        if (tutAvatarEl) {
-          const npcId = lesson.npcId || 'npc_monkey_builder';
-          const npcPortrait = this.getNpcPortrait(npcId);
-          tutAvatarEl.src = npcPortrait;
+        const pedagogyMeta = this.blocklySystem.getLessonPedagogyMode?.(lesson) || { mode: 'teach', label: 'Aprender', hint: '' };
+        if (pedagogyPillEl) {
+          pedagogyPillEl.style.display = 'inline-flex';
+          pedagogyPillEl.textContent = pedagogyMeta.mode === 'twist' ? 'Caça ao Bug' : (pedagogyMeta.mode === 'test' ? 'Desafio' : 'Aprender');
         }
-
-        const pedagogyMeta = this.blocklySystem.getLessonPedagogyMode?.(lesson) || { mode: 'teach', label: 'Aprender (Teach)', hint: '' };
         this._codingFailStreak = 0;
 
         if (codeEditor) codeEditor.value = lesson.starterLua;
         if (this.scratchEngine) {
           this.scratchEngine.loadLessonBlocks(lesson.blocks, lesson.starterLua, lesson, pedagogyMeta.mode);
         }
-        if (consoleOut) {
-          const badgeHtml = `<span style="display:inline-block;padding:2px 8px;border-radius:50px;background:${pedagogyMeta.bg || '#e6f9f6'};color:${pedagogyMeta.color || '#0f8e83'};font-weight:800;font-size:0.74rem;margin-right:6px;">${pedagogyMeta.label}</span>`;
-          consoleOut.innerHTML = `${badgeHtml}<strong>${lesson.title}</strong>\n> Objetivo: <strong>${lesson.unlockedAssetName}</strong>\n> ${pedagogyMeta.hint}`;
-        }
+
+        const shortOpening = pedagogyMeta.mode === 'twist'
+          ? `Ache o bug na mesa para fabricar ${targetName}!`
+          : `Vamos criar ${targetName}! Toque ou arraste a peça brilhando.`;
+        this.setCodingMentorSpeech?.(shortOpening, 'neutral');
       }
     }
 
     modal.style.display = 'flex';
     this.updateDirectLuaEditAvailability?.(true);
     this.tutorialManager?.onCodingModalOpened();
-    requestAnimationFrame(() => {
-      this.scratchEngine?.updateGhostAnimationCoordinates();
-    });
-    setTimeout(() => {
-      this.scratchEngine?.updateGhostAnimationCoordinates();
-    }, 120);
+    if (this.scratchEngine) {
+      this.updateCodingItemPreview?.(this.scratchEngine.getAssemblyProgress());
+    }
   }
 
   getNpcPortrait(npcId) {
@@ -13827,6 +13920,66 @@ class RPGApplication {
       if (workspaceEl) this.scratchEngine.setWorkspaceContainer(workspaceEl);
       if (codeEditor) this.scratchEngine.setCodeOutputContainer(codeEditor, syntaxDisplayEl);
     }
+
+    // Helper: Balão falante do Mentor (substitui o terminal escuro técnico)
+    const mentorBubbleEl = document.getElementById('coding-mentor-bubble');
+    const mentorDescEl = document.getElementById('lesson-desc');
+    this.setCodingMentorSpeech = (message, mood = 'neutral') => {
+      if (mentorDescEl) mentorDescEl.textContent = message;
+      if (mentorBubbleEl) mentorBubbleEl.dataset.mood = mood;
+    };
+
+    // Helper: Prévia Viva do Item + Pulso do Botão Executar
+    const previewCardEl = document.getElementById('codekit-item-preview');
+    const progressBarEl = document.getElementById('codekit-progress-bar');
+    const progressTextEl = document.getElementById('codekit-progress-text');
+    this.updateCodingItemPreview = (progress) => {
+      if (!progress) return;
+      const { filled, total, percent, isReady, nextAction } = progress;
+      if (progressBarEl) progressBarEl.style.width = `${percent}%`;
+      if (progressTextEl) progressTextEl.textContent = total > 0 ? `${filled}/${total}` : 'Pronto';
+      if (previewCardEl) {
+        previewCardEl.dataset.ready = isReady ? 'true' : 'false';
+        previewCardEl.dataset.progressStage = isReady ? 'ready' : (filled > 0 ? 'mid' : 'start');
+      }
+      if (btnRun) {
+        btnRun.classList.toggle('is-ready-pulse', Boolean(isReady));
+      }
+      if (isReady && total > 0) {
+        this.setCodingMentorSpeech(`Tudo encaixado! Agora aperte Executar & Fabricar!`, 'happy');
+      } else if (filled > 0 && nextAction?.kind === 'fix_value') {
+        this.setCodingMentorSpeech(`Quase lá! Ajuste o valor na peça destacada.`, 'hint');
+      } else if (filled > 0) {
+        this.setCodingMentorSpeech(`Boa! Falta encaixar mais ${total - filled} ${total - filled === 1 ? 'peça' : 'peças'}.`, 'neutral');
+      }
+    };
+
+    if (this.scratchEngine) {
+      this.scratchEngine.onWorkspaceStateChanged = (progress) => {
+        this.updateCodingItemPreview(progress);
+      };
+    }
+
+    // Gaveta Recolhível de Código Lua (recolhida por padrão)
+    const btnToggleLuaDrawer = document.getElementById('btn-toggle-lua-drawer');
+    const btnCloseLuaDrawer = document.getElementById('btn-close-lua-drawer');
+    const setLuaDrawerOpen = (open) => {
+      modal.classList.toggle('is-lua-drawer-open', Boolean(open));
+      if (btnToggleLuaDrawer) {
+        btnToggleLuaDrawer.classList.toggle('is-open', Boolean(open));
+        btnToggleLuaDrawer.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const lbl = btnToggleLuaDrawer.querySelector('span');
+        if (lbl) lbl.textContent = open ? 'Ocultar Lua' : 'Ver Código Lua';
+      }
+    };
+    btnToggleLuaDrawer?.addEventListener('click', () => {
+      soundFX.playPop(1.05);
+      setLuaDrawerOpen(!modal.classList.contains('is-lua-drawer-open'));
+    });
+    btnCloseLuaDrawer?.addEventListener('click', () => {
+      soundFX.playPop(0.9);
+      setLuaDrawerOpen(false);
+    });
 
     // Modo Híbrido: Travado durante a campanha (foco 100% nos blocos); liberado no Pós-Game (após despertar Astra)
     const LOCK_SVG = '<svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
@@ -13897,73 +14050,75 @@ class RPGApplication {
     btnClearWorkspace?.addEventListener('click', () => {
       if (this.scratchEngine) {
         this.scratchEngine.clearWorkspace();
+        this.setCodingMentorSpeech?.('Mesa limpa! Toque ou arraste a peça brilhando para recomeçar.', 'neutral');
       }
     });
 
-    // Ask Help (Dica do Mentor)
-    const btnAskHelp = document.getElementById('btn-ask-help');
-    const helpModal = document.getElementById('coding-help-modal');
-    const btnCloseHelp = document.getElementById('btn-close-help');
-    const btnUnderstoodHelp = document.getElementById('btn-understood-help');
-    const helpMentorName = document.getElementById('coding-help-mentor-name');
-    const helpText = document.getElementById('coding-help-text');
-    const helpStepBox = document.getElementById('coding-help-step-box');
-    const helpAvatar = document.getElementById('coding-help-avatar');
+    // Ajuda Direta do Mestre (clicando no próprio avatar do Mestre — encaixa/corrige exatamente o próximo passo!)
+    const btnMentorAssist = document.getElementById('btn-mentor-assist');
+    let mentorAssistBusy = false;
+    btnMentorAssist?.addEventListener('click', () => {
+      if (mentorAssistBusy || !this.scratchEngine) return;
+      mentorAssistBusy = true;
+      btnMentorAssist.classList.add('is-assisting');
+      soundFX.playPop(1.15);
 
-    const openHelpModal = () => {
-      soundFX.playPop(1.1);
-      const lesson = this.blocklySystem.getCurrentLesson();
-      if (!lesson) return;
+      this.scratchEngine.snapNextBlockWithAnimation((result) => {
+        mentorAssistBusy = false;
+        btnMentorAssist.classList.remove('is-assisting');
+        if (!result) return;
+        if (result.kind === 'ready') {
+          this.setCodingMentorSpeech('Já está tudo prontinho! Aperte o botão verde Executar & Fabricar!', 'happy');
+        } else if (result.kind === 'fix_value') {
+          this.setCodingMentorSpeech('Pronto! Eu ajustei o valor certinho para você.', 'hint');
+        } else if (result.kind === 'move') {
+          this.setCodingMentorSpeech('Pronto! Coloquei essa peça no lugar exato.', 'hint');
+        } else {
+          this.setCodingMentorSpeech(
+            result.progress?.isReady
+              ? 'Prontinho! Agora aperte Executar & Fabricar!'
+              : 'Pronto! Encaixei essa peça para você. Tente a próxima!',
+            result.progress?.isReady ? 'happy' : 'hint'
+          );
+        }
+      });
+    });
 
-      if (helpMentorName) helpMentorName.innerText = lesson.mentor || 'Mestre da Ilha';
-      if (helpText) helpText.innerText = `Como resolver: "${lesson.title}"`;
+    // Mini-animação de celebração no card do item antes de entregar a recompensa
+    const playCodingPreviewCelebration = (onDone) => {
+      if (!previewCardEl) {
+        onDone?.();
+        return;
+      }
+      soundFX.playFanfare?.();
+      previewCardEl.classList.remove('is-celebrating');
+      void previewCardEl.offsetWidth;
+      previewCardEl.classList.add('is-celebrating');
 
-      if (helpAvatar) {
-        const npcId = lesson.npcId || 'npc_monkey_builder';
-        const npcPortrait = this.getNpcPortrait(npcId);
-        helpAvatar.innerHTML = npcPortrait ? `<img src="${npcPortrait}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="Mentor">` : '';
+      const sparkContainer = document.getElementById('codekit-preview-sparkles');
+      if (sparkContainer) {
+        sparkContainer.innerHTML = '';
+        const colors = ['#ffcc00', '#19c8b9', '#34d399', '#f59e0b', '#fb7185'];
+        for (let i = 0; i < 12; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'codekit-sparkle-dot';
+          const angle = (Math.PI * 2 * i) / 12;
+          const dist = 28 + (i % 3) * 14;
+          dot.style.left = '50%';
+          dot.style.top = '50%';
+          dot.style.background = colors[i % colors.length];
+          dot.style.setProperty('--sx', `${Math.round(Math.cos(angle) * dist)}px`);
+          dot.style.setProperty('--sy', `${Math.round(Math.sin(angle) * dist)}px`);
+          sparkContainer.appendChild(dot);
+        }
       }
 
-      if (helpStepBox) {
-        helpStepBox.innerHTML = `
-          <div class="coding-help-step-item">
-            <div class="coding-help-step-num">1</div>
-            <div>${lesson.description || 'Observe os blocos da missão na Paleta de Peças à esquerda.'}</div>
-          </div>
-          <div class="coding-help-step-item">
-            <div class="coding-help-step-num">2</div>
-            <div>Arraste ou clique nas peças para conectá-las na Mesa de Montagem.</div>
-          </div>
-          <div class="coding-help-step-item">
-            <div class="coding-help-step-num">3</div>
-            <div>Confira o código gerado à direita e clique no botão <strong>Montar & Fabricar Item</strong>!</div>
-          </div>
-        `;
-      }
-
-      if (helpModal) helpModal.style.display = 'flex';
+      setTimeout(() => {
+        previewCardEl.classList.remove('is-celebrating');
+        if (sparkContainer) sparkContainer.innerHTML = '';
+        onDone?.();
+      }, 620);
     };
-
-    btnAskHelp?.addEventListener('click', openHelpModal);
-    btnCloseHelp?.addEventListener('click', () => {
-      soundFX.playPop(0.9);
-      if (helpModal) helpModal.style.display = 'none';
-    });
-    btnUnderstoodHelp?.addEventListener('click', () => {
-      soundFX.playPop(1.2);
-      if (helpModal) helpModal.style.display = 'none';
-    });
-
-    const btnDemonstrateHelp = document.getElementById('btn-demonstrate-help');
-    btnDemonstrateHelp?.addEventListener('click', () => {
-      soundFX.playPop(1.1);
-      if (helpModal) helpModal.style.display = 'none';
-      if (this.scratchEngine) {
-        this.scratchEngine.snapNextBlockWithAnimation(() => {
-          this.showToast('Dica do Mentor: Peça encaixada na mesa de montagem!', 3000);
-        });
-      }
-    });
 
     closeBtn?.addEventListener('click', () => {
       soundFX.playPop(0.85);
@@ -13972,60 +14127,40 @@ class RPGApplication {
     });
 
     // Run code & execute physical item crafting / inventory deposit
+    let isRunningCodingCraft = false;
     btnRun?.addEventListener('click', () => {
+      if (isRunningCodingCraft) return;
       const code = codeEditor.value;
       const res = this.blocklySystem.runScript(code);
 
-      if (consoleOut) {
-        if (res.success) {
-          this._codingFailStreak = 0;
-          let outHtml = `> Montagem validada com sucesso!\n`;
-          if (res.logs && res.logs.length > 0) {
-            outHtml += res.logs.map(l => `> [OK] ${l}`).join('\n') + '\n';
-          }
-          outHtml += `> ${res.message}\n`;
-          consoleOut.innerText = outHtml;
-        } else {
-          this._codingFailStreak = (this._codingFailStreak || 0) + 1;
-          soundFX.playErrorBuzz?.();
-          const codeCol = modal.querySelector('.codekit-code-col');
-          if (codeCol) {
-            codeCol.animate(
-              [
-                { transform: 'translateX(0)' },
-                { transform: 'translateX(-6px)' },
-                { transform: 'translateX(6px)' },
-                { transform: 'translateX(-4px)' },
-                { transform: 'translateX(0)' }
-              ],
-              { duration: 280, easing: 'ease-out' }
-            );
-          }
+      if (!res.success) {
+        this._codingFailStreak = (this._codingFailStreak || 0) + 1;
+        soundFX.playErrorBuzz?.();
+        workspaceEl?.animate(
+          [
+            { transform: 'translateX(0)' },
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(-4px)' },
+            { transform: 'translateX(0)' }
+          ],
+          { duration: 280, easing: 'ease-out' }
+        );
 
-          const diffLines = [];
-          diffLines.push(`> Ops! Algo não saiu como esperado (Tentativa #${this._codingFailStreak}):`);
-          if (res.diff) {
-            diffLines.push(`> [Seu código fez]: ${res.diff.actualSummary}`);
-            diffLines.push(`> [Missão espera]: ${res.diff.expectedSummary}`);
-          }
-          diffLines.push(`> [Dica]: ${res.message}`);
-          if (this._codingFailStreak >= 2) {
-            diffLines.push(`> [Ajuda Extra]: Revise os blocos destacados na Mesa de Montagem ou clique em "Pedir Dica".`);
-            workspaceEl?.animate(
-              [
-                { boxShadow: '0 0 0 0 rgba(234, 88, 12, 0)' },
-                { boxShadow: '0 0 0 5px rgba(234, 88, 12, 0.45)' },
-                { boxShadow: '0 0 0 0 rgba(234, 88, 12, 0)' }
-              ],
-              { duration: 700, iterations: 2 }
-            );
-          }
-          consoleOut.innerText = diffLines.join('\n');
-        }
-        consoleOut.scrollTop = consoleOut.scrollHeight;
+        const hintMsg = this._codingFailStreak >= 2
+          ? `Quase lá! Confira os espaços pontilhados ou toque em mim (Ajuda) que eu encaixo para você.`
+          : (res.message || 'Ops! Confira se todas as peças estão nos espaços certos.');
+        this.setCodingMentorSpeech(hintMsg, 'error');
+        this.showToast(res.message, 3600);
+        return;
       }
 
-      if (res.success) {
+      isRunningCodingCraft = true;
+      this._codingFailStreak = 0;
+      this.setCodingMentorSpeech(`Incrível! ${this._currentCodingTargetName || 'Criação'} fabricado com sucesso!`, 'happy');
+
+      playCodingPreviewCelebration(() => {
+        isRunningCodingCraft = false;
         this.showToast(res.message, 4500);
         this.tutorialManager?.onCodingChallengeCompleted();
         const completedLessonId = this.blocklySystem.getCurrentLesson()?.id;
@@ -14097,7 +14232,6 @@ class RPGApplication {
         const addedItems = [];
         if (res.unlockedAssetId && res.unlockedAssetId !== 'dragon_mythic_lua') {
           this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
-          // Deposita 1 item no inventário e captura o slot exato (recusa com bolsa cheia não gera bolha de item)
           const addRes = this.inventorySystem.addItem(res.unlockedAssetId, 1, {
             name: res.unlockedAssetName || res.unlockedAssetId
           });
@@ -14108,17 +14242,13 @@ class RPGApplication {
           }
         }
 
-        // Fecha o Estúdio de Código e celebra diretamente no mapa com bolhas de sabão (substitui o modal de recompensa)
         if (modal.style.display !== 'none') {
           modal.style.display = 'none';
         }
         this.scratchEngine?.removeGhostOverlay();
 
-        // Spawn visual craft poof on player & save authoritative progress
         this.player.spawnCraftPoof();
         this.triggerAutoSave();
-
-        // Centraliza levemente no jogador para acompanhar a comemoração no mapa
         this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
 
         this.grantReward({
@@ -14127,10 +14257,7 @@ class RPGApplication {
           alreadyCreditedCurrency: true,
           alreadyAddedItems: addedItems
         });
-      } else {
-        soundFX.playPop(0.7);
-        this.showToast(res.message, 4000);
-      }
+      });
     });
 
     // Reset code & blocks
@@ -14139,9 +14266,10 @@ class RPGApplication {
       if (lesson) {
         if (codeEditor) codeEditor.value = lesson.starterLua;
         if (this.scratchEngine) {
-          this.scratchEngine.loadLessonBlocks(lesson.blocks, lesson.starterLua, lesson);
+          const pedagogyMeta = this.blocklySystem.getLessonPedagogyMode?.(lesson) || { mode: 'teach' };
+          this.scratchEngine.loadLessonBlocks(lesson.blocks, lesson.starterLua, lesson, pedagogyMeta.mode);
         }
-        if (consoleOut) consoleOut.innerText = '> Desafio restaurado ao estado inicial.';
+        this.setCodingMentorSpeech?.('Desafio reiniciado! Toque ou arraste a peça brilhando.', 'neutral');
       }
     });
 

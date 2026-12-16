@@ -1218,7 +1218,8 @@ body.is-mobile-device .mobile-placement-btn:active {
 }
 
 /* ==========================================================================
-   12. Estúdio de Códigos (#coding-modal) Responsivo em Paisagem Mobile
+   12. Estúdio de Códigos (#coding-modal) & Bancada DIY (#crafting-modal) Mobile
+   Adaptado para Paisagem (Landscape) e Retrato (Portrait) com toque confortável
    ========================================================================== */
 body.is-mobile-device #coding-modal .codekit-mission-bar {
   padding: 6px 10px !important;
@@ -1227,32 +1228,91 @@ body.is-mobile-device #coding-modal .codekit-mission-bar {
   align-items: center !important;
 }
 
-body.is-mobile-device #coding-modal .codekit-mentor-avatar {
-  width: 32px !important;
-  height: 32px !important;
+body.is-mobile-device #coding-modal .codekit-mentor-stage {
+  flex: 1 1 auto !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-mentor-avatar-btn .codekit-mentor-avatar {
+  width: 40px !important;
+  height: 40px !important;
+  border-width: 2.5px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-mentor-assist-badge {
+  margin-top: -8px !important;
+  padding: 1px 6px !important;
+  font-size: 0.6rem !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-mentor-bubble {
+  padding: 5px 10px !important;
+  border-radius: 14px !important;
   border-width: 2px !important;
 }
 
+body.is-mobile-device #coding-modal .codekit-mentor-bubble::before {
+  width: 9px !important;
+  height: 9px !important;
+  left: -6px !important;
+}
+
 body.is-mobile-device #coding-modal .codekit-mentor-name {
-  font-size: 0.82rem !important;
-}
-
-body.is-mobile-device #coding-modal .codekit-unlock-pill {
-  padding: 2px 8px 2px 3px !important;
-  gap: 5px !important;
-}
-
-body.is-mobile-device #coding-modal .codekit-unlock-icon {
-  width: 22px !important;
-  height: 22px !important;
-}
-
-body.is-mobile-device #coding-modal .codekit-unlock-label {
   font-size: 0.72rem !important;
 }
 
-body.is-mobile-device #coding-modal .codekit-reward-badges,
+body.is-mobile-device #coding-modal .codekit-pedagogy-pill {
+  font-size: 0.6rem !important;
+  padding: 1px 6px !important;
+}
+
+/* Mantém a fala curta do Mentor visível no mobile (compacta em 1–2 linhas) */
 body.is-mobile-device #coding-modal .codekit-mission-desc {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.74rem !important;
+  line-height: 1.25 !important;
+}
+
+/* Card compacto da Prévia Viva do Item no mobile */
+body.is-mobile-device #coding-modal .codekit-item-preview-card {
+  min-width: 150px !important;
+  max-width: 215px !important;
+  padding: 5px 9px 5px 6px !important;
+  gap: 8px !important;
+  border-radius: 16px !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-item-preview-card .codekit-unlock-icon {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 11px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-item-preview-card .codekit-unlock-icon svg,
+body.is-mobile-device #coding-modal .codekit-item-preview-card .codekit-unlock-icon img {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-item-preview-card .codekit-unlock-label {
+  font-size: 0.74rem !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-progress-chip {
+  font-size: 0.64rem !important;
+  padding: 1px 6px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-progress-track {
+  height: 6px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-reward-badges {
   display: none !important;
 }
 
@@ -1261,56 +1321,20 @@ body.is-mobile-device #coding-modal .codekit-mission-actions {
   flex-shrink: 0 !important;
 }
 
-body.is-mobile-device #coding-modal .codekit-btn-help {
-  padding: 5px 10px !important;
+body.is-mobile-device #coding-modal .codekit-btn-lua-toggle {
+  padding: 6px 10px !important;
   font-size: 0.72rem !important;
+  gap: 5px !important;
 }
 
-body.is-mobile-device #coding-modal .codekit-btn-help span {
-  display: none;
+body.is-mobile-device #coding-modal .codekit-btn-lua-toggle span {
+  display: inline !important;
 }
 
-body.is-mobile-device #coding-modal .codekit-mobile-pill-btn,
-body.is-mobile-device #coding-modal .codekit-mobile-run-btn {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: auto !important;
-  min-width: 0 !important;
-  height: 32px !important;
-  padding: 0 12px !important;
-  border-radius: 50px !important;
-  font-family: 'Nunito', 'Outfit', sans-serif !important;
-  font-size: 0.74rem !important;
-  font-weight: 900 !important;
-  white-space: nowrap;
-}
-
-body.is-mobile-device #coding-modal .codekit-mobile-pill-btn {
-  background: #fdfbf7 !important;
-  color: #794f27 !important;
-  border: 2px solid #c4b89e !important;
-  box-shadow: 0 3px 0 0 #9e8e74 !important;
-}
-
-body.is-mobile-device #coding-modal .codekit-mobile-pill-btn.active {
-  background: #e6f9f6 !important;
-  color: #0f8e83 !important;
-  border-color: #19c8b9 !important;
-  box-shadow: 0 3px 0 0 #0f8e83 !important;
-}
-
-body.is-mobile-device #coding-modal .codekit-mobile-run-btn {
-  background: #19c8b9 !important;
-  color: #fdfbf7 !important;
-  border: 2px solid #0f8e83 !important;
-  box-shadow: 0 3px 0 0 #0b6e66 !important;
-}
-
+/* Layout Landscape Mobile: 2 colunas lado a lado (Peças + Mesa) */
 body.is-mobile-device #coding-modal .codekit-studio-card.full-screen-card .codekit-main-layout,
 body.is-mobile-device #coding-modal .codekit-main-layout {
-  grid-template-columns: minmax(158px, 40%) 1fr !important;
+  grid-template-columns: minmax(170px, 38%) 1fr !important;
   gap: 8px !important;
   padding: 8px 10px !important;
 }
@@ -1320,16 +1344,22 @@ body.is-mobile-device #coding-modal .codekit-code-col {
 }
 
 body.is-mobile-device #coding-modal.mobile-show-code .codekit-studio-card.full-screen-card .codekit-main-layout,
-body.is-mobile-device #coding-modal.mobile-show-code .codekit-main-layout {
+body.is-mobile-device #coding-modal.mobile-show-code .codekit-main-layout,
+body.is-mobile-device #coding-modal.is-lua-drawer-open .codekit-studio-card.full-screen-card .codekit-main-layout,
+body.is-mobile-device #coding-modal.is-lua-drawer-open .codekit-main-layout {
   grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr !important;
 }
 
 body.is-mobile-device #coding-modal.mobile-show-code .codekit-palette-col,
-body.is-mobile-device #coding-modal.mobile-show-code .codekit-workspace-col {
+body.is-mobile-device #coding-modal.mobile-show-code .codekit-workspace-col,
+body.is-mobile-device #coding-modal.is-lua-drawer-open .codekit-palette-col,
+body.is-mobile-device #coding-modal.is-lua-drawer-open .codekit-workspace-col {
   display: none !important;
 }
 
-body.is-mobile-device #coding-modal.mobile-show-code .codekit-code-col {
+body.is-mobile-device #coding-modal.mobile-show-code .codekit-code-col,
+body.is-mobile-device #coding-modal.is-lua-drawer-open .codekit-code-col {
   display: flex !important;
 }
 
@@ -1339,6 +1369,11 @@ body.is-mobile-device #coding-modal .codekit-col-header {
 
 body.is-mobile-device #coding-modal .codekit-col-title {
   font-size: 0.76rem !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-workspace-tools .codekit-mini-btn {
+  padding: 4px 8px !important;
+  font-size: 0.7rem !important;
 }
 
 body.is-mobile-device #coding-modal .codekit-palette-items,
@@ -1354,7 +1389,108 @@ body.is-mobile-device #coding-modal .codekit-hint-box {
 
 body.is-mobile-device #coding-modal .codekit-block {
   font-size: 0.76rem !important;
+  padding: 7px 10px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-ghost-slot {
+  min-height: 38px !important;
   padding: 6px 10px !important;
+  font-size: 0.74rem !important;
+  gap: 7px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-ghost-step-num {
+  width: 20px !important;
+  height: 20px !important;
+  font-size: 0.68rem !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-workspace-footer {
+  padding: 8px 10px !important;
+}
+
+body.is-mobile-device #coding-modal .codekit-btn-run-hero {
+  padding: 10px 18px !important;
+  font-size: 0.9rem !important;
+  max-width: 100% !important;
+}
+
+/* Bancada de Criação DIY (#crafting-modal) — Mobile Horizontal com rolagem vertical */
+body.is-mobile-device #crafting-modal .ac-diy-filter-bar {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  scrollbar-width: none;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-filter-pill {
+  flex: 0 0 auto !important;
+  padding: 6px 11px !important;
+  font-size: 0.76rem !important;
+  gap: 5px !important;
+  white-space: nowrap;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-body {
+  padding: 10px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.is-mobile-device #crafting-modal .ac-recipe-grid {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)) !important;
+  gap: 12px !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-recipe-card {
+  padding: 13px !important;
+  gap: 10px !important;
+  border-radius: 18px !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-recipe-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-recipe-icon img,
+body.is-mobile-device #crafting-modal .ac-diy-recipe-icon svg {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-recipe-title {
+  font-size: 0.9rem !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-diy-material {
+  padding: 4px 8px !important;
+  font-size: 0.72rem !important;
+}
+
+body.is-mobile-device #crafting-modal .ac-btn-diy-blocks,
+body.is-mobile-device #crafting-modal .ac-btn-diy-quick {
+  padding: 9px 10px !important;
+  font-size: 0.78rem !important;
+  min-height: 38px !important;
+}
+
+@media (max-width: 560px) {
+  body.is-mobile-device #crafting-modal .ac-recipe-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.is-mobile-device #crafting-modal .header-wallet-group .ac-wallet-label {
+    display: none !important;
+  }
 }
 
 /* ==========================================================================

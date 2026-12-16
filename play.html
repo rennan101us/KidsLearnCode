@@ -906,7 +906,7 @@
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
           </svg>
-          <span>Bancada de Criação DIY da Ilha</span>
+          <span>Bancada de Criação DIY</span>
         </div>
         <div style="display: flex; align-items: center; gap: 12px;">
           <!-- Persistent Wallet/XP Pills in DIY Crafting Bench -->
@@ -927,8 +927,27 @@
           <button id="btn-close-crafting" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
-      <div class="ac-diy-subbar">
-        <span>Materiais: quantidade no estoque / quantidade exigida pela receita</span>
+      <div class="ac-diy-filter-bar" id="diy-filter-bar" role="tablist" aria-label="Filtrar receitas da bancada">
+        <button type="button" class="ac-diy-filter-pill is-active" data-diy-filter="all" role="tab" aria-selected="true">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+          <span>Todos</span>
+          <span class="ac-diy-filter-count" id="diy-count-all">0</span>
+        </button>
+        <button type="button" class="ac-diy-filter-pill" data-diy-filter="ready" role="tab" aria-selected="false">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Prontos</span>
+          <span class="ac-diy-filter-count" id="diy-count-ready">0</span>
+        </button>
+        <button type="button" class="ac-diy-filter-pill" data-diy-filter="furniture" role="tab" aria-selected="false">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Móveis</span>
+          <span class="ac-diy-filter-count" id="diy-count-furniture">0</span>
+        </button>
+        <button type="button" class="ac-diy-filter-pill" data-diy-filter="tools" role="tab" aria-selected="false">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+          <span>Ferramentas</span>
+          <span class="ac-diy-filter-count" id="diy-count-tools">0</span>
+        </button>
       </div>
       <div class="crafting-body ac-diy-body">
         <div class="crafting-recipe-list ac-recipe-grid" id="crafting-recipe-list">
@@ -1186,189 +1205,148 @@
   <!-- Educational Scratch / CodeKit Visual Blocks & Lua Live Studio Modal (Full Screen) -->
   <div class="crafting-modal ac-coding-modal full-screen-modal" id="coding-modal" role="dialog" aria-modal="true" aria-label="Estúdio de Códigos" style="display: none;">
     <div class="crafting-card codekit-studio-card full-screen-card">
-      <!-- Interactive Mentor Help Popup (Dica do Mentor) -->
-      <div id="coding-help-modal" class="coding-help-modal" style="display: none;">
-        <div class="coding-help-card">
-          <div class="coding-help-header">
-            <div class="coding-help-avatar" id="coding-help-avatar">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg>
-            </div>
-            <div class="coding-help-meta">
-              <span class="coding-help-mentor-name" id="coding-help-mentor-name">Bambu, o Engenheiro</span>
-              <span class="coding-help-tag">Dica do Mestre</span>
-            </div>
-            <button id="btn-close-help" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-          </div>
-          <div class="coding-help-body">
-            <p id="coding-help-text" class="coding-help-text">Aqui está o que você precisa fazer para resolver este desafio:</p>
-            <div class="coding-help-step-box" id="coding-help-step-box">
-              <!-- Dynamically populated steps -->
-            </div>
-          </div>
-          <div class="coding-help-footer" style="display: flex; gap: 10px;">
-            <button id="btn-demonstrate-help" class="btn-craft-action" style="flex: 1; padding: 10px 14px; border-radius: 50px; font-weight: 800; font-size: 0.82rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <svg class="ui-icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 5v14M5 12h14"></path>
-              </svg>
-              <span>Encaixar Peça Para Mim</span>
-            </button>
-            <button id="btn-understood-help" class="btn-equip-tool" style="flex: 1; padding: 10px 14px; border-radius: 50px; font-weight: 800; font-size: 0.82rem;">
-              <span>Vou Montar Sozinho</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Mentor Guided Code Walkthrough Overlay (Primeiro Desafio) -->
-      <div id="coding-tutorial-overlay" class="coding-tutorial-overlay" style="display: none;">
-        <div class="coding-tutorial-card">
-          <div class="coding-tutorial-avatar" id="coding-tutorial-avatar">
-            <img id="coding-tutorial-img" src="assets/characters/visual-atual/ragnar.svg" alt="Mentor do Desafio" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
-          </div>
-          <div class="coding-tutorial-content">
-            <div class="coding-tutorial-tag" id="coding-tutorial-step-tag">Passo 1 de 4: Conhecendo o Estúdio</div>
-            <p class="coding-tutorial-msg" id="coding-tutorial-text">Olá, pequeno aventureiro! Bem-vindo ao Estúdio de Códigos da Ilha Lua!</p>
-            <div class="coding-tutorial-actions">
-              <button id="btn-tutorial-skip" class="codekit-mini-btn" style="background: transparent; color: var(--animal-text, #794f27); border-color: var(--animal-border-wood, #7a583e);">Pular Tutorial</button>
-              <button id="btn-tutorial-next" class="btn-equip-tool" style="padding: 6px 18px; border-radius: 50px; font-size: 0.85rem;">Próximo</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Focused Challenge Mission Bar -->
+      <!-- Child-Friendly Mission Header: Interactive Mentor + Live Item Preview + Lua Toggle -->
       <header class="codekit-mission-bar">
-        <div class="codekit-mission-info">
-          <div class="codekit-mentor-avatar" id="lesson-mentor-avatar">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-            </svg>
-          </div>
-          <div class="codekit-mission-details">
-            <div class="codekit-badges-row">
-              <span id="coding-mentor-name" class="codekit-mentor-name">Bambu, o Engenheiro</span>
-              
-              <!-- Prominent Unlocked Item Highlight with Large Icon -->
-              <div id="lesson-unlock-target" class="codekit-unlock-pill" title="Item Desbloqueado">
-                <div class="codekit-unlock-icon" id="lesson-unlock-icon">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-                <span class="codekit-unlock-label" id="lesson-unlock-name">Cadeira de Madeira</span>
-              </div>
-
-              <!-- Naive Icon Rewards (XP & Moedas) -->
-              <div class="codekit-reward-badges">
-                <span id="lesson-reward-xp" class="codekit-badge reward-xp">
-                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                  <span id="lesson-xp-text">+100 XP</span>
-                </span>
-                <span id="lesson-reward-gold" class="codekit-badge reward-gold">
-                  <img src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="15" height="15" alt="">
-                  <span id="lesson-gold-text">+50 Moedas</span>
-                </span>
-              </div>
+        <div class="codekit-mentor-stage">
+          <button type="button" class="codekit-mentor-avatar-btn" id="btn-mentor-assist" title="Pedir ao Mestre para encaixar a próxima peça">
+            <div class="codekit-mentor-avatar" id="lesson-mentor-avatar">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
             </div>
-            <p id="lesson-desc" class="codekit-mission-desc">Arraste os blocos para montar seu código.</p>
+            <span class="codekit-mentor-assist-badge" id="codekit-mentor-assist-badge">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"></path></svg>
+              <span>Ajuda</span>
+            </span>
+          </button>
+
+          <div class="codekit-mentor-bubble" id="coding-mentor-bubble" data-mood="neutral">
+            <div class="codekit-mentor-bubble-head">
+              <span id="coding-mentor-name" class="codekit-mentor-name">Bambu, o Engenheiro</span>
+              <span id="coding-pedagogy-pill" class="codekit-pedagogy-pill" style="display: none;">Aprender</span>
+            </div>
+            <p id="lesson-desc" class="codekit-mission-desc">Toque ou arraste a peça brilhando para montar sua criação!</p>
           </div>
         </div>
+
+        <!-- Live Item Preview Card (lights up as pieces snap in + celebrates on craft) -->
+        <div class="codekit-item-preview-card" id="codekit-item-preview" data-ready="false">
+          <div class="codekit-unlock-icon" id="lesson-unlock-icon">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 9l-7 7-7-7"></path></svg>
+          </div>
+          <div class="codekit-item-preview-meta">
+            <div class="codekit-item-preview-top">
+              <span class="codekit-unlock-label" id="lesson-unlock-name">Cadeira de Madeira</span>
+              <span class="codekit-progress-chip" id="codekit-progress-text">0/2</span>
+            </div>
+            <div class="codekit-progress-track" aria-hidden="true">
+              <div class="codekit-progress-fill" id="codekit-progress-bar" style="width: 0%;"></div>
+            </div>
+            <div class="codekit-reward-badges">
+              <span id="lesson-reward-xp" class="codekit-badge reward-xp">
+                <svg class="ui-icon" viewBox="0 0 24 24" width="13" height="13" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                <span id="lesson-xp-text">+100 XP</span>
+              </span>
+              <span id="lesson-reward-gold" class="codekit-badge reward-gold">
+                <img src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="13" height="13" alt="">
+                <span id="lesson-gold-text">+50 Moedas</span>
+              </span>
+            </div>
+          </div>
+          <div class="codekit-preview-sparkles" id="codekit-preview-sparkles" aria-hidden="true"></div>
+        </div>
+
         <div class="codekit-mission-actions">
-          <button type="button" id="btn-mobile-toggle-lua-code" class="mobile-only-btn codekit-mobile-pill-btn" title="Ver Código Lua">
+          <button type="button" id="btn-toggle-lua-drawer" class="codekit-btn-lua-toggle" title="Ver código Lua em tempo real" aria-expanded="false">
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="16 18 22 12 16 6"></polyline>
               <polyline points="8 6 2 12 8 18"></polyline>
             </svg>
-            <span>Lua</span>
-          </button>
-          <button type="button" id="btn-mobile-run-lua" class="mobile-only-btn codekit-mobile-run-btn" title="Executar Código">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-            <span>Executar</span>
-          </button>
-          <button type="button" id="btn-ask-help" class="codekit-btn-help" title="Pedir Ajuda ao Mentor">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            <span>Pedir Ajuda</span>
+            <span>Ver Código Lua</span>
           </button>
           <button type="button" id="btn-close-coding" aria-label="Fechar Estúdio de Códigos" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </header>
 
-      <!-- 3-Column Code Kit Layout: Palette (Left) | Workspace Canvas (Center) | Live Code View (Right) -->
-      <div class="codekit-main-layout">
-        <!-- 1. Left: Blocks Palette / Toolbox -->
+      <!-- 2-Column Main Layout (Palette + Workspace) + Collapsible Lua Drawer -->
+      <div class="codekit-main-layout" id="codekit-main-layout">
+        <!-- 1. Left: Visual Pieces Palette -->
         <div class="codekit-palette-col">
           <div class="codekit-col-header">
             <div class="codekit-col-title">
-              <svg class="ui-icon" style="width: 15px; height: 15px; color: #00a896;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
-              <span>Blocos</span>
+              <svg class="ui-icon" style="width: 16px; height: 16px; color: #0f8e83;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+              <span>Peças da Missão</span>
             </div>
+            <span class="codekit-count-pill" id="codekit-palette-count">0</span>
           </div>
           <div id="scratch-palette" class="codekit-palette-items">
             <!-- Populated with blocks -->
           </div>
+          <div class="codekit-hint-box">
+            <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>
+            <span>Toque ou arraste a peça para a mesa</span>
+          </div>
         </div>
 
-        <!-- 2. Center: Large Workspace Canvas -->
+        <!-- 2. Center: Spacious Assembly Table with Ghost Slots + Pinned Execute Footer -->
         <div class="codekit-workspace-col">
           <div class="codekit-col-header">
             <div class="codekit-col-title">
-              <svg class="ui-icon" style="width: 15px; height: 15px; color: #38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-              <span>Montagem</span>
+              <svg class="ui-icon" style="width: 16px; height: 16px; color: #0f8e83;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+              <span>Mesa de Montagem</span>
             </div>
-            <button id="btn-clear-workspace" class="codekit-mini-btn" title="Limpar mesa">Limpar</button>
+            <div class="codekit-workspace-tools">
+              <button type="button" id="btn-reset-lua" class="codekit-mini-btn" title="Recomeçar desafio">
+                <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+                <span>Recomeçar</span>
+              </button>
+              <button type="button" id="btn-clear-workspace" class="codekit-mini-btn" title="Limpar todas as peças da mesa">
+                <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                <span>Limpar</span>
+              </button>
+            </div>
           </div>
-          <div id="scratch-workspace" class="codekit-workspace-canvas">
-            <!-- Dropzone for assembling the blocks -->
-          </div>
-        </div>
 
-        <!-- 3. Right: Live Side-by-Side Code View & Output Console -->
-        <div class="codekit-code-col">
-          <!-- Code Action Buttons (Topo) -->
-          <div class="codekit-code-actions top-actions">
-            <button id="btn-reset-lua" class="codekit-btn-secondary" title="Restaurar o desafio e reiniciar a montagem de blocos">Restaurar</button>
-            <button id="btn-run-lua" class="codekit-btn-primary" title="Executar o código montado e fabricar o item da missão">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          <div id="scratch-workspace" class="codekit-workspace-canvas">
+            <!-- Dropzone + numbered ghost slots for assembling blocks -->
+          </div>
+
+          <!-- Pinned Big 3D Action Footer -->
+          <div class="codekit-workspace-footer">
+            <button type="button" id="btn-run-lua" class="codekit-btn-primary codekit-btn-run-hero" title="Executar o código montado e fabricar o item da missão">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <polygon points="6 4 20 12 6 20 6 4"></polygon>
               </svg>
               <span>Executar &amp; Fabricar</span>
             </button>
           </div>
+        </div>
 
+        <!-- 3. Right: Collapsible Live Lua Code Drawer (Hidden by Default) -->
+        <aside class="codekit-code-col" id="codekit-lua-drawer" aria-label="Código Lua em tempo real">
           <div class="codekit-col-header">
             <div class="codekit-col-title">
-              <svg class="ui-icon" style="width: 15px; height: 15px; color: #f59e0b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+              <svg class="ui-icon" style="width: 15px; height: 15px; color: #f59e0b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
               <span>Código Lua</span>
             </div>
-            <button id="btn-toggle-lua-edit" type="button" class="codekit-mini-btn" title="Desbloqueado no Pós-Game após despertar Astra" style="display: inline-flex; align-items: center; gap: 5px; opacity: 0.72;">
-              <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-              <span>Digitar Lua (Pós-Game)</span>
-            </button>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button id="btn-toggle-lua-edit" type="button" class="codekit-mini-btn" title="Desbloqueado no Pós-Game após despertar Astra" style="display: inline-flex; align-items: center; gap: 5px; opacity: 0.72;">
+                <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span>Digitar Lua</span>
+              </button>
+              <button type="button" id="btn-close-lua-drawer" class="codekit-mini-btn codekit-drawer-close-btn" title="Recolher Código Lua" aria-label="Recolher Código Lua">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
           </div>
 
-          <!-- Code View Area (Syntax Highlighted or Direct Lua Editor) -->
           <div class="codekit-code-viewer-wrap">
             <div id="codekit-syntax-display" class="codekit-syntax-display">
               <!-- Rendered with live syntax spans and line numbers -->
             </div>
             <textarea id="lua-code-editor" style="display: none; width: 100%; height: 100%; min-height: 180px; box-sizing: border-box; padding: 14px 16px; border: none; outline: none; resize: none; background: #1e293b; color: #f8fafc; font-family: 'JetBrains Mono', monospace; font-size: 0.86rem; line-height: 1.55; border-radius: 12px;" readonly spellcheck="false" placeholder="-- Escreva seu código Lua aqui..."></textarea>
           </div>
-
-          <!-- Output Terminal / Console -->
-          <div class="codekit-console-wrap">
-            <div class="codekit-console-header">
-              <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
-              <span>Terminal de Execução</span>
-            </div>
-            <div id="lua-console-output" class="codekit-console-output">
-              &gt; Aguardando montagem do código...
-            </div>
-          </div>
-        </div>
+        </aside>
       </div>
     </div>
   </div>

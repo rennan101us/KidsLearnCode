@@ -482,18 +482,17 @@ export class ScratchBlockEngine {
     return [this.instantiateBlock(required[0])];
   }
 
-  // Intelligent block derivation for all 42 NPC lessons
+  // Intelligent block derivation for all 42 NPC lessons (+ builds exact expectedPlan AST)
   deriveLessonBlocks(lesson, pedagogyMode = 'teach') {
     const starterLua = lesson.starterLua || '';
     const lines = starterLua.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('--'));
 
     const derived = [];
     const seenBlockIds = new Set();
+    const expectedPlan = [];
+    const planStack = [{ node: null, list: expectedPlan }];
 
-    lines.forEach((line, idx) => {
-      // Ignore block closers and else branches in line iteration
-      if (line === 'fim' || line === 'end' || line === 'senao' || line === 'else') return;
-
+    const parseLine = (line, idx) => {
       // 1. Variable definition: local name = "val", local name = 10, local name = { ... }
       const varMatch = line.match(/^local\s+([a-zA-Z_]\w*)\s*=\s*(.*)$/);
       if (varMatch) {
@@ -623,6 +622,7 @@ export class ScratchBlockEngine {
             label: `for ${varI} = ${countStart}, [COUNT] do`,
             title: `Laço de Repetição Lua (for ... do ... end): Repete as ações internas automaticamente.`,
             defaultValues: { COUNT: (pedagogyMode === 'test' && /^\d+$/.test(countEnd) && Number(countEnd) > 1) ? '1' : countEnd },
+            expectedValues: { COUNT: countEnd },
             children: [],
             toLua: (b, engine) => {
               const inner = engine.transpileBlockList(b.children || [], '  ');
@@ -794,11 +794,42 @@ export class ScratchBlockEngine {
         }
         return;
       }
+    };
+
+    lines.forEach((line, idx) => {
+      if (line === 'fim' || line === 'end') {
+        if (planStack.length > 1) planStack.pop();
+        return;
+      }
+      if (line === 'senao' || line === 'else') {
+        const top = planStack[planStack.length - 1];
+        if (top && top.node) {
+          top.list = top.node.elseChildren;
+        }
+        return;
+      }
+
+      const prevLen = derived.length;
+      parseLine(line, idx);
+      if (derived.length > prevLen) {
+        const tmpl = derived[derived.length - 1];
+        const planNode = {
+          templateId: tmpl.id,
+          template: tmpl,
+          expectedValues: { ...(tmpl.expectedValues || tmpl.defaultValues || {}) },
+          children: [],
+          elseChildren: []
+        };
+        planStack[planStack.length - 1].list.push(planNode);
+        if (tmpl.type === 'container') {
+          planStack.push({ node: planNode, list: planNode.children });
+        }
+      }
     });
 
     // Fallback: If no blocks were derived, provide standard recipe block
     if (derived.length === 0) {
-      derived.push({
+      const varTmpl = {
         id: `var_${lesson.id || 'mat'}`,
         category: 'variables',
         type: 'statement',
@@ -807,8 +838,8 @@ export class ScratchBlockEngine {
         defaultValues: { VAL: 'carvalho' },
         options: { VAL: ['carvalho', 'pinheiro', 'madeira_macica', 'ferro_puro', 'ouro'] },
         toLua: (b) => `local material = "${b.values.VAL || 'carvalho'}"`
-      });
-      derived.push({
+      };
+      const actTmpl = {
         id: `act_${lesson.id || 'craft'}`,
         category: 'actions',
         type: 'statement',
@@ -816,8 +847,15 @@ export class ScratchBlockEngine {
         title: `Ação: Fabrica o item ${lesson.unlockedAssetName || 'Item Especial'}.`,
         defaultValues: {},
         toLua: () => `fabricar_movel("${lesson.unlockedAssetId || 'prop_chair_wood'}", material)`
-      });
+      };
+      derived.push(varTmpl, actTmpl);
+      expectedPlan.push(
+        { templateId: varTmpl.id, template: varTmpl, expectedValues: { VAL: 'carvalho' }, children: [], elseChildren: [] },
+        { templateId: actTmpl.id, template: actTmpl, expectedValues: {}, children: [], elseChildren: [] }
+      );
     }
+
+    this.expectedPlan = expectedPlan;
 
     // Em lições pós-tutorial, adiciona 1 bloco distrator didático para incentivar leitura consciente
     if (lesson?.id && lesson.id !== 'bambu_01_chair' && derived.length > 0) {
@@ -1093,15 +1131,22 @@ export class ScratchBlockEngine {
       return seenInPool[tmplId] > alreadyUsed;
     });
 
+    const progress = this.getAssemblyProgress();
+    const nextTemplateId = (progress.nextAction?.kind === 'add') ? progress.nextAction.template?.id : null;
+    const countBadge = document.getElementById('codekit-palette-count');
+    if (countBadge) {
+      countBadge.textContent = String(blocksToShow.filter(b => !b.isDistractor).length);
+    }
+
     if (blocksToShow.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'codekit-empty-palette';
-      empty.setAttribute('title', 'Todas as peças necessárias já foram arrastadas para a mesa de montagem!');
+      empty.setAttribute('title', 'Todas as peças necessárias já foram encaixadas na mesa de montagem!');
       empty.innerHTML = `
-        <svg class="ui-icon" style="width: 28px; height: 28px; color: var(--animal-primary, #19c8b9); margin-bottom: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="ui-icon" style="width: 30px; height: 30px; color: var(--animal-primary, #19c8b9); margin-bottom: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12"></polyline>
         </svg>
-        <span>Todas as peças da missão foram colocadas na mesa!</span>
+        <span>Tudo encaixado! Aperte Executar &amp; Fabricar.</span>
       `;
       this.paletteEl.appendChild(empty);
       return;
@@ -1110,11 +1155,13 @@ export class ScratchBlockEngine {
     blocksToShow.forEach((tmpl) => {
       const cat = BLOCK_CATEGORIES[tmpl.category] || BLOCK_CATEGORIES.actions;
       const card = document.createElement('div');
-      card.className = `codekit-block palette-block block-${tmpl.category} ${tmpl.type || 'statement'}`;
+      const isNext = Boolean(nextTemplateId && tmpl.id === nextTemplateId);
+      card.className = `codekit-block palette-block block-${tmpl.category} ${tmpl.type || 'statement'}${isNext ? ' is-next-piece' : ''}`;
+      card.dataset.templateId = tmpl.id;
       card.style.setProperty('--block-color', cat.color);
       card.style.setProperty('--block-dark', cat.darkColor);
       card.setAttribute('draggable', 'true');
-      card.setAttribute('title', tmpl.title || `Arraste para a mesa: ${cat.name}`);
+      card.setAttribute('title', tmpl.title || `Toque ou arraste para a mesa: ${cat.name}`);
 
       let displayLabel = tmpl.label;
       const phMatches = tmpl.label.match(/\[([A-Z_]+)\]/g) || [];
@@ -1153,39 +1200,13 @@ export class ScratchBlockEngine {
         this.draggedBlockTemplate = null;
       });
 
-      // Mobile accessible shortcut: toque simples adiciona o bloco na mesa (ou dentro do bloco C selecionado)
+      // Clique ou toque simples (desktop e mobile) encaixa automaticamente no próximo slot certo
       card.addEventListener('click', (e) => {
-        if (!document.body.classList.contains('is-mobile-device')) return;
         if (document.body.classList.contains('is-touch-dragging')) return;
         const lastDragEnd = Number(document.body.dataset.lastTouchDragEnd || 0);
         if (Date.now() - lastDragEnd < 350) return;
         e.preventDefault();
-        const newBlock = this.instantiateBlock(tmpl);
-        let insertedIntoContainer = false;
-        if (this.selectedContainerTarget && newBlock.type !== 'container') {
-          const targetBlk = this._findBlockById(this.blocksInWorkspace, this.selectedContainerTarget.blockId);
-          if (targetBlk && targetBlk.type === 'container') {
-            const prop = this.selectedContainerTarget.propName || 'children';
-            targetBlk[prop] = targetBlk[prop] || [];
-            targetBlk[prop].push(newBlock);
-            insertedIntoContainer = true;
-          } else {
-            this.selectedContainerTarget = null;
-          }
-        }
-        if (!insertedIntoContainer) {
-          this.blocksInWorkspace.push(newBlock);
-          if (newBlock.type === 'container') {
-            this.selectedContainerTarget = { blockId: newBlock.instanceId, propName: 'children' };
-          }
-        }
-        this.renderWorkspace();
-        this.renderPalette();
-        this.updateCodePreview();
-        soundFX.playSnap();
-        const lastBlockEl = this.workspaceEl?.querySelector('.codekit-block:last-child');
-        if (lastBlockEl) this.spawnSnapDroplets(lastBlockEl);
-        if (this.onBlockAdded) this.onBlockAdded(newBlock);
+        this.smartSnapPaletteBlock(tmpl);
       });
 
       this.paletteEl.appendChild(card);
@@ -1275,61 +1296,347 @@ export class ScratchBlockEngine {
     });
   }
 
-  // Render the Workspace (Center Canvas)
+  // Render the Workspace (Center Canvas) with Numbered Ghost Slots
   renderWorkspace() {
     if (!this.workspaceEl) return;
     this.workspaceEl.innerHTML = '';
-
-    if (this.blocksInWorkspace.length === 0) {
-      const firstTmpl = this.availableBlocks && this.availableBlocks[0];
-      const cat = firstTmpl ? (BLOCK_CATEGORIES[firstTmpl.category] || BLOCK_CATEGORIES.actions) : BLOCK_CATEGORIES.actions;
-      const ghostLabel = firstTmpl ? firstTmpl.label.replace(/\[([A-Z_]+)\]/g, '●') : 'local material = "carvalho"';
-
-      const placeholder = document.createElement('div');
-      placeholder.className = 'codekit-workspace-placeholder';
-      placeholder.setAttribute('title', 'Área de Montagem de Códigos: Arraste blocos da esquerda para construir.');
-      placeholder.innerHTML = `
-        <div class="codekit-empty-hero">
-          <svg class="ui-icon" style="width: 44px; height: 44px; color: var(--animal-primary-dark, #0f8e83);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="16 18 22 12 16 6"></polyline>
-            <polyline points="8 6 2 12 8 18"></polyline>
-          </svg>
-          <span class="placeholder-title">Mesa de Montagem Pronta</span>
-          <span class="placeholder-desc">Arraste as peças da paleta à esquerda para montar seu código!</span>
-        </div>
-        <div class="tutorial-ghost-container" id="tutorial-ghost-container">
-          <div class="tutorial-ghost-track">
-            <div class="tutorial-ghost-target-zone" title="Solte a peça aqui">
-              <svg class="ui-icon" style="width: 18px; height: 18px; color: #19c8b9;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 5v14M5 12h14"></path>
-              </svg>
-              <span>Solte a peça aqui</span>
-            </div>
-          </div>
-        </div>
-      `;
-      this.workspaceEl.appendChild(placeholder);
-      this.ensureGhostOverlay(cat, ghostLabel);
-      requestAnimationFrame(() => {
-        this.updateGhostAnimationCoordinates();
-      });
-      setTimeout(() => {
-        this.updateGhostAnimationCoordinates();
-      }, 100);
-      return;
-    }
-
     this.removeGhostOverlay();
+
+    const progress = this.getAssemblyProgress();
+    const nextAction = progress.nextAction;
+    const plan = Array.isArray(this.expectedPlan) ? this.expectedPlan : [];
 
     const tree = document.createElement('div');
     tree.className = 'codekit-block-tree';
 
+    // Map root expected nodes to already-placed root blocks
+    const matchedRootBlocks = new Set();
+    const matchedPlanNodes = new Map();
+    const findPlanMatch = (planList, actualList) => {
+      const usedActual = new Set();
+      planList.forEach((pNode) => {
+        const match = (actualList || []).find(b => b && b.templateId === pNode.templateId && !usedActual.has(b.instanceId));
+        if (match) {
+          usedActual.add(match.instanceId);
+          matchedPlanNodes.set(pNode, match);
+          matchedRootBlocks.add(match.instanceId);
+        }
+      });
+    };
+    findPlanMatch(plan, this.blocksInWorkspace);
+
+    // 1. Render all blocks currently placed on root (preserving user order)
     this.blocksInWorkspace.forEach((block, index) => {
-      const blockEl = this.createWorkspaceBlockElement(block, this.blocksInWorkspace, index);
+      const pNode = plan.find(n => matchedPlanNodes.get(n)?.instanceId === block.instanceId) || null;
+      const blockEl = this.createWorkspaceBlockElement(block, this.blocksInWorkspace, index, pNode, nextAction);
       tree.appendChild(blockEl);
     });
 
+    // 2. Render numbered ghost slots for any root expected nodes not yet placed
+    plan.forEach((pNode) => {
+      if (matchedPlanNodes.has(pNode)) return;
+      const stepNum = progress.stepMap.get(pNode) || 1;
+      const isNext = Boolean(nextAction?.kind === 'add' && nextAction.planNode === pNode);
+      const ghostEl = this.createGhostSlotElement(pNode, stepNum, isNext, null, null);
+      tree.appendChild(ghostEl);
+    });
+
     this.workspaceEl.appendChild(tree);
+  }
+
+  getFriendlyGhostLabel(tmpl) {
+    if (!tmpl) return 'Peça da missão';
+    let label = tmpl.label || tmpl.id;
+    const phMatches = label.match(/\[([A-Z_]+)\]/g) || [];
+    phMatches.forEach((ph) => {
+      const key = ph.replace(/\[|\]/g, '');
+      const val = tmpl.expectedValues?.[key] ?? tmpl.defaultValues?.[key] ?? '';
+      const nice = PT_BR_DICTIONARY[val]?.name || val || '...';
+      label = label.replace(ph, nice);
+    });
+    return label;
+  }
+
+  createGhostSlotElement(planNode, stepNumber, isNextSlot, targetContainerBlock = null, propName = null) {
+    const tmpl = planNode.template;
+    const cat = BLOCK_CATEGORIES[tmpl?.category] || BLOCK_CATEGORIES.actions;
+    const slot = document.createElement('div');
+    slot.className = `codekit-ghost-slot${isNextSlot ? ' is-next-slot' : ''}${targetContainerBlock ? ' is-nested-slot' : ''}`;
+    slot.dataset.ghostTemplateId = tmpl?.id || '';
+    slot.innerHTML = `
+      <span class="codekit-ghost-step-num">${stepNumber}</span>
+      <span class="codekit-ghost-cat-dot" style="background: ${cat.color};"></span>
+      <span class="codekit-ghost-label">${escapeHtml(this.getFriendlyGhostLabel(tmpl))}</span>
+      ${isNextSlot ? '<span class="codekit-ghost-action-hint">Encaixe aqui</span>' : ''}
+    `;
+
+    // Clicking a ghost slot pulses the matching block in the palette to guide the child
+    slot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const matchCard = this.paletteEl?.querySelector(`.palette-block[data-template-id="${CSS.escape(tmpl?.id || '')}"]`);
+      if (matchCard) {
+        soundFX.playPop(1.05);
+        matchCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        matchCard.classList.remove('codekit-block-fix-flash');
+        void matchCard.offsetWidth;
+        matchCard.classList.add('codekit-block-fix-flash');
+      }
+    });
+
+    // Direct drag-and-drop onto a ghost slot snaps into that exact container/root
+    slot.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      slot.classList.add('drag-over-slot');
+    });
+    slot.addEventListener('dragleave', () => {
+      slot.classList.remove('drag-over-slot');
+    });
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      slot.classList.remove('drag-over-slot');
+      if (this.draggedBlockTemplate) {
+        const newBlock = this.instantiateBlock(this.draggedBlockTemplate);
+        if (targetContainerBlock && propName) {
+          targetContainerBlock[propName] = targetContainerBlock[propName] || [];
+          targetContainerBlock[propName].push(newBlock);
+        } else {
+          this.blocksInWorkspace.push(newBlock);
+          if (newBlock.type === 'container') {
+            this.selectedContainerTarget = { blockId: newBlock.instanceId, propName: 'children' };
+          }
+        }
+        this.renderWorkspace();
+        this.renderPalette();
+        this.updateCodePreview();
+        soundFX.playSnap();
+        this.spawnSnapDroplets(slot);
+        if (this.onBlockAdded) this.onBlockAdded(newBlock);
+      } else if (this.draggedWorkspaceBlockId) {
+        if (targetContainerBlock && this.draggedWorkspaceBlockId === targetContainerBlock.instanceId) return;
+        const candidate = this._findBlockById(this.blocksInWorkspace, this.draggedWorkspaceBlockId);
+        if (targetContainerBlock && candidate && (this._findBlockById(candidate.children, targetContainerBlock.instanceId) || this._findBlockById(candidate.elseChildren, targetContainerBlock.instanceId))) {
+          return;
+        }
+        const moved = this._extractBlockById(this.blocksInWorkspace, this.draggedWorkspaceBlockId);
+        if (moved) {
+          if (targetContainerBlock && propName) {
+            targetContainerBlock[propName] = targetContainerBlock[propName] || [];
+            targetContainerBlock[propName].push(moved);
+          } else {
+            this.blocksInWorkspace.push(moved);
+          }
+          this.renderWorkspace();
+          this.renderPalette();
+          this.updateCodePreview();
+          soundFX.playSnap();
+        }
+      }
+    });
+
+    return slot;
+  }
+
+  // Computes exact progress & the next required step across root + nested containers
+  getAssemblyProgress() {
+    const plan = Array.isArray(this.expectedPlan) ? this.expectedPlan : [];
+    const stepMap = new Map();
+    let stepSeq = 0;
+
+    const assignSteps = (list) => {
+      for (const node of list) {
+        stepSeq++;
+        stepMap.set(node, stepSeq);
+        if (node.children?.length) assignSteps(node.children);
+        if (node.elseChildren?.length) assignSteps(node.elseChildren);
+      }
+    };
+    assignSteps(plan);
+
+    const total = stepSeq;
+    if (total === 0) {
+      return { filled: 0, total: 0, percent: 0, isReady: false, nextAction: { kind: 'ready' }, stepMap };
+    }
+
+    let filled = 0;
+    let nextAction = null;
+
+    const findAnywhereByTemplateId = (blocks, templateId, excludeIds) => {
+      for (const b of (blocks || [])) {
+        if (!b) continue;
+        if (b.templateId === templateId && !excludeIds.has(b.instanceId)) return b;
+        const inC = findAnywhereByTemplateId(b.children, templateId, excludeIds);
+        if (inC) return inC;
+        const inE = findAnywhereByTemplateId(b.elseChildren, templateId, excludeIds);
+        if (inE) return inE;
+      }
+      return null;
+    };
+
+    const globallyMatchedIds = new Set();
+
+    const walk = (planList, actualList, parentInstanceId, propName) => {
+      const locallyUsed = new Set();
+      let lastMatchedIdx = -1;
+      for (let planIdx = 0; planIdx < planList.length; planIdx++) {
+        const pNode = planList[planIdx];
+        const stepNumber = stepMap.get(pNode) || 1;
+        const matchIdx = (actualList || []).findIndex(b => b && b.templateId === pNode.templateId && !locallyUsed.has(b.instanceId));
+        const match = matchIdx >= 0 ? actualList[matchIdx] : null;
+
+        if (!match) {
+          if (!nextAction) {
+            const misplaced = findAnywhereByTemplateId(this.blocksInWorkspace, pNode.templateId, globallyMatchedIds);
+            if (misplaced) {
+              nextAction = { kind: 'move', block: misplaced, planNode: pNode, template: pNode.template, parentInstanceId, propName, targetIndex: planIdx, stepNumber };
+            } else {
+              nextAction = { kind: 'add', planNode: pNode, template: pNode.template, parentInstanceId, propName, targetIndex: planIdx, stepNumber };
+            }
+          }
+          continue;
+        }
+
+        if (matchIdx < lastMatchedIdx) {
+          if (!nextAction) {
+            nextAction = { kind: 'move', block: match, planNode: pNode, template: pNode.template, parentInstanceId, propName, targetIndex: planIdx, stepNumber };
+          }
+          locallyUsed.add(match.instanceId);
+          globallyMatchedIds.add(match.instanceId);
+          continue;
+        }
+        lastMatchedIdx = matchIdx;
+
+        locallyUsed.add(match.instanceId);
+        globallyMatchedIds.add(match.instanceId);
+
+        // Verify expected values (important for 'test' and 'twist' modes)
+        let valueMismatchKey = null;
+        let expectedVal = null;
+        if (pNode.expectedValues) {
+          for (const [k, expV] of Object.entries(pNode.expectedValues)) {
+            if (expV === undefined || expV === '') continue;
+            const curV = match.values?.[k];
+            if (String(curV ?? '').trim() !== String(expV).trim()) {
+              valueMismatchKey = k;
+              expectedVal = expV;
+              break;
+            }
+          }
+        }
+
+        if (valueMismatchKey) {
+          if (!nextAction) {
+            nextAction = { kind: 'fix_value', block: match, key: valueMismatchKey, expectedValue: expectedVal, planNode: pNode, template: pNode.template, stepNumber };
+          }
+        } else {
+          filled++;
+        }
+
+        if (pNode.children?.length) {
+          walk(pNode.children, match.children || [], match.instanceId, 'children');
+        }
+        if (pNode.elseChildren?.length) {
+          walk(pNode.elseChildren, match.elseChildren || [], match.instanceId, 'elseChildren');
+        }
+      }
+    };
+
+    walk(plan, this.blocksInWorkspace, null, null);
+
+    if (!nextAction) {
+      nextAction = { kind: 'ready' };
+    }
+
+    const percent = Math.round((filled / total) * 100);
+    return {
+      filled,
+      total,
+      percent,
+      isReady: filled >= total && nextAction.kind === 'ready',
+      nextAction,
+      stepMap
+    };
+  }
+
+  // Click/Tap smart snap: places the clicked palette block into its exact matching container or root
+  smartSnapPaletteBlock(tmpl) {
+    if (!tmpl) return null;
+    const progress = this.getAssemblyProgress();
+    const newBlock = this.instantiateBlock(tmpl);
+    let inserted = false;
+
+    // 1. If it matches the exact next expected action, put it in that exact container
+    if (progress.nextAction?.kind === 'add' && progress.nextAction.template?.id === tmpl.id) {
+      if (progress.nextAction.parentInstanceId && progress.nextAction.propName) {
+        const parentBlk = this._findBlockById(this.blocksInWorkspace, progress.nextAction.parentInstanceId);
+        if (parentBlk) {
+          parentBlk[progress.nextAction.propName] = parentBlk[progress.nextAction.propName] || [];
+          parentBlk[progress.nextAction.propName].push(newBlock);
+          inserted = true;
+        }
+      } else {
+        this.blocksInWorkspace.push(newBlock);
+        inserted = true;
+      }
+    }
+
+    // 2. Otherwise check if this template belongs inside an already-placed container in expectedPlan
+    if (!inserted && newBlock.type !== 'container') {
+      const findOwnerContainer = (planList, actualList) => {
+        for (const pNode of (planList || [])) {
+          const match = (actualList || []).find(b => b && b.templateId === pNode.templateId);
+          if (!match) continue;
+          if (pNode.children?.some(c => c.templateId === tmpl.id) && !(match.children || []).some(c => c.templateId === tmpl.id)) {
+            return { parent: match, propName: 'children' };
+          }
+          if (pNode.elseChildren?.some(c => c.templateId === tmpl.id) && !(match.elseChildren || []).some(c => c.templateId === tmpl.id)) {
+            return { parent: match, propName: 'elseChildren' };
+          }
+          const deeperC = findOwnerContainer(pNode.children, match.children);
+          if (deeperC) return deeperC;
+          const deeperE = findOwnerContainer(pNode.elseChildren, match.elseChildren);
+          if (deeperE) return deeperE;
+        }
+        return null;
+      };
+      const owner = findOwnerContainer(this.expectedPlan, this.blocksInWorkspace);
+      if (owner) {
+        owner.parent[owner.propName] = owner.parent[owner.propName] || [];
+        owner.parent[owner.propName].push(newBlock);
+        inserted = true;
+      }
+    }
+
+    // 3. Fallback to selected container or root
+    if (!inserted && this.selectedContainerTarget && newBlock.type !== 'container') {
+      const targetBlk = this._findBlockById(this.blocksInWorkspace, this.selectedContainerTarget.blockId);
+      if (targetBlk && targetBlk.type === 'container') {
+        const prop = this.selectedContainerTarget.propName || 'children';
+        targetBlk[prop] = targetBlk[prop] || [];
+        targetBlk[prop].push(newBlock);
+        inserted = true;
+      } else {
+        this.selectedContainerTarget = null;
+      }
+    }
+
+    if (!inserted) {
+      this.blocksInWorkspace.push(newBlock);
+      if (newBlock.type === 'container') {
+        this.selectedContainerTarget = { blockId: newBlock.instanceId, propName: 'children' };
+      }
+    }
+
+    this.renderWorkspace();
+    this.renderPalette();
+    this.updateCodePreview();
+    soundFX.playSnap();
+
+    const placedEl = this.workspaceEl?.querySelector(`[data-instance-id="${CSS.escape(newBlock.instanceId)}"]`);
+    if (placedEl) this.spawnSnapDroplets(placedEl);
+    if (this.onBlockAdded) this.onBlockAdded(newBlock);
+    return newBlock;
   }
 
   removeGhostOverlay() {
@@ -1399,40 +1706,87 @@ export class ScratchBlockEngine {
     }
   }
 
-  // Mentor help auto-snap assistant
+  // Mentor help auto-snap assistant — 100% accurate using expectedPlan AST (add, move, or fix value)
   snapNextBlockWithAnimation(onComplete = null) {
-    if (!this.availableBlocks || this.availableBlocks.length === 0) return;
+    const progress = this.getAssemblyProgress();
+    const action = progress.nextAction;
+    if (!action || action.kind === 'ready') {
+      if (onComplete) onComplete({ kind: 'ready', progress });
+      return;
+    }
 
-    const usedTemplateIds = this.getUsedTemplateIds();
-    const usedCounts = {};
-    usedTemplateIds.forEach(id => {
-      usedCounts[id] = (usedCounts[id] || 0) + 1;
-    });
+    // Case 1: Block is already in workspace, just has a wrong dropdown/input value
+    if (action.kind === 'fix_value' && action.block) {
+      action.block.values[action.key] = action.expectedValue;
+      this.renderWorkspace();
+      this.renderPalette();
+      this.updateCodePreview();
+      soundFX.playSnap();
+      const fixedEl = this.workspaceEl?.querySelector(`[data-instance-id="${CSS.escape(action.block.instanceId)}"]`);
+      if (fixedEl) {
+        fixedEl.classList.add('codekit-block-fix-flash');
+        this.spawnSnapDroplets(fixedEl);
+      }
+      if (onComplete) onComplete({ ...action, progress: this.getAssemblyProgress() });
+      return;
+    }
 
-    const seenInPool = {};
-    const requiredTemplates = this.availableBlocks.filter(tmpl => !tmpl.isDistractor);
-    const pool = requiredTemplates.length > 0 ? requiredTemplates : this.availableBlocks;
-    const nextTmpl = pool.find(tmpl => {
-      seenInPool[tmpl.id] = (seenInPool[tmpl.id] || 0) + 1;
-      return seenInPool[tmpl.id] > (usedCounts[tmpl.id] || 0);
-    }) || pool[0];
+    // Case 2: Block is already in workspace, but placed in the wrong container/position
+    if (action.kind === 'move' && action.block) {
+      const moved = this._extractBlockById(this.blocksInWorkspace, action.block.instanceId);
+      if (moved) {
+        let targetList = this.blocksInWorkspace;
+        if (action.parentInstanceId && action.propName) {
+          const parentBlk = this._findBlockById(this.blocksInWorkspace, action.parentInstanceId);
+          if (parentBlk) {
+            parentBlk[action.propName] = parentBlk[action.propName] || [];
+            targetList = parentBlk[action.propName];
+          }
+        }
+        const insertAt = typeof action.targetIndex === 'number'
+          ? Math.max(0, Math.min(action.targetIndex, targetList.length))
+          : targetList.length;
+        targetList.splice(insertAt, 0, moved);
+        this.renderWorkspace();
+        this.renderPalette();
+        this.updateCodePreview();
+        soundFX.playSnap();
+        const movedEl = this.workspaceEl?.querySelector(`[data-instance-id="${CSS.escape(moved.instanceId)}"]`);
+        if (movedEl) {
+          movedEl.classList.add('codekit-block-fix-flash');
+          this.spawnSnapDroplets(movedEl);
+        }
+        if (onComplete) onComplete({ ...action, progress: this.getAssemblyProgress() });
+      }
+      return;
+    }
 
-    if (!nextTmpl) return;
+    // Case 3: Missing block — fly from its exact palette card to its exact ghost slot and snap into exact target!
+    const nextTmpl = action.template;
+    if (!nextTmpl) {
+      if (onComplete) onComplete({ kind: 'ready', progress });
+      return;
+    }
 
     const cat = BLOCK_CATEGORIES[nextTmpl.category] || BLOCK_CATEGORIES.actions;
-    const ghostLabel = nextTmpl.label.replace(/\[([A-Z_]+)\]/g, '●');
+    const ghostLabel = escapeHtml(this.getFriendlyGhostLabel(nextTmpl));
 
-    const paletteCards = this.paletteEl?.querySelectorAll('.palette-block');
-    const startCard = paletteCards && paletteCards[0] ? paletteCards[0] : null;
-    const startRect = startCard ? startCard.getBoundingClientRect() : { left: 120, top: 220, width: 160, height: 44 };
-    const wsRect = this.workspaceEl ? this.workspaceEl.getBoundingClientRect() : { left: 450, top: 220, width: 260, height: 200 };
+    const startCard = this.paletteEl?.querySelector(`.palette-block[data-template-id="${CSS.escape(nextTmpl.id)}"]`)
+      || this.paletteEl?.querySelector('.palette-block');
+    const targetSlot = this.workspaceEl?.querySelector(`.codekit-ghost-slot[data-ghost-template-id="${CSS.escape(nextTmpl.id)}"]`)
+      || this.workspaceEl?.querySelector('.codekit-ghost-slot');
+
+    const startRect = startCard ? startCard.getBoundingClientRect() : { left: 120, top: 220, width: 180, height: 44 };
+    const targetRect = targetSlot
+      ? targetSlot.getBoundingClientRect()
+      : (this.workspaceEl ? this.workspaceEl.getBoundingClientRect() : { left: 450, top: 220, width: 260, height: 48 });
 
     const flyingGhost = document.createElement('div');
     flyingGhost.className = 'tutorial-fly-ghost';
     flyingGhost.style.left = `${startRect.left}px`;
     flyingGhost.style.top = `${startRect.top}px`;
     flyingGhost.innerHTML = `
-      <div class="codekit-block ghost-flying-card" style="background: ${cat.color}; box-shadow: inset 0 -3px 0 ${cat.darkColor}, 0 8px 24px rgba(0,0,0,0.3);" title="Encaixando bloco...">
+      <div class="codekit-block ghost-flying-card" style="background: ${cat.color}; box-shadow: inset 0 -3px 0 ${cat.darkColor}, 0 8px 24px rgba(0,0,0,0.3);" title="O Mestre está encaixando a peça...">
         <div class="puzzle-tab"></div>
         <div class="codekit-block-header">
           <span class="codekit-block-cat-dot" style="background: ${cat.accentColor};"></span>
@@ -1440,43 +1794,53 @@ export class ScratchBlockEngine {
         </div>
         <div class="puzzle-notch"></div>
       </div>
-      <div class="tutorial-flying-hand">
-        <svg class="tutorial-hand-svg" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26A2 2 0 0 0 13.4 13.5H13v-6a1.5 1.5 0 0 0-3 0v10.74l-3.44-.72a1.5 1.5 0 0 0-1.57.65l-.79 1.18 5.4 5.4c.56.56 1.33.88 2.12.88H18a3 3 0 0 0 3-3v-4.24a2 2 0 0 0-1.16-1.82z"/>
-        </svg>
-      </div>
     `;
     document.body.appendChild(flyingGhost);
     soundFX.playPickUp();
 
     requestAnimationFrame(() => {
-      flyingGhost.style.transition = 'all 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
-      flyingGhost.style.left = `${wsRect.left + 35}px`;
-      flyingGhost.style.top = `${wsRect.top + 35 + (this.blocksInWorkspace.length * 48)}px`;
-      flyingGhost.style.transform = 'scale(1.04)';
+      flyingGhost.style.transition = 'all 0.52s cubic-bezier(0.25, 1, 0.5, 1)';
+      flyingGhost.style.left = `${targetRect.left}px`;
+      flyingGhost.style.top = `${targetRect.top}px`;
+      flyingGhost.style.transform = 'scale(1.03)';
     });
 
     setTimeout(() => {
       flyingGhost.remove();
-      const newBlock = this.instantiateBlock(nextTmpl);
-      this.blocksInWorkspace.push(newBlock);
+      const newBlock = this.instantiateBlock(nextTmpl, action.planNode?.expectedValues || {});
+      if (action.parentInstanceId && action.propName) {
+        const parentBlk = this._findBlockById(this.blocksInWorkspace, action.parentInstanceId);
+        if (parentBlk) {
+          parentBlk[action.propName] = parentBlk[action.propName] || [];
+          parentBlk[action.propName].push(newBlock);
+        } else {
+          this.blocksInWorkspace.push(newBlock);
+        }
+      } else {
+        this.blocksInWorkspace.push(newBlock);
+      }
+
       this.renderWorkspace();
       this.renderPalette();
       this.updateCodePreview();
       soundFX.playSnap();
 
-      const lastBlockEl = this.workspaceEl?.querySelector('.codekit-block:last-child');
-      if (lastBlockEl) this.spawnSnapDroplets(lastBlockEl);
+      const placedEl = this.workspaceEl?.querySelector(`[data-instance-id="${CSS.escape(newBlock.instanceId)}"]`);
+      if (placedEl) {
+        placedEl.classList.add('codekit-block-fix-flash');
+        this.spawnSnapDroplets(placedEl);
+      }
 
       if (this.onBlockAdded) this.onBlockAdded(newBlock);
-      if (onComplete) onComplete(newBlock);
-    }, 680);
+      if (onComplete) onComplete({ ...action, block: newBlock, progress: this.getAssemblyProgress() });
+    }, 540);
   }
 
-  createWorkspaceBlockElement(block, parentArray, index) {
+  createWorkspaceBlockElement(block, parentArray, index, planNode = null, nextAction = null) {
     const cat = BLOCK_CATEGORIES[block.category] || BLOCK_CATEGORIES.actions;
     const el = document.createElement('div');
     el.className = `codekit-block workspace-block block-${block.category} ${block.type}`;
+    el.dataset.instanceId = block.instanceId;
     el.style.setProperty('--block-color', cat.color);
     el.style.setProperty('--block-dark', cat.darkColor);
     el.setAttribute('draggable', 'true');
@@ -1701,10 +2065,37 @@ export class ScratchBlockEngine {
           }
         });
 
-        if (block[propName] && block[propName].length > 0) {
-          block[propName].forEach((child, cIdx) => {
-            const childEl = this.createWorkspaceBlockElement(child, block[propName], cIdx);
+        const expectedNested = (propName === 'elseChildren')
+          ? (planNode?.elseChildren || [])
+          : (planNode?.children || []);
+        const actualNested = block[propName] || [];
+        const matchedNestedPlan = new Map();
+        const usedNested = new Set();
+        expectedNested.forEach((childPlan) => {
+          const m = actualNested.find(c => c && c.templateId === childPlan.templateId && !usedNested.has(c.instanceId));
+          if (m) {
+            usedNested.add(m.instanceId);
+            matchedNestedPlan.set(childPlan, m);
+          }
+        });
+
+        if (actualNested.length > 0) {
+          actualNested.forEach((child, cIdx) => {
+            const childPlan = expectedNested.find(p => matchedNestedPlan.get(p)?.instanceId === child.instanceId) || null;
+            const childEl = this.createWorkspaceBlockElement(child, actualNested, cIdx, childPlan, nextAction);
             slotEl.appendChild(childEl);
+          });
+        }
+
+        // Render nested ghost slots for any expected children still missing inside this container
+        if (expectedNested.length > 0) {
+          const progress = this.getAssemblyProgress();
+          expectedNested.forEach((childPlan) => {
+            if (matchedNestedPlan.has(childPlan)) return;
+            const stepNum = progress.stepMap.get(childPlan) || 1;
+            const isNext = Boolean(nextAction?.kind === 'add' && nextAction.planNode === childPlan);
+            const ghostEl = this.createGhostSlotElement(childPlan, stepNum, isNext, block, propName);
+            slotEl.appendChild(ghostEl);
           });
         }
       };
@@ -1743,6 +2134,9 @@ export class ScratchBlockEngine {
     }
     if (this.onCodeChange) {
       this.onCodeChange(code);
+    }
+    if (this.onWorkspaceStateChanged) {
+      this.onWorkspaceStateChanged(this.getAssemblyProgress());
     }
   }
 
