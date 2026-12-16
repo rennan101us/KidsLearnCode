@@ -2431,6 +2431,7 @@ class RPGApplication {
 
       btnPlay.classList.add('active');
       btnEdit.classList.remove('active');
+      document.body.classList.remove('edit-mode-active');
       editorTools.style.display = 'none';
       if (playHint) playHint.style.display = 'flex';
       assetDrawer.classList.add('collapsed');
@@ -2478,6 +2479,7 @@ class RPGApplication {
 
       btnEdit.classList.add('active');
       btnPlay.classList.remove('active');
+      document.body.classList.add('edit-mode-active');
       editorTools.style.display = 'flex';
       if (playHint) playHint.style.display = 'none';
       assetDrawer.style.display = 'flex';
@@ -3785,6 +3787,8 @@ class RPGApplication {
       const statusMode = document.getElementById('status-mode');
       if (statusMode) statusMode.innerText = 'PLAY';
     }
+
+    document.body.classList.toggle('edit-mode-active', this.mode === 'edit');
 
     // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores no Desktop
     const modeToggle = document.getElementById('mode-toggle') || document.querySelector('.mode-toggle');

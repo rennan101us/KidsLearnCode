@@ -27,6 +27,29 @@ header.app-header .save-status {
   pointer-events: auto;
 }
 
+/* Edit Mode: restore docked top header and below-header editor workspace */
+body.edit-mode-active header.app-header {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  height: 56px;
+  background: var(--animal-bg-card, #fdfbf7) !important;
+  border-bottom: 3px solid var(--animal-border-wood, #7a583e) !important;
+  box-shadow: 0 4px 16px rgba(80, 50, 20, 0.12) !important;
+  padding: 0 20px;
+  pointer-events: auto;
+}
+
+body.edit-mode-active .app-body {
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+}
+
+body.edit-mode-active .minimap-hud {
+  top: 16px;
+}
+
 .p2p-friends-plus-badge {
   position: absolute;
   right: -4px;
