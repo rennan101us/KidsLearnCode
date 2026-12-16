@@ -1,7 +1,7 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/.."
-src=docs/takuna/prologo-cartoon/prologo-takuna-animado-v14.mp4
+src=docs/takuna/prologo-cartoon/prologo-takuna-animado-v19.mp4
 mkdir -p 'downloaded tools/tmp' assets/videos
 work=$(mktemp -d 'downloaded tools/tmp/prologue.XXXXXX')
 trap 'rm -rf "$work"' EXIT
@@ -13,7 +13,7 @@ encode() {
       ffmpeg -nostdin -v error -y -i "$src" "$@" -an -f null /dev/null
     else
       ffmpeg -nostdin -v error -y -i "$src" "$@" -af volume=3dB -c:a aac -b:a 160k -movflags +faststart "$work/$height.mp4"
-      mv "$work/$height.mp4" "assets/videos/takuna-v14-$height.mp4"
+      mv "$work/$height.mp4" "assets/videos/takuna-v19-$height.mp4"
     fi
   done
 }

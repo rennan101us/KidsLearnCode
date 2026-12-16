@@ -5,7 +5,7 @@ export async function playPrologue({ mobile, music, effects }) {
   overlay.setAttribute('aria-label', 'Prólogo de Takuna');
   overlay.innerHTML = `
     <video playsinline preload="metadata" disablepictureinpicture>
-      <track kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/takuna-v14-pt-BR.vtt">
+      <track kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/takuna-v19-pt-BR.vtt">
     </video>
     <div class="intro-tools">
       <button class="intro-cc" aria-label="Legendas" aria-pressed="false">CC</button>
@@ -121,7 +121,7 @@ export async function playPrologue({ mobile, music, effects }) {
       });
       on(video, 'playing', () => { status.hidden = true; });
       on(video, 'waiting', () => { status.hidden = needsGesture; });
-      video.src = '/assets/videos/takuna-v14-' + (small ? '720' : '1080') + '.mp4';
+      video.src = '/assets/videos/takuna-v19-' + (small ? '720' : '1080') + '.mp4';
       resume();
     });
   } finally {
