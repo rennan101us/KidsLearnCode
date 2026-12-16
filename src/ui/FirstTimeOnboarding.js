@@ -72,7 +72,7 @@ export class FirstTimeOnboarding {
         inset: 0;
         width: 100vw;
         height: 100dvh;
-        background: rgba(34, 24, 14, 0.76);
+        background: #000000;
         display: flex;
         align-items: center;
         justify-content: center;

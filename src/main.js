@@ -11953,6 +11953,7 @@ class RPGApplication {
       }
 
       if (wasOnboarding) {
+        this.onboardingSequenceActive = false;
         this.player.tutorialCompleted = true;
         this.saveGameToStorage(true);
         const startTut = () => {
@@ -11963,33 +11964,27 @@ class RPGApplication {
             console.warn('TutorialManager start error after onboarding:', tutErr);
           }
         };
-        if (this.prologuePlaying) return;
-        if (!this.storyManager || this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
-          startTut();
-          return;
-        }
-        this.prologuePlaying = true;
-        this.player.isDialogueActive = true;
-        this.player.resetKeys?.();
-        this.mobileControls?.resetJoystick?.();
-        playPrologue({ mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX })
-          .catch(err => console.warn('Prólogo indisponível', err))
-          .finally(() => {
-            this.prologuePlaying = false;
-            this.player.isDialogueActive = false;
-            // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
-            this.triggerStoryBeatOnce('prologue_eclipse', () => {
-              if (this.storyManager) {
-                this.storyManager.compassReceived = true;
-                this.triggerAutoSave?.();
-              }
-              if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
-                this.tutorialManager.playCompassRevealAnimation(startTut);
-              } else {
-                startTut();
-              }
-            });
+        const beginIslandAdventure = () => {
+          if (this.player) this.player.isDialogueActive = false;
+          if (!this.storyManager || this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
+            startTut();
+            return;
+          }
+          // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
+          this.triggerStoryBeatOnce('prologue_eclipse', () => {
+            if (this.storyManager) {
+              this.storyManager.compassReceived = true;
+              this.triggerAutoSave?.();
+            }
+            if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
+              this.tutorialManager.playCompassRevealAnimation(startTut);
+            } else {
+              startTut();
+            }
           });
+        };
+        // Transição suave do fundo escuro do Passaporte para a tela do jogo
+        this.revealGameFromOnboardingBlackout(beginIslandAdventure);
       } else {
         this.showToast(`Seu personagem ${cleanName} foi atualizado!`);
       }
@@ -12082,9 +12077,68 @@ class RPGApplication {
       this.characterCreator.open(initial, options);
     };
 
+    this.showOnboardingBlackout = () => {
+      let curtain = document.getElementById('onboarding-blackout-curtain');
+      if (!curtain) {
+        curtain = document.createElement('div');
+        curtain.id = 'onboarding-blackout-curtain';
+        Object.assign(curtain.style, {
+          position: 'fixed',
+          inset: '0',
+          width: '100vw',
+          height: '100dvh',
+          background: '#000000',
+          zIndex: '9990',
+          opacity: '1',
+          pointerEvents: 'auto',
+          transition: 'opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1)'
+        });
+        document.body.appendChild(curtain);
+      } else {
+        curtain.style.transition = 'none';
+        curtain.style.opacity = '1';
+        curtain.style.pointerEvents = 'auto';
+        void curtain.offsetWidth;
+        curtain.style.transition = 'opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
+      }
+      document.body.classList.add('onboarding-blackout-active');
+    };
+
+    this.removeOnboardingBlackout = () => {
+      document.getElementById('onboarding-blackout-curtain')?.remove();
+      document.body.classList.remove('onboarding-blackout-active');
+    };
+
+    this.revealGameFromOnboardingBlackout = (onComplete = null) => {
+      const curtain = document.getElementById('onboarding-blackout-curtain');
+      if (!curtain) {
+        document.body.classList.remove('onboarding-blackout-active');
+        onComplete?.();
+        return;
+      }
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        curtain.remove();
+        document.body.classList.remove('onboarding-blackout-active');
+        onComplete?.();
+      };
+      curtain.style.pointerEvents = 'none';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          curtain.style.opacity = '0';
+        });
+      });
+      curtain.addEventListener('transitionend', done, { once: true });
+      setTimeout(done, 950);
+    };
+
     this.checkAndRunOnboardingOrTutorial = (forceNewAccount = false) => {
       const user = this.supabaseClient?.user;
       if (!user || user.isGuest) {
+        this.onboardingSequenceActive = false;
+        this.removeOnboardingBlackout?.();
         this.tutorialManager?.hideTutorial?.();
         return;
       }
@@ -12095,6 +12149,15 @@ class RPGApplication {
       const needsOnboarding = forceNewAccount || explicitlyReset || (!localDone && this.player?.onboardingCompleted !== true);
 
       if (needsOnboarding) {
+        if (
+          this.onboardingSequenceActive ||
+          this.prologuePlaying ||
+          this.firstTimeOnboarding?.isOpen ||
+          this.characterCreator?.isOpen
+        ) {
+          return;
+        }
+        this.onboardingSequenceActive = true;
         if (userId) {
           try {
             localStorage.removeItem(`kidslearn_onboarding_done_${userId}`);
@@ -12106,7 +12169,28 @@ class RPGApplication {
         this.player.tutorialCompleted = false;
         if (this.tutorialManager) this.tutorialManager.completed = false;
         this.tutorialManager?.hideTutorial?.();
-        this.firstTimeOnboarding?.open();
+
+        // Mantém a tela 100% escura (#000) durante o vídeo, escolha de nome, personalização e passaporte
+        this.showOnboardingBlackout();
+        this.player.isDialogueActive = true;
+        this.player.resetKeys?.();
+        this.mobileControls?.resetJoystick?.();
+
+        const openPassportFlow = () => {
+          this.firstTimeOnboarding?.open();
+        };
+
+        if (this.storyManager && !this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
+          this.prologuePlaying = true;
+          playPrologue({ mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX })
+            .catch(err => console.warn('Prólogo indisponível', err))
+            .finally(() => {
+              this.prologuePlaying = false;
+              openPassportFlow();
+            });
+        } else {
+          openPassportFlow();
+        }
       } else if (this.player?.tutorialCompleted === false) {
         try {
           this.tutorialManager?.startTutorial?.(true);

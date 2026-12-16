@@ -1,4 +1,4 @@
-// Only the selected rendition is requested, and only after passport confirmation.
+// Only the selected rendition is requested, at the start of first-time onboarding before passport/avatar creation.
 export async function playPrologue({ mobile, music, effects }) {
   const overlay = document.createElement('dialog');
   overlay.className = 'takuna-intro';
