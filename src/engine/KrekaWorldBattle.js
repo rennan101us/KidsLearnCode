@@ -85,7 +85,7 @@ function getFrameImage(frames, spriteName, mode, frameIndex) {
   return img;
 }
 
-export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE) {
+export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE, { withIntro = false } = {}) {
   const dmgScale = Math.max(1, 1 + (Math.max(1, dragonLevel) - 1) * 0.22);
   const cx = ring.x * tileSize;
   const cy = ring.y * tileSize;
@@ -114,7 +114,8 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE) {
       hit: -10,
       dead: -1,
       aim: null,
-      fired: false
+      fired: false,
+      emergeProgress: withIntro ? 0 : 1
     };
   });
 
@@ -126,10 +127,20 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE) {
     dmgScale,
     phase: 1, // 1: 8 Tentacles, 2: Abyssal Fury, 3: Rebirth (50% HP), 4: Final Eclipse (25% HP)
     phaseBannerText: 'FASE I · CERCO DOS TENTÁCULOS',
-    phaseBannerTimer: 2.8,
+    phaseBannerTimer: withIntro ? 0 : 2.8,
     phaseTransitionUntil: 0,
     phase3Triggered: false,
     phase4Triggered: false,
+    intro: withIntro ? {
+      timer: 0,
+      emergeDur: 1.8,
+      dialogueEnd: 4.8,
+      tentaclesEnd: 6.6,
+      headProgress: 0,
+      roared: false,
+      revealedArms: 0,
+      dialogueText: 'O oceano pertence ao Eclipse... Este será o seu fim!'
+    } : null,
     arms,
     head: {
       x: cx,
@@ -352,6 +363,57 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
     r.life += dt;
     r.radius += r.speed * dt;
     if (r.life >= r.maxLife) s.waterRipples.splice(i, 1);
+  }
+
+  if (s.intro) {
+    s.time += dt;
+    s.intro.timer += dt;
+    const it = s.intro.timer;
+    // Stage 1: Kreka head emerges from the sea (0 -> 1.8s)
+    s.intro.headProgress = clamp(it / s.intro.emergeDur, 0, 1);
+    if (it < s.intro.emergeDur && Math.random() < dt * 10) {
+      s.waterRipples.push({
+        x: s.head.baseX + (Math.random() - 0.5) * 200,
+        y: s.head.baseY + (Math.random() - 0.5) * 60,
+        radius: 26,
+        speed: 95,
+        life: 0,
+        maxLife: 0.9,
+        color: '#99deff'
+      });
+    }
+    // Stage 3: 8 Tentacles emerge sequentially (4.8s -> 6.6s)
+    if (it >= s.intro.dialogueEnd) {
+      const tSince = it - s.intro.dialogueEnd;
+      for (let i = 0; i < s.arms.length; i++) {
+        const armStart = i * 0.19;
+        const p = clamp((tSince - armStart) / 0.34, 0, 1);
+        const prev = s.arms[i].emergeProgress ?? 0;
+        s.arms[i].emergeProgress = p;
+        if (prev === 0 && p > 0) {
+          s.intro.revealedArms = Math.max(s.intro.revealedArms, i + 1);
+          s.waterRipples.push({
+            x: s.arms[i].baseX,
+            y: s.arms[i].baseY,
+            radius: 24,
+            speed: 110,
+            life: 0,
+            maxLife: 0.85,
+            color: '#99deff'
+          });
+          result.tentacleEmerged = true;
+        }
+      }
+    }
+    if (it >= s.intro.tentaclesEnd) {
+      for (const a of s.arms) a.emergeProgress = 1;
+      s.intro = null;
+      s.time = 0;
+      s.phaseBannerText = 'FASE I · CERCO DOS TENTÁCULOS';
+      s.phaseBannerTimer = 2.8;
+      result.introJustFinished = true;
+    }
+    return result;
   }
 
   if (s.sinking) {
@@ -599,6 +661,14 @@ export class KrekaWorldBattle {
     return this.active && Boolean(this.state?.sinking);
   }
 
+  isIntro() {
+    return this.active && Boolean(this.state?.intro);
+  }
+
+  isMovementLocked() {
+    return this.isIntro() || this.isSinking();
+  }
+
   async start(isRematch = false, onVictory = null) {
     if (this.active) return;
     this.isRematch = Boolean(isRematch);
@@ -636,7 +706,7 @@ export class KrekaWorldBattle {
       return;
     }
 
-    this.state = createKrekaWorldState(dragonLevel, tileSize);
+    this.state = createKrekaWorldState(dragonLevel, tileSize, { withIntro: true });
     this.active = true;
     this.game.krekaActive = true;
 
@@ -650,12 +720,13 @@ export class KrekaWorldBattle {
         player.y = this.state.cy + this.state.ry * 0.80 - 32;
       }
       player.direction = 'north';
+      player.resetKeys?.();
     }
 
     this._mountHUD();
     this._updateHUD();
     musicManager.playBossTheme?.('kreka');
-    this.game.camera?.shake?.(0.45, 9);
+    this.game.camera?.shake?.(0.75, 11);
     soundFX.playRoar?.() || soundFX.playSuccess?.();
   }
 
@@ -663,6 +734,7 @@ export class KrekaWorldBattle {
     if (!this.active) return;
     const s = this.state;
     const player = this.game.player;
+    this.game._krekaAutoEntryCooldownUntil = performance.now() + 4000;
     this.stop();
     if (player && s) {
       // Gently place player just south of the ring so they don't immediately re-trigger
@@ -711,8 +783,20 @@ export class KrekaWorldBattle {
     if (!this.active || !this.state || !player) return null;
     const s = this.state;
 
-    // Durante a luta: sem zoom-out! Retorna null para manter a câmera normal seguindo o jogador.
-    // Apenas nos ~2.6s finais do afundamento a câmera foca suavemente no Kreka no zoom padrão.
+    // 1. Entrada épica cinematográfica: câmera foca no Kreka emergindo e abre levemente quando os 8 tentáculos surgem
+    if (s.intro) {
+      const showingTentacles = s.intro.timer >= s.intro.dialogueEnd;
+      const introZoom = showingTentacles
+        ? clamp(Math.min(viewportWidth / 1450, viewportHeight / 1020), 0.56, 0.78)
+        : null;
+      return {
+        x: s.head.x,
+        y: s.head.y + 18,
+        zoom: introZoom
+      };
+    }
+
+    // 2. Afundamento final (~2.6s): foca suavemente no Kreka no zoom padrão
     if (s.sinking) {
       return {
         x: s.head.x,
@@ -721,11 +805,28 @@ export class KrekaWorldBattle {
       };
     }
 
+    // 3. Fases de Bullet Hell (Fases II, III e IV): zoom-out suave enquadrando Kreka e Astrá para visualizar rajadas, redemoinhos e laser
+    if (s.phase >= 2) {
+      const px = player.x + 32;
+      const py = player.y + 32;
+      const focusX = px * 0.56 + s.head.x * 0.44;
+      const focusY = py * 0.56 + s.head.y * 0.44;
+      const spanW = Math.max(920, Math.abs(px - s.head.x) * 2 + 520);
+      const spanH = Math.max(720, Math.abs(py - s.head.y) * 2 + 460);
+      const fitZoom = Math.min((viewportWidth * 0.90) / spanW, (viewportHeight * 0.86) / spanH);
+      return {
+        x: focusX,
+        y: focusY,
+        zoom: clamp(fitZoom, 0.50, 0.78)
+      };
+    }
+
+    // 4. Fase I (Tentáculos): sem zoom-out — retorna null para câmera normal seguindo o jogador
     return null;
   }
 
   onDragonSkillCast({ dragon, slotIndex, skill, affectedTiles, finalDamage, camera }) {
-    if (!this.active || !this.state || this.state.sinking || this.state.playerDefeated) return;
+    if (!this.active || !this.state || this.state.intro || this.state.sinking || this.state.playerDefeated) return;
     if (!affectedTiles || !affectedTiles.length) return;
 
     const s = this.state;
@@ -880,6 +981,14 @@ export class KrekaWorldBattle {
       player.speed = Math.min(player.speed || 200, 65);
     }
 
+    if (stepRes.tentacleEmerged) {
+      this.game.camera?.shake?.(0.18, 5);
+      soundFX.playPop?.(0.75);
+    }
+    if (stepRes.introJustFinished) {
+      this.game.camera?.shake?.(0.35, 8);
+      soundFX.playRoar?.() || soundFX.playSuccess?.();
+    }
     if (stepRes.vulnJustOpened) {
       soundFX.playSuccess?.();
     }
@@ -1126,6 +1235,9 @@ export class KrekaWorldBattle {
   _drawTentacle(ctx, a, idx) {
     const s = this.state;
     const t = s.time;
+    const emerge = a.emergeProgress ?? 1;
+    if (emerge <= 0.01) return;
+
     const spriteName = 'tentaculo-' + a.type;
     let mode = a.aim ? 'ataque' : 'idle';
     let age = a.aim ? t - a.next : t + idx * 0.47;
@@ -1138,10 +1250,23 @@ export class KrekaWorldBattle {
       age = (t - a.hit) * 3;
     }
 
+    // Smooth emerge from beneath the sea during intro
+    const easeOut = 1 - Math.pow(1 - emerge, 3);
+    const yOffset = (1 - easeOut) * (240 * a.k);
+    if (emerge < 0.99) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(a.baseX - 240, a.baseY - 520, 480, 526);
+      ctx.clip();
+      this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY + yOffset, a.k, a.flip);
+      ctx.restore();
+      return;
+    }
+
     this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY, a.k, a.flip);
 
-    // Tentacle mini HP bar (warm Animal Island styling)
-    if (a.hp > 0) {
+    // Tentacle mini HP bar (warm Animal Island styling) — hidden during intro
+    if (a.hp > 0 && !s.intro) {
       const bw = a.elite ? 70 : 58;
       const bh = 8;
       const bx = a.baseX - bw / 2;
@@ -1177,7 +1302,10 @@ export class KrekaWorldBattle {
 
     let mode = 'idle';
     let age = t;
-    if (h.hp <= 0) {
+    if (s.intro) {
+      mode = s.intro.timer >= s.intro.emergeDur ? 'furia' : 'idle';
+      age = t;
+    } else if (h.hp <= 0) {
       mode = 'derrota';
       age = t - h.dead;
     } else if (t - h.hit < 0.24) {
@@ -1191,9 +1319,22 @@ export class KrekaWorldBattle {
       age = t;
     }
 
+    // Smooth emergence from beneath the waves during intro
+    if (s.intro && s.intro.headProgress < 0.99) {
+      const easeOut = 1 - Math.pow(1 - s.intro.headProgress, 3);
+      const yOffset = (1 - easeOut) * 360;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(h.baseX - 460, h.baseY - 760, 920, 770);
+      ctx.clip();
+      this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY + yOffset, HEAD_SCALE, flip);
+      ctx.restore();
+      return;
+    }
+
     this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip);
 
-    if (h.hp <= 0) return;
+    if (h.hp <= 0 || s.intro) return;
 
     // Shield dome when protected (Phase 1 or protected cycles)
     if (!vulnerable) {
@@ -1398,11 +1539,32 @@ export class KrekaWorldBattle {
           box-shadow:0 5px 0 0 #5c3c26;opacity:0;transition:opacity 0.25s ease;
         }
         #kreka-world-boss-hud .kw-phase-banner.is-visible { opacity:1; }
+        #kreka-world-boss-hud .kw-intro-dialogue {
+          position:absolute;bottom:48px;left:50%;transform:translateX(-50%) translateY(14px);
+          width:min(640px, calc(100vw - 36px));
+          background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;
+          padding:18px 24px 20px;box-shadow:0 8px 0 0 #5c3c26;
+          text-align:center;opacity:0;pointer-events:none;
+          transition:opacity 0.3s ease, transform 0.3s ease;
+        }
+        #kreka-world-boss-hud .kw-intro-dialogue.is-visible {
+          opacity:1;transform:translateX(-50%) translateY(0);
+        }
+        #kreka-world-boss-hud .kw-intro-speaker {
+          display:inline-flex;align-items:center;gap:6px;
+          background:#ea580c;color:#fdfbf7;border-radius:50px;
+          padding:4px 14px;font-size:12px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;
+          box-shadow:0 3px 0 0 #9a3412;margin-bottom:10px;
+        }
+        #kreka-world-boss-hud .kw-intro-quote {
+          margin:0;font-size:20px;font-weight:900;color:#794f27;line-height:1.35;
+        }
         @media (max-width: 720px) {
           #kreka-world-boss-hud .kw-boss-name { font-size:16px; }
           #kreka-world-boss-hud .kw-bar-frame { height:18px; }
           #kreka-world-boss-hud .kw-pill { font-size:11px;padding:3px 9px; }
           #kreka-world-boss-hud .kw-retreat-btn { top:auto;bottom:92px;right:12px;padding:6px 12px;font-size:12px; }
+          #kreka-world-boss-hud .kw-intro-quote { font-size:16px; }
         }
       </style>
       <div class="kw-top" id="kw-top-wrap">
@@ -1427,6 +1589,10 @@ export class KrekaWorldBattle {
         </div>
       </div>
       <div class="kw-phase-banner" id="kw-phase-banner"></div>
+      <div class="kw-intro-dialogue" id="kw-intro-dialogue">
+        <div class="kw-intro-speaker">${SPARK_SVG} <span>Kreka, O Kraken</span></div>
+        <p class="kw-intro-quote" id="kw-intro-quote"></p>
+      </div>
       <button type="button" class="kw-retreat-btn" id="kw-retreat-btn">${EXIT_SVG} <span>Recuar</span></button>
     `;
     wrap.querySelector('#kw-retreat-btn')?.addEventListener('click', () => {
@@ -1457,6 +1623,24 @@ export class KrekaWorldBattle {
     const astraFillEl = this.hudEl.querySelector('#kw-astra-fill');
     const statusEl = this.hudEl.querySelector('#kw-status-pill');
     const bannerEl = this.hudEl.querySelector('#kw-phase-banner');
+    const topWrapEl = this.hudEl.querySelector('#kw-top-wrap');
+    const retreatBtnEl = this.hudEl.querySelector('#kw-retreat-btn');
+    const introDlgEl = this.hudEl.querySelector('#kw-intro-dialogue');
+    const introQuoteEl = this.hudEl.querySelector('#kw-intro-quote');
+
+    if (topWrapEl && !s.sinking) {
+      topWrapEl.classList.toggle('is-hidden', Boolean(s.intro));
+    }
+    if (retreatBtnEl && !s.sinking) {
+      retreatBtnEl.style.display = s.intro ? 'none' : '';
+    }
+    if (introDlgEl) {
+      const showDialogue = Boolean(s.intro && s.intro.timer >= s.intro.emergeDur - 0.15 && s.intro.timer < s.intro.dialogueEnd);
+      introDlgEl.classList.toggle('is-visible', showDialogue);
+      if (introQuoteEl && s.intro) {
+        introQuoteEl.textContent = `"${s.intro.dialogueText}"`;
+      }
+    }
 
     if (fillEl) {
       fillEl.style.width = `${hpPct.toFixed(1)}%`;

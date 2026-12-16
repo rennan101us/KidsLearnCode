@@ -6798,12 +6798,28 @@ class RPGApplication {
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
-      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive() && !this.krekaBattle?.isSinking()) {
+      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive() && !this.krekaBattle?.isMovementLocked()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
         this.updateAreaDiscoveryBanner();
+      }
+
+      // Entrada automática na batalha épica do Kreka assim que o jogador cruza os 8 pilares (1º confronto)
+      if (
+        !this.krekaBattle?.isActive() &&
+        !this.krekaEpiloguePlaying &&
+        !this.indoorSceneManager?.isInIndoorScene?.() &&
+        !this.player?.isDialogueActive &&
+        this.storyManager?.astraAwakened &&
+        !this.storyManager?.krekaDefeated &&
+        performance.now() > (this._krekaAutoEntryCooldownUntil || 0)
+      ) {
+        const ts = this.tileMap?.tileSize || 64;
+        if (ringDistance(this.player.x + 32, this.player.y + 32, ts) <= 0.92) {
+          this.startKrekaFight(false);
+        }
       }
 
       // Update Kreka In-World Sea Boss Battle
