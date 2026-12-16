@@ -168,6 +168,8 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE, { 
     phaseBannerText: 'FASE I · CERCO DOS TENTÁCULOS',
     phaseBannerTimer: withIntro ? 0 : 2.8,
     phaseTransitionUntil: 0,
+    phaseDialogueText: '',
+    phaseDialogueUntil: 0,
     phase3Triggered: false,
     phase4Triggered: false,
     intro: withIntro ? {
@@ -280,14 +282,16 @@ export function applyWorldKrekaDamage(s, target, amount, isCritical = false) {
       // Phase 1 -> Phase 2 when all 8 Phase 1 tentacles are destroyed
       if (s.phase === 1 && s.arms.every((a) => a.hp <= 0)) {
         s.phase = 2;
-        s.phaseTransitionUntil = s.time + 2.4;
+        s.phaseTransitionUntil = s.time + 2.8;
+        s.phaseDialogueText = 'Tolo... Isso ainda não acabou! Sinta a Fúria Abissal!';
+        s.phaseDialogueUntil = s.phaseTransitionUntil;
         s.furyStart = s.phaseTransitionUntil;
         s.cycleAnchor = s.phaseTransitionUntil;
         s.nextVolley = 0;
         s.vulnCycleAnnounced = -1;
         s.shots = [];
         s.phaseBannerText = 'FASE II · FÚRIA ABISSAL';
-        s.phaseBannerTimer = 3.0;
+        s.phaseBannerTimer = 3.2;
         phaseChangedTo = 2;
       }
     } else {
@@ -311,7 +315,9 @@ export function applyWorldKrekaDamage(s, target, amount, isCritical = false) {
     if (!s.phase3Triggered && ratio <= 0.5) {
       s.phase3Triggered = true;
       s.phase = 3;
-      s.phaseTransitionUntil = s.time + 2.3;
+      s.phaseTransitionUntil = s.time + 2.8;
+      s.phaseDialogueText = 'Eu só estou começando! Ergam-se das profundezas!';
+      s.phaseDialogueUntil = s.phaseTransitionUntil;
       s.cycleAnchor = s.phaseTransitionUntil;
       s.nextVolley = 0;
       s.vulnCycleAnnounced = -1;
@@ -355,7 +361,9 @@ export function applyWorldKrekaDamage(s, target, amount, isCritical = false) {
     else if (!s.phase4Triggered && ratio <= 0.25) {
       s.phase4Triggered = true;
       s.phase = 4;
-      s.phaseTransitionUntil = s.time + 2.4;
+      s.phaseTransitionUntil = s.time + 2.9;
+      s.phaseDialogueText = 'Você vai se arrepender de desafiar o Eclipse! Agora verá o verdadeiro terror!';
+      s.phaseDialogueUntil = s.phaseTransitionUntil;
       s.cycleAnchor = s.phaseTransitionUntil;
       s.nextVolley = 0;
       s.vulnCycleAnnounced = -1;
@@ -808,7 +816,7 @@ export class KrekaWorldBattle {
     const activeDragon = dm?.getActiveDragon?.();
     if (activeDragon) activeDragon.energy = activeDragon.maxEnergy || 100;
     const tileSize = this.game.tileMap?.tileSize || TILE_SIZE;
-    this.state = createKrekaWorldState(activeDragon?.level || 12, tileSize);
+    this.state = createKrekaWorldState(activeDragon?.level || 12, tileSize, { withIntro: true });
     this._victoryTriggered = false;
 
     const player = this.game.player;
@@ -817,11 +825,13 @@ export class KrekaWorldBattle {
       player.y = this.state.cy + this.state.ry * 0.80 - 32;
       player.direction = 'north';
       player.isDialogueActive = false;
+      player.resetKeys?.();
     }
     this._mountHUD();
     this._updateHUD();
     musicManager.playBossTheme?.('kreka');
-    this.game.camera?.shake?.(0.35, 8);
+    this.game.camera?.shake?.(0.75, 11);
+    soundFX.playRoar?.() || soundFX.playSuccess?.();
   }
 
   stop(resumeIslandMusic = true) {
@@ -859,6 +869,15 @@ export class KrekaWorldBattle {
         x: s.head.x,
         y: s.head.y + 12,
         zoom: null
+      };
+    }
+
+    // 2b. Transição de Fase com fala do vilão: dá zoom dramático no Kreka para alertar nova fase!
+    if (s.phase >= 2 && s.time < s.phaseTransitionUntil) {
+      return {
+        x: s.head.x,
+        y: s.head.y + 10,
+        zoom: clamp(Math.min(viewportWidth / 920, viewportHeight / 680), 0.85, 1.12)
       };
     }
 
@@ -1483,7 +1502,24 @@ export class KrekaWorldBattle {
       return;
     }
 
-    this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip, h, t - h.hit);
+    // Quando vulnerável (recarregando energias): cabeça meio caída, respiração pesada, olhos cansados fechados e gota de anime!
+    if (vulnerable && h.hp > 0 && !s.intro) {
+      const breathe = Math.sin(t * 3.4);
+      const droopY = 16 + breathe * 6;
+      const droopAngle = (flip ? -0.055 : 0.055) + breathe * 0.015;
+
+      ctx.save();
+      ctx.translate(h.baseX, h.baseY + droopY);
+      ctx.rotate(droopAngle);
+      ctx.scale(1.02, 0.94);
+      this._drawSprite(ctx, spriteName, mode, age, 0, 0, HEAD_SCALE, flip, h, t - h.hit);
+      ctx.restore();
+
+      // Olhos fechados cansados + gota de anime escorrendo e sumindo
+      this._drawKrekaRechargingCue(ctx, h, t, dir, flip, droopY);
+    } else {
+      this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip, h, t - h.hit);
+    }
 
     if (h.hp <= 0 || s.intro) return;
 
@@ -1532,6 +1568,73 @@ export class KrekaWorldBattle {
     }
   }
 
+  _drawKrekaRechargingCue(ctx, h, t, dir, flip, droopY) {
+    // 1. Olhos cansados fechados (linhas curvas fechadas quando olhando de frente ou perfil)
+    ctx.save();
+    const eyeY = h.y - 16 + droopY;
+    ctx.strokeStyle = '#1b1136';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    if (dir === 0) {
+      // Frente: dois olhos fechados em arco cansado
+      for (const side of [-1, 1]) {
+        const ex = h.x + side * 44;
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, 17, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      }
+    } else if (dir === 1 || dir === 3) {
+      // Perfil: um olho fechado lateral
+      const ex = h.x + (flip ? -38 : 38);
+      ctx.beginPath();
+      ctx.arc(ex, eyeY, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+
+    // 2. Gota de anime clássica escorrendo pela lateral da cabeça e sumindo suavemente
+    const dropCycle = (t * 0.72) % 1; // 0 -> 1 (~1.38s por gota)
+    const dropAlpha = dropCycle < 0.14
+      ? dropCycle / 0.14
+      : (dropCycle > 0.72 ? clamp(1 - (dropCycle - 0.72) / 0.28, 0, 1) : 1);
+    const dropX = h.x + (flip ? -88 : 88);
+    const dropY = h.y - 110 + droopY + dropCycle * 86;
+
+    ctx.save();
+    ctx.translate(dropX, dropY);
+    ctx.globalAlpha = dropAlpha;
+    // Corpo da gota azul brilhante
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = '#0369a1';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.bezierCurveTo(14, -4, 17, 10, 0, 18);
+    ctx.bezierCurveTo(-17, 10, -14, -4, 0, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Brilho branco estilo anime
+    ctx.fillStyle = '#f0f9ff';
+    ctx.beginPath();
+    ctx.ellipse(-4, 2, 3.5, 6.5, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 3. Pequenos vapores/suspiros de exaustão subindo
+    for (let i = 0; i < 2; i++) {
+      const p = (t * 0.65 + i * 0.5) % 1;
+      const sx = h.x + (i === 0 ? -64 : 64) + Math.sin(p * 6) * 8;
+      const sy = h.y - 125 + droopY - p * 44;
+      ctx.globalAlpha = (1 - p) * 0.55;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 6 + p * 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   renderScreenOverlay(ctx, width, height) {
     if (!this.active || !this.state) return;
     const s = this.state;
@@ -1547,30 +1650,32 @@ export class KrekaWorldBattle {
     }
 
     // 2. Discreet Animal Island UI edge-of-screen arrows when an off-screen tentacle telegraphs an attack
-    if (s.sinking || !this.game.camera?.worldToScreen) return;
-    const margin = 38;
-    const topSafe = 112;
-    const cx = width * 0.5;
-    const cy = height * 0.5;
+    // Mantém margem segura nas 4 bordas para nunca ficar atrás de outras UIs da batalha!
+    if (s.sinking || s.intro || !this.game.camera?.worldToScreen) return;
+    const leftSafe = Math.max(92, width * 0.13);
+    const rightSafe = Math.max(leftSafe + 40, width - Math.max(92, width * 0.13));
+    const topSafe = Math.max(126, height * 0.20);
+    const bottomSafe = Math.max(topSafe + 40, height - Math.max(122, height * 0.21));
+    const cx = (leftSafe + rightSafe) * 0.5;
+    const cy = (topSafe + bottomSafe) * 0.5;
     const pulse = 1 + Math.sin(s.time * 12) * 0.1;
 
     for (const a of s.arms) {
       if (a.hp <= 0 || !a.aim || a.fired) continue;
       const sp = this.game.camera.worldToScreen(a.x, a.y);
-      if (sp.x >= 24 && sp.x <= width - 24 && sp.y >= 24 && sp.y <= height - 24) {
-        continue; // Already visible on screen
+      if (sp.x >= leftSafe && sp.x <= rightSafe && sp.y >= topSafe && sp.y <= bottomSafe) {
+        continue; // Already clearly visible inside safe viewport
       }
       const ang = Math.atan2(sp.y - cy, sp.x - cx);
       const cos = Math.cos(ang);
       const sin = Math.sin(ang);
-      const maxDx = (width * 0.5) - margin;
-      const maxDyTop = cy - topSafe;
-      const maxDyBot = (height * 0.5) - margin;
-      const scaleX = Math.abs(cos) > 1e-4 ? maxDx / Math.abs(cos) : Infinity;
-      const scaleY = sin < -1e-4 ? maxDyTop / Math.abs(sin) : (sin > 1e-4 ? maxDyBot / sin : Infinity);
+      const halfW = (rightSafe - leftSafe) * 0.5;
+      const halfH = (bottomSafe - topSafe) * 0.5;
+      const scaleX = Math.abs(cos) > 1e-4 ? halfW / Math.abs(cos) : Infinity;
+      const scaleY = Math.abs(sin) > 1e-4 ? halfH / Math.abs(sin) : Infinity;
       const distEdge = Math.min(scaleX, scaleY);
-      const ex = clamp(cx + cos * distEdge, margin, width - margin);
-      const ey = clamp(cy + sin * distEdge, topSafe, height - margin);
+      const ex = clamp(cx + cos * distEdge, leftSafe, rightSafe);
+      const ey = clamp(cy + sin * distEdge, topSafe, bottomSafe);
 
       ctx.save();
       ctx.translate(ex, ey);
@@ -1606,34 +1711,36 @@ export class KrekaWorldBattle {
 
   _mountHUD() {
     this._removeHUD();
+    const host = this.game.canvasWrapper || document.body;
+    const isContainer = host !== document.body;
     const wrap = document.createElement('div');
     wrap.id = 'kreka-world-boss-hud';
-    wrap.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9600;font-family:Nunito,Outfit,sans-serif;';
+    wrap.style.cssText = `position:${isContainer ? 'absolute' : 'fixed'};inset:0;overflow:hidden;pointer-events:none;z-index:9600;font-family:Nunito,Outfit,sans-serif;`;
     wrap.innerHTML = `
       <style>
         #kreka-world-boss-hud .kw-top {
-          position:absolute;top:16px;left:50%;transform:translateX(-50%);
-          width:min(820px, calc(100vw - 32px));
-          display:flex;flex-direction:column;align-items:center;gap:6px;
+          position:absolute;top:clamp(8px, 2%, 16px);left:50%;transform:translateX(-50%);
+          width:clamp(250px, 56%, 720px);max-width:calc(100% - 24px);
+          display:flex;flex-direction:column;align-items:center;gap:clamp(4px, 0.8vh, 6px);
           transition:opacity 0.55s ease, transform 0.55s ease;
         }
         #kreka-world-boss-hud .kw-top.is-hidden { opacity:0; transform:translateX(-50%) translateY(-18px); }
         #kreka-world-boss-hud .kw-boss-header {
-          width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:0 6px;box-sizing:border-box;
+          width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:0 4px;box-sizing:border-box;
         }
         #kreka-world-boss-hud .kw-boss-name {
-          font-size:22px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;
+          font-size:clamp(14px, 1.9vw, 22px);font-weight:900;letter-spacing:0.07em;text-transform:uppercase;
           color:#fdfbf7;text-shadow:0 3px 0 #5c3c26, 0 0 12px rgba(92,60,38,0.65);
-          line-height:1.1;
+          line-height:1.1;white-space:nowrap;
         }
         #kreka-world-boss-hud .kw-boss-hp-num {
-          font-size:14px;font-weight:900;color:#fdfbf7;
-          background:#5c3c26;border:2px solid #c4b89e;border-radius:50px;padding:3px 12px;
+          font-size:clamp(11px, 1.15vw, 14px);font-weight:900;color:#fdfbf7;
+          background:#5c3c26;border:2px solid #c4b89e;border-radius:50px;padding:2px 10px;white-space:nowrap;
         }
         #kreka-world-boss-hud .kw-bar-frame {
-          position:relative;width:100%;height:24px;
-          background:#3d2817;border:4px solid #7a583e;border-radius:50px;
-          box-shadow:0 5px 0 0 #4a2f1b;overflow:hidden;box-sizing:border-box;
+          position:relative;width:100%;height:clamp(15px, 2.4vh, 22px);
+          background:#3d2817;border:3.5px solid #7a583e;border-radius:50px;
+          box-shadow:0 4px 0 0 #4a2f1b;overflow:hidden;box-sizing:border-box;
         }
         #kreka-world-boss-hud .kw-bar-ghost {
           position:absolute;inset:0 auto 0 0;background:#f59e0b;border-radius:50px;
@@ -1651,52 +1758,52 @@ export class KrekaWorldBattle {
           background:linear-gradient(90deg, #d97706 0%, #f59e0b 65%, #fbbf24 100%);
         }
         #kreka-world-boss-hud .kw-bar-gloss {
-          position:absolute;left:8px;right:8px;top:3px;height:5px;
+          position:absolute;left:8px;right:8px;top:3px;height:4px;
           background:rgba(255,255,255,0.28);border-radius:50px;pointer-events:none;
         }
         #kreka-world-boss-hud .kw-tick {
           position:absolute;top:0;bottom:0;width:3px;background:#fdfbf7;opacity:0.75;pointer-events:none;
         }
         #kreka-world-boss-hud .kw-subrow {
-          width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:2px;
+          width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:1px;
         }
         #kreka-world-boss-hud .kw-pill {
-          display:inline-flex;align-items:center;gap:6px;
-          background:#fdfbf7;border:2.5px solid #7a583e;border-radius:50px;
-          padding:4px 13px;font-size:13px;font-weight:900;color:#794f27;
+          display:inline-flex;align-items:center;gap:5px;
+          background:#fdfbf7;border:2px solid #7a583e;border-radius:50px;
+          padding:3px 10px;font-size:clamp(10.5px, 1.05vw, 13px);font-weight:900;color:#794f27;
           box-shadow:0 3px 0 0 #5c3c26;
         }
         #kreka-world-boss-hud .kw-pill.is-protected { background:#f3e8ff;border-color:#7c3aed;color:#6d28d9; }
         #kreka-world-boss-hud .kw-pill.is-vulnerable { background:#fef9c3;border-color:#d97706;color:#92400e; }
         #kreka-world-boss-hud .kw-pill.is-fury { background:#ffedd5;border-color:#ea580c;color:#9a3412; }
         #kreka-world-boss-hud .kw-astra-bar {
-          width:86px;height:10px;background:#e7dfc8;border:1.5px solid #7a583e;border-radius:50px;overflow:hidden;
+          width:clamp(54px, 7vw, 84px);height:9px;background:#e7dfc8;border:1.5px solid #7a583e;border-radius:50px;overflow:hidden;
         }
         #kreka-world-boss-hud .kw-astra-fill {
           height:100%;background:#19c8b9;border-radius:50px;transition:width 0.14s ease;
         }
         #kreka-world-boss-hud .kw-retreat-btn {
-          pointer-events:auto;position:absolute;top:16px;right:16px;
-          display:inline-flex;align-items:center;gap:6px;
+          pointer-events:auto;position:absolute;top:clamp(8px, 2%, 16px);right:clamp(10px, 1.5%, 16px);
+          display:inline-flex;align-items:center;gap:5px;
           border:none;border-radius:50px;background:#ea580c;color:#fdfbf7;
-          padding:8px 15px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;
+          padding:clamp(6px, 0.8vh, 8px) clamp(11px, 1.2vw, 15px);font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:clamp(11px, 1.05vw, 13px);
           cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #9a3412;
         }
         #kreka-world-boss-hud .kw-retreat-btn:active { transform:translateY(3px);box-shadow:0 1px 0 0 #9a3412; }
         #kreka-world-boss-hud .kw-phase-banner {
-          position:absolute;top:128px;left:50%;transform:translateX(-50%);
+          position:absolute;top:clamp(92px, 15vh, 128px);left:50%;transform:translateX(-50%);
           background:#fdfbf7;border:3px solid #7a583e;border-radius:50px;
-          padding:8px 22px;font-size:15px;font-weight:900;letter-spacing:0.06em;color:#794f27;
-          box-shadow:0 5px 0 0 #5c3c26;opacity:0;transition:opacity 0.25s ease;
+          padding:6px 18px;font-size:clamp(12px, 1.25vw, 15px);font-weight:900;letter-spacing:0.06em;color:#794f27;
+          box-shadow:0 5px 0 0 #5c3c26;opacity:0;transition:opacity 0.25s ease;white-space:nowrap;
         }
         #kreka-world-boss-hud .kw-phase-banner.is-visible { opacity:1; }
         #kreka-world-boss-hud .kw-intro-dialogue {
-          position:absolute;bottom:48px;left:50%;transform:translateX(-50%) translateY(14px);
-          width:min(640px, calc(100vw - 36px));
-          background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;
-          padding:18px 24px 20px;box-shadow:0 8px 0 0 #5c3c26;
+          position:absolute;bottom:clamp(28px, 6vh, 52px);left:50%;transform:translateX(-50%) translateY(14px);
+          width:clamp(260px, 58%, 620px);max-width:calc(100% - 28px);
+          background:#fdfbf7;border:4px solid #7a583e;border-radius:22px;
+          padding:clamp(12px, 2vh, 18px) clamp(14px, 2.2vw, 24px);box-shadow:0 8px 0 0 #5c3c26;
           text-align:center;opacity:0;pointer-events:none;
-          transition:opacity 0.3s ease, transform 0.3s ease;
+          transition:opacity 0.3s ease, transform 0.3s ease;box-sizing:border-box;
         }
         #kreka-world-boss-hud .kw-intro-dialogue.is-visible {
           opacity:1;transform:translateX(-50%) translateY(0);
@@ -1704,18 +1811,11 @@ export class KrekaWorldBattle {
         #kreka-world-boss-hud .kw-intro-speaker {
           display:inline-flex;align-items:center;gap:6px;
           background:#ea580c;color:#fdfbf7;border-radius:50px;
-          padding:4px 14px;font-size:12px;font-weight:900;letter-spacing:0.08em;text-transform:uppercase;
-          box-shadow:0 3px 0 0 #9a3412;margin-bottom:10px;
+          padding:3px 13px;font-size:clamp(10.5px, 1vw, 12px);font-weight:900;letter-spacing:0.08em;text-transform:uppercase;
+          box-shadow:0 3px 0 0 #9a3412;margin-bottom:8px;
         }
         #kreka-world-boss-hud .kw-intro-quote {
-          margin:0;font-size:20px;font-weight:900;color:#794f27;line-height:1.35;
-        }
-        @media (max-width: 720px) {
-          #kreka-world-boss-hud .kw-boss-name { font-size:16px; }
-          #kreka-world-boss-hud .kw-bar-frame { height:18px; }
-          #kreka-world-boss-hud .kw-pill { font-size:11px;padding:3px 9px; }
-          #kreka-world-boss-hud .kw-retreat-btn { top:auto;bottom:92px;right:12px;padding:6px 12px;font-size:12px; }
-          #kreka-world-boss-hud .kw-intro-quote { font-size:16px; }
+          margin:0;font-size:clamp(14px, 1.65vw, 20px);font-weight:900;color:#794f27;line-height:1.35;
         }
       </style>
       <div class="kw-top" id="kw-top-wrap">
@@ -1750,7 +1850,7 @@ export class KrekaWorldBattle {
       soundFX.playPop?.(0.95);
       this.retreat();
     });
-    document.body.appendChild(wrap);
+    host.appendChild(wrap);
     this.hudEl = wrap;
   }
 
@@ -1786,10 +1886,15 @@ export class KrekaWorldBattle {
       retreatBtnEl.style.display = s.intro ? 'none' : '';
     }
     if (introDlgEl) {
-      const showDialogue = Boolean(s.intro && s.intro.timer >= s.intro.emergeDur - 0.15 && s.intro.timer < s.intro.dialogueEnd);
-      introDlgEl.classList.toggle('is-visible', showDialogue);
-      if (introQuoteEl && s.intro) {
-        introQuoteEl.textContent = `"${s.intro.dialogueText}"`;
+      const showIntroDlg = Boolean(s.intro && s.intro.timer >= s.intro.emergeDur - 0.15 && s.intro.timer < s.intro.dialogueEnd);
+      const showPhaseDlg = Boolean(!s.intro && !s.sinking && s.phaseDialogueText && s.time < s.phaseDialogueUntil);
+      introDlgEl.classList.toggle('is-visible', showIntroDlg || showPhaseDlg);
+      if (introQuoteEl) {
+        if (showIntroDlg && s.intro) {
+          introQuoteEl.textContent = `"${s.intro.dialogueText}"`;
+        } else if (showPhaseDlg) {
+          introQuoteEl.textContent = `"${s.phaseDialogueText}"`;
+        }
       }
     }
 
@@ -1818,7 +1923,7 @@ export class KrekaWorldBattle {
         statusEl.innerHTML = `${SPARK_SVG} <span>Fase ${s.phase === 2 ? 'II' : s.phase === 3 ? 'III' : 'IV'} · Prepare-se!</span>`;
       } else if (isWorldKrekaVulnerable(s)) {
         statusEl.className = 'kw-pill is-vulnerable';
-        statusEl.innerHTML = `${SPARK_SVG} <span>Vulnerável! Acerte a runa lunar (Crítico)</span>`;
+        statusEl.innerHTML = `${SPARK_SVG} <span>Kreka recarregando! Ataque a runa (Crítico)</span>`;
       } else {
         statusEl.className = 'kw-pill is-protected';
         const extra = aliveArms > 0 ? ` · ${aliveArms} Tentáculos` : (s.phase === 4 ? ' · Laser Abissal!' : '');
