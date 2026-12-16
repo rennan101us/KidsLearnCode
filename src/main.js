@@ -7623,9 +7623,12 @@ class RPGApplication {
     if (this.mode === 'play' && this.dayNightSystem && !this.isFullLightActive) {
       const inStormNight = this.biomeWeatherController?.currentBiomeId === 'ilha_tempestade' &&
         !this.storyManager?.krekaDefeated && !this.indoorSceneManager?.isInIndoorScene();
-      const ambient = inStormNight
+      let ambient = inStormNight
         ? { r: 8, g: 14, b: 36, alpha: 0.78, name: 'Noite Tempestuosa' }
         : this.dayNightSystem.getAmbientLight();
+      if (this.krekaBattle?.isActive() && ambient && ambient.alpha > 0.34) {
+        ambient = { ...ambient, alpha: 0.34 };
+      }
       this.renderDynamicWorldLighting(ambient);
     }
 

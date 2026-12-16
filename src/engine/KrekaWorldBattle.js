@@ -68,11 +68,11 @@ function getFrameImage(frames, spriteName, mode, frameIndex) {
   let img = spriteImageCache.get(key);
   if (!img) {
     const isHead = spriteName.startsWith('kreka-');
-    // ViewBox centered around the waterline anchor (0, 0)
-    const vbX = isHead ? -240 : -170;
-    const vbY = isHead ? -300 : -360;
-    const vbW = isHead ? 480 : 340;
-    const vbH = isHead ? 360 : 410;
+    // ViewBox amplo ao redor da linha d'água (0, 0) para nunca cortar bordas em máscara quadrada
+    const vbX = isHead ? -320 : -220;
+    const vbY = isHead ? -360 : -400;
+    const vbW = isHead ? 640 : 440;
+    const vbH = isHead ? 480 : 480;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vbW}" height="${vbH}" viewBox="${vbX} ${vbY} ${vbW} ${vbH}">${seq[idx]}</svg>`;
     img = new Image();
     img._vbX = vbX;
@@ -83,6 +83,45 @@ function getFrameImage(frames, spriteName, mode, frameIndex) {
     spriteImageCache.set(key, img);
   }
   return img;
+}
+
+let prewarmStarted = false;
+function prewarmKrekaFrames(frames) {
+  if (!frames || prewarmStarted || typeof Image === 'undefined') return;
+  prewarmStarted = true;
+  const spriteNames = ['kreka-frente', 'kreka-perfil-direito', 'kreka-costas', 'tentaculo-impacto', 'tentaculo-abissal', 'tentaculo-varredura', 'tentaculo-captura'];
+  const modes = ['idle', 'furia', 'ataque', 'dano', 'derrota'];
+  // Decodifica imediatamente os primeiros quadros para evitar qualquer piscar na entrada
+  for (const name of spriteNames) {
+    for (const mode of modes) {
+      const seq = frames[name]?.[mode];
+      if (!seq) continue;
+      for (let i = 0; i < Math.min(4, seq.length); i++) {
+        getFrameImage(frames, name, mode, i);
+      }
+    }
+  }
+  // Pré-aquece o restante dos quadros em lotes leves em segundo plano
+  const queue = [];
+  for (const name of spriteNames) {
+    for (const mode of modes) {
+      const seq = frames[name]?.[mode];
+      if (!seq) continue;
+      for (let i = 4; i < seq.length; i++) {
+        queue.push([name, mode, i]);
+      }
+    }
+  }
+  const step = () => {
+    const batch = queue.splice(0, 12);
+    for (const [n, m, idx] of batch) {
+      getFrameImage(frames, n, m, idx);
+    }
+    if (queue.length > 0 && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(step);
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(step);
 }
 
 export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE, { withIntro = false } = {}) {
@@ -172,6 +211,8 @@ export function createKrekaWorldState(dragonLevel = 12, tileSize = TILE_SIZE, { 
     healOrbs: [],
     laser: null, // Phase 4 rotating abyssal laser
     waterRipples: [],
+    hitBursts: [],
+    hitSparks: [],
     floatingTexts: [],
     sinking: false,
     sinkingTimer: 0,
@@ -363,6 +404,21 @@ export function stepKrekaWorldState(s, dt, playerPos, isDodging = false) {
     r.life += dt;
     r.radius += r.speed * dt;
     if (r.life >= r.maxLife) s.waterRipples.splice(i, 1);
+  }
+  for (let i = s.hitBursts.length - 1; i >= 0; i--) {
+    const b = s.hitBursts[i];
+    b.life += dt;
+    b.radius += b.speed * dt;
+    if (b.life >= b.maxLife) s.hitBursts.splice(i, 1);
+  }
+  for (let i = s.hitSparks.length - 1; i >= 0; i--) {
+    const sp = s.hitSparks[i];
+    sp.life += dt;
+    sp.x += sp.vx * dt;
+    sp.y += sp.vy * dt;
+    sp.vx *= Math.pow(0.08, dt);
+    sp.vy *= Math.pow(0.08, dt);
+    if (sp.life >= sp.maxLife) s.hitSparks.splice(i, 1);
   }
 
   if (s.intro) {
@@ -700,6 +756,7 @@ export class KrekaWorldBattle {
 
     try {
       this.frames = await loadKrekaFrames();
+      prewarmKrekaFrames(this.frames);
     } catch (err) {
       console.error('Erro ao carregar sprites do Kreka:', err);
       this.game.showToast?.('Não foi possível carregar os sprites de Kreka. Tente novamente.', 4000);
@@ -849,17 +906,20 @@ export class KrekaWorldBattle {
         const res = applyWorldKrekaDamage(s, a, finalDamage, false);
         if (res.hit) {
           hitSomething = true;
+          this._spawnHitImpact(a.x, a.y - 10, isHeavy ? '#f59e0b' : '#38bdf8', isHeavy);
           s.floatingTexts.push({
             x: a.x,
-            y: a.y - 26,
+            y: a.y - 36,
             text: `-${res.dmg}`,
             color: dragon?.color || '#38bdf8',
+            big: isHeavy,
             life: 0,
-            maxLife: 0.95
+            maxLife: 1.0
           });
           if (res.tentacleDefeated) {
+            this._spawnHitImpact(a.baseX, a.baseY - 40, '#fde047', true);
             soundFX.playSuccess?.();
-            camera?.shake?.(0.28, 9);
+            camera?.shake?.(0.32, 10);
             this.game.dragonManager?.spawnCartoonPoof?.(a.baseX, a.baseY - 20);
           }
           if (res.phaseChangedTo) {
@@ -888,6 +948,7 @@ export class KrekaWorldBattle {
       if (hitHead) {
         const res = applyWorldKrekaDamage(s, s.head, finalDamage, hitRune);
         if (res.blocked) {
+          this._spawnHitImpact(s.head.x, s.head.y, '#c084fc', false);
           if (s.time - this._lastBuzzAt > 0.35) {
             this._lastBuzzAt = s.time;
             soundFX.playErrorBuzz?.();
@@ -896,19 +957,24 @@ export class KrekaWorldBattle {
               y: s.head.y - 60,
               text: s.phase === 1 ? 'BARREIRA DOS TENTÁCULOS' : 'ESCUDO ATIVO!',
               color: '#c084fc',
+              big: false,
               life: 0,
               maxLife: 0.9
             });
           }
         } else if (res.hit) {
           hitSomething = true;
+          const hx = hitRune ? rune.x : s.head.x;
+          const hy = hitRune ? rune.y : s.head.y;
+          this._spawnHitImpact(hx, hy, res.isCritical ? '#fde047' : '#38bdf8', res.isCritical || isHeavy);
           s.floatingTexts.push({
-            x: hitRune ? rune.x : s.head.x,
-            y: (hitRune ? rune.y : s.head.y) - 34,
+            x: hx,
+            y: hy - 40,
             text: res.isCritical ? `CRÍTICO! -${res.dmg}` : `-${res.dmg}`,
             color: res.isCritical ? '#f59e0b' : '#38bdf8',
+            big: res.isCritical || isHeavy,
             life: 0,
-            maxLife: 1.05
+            maxLife: 1.15
           });
           if (res.phaseChangedTo) {
             this._onPhaseChanged(res.phaseChangedTo, camera);
@@ -931,6 +997,35 @@ export class KrekaWorldBattle {
       if (camera?.shake) {
         camera.shake(isHeavy ? 0.28 : 0.14, isHeavy ? 9 : 4);
       }
+    }
+  }
+
+  _spawnHitImpact(x, y, color = '#38bdf8', heavy = false) {
+    if (!this.state) return;
+    const s = this.state;
+    s.hitBursts.push({
+      x,
+      y,
+      radius: heavy ? 22 : 14,
+      speed: heavy ? 320 : 230,
+      color,
+      life: 0,
+      maxLife: heavy ? 0.34 : 0.24
+    });
+    const count = heavy ? 16 : 10;
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = (heavy ? 240 : 165) + Math.random() * 140;
+      s.hitSparks.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        size: (heavy ? 6 : 4) + Math.random() * 4,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        life: 0,
+        maxLife: 0.28 + Math.random() * 0.18
+      });
     }
   }
 
@@ -1199,36 +1294,94 @@ export class KrekaWorldBattle {
       ctx.restore();
     }
 
-    // 10. Floating damage / shield / heal texts
+    // 10. Hit Impact Shockwaves & Radial Sparks
+    for (const b of s.hitBursts) {
+      const alpha = clamp(1 - b.life / b.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 6 * alpha + 2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    for (const sp of s.hitSparks) {
+      const alpha = clamp(1 - sp.life / sp.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.size * alpha + 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 11. Floating damage / shield / heal texts (with bouncy impact pop-in)
     for (const ft of s.floatingTexts) {
       const alpha = clamp(1 - ft.life / ft.maxLife, 0, 1);
+      const pop = 1 + 0.45 * Math.exp(-ft.life * 11);
       ctx.save();
+      ctx.translate(ft.x, ft.y);
+      ctx.scale(pop, pop);
       ctx.globalAlpha = alpha;
-      ctx.font = '900 18px Nunito, Outfit, sans-serif';
+      ctx.font = ft.big ? '900 26px Nunito, Outfit, sans-serif' : '900 20px Nunito, Outfit, sans-serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 5;
       ctx.strokeStyle = '#3b2412';
-      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.strokeText(ft.text, 0, 0);
       ctx.fillStyle = ft.color || '#fdfbf7';
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, 0, 0);
       ctx.restore();
     }
 
     ctx.restore();
   }
 
-  _drawSprite(ctx, spriteName, mode, age, x, y, scale, flip = false) {
+  _drawSprite(ctx, spriteName, mode, age, x, y, scale, flip = false, owner = null, hitAge = 99) {
     const seq = this.frames?.[spriteName]?.[mode] || this.frames?.[spriteName]?.idle;
     if (!seq || !seq.length) return;
     const frameIndex = Math.floor(Math.max(0, age) * 12);
     if (mode === 'derrota' && frameIndex >= seq.length) return;
-    const img = getFrameImage(this.frames, spriteName, mode, frameIndex);
-    if (!img || !img.complete || !img.naturalWidth) return;
+
+    // Pré-carrega o próximo quadro para evitar qualquer atraso de decodificação SVG
+    getFrameImage(this.frames, spriteName, mode, frameIndex + 1);
+    let img = getFrameImage(this.frames, spriteName, mode, frameIndex);
+    if (img && img.complete && img.naturalWidth > 0) {
+      if (owner) owner._lastValidImg = img;
+    } else if (owner?._lastValidImg && owner._lastValidImg.complete && owner._lastValidImg.naturalWidth > 0) {
+      // Fallback sem piscar: mantém o último quadro decodificado enquanto o novo termina de decodificar
+      img = owner._lastValidImg;
+    } else {
+      return;
+    }
+
+    // Recoil físico + flash luminoso branco/dourado ao levar hit
+    let jx = 0;
+    let jy = 0;
+    const isHitFlash = hitAge >= 0 && hitAge < 0.2;
+    if (isHitFlash) {
+      const decay = 1 - hitAge / 0.2;
+      jx = Math.sin(hitAge * 72) * 14 * decay;
+      jy = -6 * decay;
+    }
 
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x + jx, y + jy);
     ctx.scale(flip ? -scale : scale, scale);
     ctx.drawImage(img, img._vbX, img._vbY, img._vbW, img._vbH);
+    if (isHitFlash) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - hitAge / 0.2) * 0.72;
+      ctx.drawImage(img, img._vbX, img._vbY, img._vbW, img._vbH);
+    }
     ctx.restore();
   }
 
@@ -1256,14 +1409,14 @@ export class KrekaWorldBattle {
     if (emerge < 0.99) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(a.baseX - 240, a.baseY - 520, 480, 526);
+      ctx.rect(a.baseX - 280, a.baseY - 560, 560, 566);
       ctx.clip();
-      this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY + yOffset, a.k, a.flip);
+      this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY + yOffset, a.k, a.flip, a, 99);
       ctx.restore();
       return;
     }
 
-    this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY, a.k, a.flip);
+    this._drawSprite(ctx, spriteName, mode, age, a.baseX, a.baseY, a.k, a.flip, a, t - a.hit);
 
     // Tentacle mini HP bar (warm Animal Island styling) — hidden during intro
     if (a.hp > 0 && !s.intro) {
@@ -1311,11 +1464,9 @@ export class KrekaWorldBattle {
     } else if (t - h.hit < 0.24) {
       mode = 'dano';
       age = (t - h.hit) * 3;
-    } else if (inTransition) {
+    } else if (inTransition || (s.phase >= 2 && !vulnerable)) {
+      // Usa 'furia' (pose agressiva limpa, sem esfera decorativa recortada do SVG 'onda'/'disparo')
       mode = 'furia';
-      age = t;
-    } else if (s.phase >= 2 && !vulnerable) {
-      mode = s.phase >= 3 ? 'onda' : 'disparo';
       age = t;
     }
 
@@ -1325,14 +1476,14 @@ export class KrekaWorldBattle {
       const yOffset = (1 - easeOut) * 360;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(h.baseX - 460, h.baseY - 760, 920, 770);
+      ctx.rect(h.baseX - 560, h.baseY - 820, 1120, 830);
       ctx.clip();
-      this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY + yOffset, HEAD_SCALE, flip);
+      this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY + yOffset, HEAD_SCALE, flip, h, 99);
       ctx.restore();
       return;
     }
 
-    this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip);
+    this._drawSprite(ctx, spriteName, mode, age, h.baseX, h.baseY, HEAD_SCALE, flip, h, t - h.hit);
 
     if (h.hp <= 0 || s.intro) return;
 

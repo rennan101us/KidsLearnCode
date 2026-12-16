@@ -32,7 +32,7 @@ export const MUSIC_MANIFEST = {
     // Mapeamento individual pronto para sobrescrever qualquer NPC específico (Heróis ou Mestres)
   },
   bossBattles: {
-    kreka: 'audio/music/battle_boss_kreka.wav'
+    kreka: 'audio/music/battle_boss_kreka.wav?v=vsco2_orch_1'
   },
   fanfares: {
     victory: 'audio/music/fanfare_victory.wav',
