@@ -147,6 +147,72 @@ export class OceanWhaleGuardian {
     return null;
   }
 
+  _isIslandLandTile(tileMap, tx, ty, assetLoader = null) {
+    if (!tileMap?.layers) return false;
+    const key = typeof tileMap.getKey === 'function' ? tileMap.getKey(tx, ty) : `${tx},${ty}`;
+
+    const isWaterTileId = (tileId) => {
+      const id = String(tileId || '').toLowerCase();
+      if (id === 'water-wind-waker' || id === 'water-animated' || id.includes('water') || id.includes('ocean') || id.includes('river')) {
+        return true;
+      }
+      if (assetLoader && typeof assetLoader.getTileMetadata === 'function') {
+        const meta = assetLoader.getTileMetadata(tileId);
+        if (meta && (meta.category === 'Water' || meta.isWater)) return true;
+      }
+      return false;
+    };
+
+    const groundCell = tileMap.layers.ground?.get(key);
+    if (groundCell && groundCell.tileId && !isWaterTileId(groundCell.tileId)) {
+      return true;
+    }
+
+    const upperLayers = ['solid', 'decor', 'top'];
+    for (const layerName of upperLayers) {
+      const cell = tileMap.layers[layerName]?.get(key);
+      if (!cell || !cell.tileId) continue;
+      const id = String(cell.tileId).toLowerCase();
+      if (id.includes('waterfall') || id.startsWith('tile_decor_') || id.startsWith('flower') || id === 'tall-grass' || id.startsWith('mushroom')) {
+        continue;
+      }
+      if (!isWaterTileId(cell.tileId)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  _isInsideIsland(tileMap, tx, ty, assetLoader = null) {
+    if (!tileMap) return false;
+
+    // 1. Sobre terra/ilha, magma, ponte, cais ou imediatamente na margem (raio de 1 tile)
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (this._isIslandLandTile(tileMap, tx + dx, ty + dy, assetLoader)) {
+          return true;
+        }
+      }
+    }
+
+    // 2. Lagos, lagoas ou rios cercados por terra dentro de uma ilha
+    const maxRay = 24;
+    let north = false;
+    let south = false;
+    let east = false;
+    let west = false;
+    for (let d = 2; d <= maxRay; d++) {
+      if (!north && this._isIslandLandTile(tileMap, tx, ty - d, assetLoader)) north = true;
+      if (!south && this._isIslandLandTile(tileMap, tx, ty + d, assetLoader)) south = true;
+      if (!east && this._isIslandLandTile(tileMap, tx + d, ty, assetLoader)) east = true;
+      if (!west && this._isIslandLandTile(tileMap, tx - d, ty, assetLoader)) west = true;
+      if (north && south && east && west) return true;
+    }
+
+    return false;
+  }
+
   _isAtOuterOceanLimit(tx, ty) {
     // Bordas externas do arquipélago ou cantos de mar aberto sem ilhas
     if (ringDistance(tx + 0.5, ty + 0.5, 1) <= 2.4) return false;
@@ -220,6 +286,13 @@ export class OceanWhaleGuardian {
     const dm = game?.dragonManager;
     const ts = game?.tileMap?.tileSize || 64;
     if (!player || this.active) return;
+
+    // Nunca permite que o Baleio engula o jogador dentro das ilhas
+    const checkTx = Math.floor((player.x + 32) / ts);
+    const checkTy = Math.floor((player.y + 32) / ts);
+    if (this._isInsideIsland(game.tileMap, checkTx, checkTy, game.assetLoader)) {
+      return;
+    }
 
     this.active = true;
     this.phase = 'emerge';
@@ -512,6 +585,9 @@ export class OceanWhaleGuardian {
     }
 
     if (Date.now() < this.cooldownUntil) return;
+
+    // Nunca aciona o Baleio quando o jogador está dentro de qualquer ilha (terra, margem ou lagos internos)
+    if (this._isInsideIsland(game.tileMap, tx, ty, game.assetLoader)) return;
 
     // 1. Verifica limites externos do oceano (voando ou nadando)
     if (this._isAtOuterOceanLimit(tx, ty)) {
