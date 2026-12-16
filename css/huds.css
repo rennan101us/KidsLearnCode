@@ -1,14 +1,53 @@
-/* App Header / Top Navbar (Animal Island Floating Pill Bar) */
+/* App Header / Top Navbar (Floating transparent pills over canvas) */
 header.app-header {
-  height: 56px;
-  background: var(--animal-bg-card, #fdfbf7);
-  border-bottom: 3px solid var(--animal-border-wood, #7a583e);
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  background: transparent !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 6px 20px 0;
   z-index: 50;
-  box-shadow: 0 4px 16px rgba(80, 50, 20, 0.12);
+  pointer-events: none;
+}
+
+header.app-header .brand-section,
+header.app-header .header-center,
+header.app-header .header-actions,
+header.app-header button,
+header.app-header a,
+header.app-header .header-gold-pill,
+header.app-header .mode-toggle,
+header.app-header .save-status {
+  pointer-events: auto;
+}
+
+.p2p-friends-plus-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #19c8b9;
+  color: #fdfbf7;
+  border: 2px solid #fdfbf7;
+  box-shadow: 0 2px 0 0 #0f8e83;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.p2p-friends-plus-badge svg {
+  width: 9px !important;
+  height: 9px !important;
+  display: block;
 }
 
 .brand-section {
@@ -1482,6 +1521,11 @@ header.app-header {
   display: flex;
 }
 
+.pocket-wallet-coins {
+  align-self: flex-start;
+  margin: 8px 10px 4px;
+}
+
 .ac-inventory-dock.state-expanded .ac-pocket-grid-wrapper {
   max-height: 250px;
   overflow-y: auto;
@@ -1646,7 +1690,7 @@ header.app-header {
   height: 34px;
 }
 
-.reward-bubble-coin-visual .ac-item-sprite-img,
+.reward-bubble-coin-visual img,
 .reward-bubble-item-visual img,
 .reward-bubble-item-visual svg {
   width: 100%;
@@ -1662,11 +1706,6 @@ header.app-header {
 .reward-svg-xp {
   color: #0f8e83;
   fill: #3dd4c6;
-}
-
-.reward-svg-gold {
-  color: #b45309;
-  fill: #fbbf24;
 }
 
 .reward-bubble-label {

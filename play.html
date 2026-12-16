@@ -85,10 +85,7 @@
 
         <!-- Money / Gold Pill (Clean counter) -->
         <div class="header-gold-pill" id="header-gold-pill" title="Moedas da Ilha">
-          <svg class="ui-icon icon-sm gold-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path>
-          </svg>
+          <img class="gold-icon-svg" src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="17" height="17" alt="">
           <span id="header-hero-gold" class="header-gold-amount">150</span>
         </div>
 
@@ -205,14 +202,20 @@
         <span class="save-cloud-label">Salvar</span>
       </button>
 
-      <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only) -->
-      <button id="btn-p2p-friends" class="action-btn" title="Jogar com Amigos (1/4)" aria-label="Jogar com Amigos" style="background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
+      <!-- Multiplayer P2P Friends Icon Button (Top-Right, Icon Only + Invite "+" badge) -->
+      <button id="btn-p2p-friends" class="action-btn" title="Convidar / Jogar com Amigos (1/4)" aria-label="Convidar e Jogar com Amigos" style="position: relative; background: var(--animal-primary-bg, #e6f9f6); border-color: var(--animal-primary, #19c8b9); color: var(--animal-primary-dark, #0f8e83);">
         <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
           <circle cx="9" cy="7" r="4"></circle>
           <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
           <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
         </svg>
+        <span class="p2p-friends-plus-badge" aria-hidden="true">
+          <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="6" y1="2" x2="6" y2="10"></line>
+            <line x1="2" y1="6" x2="10" y2="6"></line>
+          </svg>
+        </span>
       </button>
     </div>
   </header>
@@ -918,10 +921,7 @@
           <!-- Persistent Wallet/XP Pills in DIY Crafting Bench -->
           <div class="ac-wallet-pill-group header-wallet-group" id="diy-wallet-group">
             <div class="ac-wallet-pill mini" id="diy-wallet-coins-pill">
-              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 7v10M9 9h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"></path>
-              </svg>
+              <img class="ui-icon" src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="15" height="15" alt="">
               <span class="ac-wallet-label">Moedas:</span>
               <span class="ac-wallet-val" id="diy-wallet-gold">150</span>
             </div>
@@ -1012,6 +1012,11 @@
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
+        <div class="ac-wallet-pill mini pocket-wallet-coins">
+          <img src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="15" height="15" alt="">
+          <span>Moedas:</span>
+          <span class="ac-wallet-val" id="pocket-wallet-gold">150</span>
+        </div>
         <!-- Backpack Tab Navigation (Pills) -->
         <div class="backpack-tabs ac-pocket-tabs" id="backpack-tabs">
           <button class="backpack-tab active" data-tab="items">
@@ -1268,7 +1273,7 @@
                   <span id="lesson-xp-text">+100 XP</span>
                 </span>
                 <span id="lesson-reward-gold" class="codekit-badge reward-gold">
-                  <svg class="ui-icon" viewBox="0 0 24 24" width="15" height="15" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M9 9.5h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 0 0 3h6"></path></svg>
+                  <img src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="15" height="15" alt="">
                   <span id="lesson-gold-text">+50 Moedas</span>
                 </span>
               </div>
@@ -1888,10 +1893,7 @@
             <span id="new-item-xp">+100 XP</span>
           </div>
           <div class="header-gold-pill" style="padding: 4px 14px; font-size: 0.8rem;">
-            <svg class="ui-icon icon-sm gold-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 7v10M15 9.5a2.5 2.5 0 0 0-5 0c0 3 5 2 5 5a2.5 2.5 0 0 1-5 0"></path>
-            </svg>
+            <img class="gold-icon-svg" src="assets/ilha-lua/icones/moeda-da-ilha.svg" width="17" height="17" alt="">
             <span id="new-item-gold">+50 Moedas</span>
           </div>
         </div>

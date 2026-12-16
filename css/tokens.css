@@ -304,8 +304,8 @@ html, body {
 .app-body {
   width: 100vw;
   max-width: 100vw;
-  height: calc(100vh - 56px);
-  height: calc(100dvh - 56px);
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 

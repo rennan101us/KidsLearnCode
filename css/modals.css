@@ -1176,12 +1176,13 @@ body.expanded-map-open footer.status-bar {
   box-shadow: 0 1px 0 0 var(--animal-primary-dark, #0f8e83);
 }
 
-/* Header Gold Display (Discrete Gold Icon + Text next to Backpack) */
+/* Header Gold Display (Floating parchment pill over transparent header) */
 .header-gold-pill {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 4px 6px;
+  background: #fdfbf7;
+  border: 2px solid #c4b89e;
+  border-radius: 50px;
+  box-shadow: 0 3px 0 0 #c4b89e;
+  padding: 5px 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4422,7 +4423,12 @@ body.battle-mode-active #tutorial-guide-arrow,
 body.battle-mode-active #hud-lantern-btn,
 body.expanded-map-open #compass-hud-layer,
 body.expanded-map-open #tutorial-guide-arrow,
-body.expanded-map-open #hud-lantern-btn {
+body.expanded-map-open #hud-lantern-btn,
+body:has(#coding-modal[style*="flex"]) #compass-hud-layer,
+body:has(#coding-modal.active) #compass-hud-layer,
+body:has(#crafting-modal[style*="flex"]) #compass-hud-layer,
+body:has(#cromos-shop-modal[style*="flex"]) #compass-hud-layer,
+body:has(#character-creator-modal) #compass-hud-layer {
   display: none !important;
 }
 

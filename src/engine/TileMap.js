@@ -2285,6 +2285,9 @@ export class TileMap {
           }
           ctx.restore();
 
+          const moonX = destX + 96 * sxScale;
+          const moonY = destY + 62 * syScale;
+
           for (let si = 0; si < sockets.length; si++) {
             const sk = sockets[si];
             const isInserted = Boolean(sm?.hasInsertedCrystal?.(sk.id));
@@ -2295,23 +2298,64 @@ export class TileMap {
             if (isInserted) {
               insertedCount++;
               const bob = Math.sin(nowSec * 3.1 + si * 1.4) * 3.2 * syScale;
-              const pulse = 0.85 + 0.15 * Math.sin(nowSec * 4.2 + si);
-              // Radiant socket glow
-              const grad = ctx.createRadialGradient(cx, cy + bob - 4 * syScale, 2, cx, cy + bob - 4 * syScale, 22 * sxScale);
-              grad.addColorStop(0, sk.hi);
-              grad.addColorStop(0.45, sk.color + 'bb');
-              grad.addColorStop(1, sk.color + '00');
+              const pulse = 0.8 + 0.2 * Math.sin(nowSec * 4.2 + si * 1.1);
+              const gy = cy + bob - 5 * syScale;
+
+              // Feixe luminoso pulsante conectando o cristal encaixado diretamente à Lua do Altar
+              ctx.save();
+              ctx.globalCompositeOperation = 'lighter';
+              const beamGrad = ctx.createLinearGradient(cx, gy, moonX, moonY);
+              beamGrad.addColorStop(0, sk.color);
+              beamGrad.addColorStop(0.55, sk.hi);
+              beamGrad.addColorStop(1, '#fef9c3');
+
+              // Brilho externo suave do feixe
+              ctx.globalAlpha = 0.38 * pulse;
+              ctx.strokeStyle = beamGrad;
+              ctx.lineWidth = 8 * sxScale * pulse;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(cx, gy);
+              ctx.lineTo(moonX, moonY);
+              ctx.stroke();
+
+              // Núcleo luminoso nítido do feixe
               ctx.globalAlpha = 0.85 * pulse;
+              ctx.strokeStyle = sk.hi;
+              ctx.lineWidth = 2.6 * sxScale;
+              ctx.beginPath();
+              ctx.moveTo(cx, gy);
+              ctx.lineTo(moonX, moonY);
+              ctx.stroke();
+
+              // Faísca de energia viajando do cristal até a Lua
+              const travel = (nowSec * 0.75 + si * 0.25) % 1;
+              const sparkX = cx + (moonX - cx) * travel;
+              const sparkY = gy + (moonY - gy) * travel;
+              ctx.globalAlpha = Math.sin(travel * Math.PI) * 0.95;
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(sparkX, sparkY, 3.4 * sxScale, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Luz própria radiante e pulsante emitida pelo cristal encaixado
+              const glowR = 30 * sxScale * (0.9 + 0.16 * pulse);
+              const grad = ctx.createRadialGradient(cx, gy, 2, cx, gy, glowR);
+              grad.addColorStop(0, '#ffffff');
+              grad.addColorStop(0.28, sk.hi);
+              grad.addColorStop(0.6, sk.color + 'aa');
+              grad.addColorStop(1, sk.color + '00');
+              ctx.globalAlpha = 0.92 * pulse;
               ctx.fillStyle = grad;
               ctx.beginPath();
-              ctx.arc(cx, cy + bob - 4 * syScale, 22 * sxScale, 0, Math.PI * 2);
+              ctx.arc(cx, gy, glowR, 0, Math.PI * 2);
               ctx.fill();
+              ctx.restore();
 
               // Faceted floating crystal gem
               ctx.globalAlpha = 1;
               const cw = 9 * sxScale;
               const ch = 15 * syScale;
-              const gy = cy + bob - 5 * syScale;
               ctx.beginPath();
               ctx.moveTo(cx, gy - ch);
               ctx.lineTo(cx + cw, gy - ch * 0.15);
@@ -2342,6 +2386,24 @@ export class TileMap {
               ctx.ellipse(cx, cy + 4 * syScale, 12 * sxScale, 7 * syScale, 0, 0, Math.PI * 2);
               ctx.stroke();
             }
+          }
+
+          // Brilho pulsante na Lua do Altar que intensifica conforme os cristais se conectam (1/4 a 4/4)
+          if (insertedCount > 0) {
+            const moonPulse = 0.85 + 0.15 * Math.sin(nowSec * 3.6);
+            const moonPower = insertedCount / 4;
+            const moonR = (28 + 26 * moonPower) * sxScale * moonPulse;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const moonGrad = ctx.createRadialGradient(moonX, moonY, 3, moonX, moonY, moonR);
+            moonGrad.addColorStop(0, `rgba(255, 255, 240, ${(0.55 + 0.35 * moonPower).toFixed(3)})`);
+            moonGrad.addColorStop(0.45, `rgba(254, 240, 138, ${(0.28 + 0.25 * moonPower).toFixed(3)})`);
+            moonGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = moonGrad;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
 
           // When all 4 crystals are inserted, add a soft radiant Lunar Crescent aura!

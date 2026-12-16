@@ -36,7 +36,7 @@ export class EclipseWorldFX {
         const id = (typeof cell === 'object' && cell !== null) ? cell.tileId : cell;
         if (id === 'struct_lunar_altar') {
           const [tx, ty] = key.split(',').map(Number);
-          this.altarPos = { x: tx * ts + ts, y: ty * ts + ts * 0.6 };
+          this.altarPos = { x: tx * ts + ts * 1.5, y: ty * ts + ts * 1.5 };
           return this.altarPos;
         }
       }
@@ -79,11 +79,11 @@ export class EclipseWorldFX {
       this._renderTakunaSilhouette(ctx, altar.x, altar.y - 290);
     }
 
-    // 2. Aura do Eclipse / Lua Plena sobre o Santuário do Altar
+    // 2. Aura sutil do Eclipse / Lua Plena centralizada no Santuário do Altar (os 4 cristais reais + feixes são renderizados em TileMap.js)
     const eclipseIntensity = astraAwakened ? 0 : Math.max(0.08, 0.34 - insertedCount * 0.07);
-    const auraGrad = ctx.createRadialGradient(altar.x, altar.y - 10, 18, altar.x, altar.y - 10, 210);
+    const auraGrad = ctx.createRadialGradient(altar.x, altar.y - 16, 18, altar.x, altar.y - 16, 195);
     if (astraAwakened) {
-      auraGrad.addColorStop(0, 'rgba(224, 242, 254, 0.32)');
+      auraGrad.addColorStop(0, 'rgba(224, 242, 254, 0.30)');
       auraGrad.addColorStop(0.55, 'rgba(25, 200, 185, 0.14)');
       auraGrad.addColorStop(1, 'rgba(25, 200, 185, 0)');
     } else {
@@ -93,47 +93,8 @@ export class EclipseWorldFX {
     }
     ctx.fillStyle = auraGrad;
     ctx.beginPath();
-    ctx.arc(altar.x, altar.y - 10, 210, 0, Math.PI * 2);
+    ctx.arc(altar.x, altar.y - 16, 195, 0, Math.PI * 2);
     ctx.fill();
-
-    // 3. Os 4 Orbes de Cristal ao redor do Altar (acendem fisicamente conforme encaixados!)
-    orbs.forEach((orb, idx) => {
-      const bob = Math.sin(this.time * 2.4 + idx * 1.4) * 5;
-      const ox = altar.x + orb.dx;
-      const oy = altar.y + orb.dy + bob;
-
-      if (orb.inserted) {
-        // Feixe de luz ligando o cristal aceso ao centro do Altar
-        ctx.save();
-        ctx.strokeStyle = orb.glow;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.lineTo(altar.x, altar.y - 24);
-        ctx.stroke();
-        ctx.restore();
-
-        // Halo pulsante
-        const pulse = 18 + Math.sin(this.time * 4 + idx) * 3.5;
-        ctx.fillStyle = orb.glow;
-        ctx.beginPath();
-        ctx.arc(ox, oy, pulse, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Losango do cristal
-      ctx.beginPath();
-      ctx.moveTo(ox, oy - 13);
-      ctx.lineTo(ox + 9, oy);
-      ctx.lineTo(ox, oy + 13);
-      ctx.lineTo(ox - 9, oy);
-      ctx.closePath();
-      ctx.fillStyle = orb.inserted ? orb.color : 'rgba(148, 138, 120, 0.35)';
-      ctx.fill();
-      ctx.strokeStyle = orb.inserted ? '#fdfbf7' : 'rgba(122, 88, 62, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
 
     ctx.restore();
   }
