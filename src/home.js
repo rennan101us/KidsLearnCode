@@ -1087,13 +1087,21 @@ class HomePageController {
 
 function initHomeWhatsAppFab() {
   const fab = document.getElementById('home-whatsapp-fab');
+  const planos = document.getElementById('planos');
   const faq = document.getElementById('faq');
-  if (!fab || !faq) return;
+  const footer = document.querySelector('.home-footer');
+  if (!fab || (!planos && !faq)) return;
+
+  const isSectionVisible = (el) => {
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.top <= window.innerHeight * 0.85 && rect.bottom >= window.innerHeight * 0.15;
+  };
 
   const updateVisibility = () => {
-    const rect = faq.getBoundingClientRect();
-    const reachedFaq = rect.top <= window.innerHeight * 0.85;
-    fab.classList.toggle('is-visible', reachedFaq);
+    const inTargetSections = isSectionVisible(planos) || isSectionVisible(faq);
+    const footerInView = footer ? footer.getBoundingClientRect().top < window.innerHeight - 40 : false;
+    fab.classList.toggle('is-visible', inTargetSections && !footerInView);
   };
 
   updateVisibility();
