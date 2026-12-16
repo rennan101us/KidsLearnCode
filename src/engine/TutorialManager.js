@@ -568,6 +568,37 @@ export class TutorialManager {
     };
   }
 
+  getDragonSkillBarRect() {
+    const skillBar = document.getElementById('dragon-skill-bar');
+    if (!skillBar) return null;
+    const computed = window.getComputedStyle(skillBar);
+    if (computed.display === 'none' || computed.visibility === 'hidden' || parseFloat(computed.opacity) === 0) {
+      return null;
+    }
+    const rect = skillBar.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 ? rect : null;
+  }
+
+  getBottomAnchorRect(dock, mobileButton = null) {
+    const skillRect = this.getDragonSkillBarRect();
+    const dockRect = dock.visible ? dock.rect : null;
+
+    if (skillRect && dockRect) {
+      return {
+        left: Math.min(skillRect.left, dockRect.left),
+        right: Math.max(skillRect.right, dockRect.right),
+        top: dock.expanded ? dockRect.top : skillRect.top,
+        bottom: dock.expanded ? dockRect.bottom : skillRect.bottom,
+        width: Math.max(skillRect.right, dockRect.right) - Math.min(skillRect.left, dockRect.left),
+        height: (dock.expanded ? dockRect.bottom : skillRect.bottom) - (dock.expanded ? dockRect.top : skillRect.top)
+      };
+    }
+    if (skillRect) return skillRect;
+    if (dockRect) return dockRect;
+    if (mobileButton?.getClientRects().length) return mobileButton.getBoundingClientRect();
+    return null;
+  }
+
   updateSafeOverlayPositions() {
     const dock = this.getInventoryDockMetrics();
 
@@ -624,7 +655,7 @@ export class TutorialManager {
     if (!arrow || arrow.style.display === 'none' || this._isGlidingCompass) {
       // Ainda posiciona a lanterna mesmo se a bússola estiver oculta (ex: pós-jogo)
       if (lanternBtn && lanternBtn.style.display !== 'none') {
-        const anchor = dock.visible ? dock.rect : null;
+        const anchor = this.getBottomAnchorRect(dock);
         const gap = window.innerWidth <= 540 ? 8 : 12;
         const lw = lanternBtn.offsetWidth || 52;
         const lh = lanternBtn.offsetHeight || 52;
@@ -643,8 +674,7 @@ export class TutorialManager {
       return;
     }
 
-    const anchor = dock.visible ? dock.rect
-      : mobileButton?.getClientRects().length ? mobileButton.getBoundingClientRect() : null;
+    const anchor = this.getBottomAnchorRect(dock, mobileButton);
     const gap = window.innerWidth <= 540 ? 8 : 12;
 
     // Primeiro mede no tamanho normal

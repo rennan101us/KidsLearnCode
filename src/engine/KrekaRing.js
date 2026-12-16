@@ -1,5 +1,5 @@
-// Coordenadas em tiles do mapa oficial, no mar ao norte do Altar da Lua.
-export const ring = { x: 39.5, y: -52.5, rx: 6.6, ry: 5.1 };
+// Coordenadas em tiles do mapa oficial, em mar aberto mais ao norte do Altar da Lua.
+export const ring = { x: 39.5, y: -66.5, rx: 6.6, ry: 5.1 };
 export const vertices = Array.from({length:8}, (_,i) => {
   const angle = i * Math.PI / 4;
   return [Math.sin(angle), -Math.cos(angle)];
