@@ -128,10 +128,37 @@ function generateStampSvg(id, profile) {
   ].join('');
 }
 
+const EXTRA_HERO_STAMPS = {
+  hero_misty: {
+    name: 'Misty',
+    arcos: {
+      skin: 1,
+      hair: 1,
+      color: 1,
+      eyes: 2,
+      nose: 0,
+      cheek: 0,
+      mouth: 0,
+      glasses: 0,
+      top: 1,
+      bottom: 0,
+      shoe: 0,
+      hat: 3,
+      neckwear: 0,
+      bag: 2,
+      trousers: 0,
+      laces: 1,
+      waist: 0,
+      badge: 0,
+      wrists: 0,
+    },
+  },
+};
+
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 let count = 0;
-for (const [id, profile] of Object.entries(MASTER_NPC_CONFIGS)) {
+for (const [id, profile] of Object.entries({ ...MASTER_NPC_CONFIGS, ...EXTRA_HERO_STAMPS })) {
   if (!profile?.arcos) {
     throw new Error(`Missing Arcos profile for ${id}`);
   }

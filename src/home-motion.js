@@ -11,48 +11,50 @@
 import { soundFX } from './engine/SoundFX.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 
+const CLIP_VER = '2026c';
+
 const GAMEPLAY_SCENES = [
   {
     title: 'Explore a ilha',
-    desc: 'Caminhe pelas trilhas com seu dragão. Recolha madeira, pedras e outros materiais.',
+    desc: 'Caminhe pelas trilhas com a Misty e seu dragão. Recolha madeira, pedras e outros materiais.',
     mp4: 'assets/videos/clip-explore.mp4',
     webm: 'assets/videos/clip-explore.webm',
-    poster: 'assets/homepage/clip-explore.jpg'
+    poster: `assets/homepage/clip-explore.jpg?v=${CLIP_VER}`
   },
   {
     title: 'Construa na ilha',
-    desc: 'Abra a mochila e escolha onde colocar móveis, árvores e cercas.',
+    desc: 'Abra a mochila com o Koda e escolha onde colocar móveis, árvores e cercas.',
     mp4: 'assets/videos/clip-customize.mp4',
     webm: 'assets/videos/clip-customize.webm',
-    poster: 'assets/homepage/clip-customize.jpg'
+    poster: `assets/homepage/clip-customize.jpg?v=${CLIP_VER}`
   },
   {
     title: 'Converse com os moradores',
-    desc: 'Fale com Arquimedes e Bambu para receber dicas e descobrir novas missões.',
+    desc: 'Fale com Dr. Arquimedes, Mestre Casco e Bambu para receber dicas e descobrir novas missões.',
     mp4: 'assets/videos/clip-npc.mp4',
     webm: 'assets/videos/clip-npc.webm',
-    poster: 'assets/homepage/clip-npc.jpg'
+    poster: `assets/homepage/clip-npc.jpg?v=${CLIP_VER}`
   },
   {
     title: 'Resolva desafios em Lua',
-    desc: 'Encaixe blocos na mesa de montagem e execute o código para criar itens.',
+    desc: 'Encaixe blocos na mesa de montagem e execute o código Lua para criar itens reais na ilha.',
     mp4: 'assets/videos/clip-lua.mp4',
     webm: 'assets/videos/clip-lua.webm',
-    poster: 'assets/homepage/clip-lua.jpg'
+    poster: `assets/homepage/clip-lua.jpg?v=${CLIP_VER}`
   },
   {
     title: 'Voe com seu dragão',
-    desc: 'Monte no seu dragão e veja as praias e florestas do alto.',
+    desc: 'Monte na Astra e sobrevoe praias, florestas e o arquipélago inteiro do alto.',
     mp4: 'assets/videos/clip-dragon-fly.mp4',
     webm: 'assets/videos/clip-dragon-fly.webm',
-    poster: 'assets/homepage/clip-dragon-fly.jpg'
+    poster: `assets/homepage/clip-dragon-fly.jpg?v=${CLIP_VER}`
   },
   {
     title: 'Batalhe com dragões',
-    desc: 'Use as habilidades do seu dragão para enfrentar adversários.',
+    desc: 'Use as habilidades elétricas do Volt para enfrentar adversários na arena.',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
-    poster: 'assets/homepage/clip-dragon-battle.jpg'
+    poster: `assets/homepage/clip-dragon-battle.jpg?v=${CLIP_VER}`
   }
 ];
 
@@ -60,11 +62,11 @@ const ROSTER_CHARACTERS = [
   {
     id: 'hero',
     name: 'Seu Personagem na Ilha',
-    quote: '“Monte seu visual completo com cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
+    quote: '“Crie seu próprio aventureiro como a Misty ou o Koda: combine cabelos, expressões, roupas e veja seu avatar animado ganhar vida em cada passo pela Ilha Lua.”',
     mp4: 'assets/videos/clip-characters.mp4',
     webm: 'assets/videos/clip-characters.webm',
-    poster: 'assets/homepage/clip-characters.jpg?v=2026',
-    badgeImg: 'assets/characters/stamps/char_cat_witch_f.svg',
+    poster: `assets/homepage/clip-characters.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/characters/stamps/hero_misty.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Exploração', val: 95 },
       { label: 'Código Lua', val: 90 },
@@ -73,12 +75,12 @@ const ROSTER_CHARACTERS = [
   },
   {
     id: 'astra',
-    name: 'Astra, Dragão Mítico da Lua',
-    quote: '“Brilhando sob a luz lunar, Astra cruza o arquipélago com velocidade estelar e acompanha os guardiões nas missões mais épicas.”',
+    name: 'Astra (Takuna), Dragão Guardião da Lua',
+    quote: '“Conhecida nas lendas como Takuna, Astra brilha sob a luz lunar, cruza o arquipélago com velocidade estelar e acompanha os guardiões nas missões mais épicas.”',
     mp4: 'assets/videos/clip-dragon-fly.mp4',
     webm: 'assets/videos/clip-dragon-fly.webm',
-    poster: 'assets/homepage/clip-dragon-fly.jpg?v=2026',
-    badgeImg: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
+    poster: `assets/homepage/clip-dragon-fly.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/Dragon/stamps/dragon_mythic_lua.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Voo Estelar', val: 100 },
       { label: 'Poder Lunar', val: 98 },
@@ -86,89 +88,87 @@ const ROSTER_CHARACTERS = [
     ]
   },
   {
+    id: 'mestre_casco',
+    name: 'Mestre Casco',
+    quote: '“Guardião ancestral dos dragões da Ilha Lua. Ensina a construir incubadoras, ninhos acolhedores e despertar os ovos elementais com código Lua.”',
+    mp4: 'assets/videos/clip-mestre-casco.mp4',
+    webm: 'assets/videos/clip-mestre-casco.webm',
+    poster: `assets/homepage/clip-mestre-casco.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/characters/stamps/npc_turtle_elder.svg?v=${CLIP_VER}`,
+    stats: [
+      { label: 'Dragões', val: 100 },
+      { label: 'Sabedoria', val: 98 },
+      { label: 'Harmonia', val: 96 }
+    ]
+  },
+  {
     id: 'arquimedes',
     name: 'Dr. Arquimedes',
-    quote: '“Pelas penas da sabedoria! O Grão-Mestre guia os jovens exploradores pelos segredos da ilha e conecta cada missão aos mestres de Lua.”',
+    quote: '“Grão-Mestre da Academia da Ilha Lua. Guia os jovens exploradores pelos segredos do Grimório Lua, do fogo das fogueiras e das forças vulcânicas.”',
     mp4: 'assets/videos/clip-npc.mp4',
     webm: 'assets/videos/clip-npc.webm',
-    poster: 'assets/homepage/clip-npc.jpg?v=2026',
-    badgeImg: 'assets/characters/stamps/npc_owl_professor.svg',
+    poster: `assets/homepage/clip-npc.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/characters/stamps/npc_owl_professor.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Sabedoria', val: 100 },
-      { label: 'Missões', val: 95 },
-      { label: 'Carisma', val: 88 }
+      { label: 'Código Lua', val: 96 },
+      { label: 'Missões', val: 95 }
     ]
   },
   {
     id: 'volt',
-    name: 'Volt, Dragão das Tempestades',
-    quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas cintilantes nas batalhas entre dragões.”',
+    name: 'Volt, o Dragão do Trovão',
+    quote: '“Veloz pelos céus da ilha, Volt carrega o aventureiro sobre o oceano e dispara rajadas elétricas cintilantes nas batalhas entre dragões.”',
     mp4: 'assets/videos/clip-dragon-battle.mp4',
     webm: 'assets/videos/clip-dragon-battle.webm',
-    poster: 'assets/homepage/clip-dragon-battle.jpg?v=2026',
-    badgeImg: 'assets/Dragon/dragon_fly_storm/flying/dragon_flying_frame_1.svg',
-    animatedDragon: 'storm',
+    poster: `assets/homepage/clip-dragon-battle.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/Dragon/stamps/dragon_fly_storm.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Velocidade', val: 94 },
-      { label: 'Poder Aéreo', val: 98 },
-      { label: 'Habilidades', val: 92 }
-    ]
-  },
-  {
-    id: 'takuna',
-    name: 'Takuna, Guardião do Eclipse',
-    quote: '“O lendário guardião das ilhas elementais. Desvende os mistérios do Eclipse usando lógica Lua para restaurar a harmonia do arquipélago.”',
-    mp4: 'assets/videos/clip-explore.mp4',
-    webm: 'assets/videos/clip-explore.webm',
-    poster: 'assets/homepage/clip-explore.jpg?v=2026',
-    badgeImg: 'assets/Dragon/stamps/takuna_eclipse.svg',
-    stats: [
-      { label: 'Mistério', val: 100 },
-      { label: 'Força', val: 96 },
-      { label: 'Harmonia', val: 94 }
+      { label: 'Poder Elétrico', val: 98 },
+      { label: 'Batalha', val: 96 }
     ]
   },
   {
     id: 'bambu',
     name: 'Bambu, o Engenheiro',
-    quote: '“Transforme variáveis e comandos reais de Lua em móveis, pontes e invenções incríveis para deixar sua ilha ainda mais viva!”',
+    quote: '“Mestre construtor da vila! Ensina a transformar variáveis e comandos reais de Lua em móveis, cabanas e casas para deixar sua ilha ainda mais viva.”',
     mp4: 'assets/videos/clip-lua.mp4',
     webm: 'assets/videos/clip-lua.webm',
-    poster: 'assets/homepage/clip-lua.jpg?v=2026',
-    badgeImg: 'assets/characters/stamps/npc_monkey_builder.svg',
+    poster: `assets/homepage/clip-lua.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/characters/stamps/npc_monkey_builder.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Lógica Lua', val: 100 },
-      { label: 'Construção', val: 96 },
+      { label: 'Construção', val: 98 },
       { label: 'Didática', val: 100 }
     ]
   },
   {
-    id: 'zephyr',
-    name: 'Zephyr, Guardião dos Ventos',
-    quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa do alto.”',
+    id: 'zephyra',
+    name: 'Zephyra, o Dragão dos Ventos',
+    quote: '“Plana com suavidade sobre o arquipélago, ideal para descobrir novas ilhas, coletar recursos raros e explorar o mapa inteiro do alto.”',
     mp4: 'assets/videos/clip-zephyr.mp4',
     webm: 'assets/videos/clip-zephyr.webm',
-    poster: 'assets/homepage/clip-zephyr.jpg?v=2026',
-    badgeImg: 'assets/Dragon/dragon_fly_zephyr/flying/zephyr_flying_right_frame_1.svg',
-    animatedDragon: 'zephyr',
+    poster: `assets/homepage/clip-zephyr.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/Dragon/stamps/dragon_fly_zephyr.svg?v=${CLIP_VER}`,
     stats: [
       { label: 'Agilidade', val: 96 },
       { label: 'Altitude', val: 100 },
-      { label: 'Exploração', val: 94 }
+      { label: 'Exploração', val: 95 }
     ]
   },
   {
     id: 'ragnar',
     name: 'Ragnar, o Caçador',
-    quote: '“Sempre pronto para novas trilhas nas ilhas vulcânicas e florestas antigas, ajudando a construir equipamentos e superar desafios.”',
-    mp4: 'assets/videos/clip-customize.mp4',
-    webm: 'assets/videos/clip-customize.webm',
-    poster: 'assets/homepage/clip-customize.jpg?v=2026',
-    badgeImg: 'assets/characters/stamps/char_wolf_hunter_m.svg',
+    quote: '“Guardião da Floresta e rastreador experiente. Conhece cada trilha e minério raro da ilha, sempre pronto para desafiar aventureiros em campo.”',
+    mp4: 'assets/videos/clip-ragnar.mp4',
+    webm: 'assets/videos/clip-ragnar.webm',
+    poster: `assets/homepage/clip-ragnar.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/characters/stamps/char_wolf_hunter_m.svg?v=${CLIP_VER}`,
     stats: [
-      { label: 'Coragem', val: 98 },
-      { label: 'Aventura', val: 95 },
-      { label: 'Oficina', val: 90 }
+      { label: 'Rastreamento', val: 98 },
+      { label: 'Coragem', val: 96 },
+      { label: 'Exploração', val: 94 }
     ]
   }
 ];
@@ -195,7 +195,7 @@ function prefetchVideoClip(url) {
   const link = document.createElement('link');
   link.rel = 'prefetch';
   link.as = 'video';
-  link.href = `${url}?v=2026`;
+  link.href = `${url}?v=${CLIP_VER}`;
   document.head.appendChild(link);
 }
 
@@ -276,7 +276,7 @@ function initLoopingVideos() {
 }
 
 function setVideoSources(videoEl, mp4, webm, poster) {
-  const nextSrc = `${mp4}?v=2026`;
+  const nextSrc = `${mp4}?v=${CLIP_VER}`;
   const currentAttr = videoEl.getAttribute('data-active-src');
   if (currentAttr === nextSrc) {
     VISIBLE_VIDEOS.add(videoEl);
@@ -294,7 +294,7 @@ function setVideoSources(videoEl, mp4, webm, poster) {
   videoEl.addEventListener('error', () => {
     // Fallback to WebM if H.264 fails for any reason.
     if (webm && videoEl.src.includes('.mp4')) {
-      videoEl.src = `${webm}?v=2026`;
+      videoEl.src = `${webm}?v=${CLIP_VER}`;
       videoEl.load();
       safePlayVideo(videoEl);
     }
@@ -410,7 +410,7 @@ function initGameplayShowcase() {
   if (!videoEl || tabBtns.length === 0) return;
 
   let activeIdx = 0;
-  videoEl.setAttribute('data-active-src', `${GAMEPLAY_SCENES[0].mp4}?v=2026`);
+  videoEl.setAttribute('data-active-src', `${GAMEPLAY_SCENES[0].mp4}?v=${CLIP_VER}`);
 
   function renderScene(index) {
     activeIdx = (index + GAMEPLAY_SCENES.length) % GAMEPLAY_SCENES.length;
@@ -453,7 +453,7 @@ function initCharacterRoster() {
 
   if (!videoEl || railBtns.length === 0) return;
 
-  videoEl.setAttribute('data-active-src', `${ROSTER_CHARACTERS[0].mp4}?v=2026`);
+  videoEl.setAttribute('data-active-src', `${ROSTER_CHARACTERS[0].mp4}?v=${CLIP_VER}`);
 
   function renderChar(index) {
     const ch = ROSTER_CHARACTERS[index] || ROSTER_CHARACTERS[0];
