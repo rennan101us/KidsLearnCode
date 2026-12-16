@@ -46,6 +46,8 @@ export class StorageManager {
         request.onsuccess = (event) => {
           this.db = event.target.result;
           this.useFallback = false;
+          // Limpa backups antigos acumulados em map_backups para liberar espaço em disco (evita crescimento de GBs)
+          this.purgeLegacyBackups().catch(() => {});
           resolve(true);
         };
 
@@ -57,6 +59,20 @@ export class StorageManager {
       } catch (err) {
         console.warn('[StorageManager] Exceção ao inicializar IndexedDB:', err);
         this.useFallback = true;
+        resolve(false);
+      }
+    });
+  }
+
+  async purgeLegacyBackups() {
+    if (!this.db || !this.db.objectStoreNames.contains('map_backups')) return;
+    return new Promise((resolve) => {
+      try {
+        const tx = this.db.transaction(['map_backups'], 'readwrite');
+        tx.objectStore('map_backups').clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (_) {
         resolve(false);
       }
     });
@@ -97,18 +113,10 @@ export class StorageManager {
 
     return new Promise((resolve) => {
       try {
-        const tx = this.db.transaction(['game_save', 'map_backups'], 'readwrite');
+        const tx = this.db.transaction(['game_save'], 'readwrite');
         const store = tx.objectStore('game_save');
-        const backupStore = tx.objectStore('map_backups');
 
         store.put(saveData);
-
-        // Guarda snapshot no histórico (mantendo os últimos 10 backups)
-        backupStore.put({
-          timestamp: saveData.savedAt,
-          summary: `Save ${new Date(saveData.savedAt).toLocaleTimeString()}`,
-          data: saveData
-        });
 
         tx.oncomplete = () => {
           resolve({ success: true, storage: 'IndexedDB' });

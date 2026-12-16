@@ -15,8 +15,8 @@ export function playKrekaEpilogue(options) {
     ...options,
     title: 'Epílogo de Takuna',
     file: 'takuna-epilogue',
-    revision: '?rev=8',
-    captions: 'takuna-epilogue-pt-BR.vtt?rev=8',
+    revision: '?rev=31',
+    captions: 'takuna-epilogue-pt-BR.vtt?rev=31',
     loading: 'Carregando o epílogo…',
     resumeLabel: 'Continuar epílogo'
   });

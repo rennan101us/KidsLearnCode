@@ -298,20 +298,20 @@ export class OceanWhaleGuardian {
     const hasAstra = this._hasAstraUnlocked(game);
     const pages = hasAstra
       ? [
-          'Pequeno explorador! Mesmo com a Astra na sua equipe, as correntes do mar aberto ainda são fortes demais para nadar ou voar com outros dragões.',
-          'Trouxe você de volta em segurança para perto do cais! Monte na Astra para cruzar o oceano livremente e seguir até a Arena de Kreka sem que eu precise te resgatar.'
+          'Ei, pequeno explorador! As correntes do mar aberto ainda estão fortes demais para cruzar sem a Astra.',
+          'Te trouxe de volta pra perto do cais. Monte na Astra quando quiser voar livre até a arena de Kreka!'
         ]
       : [
-          'Pequeno explorador! Por conta do Takuna, as correntes e os ventos fora das ilhas estão muito perigosos para voar ou nadar sozinho.',
-          'Eu sempre vou te proteger e te trazer de volta em segurança para perto do cais da ilha quando você chegar ao limite do mar aberto!'
+          'Ei, pequeno explorador! As correntes lá fora estão agitadas demais pra nadar ou voar sozinho.',
+          'Sempre que você chegar longe demais no mar aberto, eu te trago de volta em segurança pra perto do cais.'
         ];
 
     if (!hasAstra) {
       if (!this.wasOuterBoundary && this.targetIsland && this.rescueReason) {
         const label = islandNames[this.targetIsland] || 'essa ilha';
-        pages.push(`A rota para a ${label} ainda está selada: ${this.rescueReason}. Quando estiver pronto, fale com o Barnabé no cais para viajar comigo!`);
+        pages.push(`Ainda não dá pra alcançar a ${label}: ${this.rescueReason} Quando estiver pronto, fale com o Barnabé no cais que eu te levo!`);
       } else {
-        pages.push('Sempre que quiser cruzar o oceano para outra ilha desbloqueada, converse com o Barnabé no cais — eu te levo em segurança!');
+        pages.push('Quando quiser visitar outra ilha, é só chamar o Barnabé no cais — eu te levo sem susto!');
       }
     }
 

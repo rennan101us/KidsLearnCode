@@ -362,6 +362,10 @@ export class AdminTestPanelModal {
     const uid = this.game.supabaseClient?.user?.id || this.game.supabaseClient?.user?.uid || null;
     const resetNonce = Date.now();
 
+    // 0. Bloqueia qualquer auto-save/pagehide antes do reload para não regravar o mapa sujo no IndexedDB
+    this.game._suspendAutoSave = true;
+    clearTimeout(this.game.saveTimeout);
+
     // 1. Limpa todas as flags de onboarding, tutorial, avatar, puzzles e save no localStorage
     try {
       if (uid) {
@@ -424,13 +428,18 @@ export class AdminTestPanelModal {
       this.game.player.clothingState = 'naked';
       this.game.player.customAvatarConfig = null;
     }
+    if (this.game.tileMap) {
+      this.game.tileMap.groundItems = [];
+    }
+    this.game.indoorSceneManager?.savedIndoorMaps?.clear?.();
     this.game.isFullLightActive = false;
 
-    // 3. Monta save limpo com resetNonce novo
+    // 3. Monta save limpo com resetNonce novo e map: null para restaurar o visual inicial oficial da ilha
     const freshSave = {
       userId: uid,
       resetNonce,
       savedAt: resetNonce,
+      map: null,
       player: {
         x: sp.x,
         y: sp.y,

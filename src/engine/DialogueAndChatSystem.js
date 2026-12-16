@@ -2,7 +2,7 @@
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAppearanceGenerator.js';
-import { getReactiveMasterGreeting, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
+import { getReactiveMasterGreeting, getMasterLessonPitch, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
 export class DialogueAndChatSystem {
@@ -861,10 +861,10 @@ export class DialogueAndChatSystem {
     if (storyManager && typeof storyManager.canInteractWithMaster === 'function' && blocklySystem) {
       const access = storyManager.canInteractWithMaster(npcData.id, blocklySystem, dragonManager);
       if (access && !access.allowed) {
-        const reqName = access.requiredMasterName || 'Bambu, o Engenheiro';
+        const reqName = access.requiredMasterName || 'Bambu';
+        const reqShort = reqName.split(',')[0];
         const lockedPages = [
-          access.reason || `Ainda não estamos prontos para trabalhar juntos! Procure primeiro ${reqName}.`,
-          `[Próximo Passo Recomendado: ${reqName}]\nSiga a seta guia na tela para concluir essa etapa e liberar novos desafios!`
+          access.reason || `Calma lá! Antes da gente começar, dá uma passada primeiro lá com ${reqShort}.`
         ];
 
         const lockedChoices = [];
@@ -887,7 +887,7 @@ export class DialogueAndChatSystem {
           });
         }
         lockedChoices.push({
-          label: `Entendido! Vou procurar ${reqName.split(',')[0]}`,
+          label: `Vou procurar ${reqShort}`,
           action: () => this.closeNPCDialogue()
         });
 
@@ -899,11 +899,8 @@ export class DialogueAndChatSystem {
     if (progress.isFinished) {
       // All missions for this NPC are completed
       const reactiveFinishedGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
-      const pages = [
-        reactiveFinishedGreeting || `Parabéns, grande arquiteto! Você completou todos os meus ${progress.totalCount} desafios de código na Ilha Lua!`,
-        `Todas as minhas receitas de mobília, ferramentas e estruturas estão permanentemente liberadas na sua Bancada de Criação DIY!`,
-        `Fique à vontade para explorar a ilha ou revisar seus desafios favoritos no Estúdio de Códigos a qualquer hora!`
-      ];
+      const finishedLine = reactiveFinishedGreeting || fullNpcData.masterDialogue || fullNpcData.greeting || 'Você já dominou tudo que eu tinha pra ensinar por aqui!';
+      const pages = [finishedLine];
 
       const choices = [];
       if (npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop) {
@@ -986,13 +983,13 @@ export class DialogueAndChatSystem {
         const celebration = HERO_POST_GAME_GREETINGS[npcData.id];
         if (storyManager?.krekaDefeated && celebration) pages.unshift(celebration);
 
-        // Luna reconhece a bússola de latão do barco que afundou no prólogo!
+        // Luna reconhece a bússola do barco que afundou no prólogo (sem spoiler de Kreka)
         if (npcData.id === 'char_cat_witch_f' && storyManager && !storyManager.compassOwnerFound) {
           storyManager.compassOwnerFound = true;
           this.game?.triggerAutoSave?.();
           pages = [
-            'Espere um segundo… essa bússola de latão ao lado da sua mochila! Ela é minha! Eu estava estudando o mapa estelar com ela no barco antes de a tempestade de Kreka afundar tudo!',
-            'Fico tão feliz que o Barnabé a tenha encontrado nos destroços! Pode ficar com ela — a agulha encantada escolheu guiar você até encerrar o Eclipse!',
+            'E-espera um segundo!! Essa bússola aí com você... ela é minha!! Eu tava olhando o mapa das estrelas no barco bem na hora em que aquela tempestade escura virou tudo!',
+            'Que alívio saber que o Barnabé achou ela! Pode ficar com você — meu coração lunar sente que o destino colocou ela nas suas mãos por um motivo!',
             ...pages
           ];
         }
@@ -1022,10 +1019,10 @@ export class DialogueAndChatSystem {
       }
 
       const reactiveGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
+      const lessonPitch = getMasterLessonPitch(lesson.id, lesson.description);
       const pages = [
-        reactiveGreeting || npcData.greeting || 'Olá, nobre aventureiro! Que bom ver você por aqui!',
-        `[Missão ${progress.completedCount + 1} de ${progress.totalCount}: ${lesson.title}]\n\n${lesson.description}`,
-        `Recompensa ao Concluir: ${lesson.unlockedAssetName}\nBônus de Criação: +${lesson.rewardXP} XP e +${lesson.rewardGold} Moedas da Ilha!`
+        reactiveGreeting || fullNpcData.greeting || npcData.greeting || 'Oi! Que bom ver você por aqui.',
+        lessonPitch
       ];
 
       const choices = [
@@ -1066,11 +1063,10 @@ export class DialogueAndChatSystem {
           }
         },
         {
-          label: 'Pedir Dica do Mentor',
+          label: 'Pedir uma dica',
           action: () => {
             const hintPages = [
-              `Dica de ${lesson.concept}:`,
-              `Arraste as peças na Mesa de Montagem para construir o script correto. Depois clique em "Executar & Fabricar"!`
+              `O segredo aqui é ${lesson.concept}. Encaixe os blocos na ordem certa na mesa e manda rodar pra testar!`
             ];
             this.startNPCDialogue(speakerMeta, hintPages, [
               {
@@ -1116,8 +1112,8 @@ export class DialogueAndChatSystem {
     const isPartyMember = dragonManager?.dragonParty?.some(d => d.id === dragonData.id);
 
     const pages = [
-      `Você encontrou ${dragonData.name} (Nível ${level})!`,
-      `Elemento: ${dragonData.element || 'Místico'}\nHabilidade: ${dragonData.fieldMove || 'Voo Mágico'}\n\n${dragonData.desc || 'Um nobre dragão companheiro que habita os recantos da Ilha Lua.'}`
+      `${dragonData.name} olha para você com curiosidade...`,
+      `${dragonData.desc || 'Um dragão sereno que habita os cantos escondidos da Ilha Lua.'}`
     ];
 
     const choices = [];

@@ -1848,8 +1848,8 @@ class RPGApplication {
 
           // Interação por clique em Bancos, Camas, Poços e Árvores (até 2.2 tiles de distância)
           if (clickedSolidCell && clickedSolidCell.tileId) {
-            const cRootX = clickedSolidCell.rootX ?? clickTx;
-            const cRootY = clickedSolidCell.rootY ?? clickTy;
+            const cRootX = (Number.isFinite(clickedSolidCell.rootX) && clickedSolidCell.isRoot !== 0) ? clickedSolidCell.rootX : clickTx;
+            const cRootY = (Number.isFinite(clickedSolidCell.rootY) && clickedSolidCell.isRoot !== 0) ? clickedSolidCell.rootY : clickTy;
             const distClick = Math.hypot(pCenterXMech - (clickTx * tsFerry + 32), pCenterYMech - (clickTy * tsFerry + 32));
             if (distClick <= tsFerry * 2.4 && this.tryInteractWithFurnitureOrNature(cRootX, cRootY, clickedSolidCell)) {
               return;
@@ -2173,6 +2173,9 @@ class RPGApplication {
           // 1. Check proximity to placed NPCs on TileMap ('characters' layer — precisa estar encostado)
           const nearbyNpc = this.findNearbyNPC(this.player.x, this.player.y, 72);
           if (nearbyNpc) {
+            if (nearbyNpc.entityRef) {
+              nearbyNpc.entityRef._eKeyPressFx = { startedAt: performance.now(), duration: 240 };
+            }
             this.interactWithNPC(nearbyNpc);
             return;
           }
@@ -2180,12 +2183,28 @@ class RPGApplication {
           // 2. Check proximity to placed dragon nests, incubators or eggs on TileMap
           const nearbyNest = this.findNearbyPlacedNest(this.player.x, this.player.y, 72);
           if (nearbyNest) {
+            this._mechanismKeyPressFx = {
+              cx: (nearbyNest.tx ?? Math.floor(this.player.x / 64)) * 64 + 32,
+              topY: (nearbyNest.ty ?? Math.floor(this.player.y / 64)) * 64 - 6,
+              targetKey: `nest_${nearbyNest.tx}_${nearbyNest.ty}`,
+              startedAt: performance.now(),
+              duration: 240
+            };
             this.interactWithPlacedNest(nearbyNest);
             return;
           }
 
           // 3b. World Structures: Indoor Doors/Caves, Cromos Shop, Barnabé Ferry & Lunar Altar
           if (this.tryInteractWithWorldStructure?.()) {
+            if (this._lastMechanismPromptBest) {
+              this._mechanismKeyPressFx = {
+                cx: this._lastMechanismPromptBest.cx,
+                topY: this._lastMechanismPromptBest.topY,
+                targetKey: this._lastMechanismPromptBest.targetKey,
+                startedAt: performance.now(),
+                duration: 240
+              };
+            }
             return;
           }
 
@@ -3108,6 +3127,7 @@ class RPGApplication {
   }
 
   triggerAutoSave(broadcastNow = true) {
+    if (this._suspendAutoSave) return;
     if (this.npcManager) {
       this.npcManager.syncFromTileMap(this.tileMap, this.mode === 'edit');
     }
@@ -3122,6 +3142,7 @@ class RPGApplication {
   }
 
   async saveGameToStorage(instant = false, broadcastMap = false, { syncCloud = false } = {}) {
+    if (this._suspendAutoSave) return { success: false, reason: 'resetting' };
     if (!this.isGameLoaded) return { success: false, reason: 'not_loaded' };
     // Após o logout, pagehide/visibilitychange não podem regravar o save local sem userId (isso fazia a conta voltar do zero).
     if (this.exitingToHome && !this._exitSaving) return { success: false, reason: 'exiting' };
@@ -3447,6 +3468,9 @@ class RPGApplication {
             if (isFreshCloudReset || !data || !localSameUser) {
               data = { ...cloudData, userId: currentUid, savedAt: cloudTime || Date.now() };
               if (isFreshCloudReset) {
+                data.map = null;
+                data.placedObjects = [];
+                data.indoorMaps = {};
                 if (this.tutorialManager) this.tutorialManager.completed = false;
                 if (this.luaDragonPuzzleManager) {
                   this.luaDragonPuzzleManager.solvedIds?.clear?.();
@@ -4353,8 +4377,13 @@ class RPGApplication {
     const targetCenterX = (tx + 0.5) * size;
     const targetCenterY = (ty + 0.5) * size;
 
+    const tileIdLower = String(tile?.id || tile?.tileId || tile?.assetId || '').toLowerCase();
+    const isBedTile = /(^prop_bed|_bed_|_bed$|^bed$|cama)/i.test(tileIdLower);
+    const isBoatTile = /(boat|ferry|barco|canoa|ship|raft)/i.test(tileIdLower);
+
     // 1. Regras estritas dentro da Casa/Tenda: apenas móveis de casa e dentro dos cômodos (nunca nas paredes ou na saída!)
     if (this.indoorSceneManager?.isIndoor) {
+      if (isBoatTile) return false; // Barcos só podem ser posicionados no mar
       if (!this.indoorSceneManager.activeSceneMeta?.allowBuilding) return false;
       if (!this.isItemAllowedIndoors(tile)) return false;
       if (this.indoorSceneManager.activeSceneMeta?.isDiorama) {
@@ -4363,6 +4392,9 @@ class RPGApplication {
         const ew = meta.exitWidth || 1;
         if (ty >= meta.exitTy && tx >= meta.exitTx && tx < meta.exitTx + ew) return false;
       }
+    } else {
+      // No chão externo da ilha: camas só podem ser posicionadas dentro da própria casa/tenda
+      if (isBedTile) return false;
     }
 
     // 2. Não pode ser no mesmo tile exato onde o jogador está pisando
@@ -4372,9 +4404,13 @@ class RPGApplication {
       return false;
     }
 
-    // 3. Não pode ser água profunda, magma ou vácuo sem terreno
-    const canCoverWater = tile?.id.startsWith('struct_bridge_') || tile?.isWater;
-    if (!canCoverWater && this.tileMap.isWaterAt(targetCenterX, targetCenterY, this.assetLoader)) {
+    // 3. Regras de água/mar, magma e vácuo sem terreno
+    const isWaterTarget = this.tileMap.isWaterAt(targetCenterX, targetCenterY, this.assetLoader);
+    if (isBoatTile) {
+      if (!isWaterTarget) return false; // Barcos SÓ podem ser posicionados na água/mar
+    }
+    const canCoverWater = tile?.id.startsWith('struct_bridge_') || tile?.isWater || isBoatTile;
+    if (!canCoverWater && isWaterTarget) {
       return false;
     }
     if (this.tileMap.isMagmaAt(targetCenterX, targetCenterY, this.assetLoader)) {
@@ -8058,7 +8094,9 @@ class RPGApplication {
         }
 
         // 6. Bancos (sentar), Camas (deitar), Poços (pescar) e Árvores (balançar para frutas)
-        if (this.tryInteractWithFurnitureOrNature(cell.rootX ?? tx, cell.rootY ?? ty, cell)) {
+        const safeRootX = (Number.isFinite(cell.rootX) && cell.isRoot !== 0) ? cell.rootX : tx;
+        const safeRootY = (Number.isFinite(cell.rootY) && cell.isRoot !== 0) ? cell.rootY : ty;
+        if (this.tryInteractWithFurnitureOrNature(safeRootX, safeRootY, cell)) {
           return true;
         }
 
@@ -8603,14 +8641,15 @@ class RPGApplication {
         const ty = pty + dy;
         const cell = this.tileMap.getTile('solid', tx, ty);
         if (!cell || !cell.tileId) continue;
-        const rootX = cell.rootX ?? tx;
-        const rootY = cell.rootY ?? ty;
+        const rootX = Number.isFinite(cell.rootX) && cell.isRoot !== 0 ? cell.rootX : tx;
+        const rootY = Number.isFinite(cell.rootY) && cell.isRoot !== 0 ? cell.rootY : ty;
         const rk = `${rootX},${rootY}`;
         if (seenRoots.has(rk)) continue;
         seenRoots.add(rk);
 
         const root = this.tileMap.getTile('solid', rootX, rootY) || cell;
         const tid = String(root.tileId || '');
+        const tidLower = tid.toLowerCase();
 
         let isInteractive = false;
         let w = 1, h = 1;
@@ -8623,6 +8662,14 @@ class RPGApplication {
         else if (tid === 'struct_eternal_ice_wall') { isInteractive = true; }
         else if ((tid === 'struct_treasure_chest_rare' || tid === 'chest') && !root.opened) { isInteractive = true; }
         else if (tid === 'struct_cave_glacial' || tid === 'struct_cave_volcanic' || tid === 'struct_cave_storm') { isInteractive = true; w = 2; h = 2; }
+        else if (!this.player.restPose && (tidLower.includes('bench') || tidLower.includes('sofa') || tidLower.includes('chair') || tidLower.includes('banco') || tidLower.includes('bed') || tidLower.includes('cama') || tidLower.includes('well'))) {
+          isInteractive = true;
+          const meta = this.assetLoader?.getTileMetadata?.(root.tileId);
+          const rot = root.rotation || 0;
+          const isRot90 = (rot === 90 || rot === 270);
+          w = (isRot90 ? meta?.gridH : meta?.gridW) || (tidLower.includes('bench') || tidLower.includes('sofa') ? 2 : 1);
+          h = (isRot90 ? meta?.gridW : meta?.gridH) || (tidLower.includes('bed') || tidLower.includes('cama') ? 2 : 1);
+        }
 
         if (!isInteractive) continue;
 
@@ -8638,48 +8685,95 @@ class RPGApplication {
           best = {
             dist,
             cx: minX + (w * ts) / 2,
-            topY: minY - 6
+            topY: minY - 6,
+            targetKey: rk
           };
         }
       }
     }
 
-    if (!best) return;
+    this._lastMechanismPromptBest = best;
 
-    const bob = Math.sin(performance.now() * 0.006) * 3.5;
-    const bx = best.cx;
-    const by = best.topY - 16 + bob;
-    const bw = 30;
-    const bh = 30;
+    const nowMs = performance.now();
+    const pressFx = this._mechanismKeyPressFx;
+    const isPressAnimating = Boolean(pressFx && (nowMs - pressFx.startedAt) < pressFx.duration);
+    const isSuppressedForBest = Boolean(
+      best && pressFx && pressFx.targetKey === best.targetKey && (nowMs - pressFx.startedAt) < (pressFx.duration + 450)
+    );
+
+    if (!isPressAnimating && (!best || isSuppressedForBest)) return;
+
+    const targetPos = isPressAnimating ? pressFx : best;
+    let pressOffset = 0;
+    let baseDepth = 4;
+    let alpha = 1;
+    let scale = 1;
+    let faceFill = '#fdfbf7';
+
+    if (isPressAnimating) {
+      const progress = Math.min(1, (nowMs - pressFx.startedAt) / pressFx.duration);
+      if (progress < 0.45) {
+        const p = progress / 0.45;
+        pressOffset = 3.5 * p;
+        baseDepth = 4 - 3.5 * p;
+        scale = 1 - 0.08 * p;
+        faceFill = '#e6f9f6';
+      } else {
+        const p = (progress - 0.45) / 0.55;
+        pressOffset = 3.5;
+        baseDepth = 0.5;
+        scale = 0.92 - 0.12 * p;
+        alpha = Math.max(0, 1 - p);
+        faceFill = '#e6f9f6';
+      }
+    }
+
+    const bob = isPressAnimating ? 0 : Math.sin(nowMs * 0.006) * 3;
+    const bx = targetPos.cx;
+    const by = targetPos.topY - 16 + bob;
+    const keySize = 28;
+    const radius = 6;
+    const half = keySize / 2;
 
     ctx.save();
-    // 3D solid base shadow (Animal Island UI pill style)
-    ctx.fillStyle = '#5c3c26';
+    ctx.globalAlpha = alpha;
+    ctx.translate(bx, by);
+    ctx.scale(scale, scale);
+
+    // Sombra suave sob a tecla
+    ctx.fillStyle = 'rgba(92, 60, 38, 0.24)';
     ctx.beginPath();
-    ctx.roundRect(bx - bw / 2, by - bh / 2 + 4, bw, bh, 12);
+    ctx.roundRect(-half, -half + pressOffset + baseDepth + 1.5, keySize, keySize, radius);
     ctx.fill();
 
-    // Warm parchment keycap body
-    ctx.fillStyle = '#fdfbf7';
-    ctx.strokeStyle = '#7a583e';
-    ctx.lineWidth = 2.5;
+    // Base 3D sólida de tecla quadrada
+    ctx.fillStyle = '#5c3c26';
     ctx.beginPath();
-    ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12);
+    ctx.roundRect(-half, -half + pressOffset + baseDepth, keySize, keySize, radius);
+    ctx.fill();
+
+    // Face quadrada de tecla de teclado
+    ctx.fillStyle = faceFill;
+    ctx.strokeStyle = '#7a583e';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-half, -half + pressOffset, keySize, keySize, radius);
     ctx.fill();
     ctx.stroke();
 
-    // Mint-teal top accent dot
-    ctx.fillStyle = '#19c8b9';
+    // Realce interno superior de keycap
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(bx, by - bh / 2 + 2, 3.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.roundRect(-half + 2.5, -half + pressOffset + 2, keySize - 5, keySize - 5, Math.max(2, radius - 2));
+    ctx.stroke();
 
-    // Bold "E" key label in earth-brown
+    // Letra "E" centralizada
     ctx.fillStyle = '#794f27';
-    ctx.font = '900 15px Nunito, Outfit, sans-serif';
+    ctx.font = '900 14.5px "JetBrains Mono", "Nunito", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('E', bx, by + 1);
+    ctx.fillText('E', 0, pressOffset + 0.5);
     ctx.restore();
   }
 
@@ -9040,6 +9134,7 @@ class RPGApplication {
 
   tryInteractWithFurnitureOrNature(rootX, rootY, cell) {
     if (!cell || !cell.tileId || !this.player || !this.tileMap) return false;
+    if (!Number.isFinite(rootX) || !Number.isFinite(rootY)) return false;
     const tid = String(cell.tileId).toLowerCase();
     const ts = this.tileMap.tileSize || 64;
     const now = Date.now();
@@ -10127,10 +10222,10 @@ class RPGApplication {
       const npcName = npc.name || 'Morador';
       this.dialogueSystem?.addSpeechBubble?.(
         npc.id,
-        'Ei! Vá se vestir decentemente lá no Empório do Cromos antes de conversarmos!',
+        'Opa! Passa lá no Empório do Cromos pra se vestir antes da gente conversar!',
         { x: npc.x ?? this.player.x, y: npc.y ?? this.player.y }
       );
-      this.showToast(`${npcName}: "Vá se vestir decentemente lá no Empório do Cromos!"`, 4200);
+      this.showToast(`${npcName}: "Passa lá no Empório do Cromos pra se vestir primeiro!"`, 4200);
       return;
     }
 
@@ -10185,36 +10280,51 @@ class RPGApplication {
     this.player.isDialogueActive = true;
     this.player.resetKeys();
     this.activeDialogueNPC = npc;
-    this.dialogueSystem.openNpcConversation(npc, this.blocklySystem, {
-      storyManager: this.storyManager,
-      dragonManager: this.dragonManager,
-      sideQuestResult,
-      onOpenLesson: (lessonId) => {
-        this.openCodingChallengeModal(lessonId);
-      },
-      onOpenCrafting: () => {
-        if (this.openCraftingModal) {
-          this.openCraftingModal();
-        }
-      },
-      onOpenFerry: () => {
-        if (this.openFerryPortMenu) {
-          this.openFerryPortMenu();
-        }
-      },
-      onOpenShop: () => {
-        this.cromosShop?.open('outfits');
-      },
-      onOpenFarmLua: () => {
-        this.farmLuaAutomationUI?.open();
-      },
-      onOpenGrimoire: () => {
-        this.luaGrimoireModal?.open();
-      },
-      onChallengeBattle: (npcData) => {
-        this.startHeroNpcBattleFromDialogue(npcData);
+
+    const openConversationNow = () => {
+      if (npc.entityRef) {
+        npc.x = npc.entityRef.x;
+        npc.y = npc.entityRef.y;
+        npc.worldX = npc.entityRef.x;
+        npc.worldY = npc.entityRef.y;
       }
-    });
+      this.dialogueSystem.openNpcConversation(npc, this.blocklySystem, {
+        storyManager: this.storyManager,
+        dragonManager: this.dragonManager,
+        sideQuestResult,
+        onOpenLesson: (lessonId) => {
+          this.openCodingChallengeModal(lessonId);
+        },
+        onOpenCrafting: () => {
+          if (this.openCraftingModal) {
+            this.openCraftingModal();
+          }
+        },
+        onOpenFerry: () => {
+          if (this.openFerryPortMenu) {
+            this.openFerryPortMenu();
+          }
+        },
+        onOpenShop: () => {
+          this.cromosShop?.open('outfits');
+        },
+        onOpenFarmLua: () => {
+          this.farmLuaAutomationUI?.open();
+        },
+        onOpenGrimoire: () => {
+          this.luaGrimoireModal?.open();
+        },
+        onChallengeBattle: (npcData) => {
+          this.startHeroNpcBattleFromDialogue(npcData);
+        }
+      });
+    };
+
+    if (npc.entityRef && this.npcManager?.walkNpcToPlayer) {
+      this.npcManager.walkNpcToPlayer(npc.entityRef, this.player, openConversationNow, { stopDistance: 70, maxDuration: 3.5 });
+    } else {
+      openConversationNow();
+    }
   }
 
   isHealingBattleItem(item) {
@@ -12195,29 +12305,7 @@ class RPGApplication {
         }
 
         if (nearestNpc) {
-          if (beatId === 'prologue_eclipse') {
-            if (typeof nearestNpc.homeX === 'number' && typeof nearestNpc.homeY === 'number') {
-              nearestNpc.x = nearestNpc.homeX;
-              nearestNpc.y = nearestNpc.homeY;
-            }
-            nearestNpc.state = 'talking';
-            nearestNpc.targetX = nearestNpc.x;
-            nearestNpc.targetY = nearestNpc.y;
-            nearestNpc.direction = this.npcManager.getDirectionTowards(
-              nearestNpc.x,
-              nearestNpc.y,
-              this.player.x,
-              this.player.y
-            );
-            this.player.direction = this.npcManager.getDirectionTowards(
-              this.player.x,
-              this.player.y,
-              nearestNpc.x,
-              nearestNpc.y
-            );
-            nearestDist = Math.hypot(nearestNpc.x - this.player.x, nearestNpc.y - this.player.y);
-          }
-
+          nearestDist = Math.hypot(nearestNpc.x - this.player.x, nearestNpc.y - this.player.y);
           if (beatId === 'prologue_eclipse' || nearestDist <= 520) {
             anchorNpc = {
               id: nearestNpc.id || beat.speakerId,
@@ -12231,11 +12319,30 @@ class RPGApplication {
         }
       }
 
-      this.dialogueSystem.playStoryBeat(beat, () => {
-        if (this.player) this.player.isDialogueActive = false;
-        this.triggerAutoSave?.();
-        onComplete?.();
-      }, anchorNpc);
+      const startBeatDialogue = () => {
+        if (anchorNpc?.entityRef) {
+          anchorNpc.worldX = anchorNpc.entityRef.x;
+          anchorNpc.worldY = anchorNpc.entityRef.y;
+        }
+        this.dialogueSystem.playStoryBeat(beat, () => {
+          if (this.player) this.player.isDialogueActive = false;
+          this.triggerAutoSave?.();
+          onComplete?.();
+        }, anchorNpc);
+      };
+
+      if (anchorNpc?.entityRef && this.npcManager?.walkNpcToPlayer) {
+        if (this.player) {
+          this.player.isDialogueActive = true;
+          this.player.resetKeys?.();
+        }
+        this.npcManager.walkNpcToPlayer(anchorNpc.entityRef, this.player, startBeatDialogue, {
+          stopDistance: 72,
+          maxDuration: 4.5
+        });
+      } else {
+        startBeatDialogue();
+      }
       return true;
     };
 

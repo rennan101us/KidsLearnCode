@@ -246,17 +246,79 @@ export class NPCManager {
 
     for (const [, npc] of this.entities) {
       if (npc.inBattle) continue;
-      // Culling de animação e IA: pausa NPCs fora da tela (+4 tiles), exceto se estiver em diálogo
-      if (activeBounds && npc.state !== 'talking') {
+      // Culling de animação e IA: pausa NPCs fora da tela (+4 tiles), exceto se estiver em diálogo ou se aproximando
+      if (activeBounds && npc.state !== 'talking' && npc.state !== 'approaching') {
         if (npc.x < activeBounds.minX || npc.x > activeBounds.maxX || npc.y < activeBounds.minY || npc.y > activeBounds.maxY) {
           continue;
         }
       }
 
-      if (npc.state === 'wander' || npc.state === 'evade') {
+      if (npc.state === 'wander' || npc.state === 'evade' || npc.state === 'approaching') {
         npc.animTimer += dt * (npc.speed / 45);
       } else {
         npc.animTimer += dt;
+      }
+
+      // 0. Aproximação voluntária para conversar com o protagonista (velocidade normal)
+      if (npc.state === 'approaching') {
+        const target = npc._approachTarget || player;
+        const stopDist = npc._approachStopDist ?? 72;
+        npc._approachTimer = (npc._approachTimer ?? 3.5) - dt;
+
+        if (!target) {
+          const cb = npc._approachOnArrived;
+          npc._approachOnArrived = null;
+          npc._approachTarget = null;
+          npc.state = 'talking';
+          if (cb) cb();
+          continue;
+        }
+
+        const dx = target.x - npc.x;
+        const dy = target.y - npc.y;
+        const dist = Math.hypot(dx, dy);
+
+        const finishApproach = () => {
+          npc.state = 'talking';
+          npc.targetX = npc.x;
+          npc.targetY = npc.y;
+          npc.direction = this.getDirectionTowards(npc.x, npc.y, target.x, target.y, npc.direction);
+          if (target) {
+            target.direction = this.getDirectionTowards(target.x, target.y, npc.x, npc.y, target.direction);
+          }
+          const cb = npc._approachOnArrived;
+          npc._approachOnArrived = null;
+          npc._approachTarget = null;
+          if (cb) cb();
+        };
+
+        if (dist <= stopDist || npc._approachTimer <= 0) {
+          finishApproach();
+          continue;
+        }
+
+        const stepDist = npc.speed * dt;
+        const moveDist = Math.min(stepDist, Math.max(0, dist - stopDist + 2));
+        const nx = npc.x + (dx / dist) * moveDist;
+        const ny = npc.y + (dy / dist) * moveDist;
+        npc.direction = this.getDirectionTowards(npc.x, npc.y, target.x, target.y, npc.direction);
+
+        if (!this.checkTerrainCollision(npc, nx, ny, tileMap)) {
+          npc.x = nx;
+          npc.y = ny;
+        } else {
+          // Deslize suave em um eixo se uma quina bloquear a diagonal
+          const slideX = Math.abs(dx) > 1 ? npc.x + Math.sign(dx) * moveDist : npc.x;
+          const slideY = Math.abs(dy) > 1 ? npc.y + Math.sign(dy) * moveDist : npc.y;
+          if (slideX !== npc.x && !this.checkTerrainCollision(npc, slideX, npc.y, tileMap)) {
+            npc.x = slideX;
+          } else if (slideY !== npc.y && !this.checkTerrainCollision(npc, npc.x, slideY, tileMap)) {
+            npc.y = slideY;
+          } else {
+            finishApproach();
+          }
+        }
+        continue;
       }
 
       // 1. Tratamento de Diálogo Ativo
@@ -638,6 +700,34 @@ export class NPCManager {
   }
 
   /**
+   * Faz o NPC caminhar em velocidade normal até ficar perto do protagonista antes de abrir o diálogo.
+   */
+  walkNpcToPlayer(npcEntity, player, onArrived, { stopDistance = 72, maxDuration = 4.0 } = {}) {
+    if (!npcEntity || !player) {
+      if (onArrived) onArrived();
+      return;
+    }
+    const dist = Math.hypot(npcEntity.x - player.x, npcEntity.y - player.y);
+    if (dist <= stopDistance + 10) {
+      npcEntity.state = 'talking';
+      npcEntity.targetX = npcEntity.x;
+      npcEntity.targetY = npcEntity.y;
+      npcEntity.direction = this.getDirectionTowards(npcEntity.x, npcEntity.y, player.x, player.y, npcEntity.direction);
+      player.direction = this.getDirectionTowards(player.x, player.y, npcEntity.x, npcEntity.y, player.direction);
+      if (onArrived) onArrived();
+      return;
+    }
+
+    npcEntity.state = 'approaching';
+    npcEntity._approachTarget = player;
+    npcEntity._approachStopDist = stopDistance;
+    npcEntity._approachTimer = maxDuration;
+    npcEntity._approachOnArrived = onArrived;
+    npcEntity.direction = this.getDirectionTowards(npcEntity.x, npcEntity.y, player.x, player.y, npcEntity.direction);
+    player.direction = this.getDirectionTowards(player.x, player.y, npcEntity.x, npcEntity.y, player.direction);
+  }
+
+  /**
    * Retorna todas as entidades para serem incluídas na ordenação de profundidade (Y-Sort).
    */
   getEntities() {
@@ -652,7 +742,7 @@ export class NPCManager {
     const avatarScale = 0.38;
     const targetX = npc.x + 32;
     const targetY = npc.y + 60 - (265 * avatarScale);
-    const animState = (npc.state === 'wander' || npc.state === 'evade') ? 'walk' : 'idle';
+    const animState = (npc.state === 'wander' || npc.state === 'evade' || npc.state === 'approaching') ? 'walk' : 'idle';
 
     // 0. Sombra suave nos pés (omitida em reflexos)
     if (!isReflection) {
@@ -759,55 +849,92 @@ export class NPCManager {
         ctx.fillText('!', questX, questY);
       }
 
-      // Prompt de Tecla [E] Flutuante (100% fisicamente atrelado ao NPC vivo)
-      if (isPlayerNearby) {
-        const bob = Math.sin(performance.now() / 160) * 2.5;
-        const promptX = hasQuest ? (npc.x + 32 + 14) : (npc.x + 32);
-        const promptY = badgeY - 15 + bob;
-        const btnSize = 22;
-        const bx = promptX - btnSize / 2;
-        const by = promptY - btnSize / 2;
+      // Prompt de Tecla [E] Flutuante em formato de tecla quadrada de teclado (com animação de clique)
+      const nowMs = performance.now();
+      const pressFx = npc._eKeyPressFx;
+      const isPressAnimating = Boolean(pressFx && (nowMs - pressFx.startedAt) < pressFx.duration);
+      const isSuppressingPrompt = Boolean(
+        npc.state === 'talking' ||
+        npc.state === 'approaching' ||
+        (pressFx && (nowMs - pressFx.startedAt) < (pressFx.duration + 450))
+      );
 
-        // Shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      if (isPressAnimating || (isPlayerNearby && !isSuppressingPrompt)) {
+        let pressProgress = 0;
+        let alpha = 1;
+        let scale = 1;
+        let pressOffset = 0;
+        let baseDepth = 3.5;
+        let faceFill = '#fdfbf7';
+
+        if (isPressAnimating) {
+          pressProgress = Math.min(1, (nowMs - pressFx.startedAt) / pressFx.duration);
+          if (pressProgress < 0.45) {
+            const p = pressProgress / 0.45;
+            pressOffset = 3 * p;
+            baseDepth = 3.5 - 3 * p;
+            scale = 1 - 0.08 * p;
+            faceFill = '#e6f9f6';
+          } else {
+            const p = (pressProgress - 0.45) / 0.55;
+            pressOffset = 3;
+            baseDepth = 0.5;
+            scale = 0.92 - 0.12 * p;
+            alpha = Math.max(0, 1 - p);
+            faceFill = '#e6f9f6';
+          }
+        }
+
+        const bob = isPressAnimating ? 0 : Math.sin(nowMs / 170) * 2.2;
+        const promptX = hasQuest ? (npc.x + 32 + 15) : (npc.x + 32);
+        const promptY = badgeY - 16 + bob;
+        const keySize = 24;
+        const radius = 5;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(promptX, promptY);
+        ctx.scale(scale, scale);
+
+        const half = keySize / 2;
+        const bx = -half;
+        const by = -half + pressOffset;
+
+        // Sombra suave sob a tecla
+        ctx.fillStyle = 'rgba(92, 60, 38, 0.24)';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by + 2.5, btnSize, btnSize, 11);
-        else ctx.rect(bx, by + 2.5, btnSize, btnSize);
+        ctx.roundRect(bx, by + baseDepth + 1.5, keySize, keySize, radius);
         ctx.fill();
 
-        // 3D edge
-        ctx.fillStyle = '#0f766e';
+        // Base 3D da tecla (espessura inferior de tecla de teclado)
+        ctx.fillStyle = '#0f8e83';
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by + 1.8, btnSize, btnSize, 11);
-        else ctx.rect(bx, by + 1.8, btnSize, btnSize);
+        ctx.roundRect(bx, by + baseDepth, keySize, keySize, radius);
         ctx.fill();
 
-        // Button face
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, by, btnSize, btnSize, 11);
-        else ctx.rect(bx, by, btnSize, btnSize);
-        ctx.fill();
-
-        // Border mint
+        // Face superior quadrada da tecla
+        ctx.fillStyle = faceFill;
         ctx.strokeStyle = '#19c8b9';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, keySize, keySize, radius);
+        ctx.fill();
         ctx.stroke();
 
-        // Indicator notch pointing down
-        ctx.fillStyle = '#19c8b9';
+        // Realce interno superior de keycap
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(promptX - 3.5, by + btnSize - 0.5);
-        ctx.lineTo(promptX, by + btnSize + 3);
-        ctx.lineTo(promptX + 3.5, by + btnSize - 0.5);
-        ctx.fill();
+        ctx.roundRect(bx + 2, by + 1.5, keySize - 4, keySize - 4, Math.max(2, radius - 2));
+        ctx.stroke();
 
-        // Text 'E'
-        ctx.fillStyle = '#0f766e';
-        ctx.font = '900 11.5px "JetBrains Mono", "Outfit", sans-serif';
+        // Letra 'E' centralizada
+        ctx.fillStyle = '#794f27';
+        ctx.font = '900 12.5px "JetBrains Mono", "Nunito", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('E', promptX, promptY);
+        ctx.fillText('E', 0, pressOffset + 0.5);
+        ctx.restore();
       }
 
       ctx.restore();

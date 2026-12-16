@@ -7,14 +7,14 @@ import { musicManager } from './MusicManager.js';
  * Apenas Heróis participam de batalhas de NPC; artesãos/moradores permanecem pacíficos.
  */
 export const HERO_DRAGON_LOADOUTS = {
-  char_wolf_hunter_m: { dragonId: 'dragon_land_boulder', level: 8, title: 'Guardião da Floresta', intro: 'Mostre a força do seu dragão na arena!', defeatLine: 'Impressionante! Seu vínculo com seu dragão é digno de um verdadeiro mestre.' },
-  char_wolf_hunter_f: { dragonId: 'dragon_land_forest', level: 8, title: 'Rastreadora Selvagem', intro: 'A natureza não perdoa hesitação. Prepare-se!', defeatLine: 'Excelente combate! Você lutou com muita agilidade.' },
-  char_bat_vampire_m: { dragonId: 'dragon_water_abyss', level: 12, title: 'Guardião das Sombras', intro: 'As sombras da ilha vão testar seus reflexos!', defeatLine: 'Hmph... Você superou a escuridão. Muito bem.' },
-  char_bat_vampire_f: { dragonId: 'dragon_water_frost', level: 12, title: 'Dama da Meia-Noite', intro: 'Vamos ver se você resiste ao frio absoluto!', defeatLine: 'Um duelo fascinante. Seu dragão aqueceu esta batalha.' },
-  char_eagle_archer_m: { dragonId: 'dragon_fly_zephyr', level: 10, title: 'Vigia dos Ventos', intro: 'Ninguém escapa dos ventos cortantes de Zephyra!', defeatLine: 'Velocidade admirável! Os ventos estão ao seu favor.' },
-  char_eagle_archer_f: { dragonId: 'dragon_fly_storm', level: 11, title: 'Vigia das Alturas', intro: 'Trovões vão cair sobre esta arena!', defeatLine: 'Você desviou da tempestade com maestria!' },
-  char_cat_mage_m: { dragonId: 'dragon_fly_solar', level: 14, title: 'Arcanista Solar', intro: 'A luz dos astros vai julgar sua estratégia!', defeatLine: 'Brilhante! Sua tática superou a minha magia.' },
-  char_cat_witch_f: { dragonId: 'dragon_mythic_lua', level: 15, title: 'Mística Lunar', intro: 'A Ilha Lua exige coragem. Vamos duelar!', defeatLine: 'A lua sorri para você hoje. Vitória merecida!' }
+  char_wolf_hunter_m: { dragonId: 'dragon_land_boulder', level: 8, title: 'Guardião da Floresta', intro: 'Vamos ver se o seu dragão aguenta o ritmo da mata!', defeatLine: 'Firme do começo ao fim. Vocês dois formam uma baita dupla.' },
+  char_wolf_hunter_f: { dragonId: 'dragon_land_forest', level: 8, title: 'Rastreadora Selvagem', intro: 'Na floresta, quem pisca perde o passo. Vamos lá!', defeatLine: 'Uau, que agilidade! Adorei o duelo.' },
+  char_bat_vampire_m: { dragonId: 'dragon_water_abyss', level: 12, title: 'Guardião das Sombras', intro: 'Vamos ver se você enxerga no escuro...', defeatLine: 'Hmph... Você não recuou diante das sombras. Interessante.' },
+  char_bat_vampire_f: { dragonId: 'dragon_water_frost', level: 12, title: 'Dama da Meia-Noite', intro: 'Permita-me testar sua elegância sob o frio da noite.', defeatLine: 'Um duelo encantador. Seu dragão aqueceu o luar.' },
+  char_eagle_archer_m: { dragonId: 'dragon_fly_zephyr', level: 10, title: 'Vigia dos Ventos', intro: 'Segura firme — ninguém acompanha o vento lá de cima!', defeatLine: 'Caramba, você é rápido mesmo! Mandou bem!' },
+  char_eagle_archer_f: { dragonId: 'dragon_fly_storm', level: 11, title: 'Vigia das Alturas', intro: 'Foco total. Cada movimento conta.', defeatLine: 'Precisão impecável. Vitória merecida.' },
+  char_cat_mage_m: { dragonId: 'dragon_fly_solar', level: 14, title: 'Arcanista Solar', intro: 'Aha! Hora de testar minhas fórmulas na prática!', defeatLine: 'Fascinante! Sua estratégia furou todos os meus cálculos!' },
+  char_cat_witch_f: { dragonId: 'dragon_mythic_lua', level: 15, title: 'Mística Lunar', intro: 'Pelo poder do luar, que comece nosso duelo estelar!', defeatLine: 'Kyaa! As estrelas brilharam pra você hoje! Que luta linda!' }
 };
 
 export function isHeroNpcId(npcId) {

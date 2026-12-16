@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T23:23:11.013Z",
+  "updatedAt": "2026-12-16T13:02:08.257Z",
   "characters": {
     "npc_monkey_builder": {
       "skin": 0,
@@ -61,9 +61,9 @@
       "opacity": 0
     },
     "npc_rabbit_farmer": {
-      "skin": 0,
+      "skin": 3,
       "hair": 22,
-      "color": 15,
+      "color": 11,
       "eyes": 8,
       "nose": 7,
       "cheek": 1,
@@ -80,9 +80,9 @@
       "waist": 0,
       "badge": 0,
       "wrists": 0,
-      "skinHex": "#f8b88b",
       "eyesHex": "#16a34a",
-      "cheekHex": "#ea580c",
+      "browHex": "#57332c",
+      "cheekHex": "#f0854c",
       "bottomHex": "#064e3b",
       "shoeHex": "#78350f",
       "bagHex": "#ea580c",
@@ -180,7 +180,7 @@
     },
     "npc_shark_surfer": {
       "skin": 0,
-      "hair": 11,
+      "hair": 6,
       "color": 20,
       "eyes": 1,
       "nose": 3,
@@ -401,8 +401,8 @@
     },
     "char_eagle_archer_f": {
       "skin": 0,
-      "hair": 22,
-      "color": 26,
+      "hair": 5,
+      "color": 10,
       "eyes": 8,
       "nose": 7,
       "cheek": 0,
@@ -419,8 +419,10 @@
       "waist": 0,
       "badge": 0,
       "wrists": 2,
-      "skinHex": "#ffd0a8",
-      "eyesHex": "#0d9488",
+      "skinHex": "#9e5932",
+      "eyesHex": "#df8b2a",
+      "noseHex": "#f472b6",
+      "cheekHex": "#78350f",
       "bottomHex": "#164e63",
       "shoeHex": "#164e63",
       "opacity": 0

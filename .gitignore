@@ -60,3 +60,11 @@ playwright/.cache/
 
 # Local voice models and video encoding workspace
 /downloaded tools/
+Rework NPC-Heroes-Dragons/
+docs/takuna/prologo-cartoon/
+docs/takuna/epilogo/
+assets/videos/takuna-v15-*
+assets/videos/takuna-v16-*
+assets/videos/takuna-v17-*
+assets/videos/takuna-v18-*
+Batalha final do Kreka e seta de objetivos.md

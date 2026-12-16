@@ -1,21 +1,20 @@
 /**
  * StoryNarrativeScript.js - Takuna (Ilha Lua)
- * Roteiro narrativo linear da campanha "Takuna e o Eclipse do Código Lunar":
- * - Prólogo de chegada à Ilha Lua
- * - Cenas narrativas nos marcos de cada Ato (Sylva, Ato 1, Cristais de Gelo/Magma/Trovão/Harmonia e Clímax de Astra)
- * - Saudações reativas dos 9 Mestres de acordo com o progresso da história
- * - Diálogos narrativos completos (introdução, conclusão e pós-missão) das 8 Side Quests dos Heróis
+ * Roteiro narrativo da campanha "Takuna e o Eclipse do Código Lunar":
+ * - Descoberta gradual da lore ao longo dos Atos (sem exposition dump no prólogo)
+ * - Vozes autorais para cada um dos 9 Mestres, 8 Heróis Secundários e Astra
+ * - Diálogos 100% diegéticos (sem rótulos de sistema, números de missão ou descrições óbvias)
  */
 
 export const HERO_POST_GAME_GREETINGS = {
-  char_wolf_hunter_m: 'Quando a Lua voltou, ouvi os uivos chegarem à forja. Eram os nossos, celebrando você e Astra!',
-  char_wolf_hunter_f: 'Hoje as trilhas brilham até a praça. Quem vier da floresta vai saber onde comemoramos a sua vitória.',
-  char_bat_vampire_m: 'O gelo devolveu cada estrela ao céu. Nunca vi uma noite tão bonita quanto a que você nos devolveu.',
-  char_bat_vampire_f: 'Pingo acendeu a primeira lanterna. Guardamos as outras para receber quem cruzar o mar em paz.',
-  char_eagle_archer_m: 'O primeiro voo depois da tempestade foi tão calmo que ouvi a festa na areia lá de cima!',
-  char_eagle_archer_f: 'Vi a outra Astra rasgar as últimas nuvens. Da próxima vez, vamos cruzar esse céu aberto juntos.',
-  char_cat_mage_m: 'A constelação que o Eclipse escondeu voltou. Desenhei seu caminho entre as estrelas para lembrar desta noite.',
-  char_cat_witch_f: 'A cada vez que o luar bate na velha bússola, lembro de como você levou todos nós de volta para casa.'
+  char_wolf_hunter_m: 'Quando a Lua voltou, a mata inteira respondeu com um uivo só. Bom trabalho, companheiro.',
+  char_wolf_hunter_f: 'As trilhas estão brilhando até a praça hoje. Até os brotos parecem mais tranquilos.',
+  char_bat_vampire_m: 'O gelo devolveu cada estrela ao céu... Fazia eras que a noite não ficava tão silenciosa.',
+  char_bat_vampire_f: 'A primeira lanterna já brilha no cais. Esta noite merece ser lembrada em verso.',
+  char_eagle_archer_m: 'O primeiro voo depois da tempestade foi absurdo de limpo! Dava pra ouvir a festa lá de cima.',
+  char_eagle_archer_f: 'Vi a outra Astra cortar as últimas nuvens. Na próxima, quero cruzar esse céu aberto com você.',
+  char_cat_mage_m: 'A constelação desaparecida voltou pro lugar exato! Já anotei seu trajeto no meu mapa estelar.',
+  char_cat_witch_f: 'Pelo brilho da Lua Plena! Toda vez que o luar toca aquela bússola, meu coração dispara lembrando da sua vitória!'
 };
 
 export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
@@ -27,11 +26,10 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_alligator_ferryman',
       speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `Ei, ${hero}! Você finalmente acordou! Por um instante achei que o mar tinha levado todos nós…`,
-        'Ainda bem que o velho Baleio estava por perto. Ele nos trouxe até este cais. Boas-vindas à Ilha Lua!',
-        'Olhe o que encontrei entre os destroços do barco que afundou: esta bússola de latão! Talvez pertença a alguém da tripulação — fique com ela para se guiar pelas ilhas e procure o dono dela quando puder.',
-        'O Eclipse de Código desequilibrou os quatro Cristais Elementais. Os dragões estão agitados, e Astra adormeceu no altar ao norte.',
-        'Procure Bambu na praça para aprender seus primeiros feitiços em Lua. Depois, Mestre Casco vai ajudar você a despertar seu primeiro dragão!'
+        `Ei, ${hero}! Acordou, finalmente! Por um segundo achei que o mar ia levar a gente embora.`,
+        'Sorte que o velho Baleio passou por perto e encostou você aqui no cais. Seja bem-vindo à Ilha Lua.',
+        'Olha o que eu achei no meio dos destroços do barco: esta bússola. Deve ser de alguém da tripulação — fica com ela pra se achar por aqui e devolve se cruzar com o dono.',
+        'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha, e depois você conhece o Mestre Casco.'
       ],
       buttonLabel: 'Começar minha jornada!'
     },
@@ -41,9 +39,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_alligator_ferryman',
       speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `${hero}! Lembra da primeira vez que o Baleio trouxe você a este cais? Hoje ele voltou cantando. Fazia tempo que eu não ouvia aquele canto.`,
-        'O pessoal viu a Lua voltar. Da Glacial à Tempestuosa, já tem gente de olho no mar, esperando pra agradecer a você e à Astra.',
-        'As lanternas do cais vão ficar acesas em sua homenagem. Quando quiser rever a festa, é só voltar aos oito pilares, Guardião da Lua Plena!'
+        `${hero}! Lembra do dia em que o Baleio te trouxe molhado pra este cais? Pois hoje ele voltou cantando. Fazia anos que eu não ouvia aquele som.`,
+        'O pessoal das outras ilhas já viu a Lua voltar. Da Glacial até a Tempestuosa, tem gente no cais só esperando pra agradecer a você e à Astra.',
+        'As lanternas aqui vão ficar acesas por sua causa. Quando quiser rever o mar em paz, é só dar um pulo lá nos oito pilares.'
       ],
       buttonLabel: 'Continuar no Pós-Jogo'
     },
@@ -53,9 +51,10 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_turtle_elder',
       speakerName: 'Mestre Casco — Guardião Ancestral',
       pages: [
-        `Incrível, ${hero}! O calor do seu código Lua despertou Sylva, a Guardiã da Floresta — seu primeiro dragão companheiro!`,
-        'Com um dragão ao seu lado, você já pode explorar a Ilha Lua, usar habilidades com [1] a [4] e montar com [F].',
-        'Antes de zarpar para a Ilha Glacial, converse com Flora dos Brotos (para preparar Frutas Energéticas) e com Cromos (para inaugurar o Empório da vila)!'
+        `Respira fundo, ${hero}... Sente isso? O calor manso do seu código acordou Sylva, a guardiã da mata.`,
+        'Ela escolheu caminhar com você. Cuide bem dela, que a floresta sempre devolve o que a gente oferece.',
+        'Fazia muito tempo que a ilha não sentia um despertar assim. Os ventos andam inquietos, e os dragões mais antigos estão agitados sem motivo aparente...',
+        'Antes de olhar pro mar aberto, passa lá na Flora pra preparar umas frutas boas e conversa com o Cromos na praça. A gente vai passo por passo.'
       ],
       buttonLabel: 'Vamos nos preparar!'
     },
@@ -65,9 +64,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_alligator_ferryman',
       speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `Ora, ora, ${hero}! Você já tem Mochila, Bancada, Frutas Energéticas, Loja aberta e Sylva ao seu lado!`,
-        'A nevasca do Eclipse já permite nossa travessia com o Baleio até a Ilha Glacial. As viagens oceânicas e o modo Jogar com Amigos (Co-op) estão oficialmente liberados!',
-        'Me procure no cais leste com 30 moedas quando quiser embarcar. Pingo dos Icebergs está esperando por você nas terras geladas!'
+        `Olha só pra você, ${hero}! Vila arrumada, mochila pronta e um dragão do lado. Agora sim tem cara de quem aguenta mar aberto.`,
+        'A nevasca lá pros lados da Ilha Glacial deu uma trégua. O pessoal de lá anda dizendo que tem algo estranho mexendo com o gelo.',
+        'Quando quiser subir no Baleio, me chama no cais leste. O Pingo já está de olho no horizonte esperando por você.'
       ],
       buttonLabel: 'Rumo à Ilha Glacial!'
     },
@@ -77,9 +76,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_penguin_angler',
       speakerName: 'Pingo dos Icebergs — Guia Glacial',
       pages: [
-        `SPLASH! Você conseguiu acalmar Glacius e restaurou o Cristal de Gelo (1/4), ${hero}!`,
-        'A tempestade de neve recuou e o Baleio dos Mares abriu passagem para a próxima ilha do arquipélago.',
-        'Volte ao Barnabé no cais: a rota para a Ilha Vulcânica (50 moedas) está liberada! Brutus da Bigorna e Dr. Arquimedes precisam da sua ajuda perto da caldeira de magma.'
+        `UHUUL! Você acalmou o Glacius, ${hero}! O gelo parou de tremer na mesma hora!`,
+        'Ei, olha o que apareceu quando ele sossegou... um Cristal de Gelo! Eu achava que essas pedras brilhantes eram só história de pescador!',
+        'A nevasca até abriu caminho pro Baleio! Corre lá falar com o Barnabé: a Ilha Vulcânica tá liberada, e o Dr. Arquimedes vai cair pra trás quando souber desse cristal!'
       ],
       buttonLabel: 'Seguir para a Ilha Vulcânica!'
     },
@@ -89,9 +88,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_owl_professor',
       speakerName: 'Dr. Arquimedes — Grão-Mestre da Academia',
       pages: [
-        `Extraordinário, ${hero}! Ignis recuperou a serenidade e o Cristal de Magma (2/4) voltou a pulsar em harmonia!`,
-        'Sinto o código antigo do arquipélago se realinhando. O Baleio liberou a rota marítima para leste: a Ilha Tempestuosa.',
-        'Fale com Barnabé no cais (75 moedas) para encontrar Kai, o Tubarão das Ondas, energizar o Farol Principal e acalmar Volt!'
+        `Fascinante, ${hero}! Simplesmente extraordinário! Ignis recuperou a estabilidade e o Cristal de Magma voltou a ressoar.`,
+        'Com dois cristais em sintonia, minha hipótese se confirma: estamos diante dos quatro selos antigos do arquipélago, mencionados na velha crônica do Eclipse de Takuna.',
+        'A alteração térmica já abriu a rota marítima a leste. Retorne a Barnabé e siga para a Ilha Tempestuosa — Kai está próximo ao farol e precisará da sua precisão.'
       ],
       buttonLabel: 'Rumo à Ilha Tempestuosa!'
     },
@@ -101,10 +100,10 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_shark_surfer',
       speakerName: 'Kai — Mestre da Tempestade',
       pages: [
-        `WOOHOO! Você dominou os raios, acalmou Volt e restaurou o Cristal do Trovão (3/4), ${hero}!`,
-        'Antes de zarpar, fique com a minha Lanterna! Eu vim todo preparado para a Ilha Tempestuosa com ela, mas o magnetismo daqui atrapalha a bateria e ela fica inútil nesta ilha — nas outras ilhas e cavernas ela vai iluminar tudo para você!',
-        'Olhe para o horizonte: a energia dos três cristais elementais ecoou até a Ilha Lua e despertou Terran, o Guardião da Rocha!',
-        'Retorne à Ilha Lua com o Baleio, enfrente Terran em um Duelo de Sintonia para conquistar o 4º Cristal e suba até o Altar da Lua!'
+        `AÍ SIM, FERA! Mandou bem demais! O Volt sossegou e o Cristal do Trovão já tá na sua mão, ${hero}!`,
+        'Antes de zarpar, fica com a minha lanterna. Vim todo equipado pra cá, mas a estática dessa ilha deixa ela maluca — nas cavernas e no escuro das outras ilhas ela salva demais.',
+        'Ô, olha lá pro horizonte... Os três cristais deram um baita eco até a Ilha Lua. Senti o chão vibrar daqui — o Terran acordou!',
+        'Partiu pegar carona no Baleio de volta pra casa! Se você acalmar o Terran, o quarto cristal é seu.'
       ],
       buttonLabel: 'Voltar para a Ilha Lua!'
     },
@@ -114,9 +113,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerId: 'npc_turtle_elder',
       speakerName: 'Mestre Casco — Guardião Ancestral',
       pages: [
-        `O Cristal da Harmonia (4/4) finalmente brilha em suas mãos, ${hero}!`,
-        'Todos os quatro cristais do Arquipélago Lunar foram restaurados. As nuvens do Eclipse já começam a se abrir diante do brilho da Lua.',
-        'Suba até o Altar da Lua no norte da Ilha Lua, encaixe os 4 Cristais nos pedestais e execute o Script Mestre da Lua Plena para despertar Astra!'
+        `Os quatro cristais voltaram a respirar juntos nas suas mãos, ${hero}. Até a terra sob nossos pés ficou mais leve.`,
+        'Olha pro céu... As nuvens pesadas desse Eclipse estão finalmente se abrindo pra Lua.',
+        'Suba com calma até o altar ao norte da ilha. Coloque os quatro cristais nos pedestais e deixe seu código chamar o que dorme lá em cima.'
       ],
       buttonLabel: 'Ir ao Altar da Lua!'
     },
@@ -127,12 +126,12 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Astra — Guardiã da Lua',
       portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
       pages: [
-        `Por incontáveis luas eu aguardei o escolhido capaz de despertar o Código Ancestral... Obrigada, ${hero}! Você finalmente quebrou o selo que me prendia!`,
-        `Sinto o brilho dos quatro cristais atravessando as sombras... A casca do Eclipse está se partindo... Finalmente, estou livre!`,
-        `Olhe para os céus, ${hero}: as antigas lendas sussurravam o nome "Takuna" com medo, mas Takuna sempre fui eu — Astra, a guardiã da Lua Plena.`,
-        `O verdadeiro culpado por toda a escuridão e pelos problemas nas ilhas é Kreka, o Kraken das Profundezas! Ele dominou o mar, ergueu o Eclipse sombrio e me selou neste altar para que ninguém pudesse detê-lo.`,
-        `Agora estou livre, mas não conseguirei derrotar Kreka sozinha. Preciso da sua coragem e da sua sabedoria, ${hero}, para libertarmos os mares de uma vez por todas!`,
-        `Mas antes de voarmos juntos contra o terror dos oceanos, preciso testar a sua força. Prepare o seu dragão, ${hero} — mostre-me que você está pronto para enfrentar Kreka!`
+        `Por incontáveis luas eu esperei por alguém capaz de ouvir o Código Ancestral... Obrigada, ${hero}. Você quebrou o selo que me prendia.`,
+        `O brilho dos quatro cristais atravessou a sombra... A casca do Eclipse está cedendo. Finalmente estou livre.`,
+        `As histórias antigas sussurravam o nome "Takuna" com medo, ${hero}, mas Takuna sempre fui eu — Astra, a guardiã da Lua Plena.`,
+        `Quem trouxe a escuridão e agitou os mares foi Kreka, o Kraken das Profundezas. Ele ergueu o Eclipse e me selou neste altar para que ninguém cruzasse o oceano contra ele.`,
+        `Agora estou desperta, mas não posso enfrentar Kreka sozinha. Preciso da sua coragem e da sua sintonia, ${hero}, para devolvermos a calma às águas.`,
+        `Antes de voarmos juntos contra ele, preciso sentir a sua força de perto. Chame seu dragão — mostre que estamos prontos.`
       ],
       hatchAfterPageIndex: 1,
       buttonLabel: 'Aceitar o Teste de Astra!'
@@ -144,8 +143,8 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Astra — Guardiã da Lua',
       portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
       pages: [
-        `Você retornou, ${hero}! A força de Kreka cresce sob as ondas, e eu continuo aguardando aqui até que você prove estar pronto(a) para a batalha final.`,
-        `Quer testar sua força contra mim novamente?`
+        `Você voltou, ${hero}. Sinto Kreka se movendo sob as ondas, e continuo aqui esperando o momento em que você estiver pronto.`,
+        'Quer testar sua sintonia comigo mais uma vez?'
       ]
     },
 
@@ -155,9 +154,9 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       speakerName: 'Astra — Guardiã da Lua',
       portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
       pages: [
-        `Incrível, ${hero}! Sua coragem, agilidade e sintonia com seus dragões brilham mais forte do que a própria Lua Plena!`,
-        `Eu reconheço a sua bravura. Não há mais dúvida: você é o verdadeiro escolhido das ilhas.`,
-        `A partir deste instante, eu me junto a você! Voe comigo até os oito pilares ao norte da Ilha Lua — juntos, vamos derrotar Kreka e devolver a paz ao Arquipélago Lunar!`
+        `Incrível, ${hero}. Sua calma e a confiança dos seus dragões brilham mais forte do que a própria Lua Plena.`,
+        'Não há mais dúvida: você é quem o arquipélago esperava.',
+        'Eu vou com você. Voe comigo até os oito pilares ao norte da ilha — juntos vamos encerrar o reinado de Kreka.'
       ],
       buttonLabel: 'Receber Astra na Equipe!'
     }
@@ -177,45 +176,57 @@ export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySys
   const act1Ready = storyManager.isAct1Ready?.(blocklySystem)?.ready;
 
   if (astraAwakened && !storyManager.krekaDefeated) {
-    return 'Takuna é Astra! Kreka ainda ronda o arquipélago! Voe com Astra até os oito pilares ao norte da Ilha Lua para enfrentar o kraken.';
+    const preKreka = {
+      npc_monkey_builder: 'Cara, então a Takuna era a Astra o tempo todo?! Vai lá nos oito pilares com ela e bota esse Kreka pra correr!',
+      npc_turtle_elder: 'A verdade veio à tona como água limpa. Voe com Astra até os oito pilares ao norte e acalme o mar.',
+      npc_rabbit_farmer: 'Ai, meu coração! Então Astra estava tentando nos proteger! Voe com ela até os oito pilares, querido, estamos torcendo por vocês!',
+      npc_chameleon_magician: 'Que reviravolta digna de estreia de gala! Voe com Astra até os oito pilares e devolva o brilho ao céu!',
+      npc_alligator_ferryman: 'Um kraken... Eu sabia que aquela maré tinha dedo de bicho grande. Sobe na Astra e segue pros oito pilares ao norte!',
+      npc_penguin_angler: 'A Astra tá com você?! Uau! Vai lá nos oito pilares enfrentar o Kreka que eu tô torcendo daqui!',
+      npc_bull_blacksmith: 'Hmph. Então o culpado era um kraken. Vá até os oito pilares com Astra e resolva isso.',
+      npc_owl_professor: 'Uma descoberta histórica! Takuna era inocente. Siga com Astra até os oito pilares ao norte para neutralizar Kreka!',
+      npc_shark_surfer: 'Sinistro demais, fera! A Astra no seu time?! Bora lá nos oito pilares quebrar a onda desse Kreka!'
+    };
+    return preKreka[npcId] || 'Voe com Astra até os oito pilares ao norte da ilha para enfrentar Kreka!';
   }
+
   if (astraAwakened) {
     const postGame = {
-      npc_monkey_builder: 'A Lua Plena voltou a brilhar! Com o Eclipse encerrado, vamos construir a vila mais incrível que a Ilha Lua já viu!',
-      npc_turtle_elder: 'Ver Astra voando ao seu lado aquece meu velho casco! O Arquipélago Lunar está em paz graças à sua maestria em Lua.',
-      npc_rabbit_farmer: 'As flores abriram todas ao mesmo tempo sob a Lua Plena! Que alegria celebrar essa vitória com você!',
-      npc_chameleon_magician: 'As cores da ilha nunca brilharam tanto! O Empório está sempre aberto para o Guardião da Lua Plena!',
-      npc_alligator_ferryman: 'Águas calmas em todo o arquipélago! Para qual ilha vamos navegar hoje, grande capitão?',
-      npc_penguin_angler: 'Os icebergs refletem a luz da Lua Plena! Você sempre será herói aqui na Ilha Glacial!',
-      npc_bull_blacksmith: 'A forja vulcânica nunca trabalhou em tanta harmonia! Excelente trabalho acalmando o arquipélago!',
-      npc_owl_professor: 'Os registros da Academia foram reescritos hoje! Jamais esqueceremos como você revelou a inocência de Takuna e afastou o Eclipse de Kreka com a lógica Lua!',
-      npc_shark_surfer: 'Céu limpo e ventos perfeitos na Ilha Tempestuosa! Manda ver, Guardião da Lua!'
+      npc_monkey_builder: 'A Lua Plena voltou com tudo! Bora levantar a vila mais caprichada que essa ilha já viu!',
+      npc_turtle_elder: 'Ver Astra cortando o céu ao seu lado aquece meu velho casco. A ilha voltou a respirar em paz.',
+      npc_rabbit_farmer: 'Todas as flores abriram ao mesmo tempo sob a Lua Plena! Que alegria celebrar esse dia com você!',
+      npc_chameleon_magician: 'As cores da ilha nunca estiveram tão vibrantes! O Empório é sempre sua passarela, meu bem!',
+      npc_alligator_ferryman: 'Mar de almirante no arquipélago inteiro! Pra qual ilha a gente vai hoje, capitão?',
+      npc_penguin_angler: 'Os icebergs tão brilhando que nem espelho com a Lua Plena! Você virou lenda aqui no gelo!',
+      npc_bull_blacksmith: 'A forja não treme mais. Bom trabalho lá fora.',
+      npc_owl_professor: 'Os arquivos da Academia finalmente fazem sentido! Sua lógica reescreveu a história do arquipélago.',
+      npc_shark_surfer: 'Céu limpo e onda perfeita na Ilha Tempestuosa! Mandou bem demais, fera!'
     };
     return postGame[npcId] || null;
   }
 
   if (crystals >= 3 && !storyManager.hasCrystal('crystal_code_harmony')) {
     const terranPhase = {
-      npc_monkey_builder: 'Você sentiu o chão tremer? Com 3 Cristais restaurados, Terran despertou aqui na Ilha Lua!',
-      npc_turtle_elder: 'Terran despertou na Ilha Lua com o chamado dos três cristais! Acalme-o para conquistar o Cristal da Harmonia e despertar Astra!',
-      npc_alligator_ferryman: 'Três cristais já brilham na sua mochila! Falta só o Terran aqui na Ilha Lua para encerrarmos o Eclipse de Takuna!'
+      npc_monkey_builder: 'Sentiu o chão dar aquela sacudida? Acho que o Terran acordou aqui na ilha!',
+      npc_turtle_elder: 'Os três cristais chamaram a terra... Terran despertou aqui na Ilha Lua. Vá até ele com o coração firme.',
+      npc_alligator_ferryman: 'Três cristais na bagagem e o chão já tá tremendo. Só falta acalmar o Terran por aqui.'
     };
     if (terranPhase[npcId]) return terranPhase[npcId];
   }
 
   if (crystals >= 1 && crystals < 3) {
     const midJourney = {
-      npc_monkey_builder: `Já ouvi falar da sua coragem nas ilhas elementais (${crystals}/4 Cristais)! Sempre que quiser novas mobílias, conte comigo!`,
-      npc_turtle_elder: `Os cristais já começam a ressoar no Altar da Lua (${crystals}/4). Continue fortalecendo sua equipe de dragões!`,
-      npc_rabbit_farmer: `Com ${crystals} Cristal(is) restaurado(s), até os brotos da horta estão crescendo mais felizes!`,
-      npc_chameleon_magician: `As cores estão voltando ao arquipélago (${crystals}/4 Cristais)! Precisa de novos trajes no Empório antes da próxima ilha?`,
-      npc_alligator_ferryman: `O Baleio está pronto no cais! Com ${crystals}/4 Cristais restaurados, o mar já se abriu para novas rotas!`
+      npc_monkey_builder: 'Fiquei sabendo que você tá mandando bem nas outras ilhas! Se precisar mobiliar a vila, tô na área.',
+      npc_turtle_elder: 'Sinto a terra respondendo aos poucos lá do alto do altar. Siga no seu ritmo, sem pressa.',
+      npc_rabbit_farmer: 'Olha só, até os brotinhos da horta estão crescendo mais alegres depois das suas viagens!',
+      npc_chameleon_magician: 'O ar da ilha já está ganhando mais cor! Passa no Empório se quiser renovar o visual antes da próxima ilha.',
+      npc_alligator_ferryman: 'O Baleio tá descansado no cais. O mar tá abrindo novas rotas — é só chamar quando quiser zarpar.'
     };
     if (midJourney[npcId]) return midJourney[npcId];
   }
 
   if (act1Ready && npcId === 'npc_alligator_ferryman') {
-    return 'Tudo pronto na Ilha Lua! Já podemos zarpar para a Ilha Glacial onde Pingo aguarda — ou praticar mais projetos aqui no canal!';
+    return 'Tudo ajeitado por aqui! Quando quiser pegar carona no Baleio até a Ilha Glacial, é só falar comigo.';
   }
 
   return null;
@@ -223,94 +234,164 @@ export function getReactiveMasterGreeting(npcId, storyManager = null, blocklySys
 
 /**
  * Diálogos narrativos completos para as 8 Side Quests dos Heróis Secundários (Dia e Noite).
+ * Sem rótulos de sistema ("Missão — ...") dentro das falas.
  */
 export const HERO_SIDE_QUEST_DIALOGUES = {
   sq_ragnar_volcanic_ore: {
     intro: [
-      'Saudações! O Eclipse deixou os veios de ferro agitados pelas colinas e cavernas.',
-      'Missão — "Veios da Forja Antiga": Reúna 3 Minérios de Ferro usando seu dragão e volte para me mostrar. Eu te entrego minha Bússola de Obsidiana!'
+      'Saudações. Os veios de ferro nas colinas estão agitados nos últimos dias.',
+      'Se conseguir reunir 3 minérios de ferro com seu dragão, traga para mim. Em troca, passo minha Bússola de Obsidiana adiante.'
     ],
     complete: [
-      'Excelente minério! Você e seu dragão formam uma dupla digna dos antigos caçadores de Takuna.',
-      'Como prometido, fique com +120 Moedas e a Bússola de Obsidiana!'
+      'Ferro de primeira. Você e seu dragão sabem mesmo trabalhar juntos.',
+      'Palavra dada é palavra cumprida: fique com estas moedas e com a minha Bússola de Obsidiana.'
     ],
-    after: 'Com essa Bússola de Obsidiana, nenhum caminho oculto escapará de você. Quer testar sua equipe num duelo?'
+    after: 'Com essa bússola, nenhuma trilha escondida escapa de você. Quer testar sua equipe num duelo?'
   },
   sq_lyra_wild_tracks: {
     intro: [
-      'Shhh... escute a floresta! As árvores estão crescendo rápido demais por causa da energia do Eclipse.',
-      'Missão — "Trilhas da Floresta": Colete 4 Toras de Madeira usando seu dragão para limpar as trilhas. Tenho Frutas Energéticas como recompensa!'
+      'Shhh... ouviu? As árvores estão crescendo rápido demais e fechando as trilhas da mata.',
+      'Se puder recolher 4 toras de madeira com seu dragão para abrir passagem, eu separo umas frutas energéticas bem fresquinhas pra você.'
     ],
     complete: [
-      'Trilhas limpas e madeira de primeira! A floresta agradece pela sua ajuda.',
-      'Receba +100 Moedas e 2 Frutas Energéticas para revigorar seus dragões!'
+      'As trilhas voltaram a respirar! A floresta agradece, e eu também.',
+      'Toma aqui umas moedas e duas frutas energéticas pra revigorar seus dragões.'
     ],
-    after: 'As trilhas estão seguras agora. Que tal um duelo amigável para manter os reflexos afiados?'
+    after: 'A mata está bem mais calma agora. Topa um duelo amigável pra aquecer os reflexos?'
   },
   sq_zephyr_sky_winds: {
     intro: [
-      'Dos penhascos da tempestade eu observo as correntes de ar mudarem sob a sombra de Takuna.',
-      'Missão — "Asas da Tempestade": Traga pelo menos 1 dragão voador em sua equipe para provar que você já domina os céus!'
+      'Lá de cima dos penhascos dá pra sentir o vento mudando de direção o tempo todo.',
+      'Quero ver se você já encara as alturas: aparece aqui com um dragão voador na sua equipe que eu tenho uma coisa rara dos ventos pra te dar.'
     ],
     complete: [
-      'Magnífico! Ver um dragão alado ao seu lado me dá esperança de que o céu voltará a brilhar.',
-      'Aceite +140 Moedas e 1 Essência Celestial dos ventos!'
+      'Aí sim! Ver um dragão alado do seu lado dá até vontade de levantar voo agora mesmo!',
+      'Toma aqui umas moedas e uma Essência Celestial que guardei das nuvens.'
     ],
-    after: 'Os ventos sopram a seu favor! Quer ver quem é mais rápido na arena?'
+    after: 'O vento tá soprando a seu favor hoje! Bora ver quem é mais rápido na arena?'
   },
   sq_astra_archer_beacon: {
     intro: [
-      'Com o Eclipse escurecendo o horizonte, nossos batedores precisam de pontos de luz confiáveis na vila.',
-      'Missão — "Sinalizador do Horizonte": Aprenda a receita do Poste de Iluminação Medieval com Kai, o Tubarão das Ondas!'
+      'As noites andam escuras demais perto das falésias. Precisamos de pontos de luz firmes na vila.',
+      'Quando cruzar com o Kai lá na Ilha Tempestuosa, aprenda a fazer o Poste de Iluminação Medieval e venha me contar.'
     ],
     complete: [
-      'Perfeito! Agora nossos caminhos noturnos ficarão iluminados mesmo sob a sombra do Eclipse.',
-      'Tome +110 Moedas e 1 Pérola Azul como agradecimento!'
+      'Perfeito. Agora dá pra enxergar o horizonte inteiro mesmo no escuro.',
+      'Fique com estas moedas e uma Pérola Azul pelo apoio.'
     ],
-    after: 'A luz dos postes alcança até o topo das falésias. Vamos praticar pontaria num duelo?'
+    after: 'A luz dos postes alcança o topo das rochas. Quer treinar precisão num duelo?'
   },
   sq_vlad_ice_cave: {
     intro: [
-      'A noite revela segredos sob o gelo... O Cristal de Gelo na Ilha Glacial está congelando as correntes antigas.',
-      'Missão — "Segredos Sob o Gelo": Restaure o Cristal de Gelo na Ilha Glacial e retorne sob o luar!'
+      'A noite sussurra coisas curiosas... Dizem que o frio lá da Ilha Glacial está congelando até as correntes antigas.',
+      'Se um dia você acalmar o que dorme sob aquele gelo... volte aqui sob o luar. Tenho algo útil guardado.'
     ],
     complete: [
-      'Impressionante... Senti o frio sombrio da Ilha Glacial se acalmar daqui.',
-      'Você mereceu +130 Moedas e 1 Aquecedor Portátil de Metal!'
+      'Interessante... Senti o vento gelado mudar de tom daqui mesmo.',
+      'Você mereceu. Leve estas moedas e este aquecedor portátil — o frio não costuma perdoar.'
     ],
-    after: 'O gelo agora repousa em silêncio. Deseja testar seu dragão contra as sombras?'
+    after: 'O gelo finalmente repousa em silêncio... Deseja testar seu dragão contra as sombras?'
   },
   sq_carmilla_shadow_loot: {
     intro: [
-      'As marés noturnas escondem pérolas raras que brilham com a memória da Lua Plena.',
-      'Missão — "Tesouro do Abismo": Conquiste 1 Pérola Azul nos mares do arquipélago e venha me mostrar à noite!'
+      'As marés da meia-noite costumam esconder pérolas raras, com um brilho que lembra noites mais serenas.',
+      'Se encontrar uma Pérola Azul pelo arquipélago, traga para que eu possa vê-la sob o luar. Saberei retribuir.'
     ],
     complete: [
-      'Que brilho puro! Essa Pérola Azul carrega o reflexo da Lua antes do Eclipse de Takuna.',
-      'Fique com +160 Moedas e 1 Essência Celestial!'
+      'Que reflexo puro... Parece guardar um pedaço da Lua antes de toda essa sombra.',
+      'Aceite estas moedas e uma Essência Celestial como agradecimento.'
     ],
-    after: 'A noite está serena. Aceita um duelo elegante sob o luar?'
+    after: 'A noite está elegante hoje. Aceita um duelo sereno sob o luar?'
   },
   sq_merlin_lunar_stars: {
     intro: [
-      'As constelações formam algoritmos antigos no céu... Só quem estuda o Código Lua consegue lê-los.',
-      'Missão — "Estudioso das Constelações": Conclua pelo menos 5 lições no Estúdio de Código Lua e volte para conversar comigo!'
+      'Psiu! Já reparou que as estrelas formam padrões iguais aos do Código Lua? Quase derrubei minha luneta quando percebi!',
+      'Pratique pelo menos 5 lições no Estúdio e volta aqui pra gente conversar — quero testar uma teoria com você!'
     ],
     complete: [
-      'Brilhante! Sua mente já compreende a lógica que sustenta o Arquipélago Lunar.',
-      'Receba +150 Moedas e 1 Essência Celestial dos astros!'
+      'Brilhante! Exatamente como eu suspeitava — sua mente já lê o ritmo das constelações!',
+      'Toma aqui umas moedas e uma Essência Celestial que colhi no observatório!'
     ],
-    after: 'Seu domínio do código cresce a cada noite! Que tal um duelo estratégico?'
+    after: 'Sua lógica está ficando afiada! Que tal um duelo estratégico sob as estrelas?'
   },
   sq_luna_eclipse_lore: {
     intro: [
-      'Hihi! Você conhece a antiga Lenda de Takuna nas pinturas rupestres? Todos dizem que o Dragão Lunar engoliu a Lua, mas eu sempre senti que faltava um pedaço escondido naquela pedra...',
-      'Missão — "Lenda de Takuna": Restaure pelo menos 2 Cristais de Código do arquipélago e eu lhe entregarei o Manto Lunar de Astra!'
+      'Pelo brilho das estrelas! Você já ouviu os sussurros sobre a antiga Lenda de Takuna? Todo mundo acha que é uma história assustadora, mas meu coração lunar sente que falta um pedaço!',
+      'Quando dois daqueles cristais antigos brilharem nas suas mãos, corre aqui pra me mostrar! Eu vou te presentear com um manto digno de uma guardiã das estrelas!'
     ],
     complete: [
-      'Uau!! Os cristais já estão cantando em harmonia! Astra com certeza está ouvindo no Altar da Lua!',
-      'Aqui está sua recompensa especial: +200 Moedas e o exclusivo Manto Lunar de Astra no seu guarda-roupa!'
+      'KYAA! Eu sabia!! Dá pra ouvir os cristais cantando daqui! O destino lunar está se alinhando!',
+      'Pelo poder do luar, este Manto Lunar agora é seu — junto com umas moedinhas pra brilhar ainda mais!'
     ],
-    after: 'O Manto Lunar combina perfeitamente com você! Quer duelar sob as estrelas?'
+    after: 'Esse Manto Lunar ficou um encanto cósmico em você! Vamos duelar sob o brilho das estrelas?'
   }
 };
+
+/**
+ * Apresentação diegética (na voz autoral de cada Mestre) para cada lição do Estúdio,
+ * usada nos balões de diálogo do mundo enquanto o Estúdio mantém as instruções técnicas passo a passo.
+ */
+export const MASTER_LESSON_PITCHES = {
+  // Bambu — empolgado, prático, gírias leves de oficina
+  bambu_01_chair: 'Vamos começar pelo básico da marcenaria: uma cadeira firme pra você descansar depois de andar pela ilha. Bora montar?',
+  bambu_02_table: 'Agora sim! Toda oficina precisa de uma boa mesa de trabalho. Vamos riscar essa planta no código?',
+  bambu_03_straw_bed: 'Dormir no chão não dá, né? Vamos montar uma cama simples de palha pra dar aquele descanso caprichado.',
+  bambu_04_canopy_bed: 'Que tal subir o nível? Tenho o projeto de uma cama com dossel que é puro conforto. Topa o desafio?',
+  bambu_05_tent: 'Pra quem gosta de acampar pela ilha, uma tenda firme salva demais! Bora prender essas estacas no código?',
+  bambu_06_cottage: 'Chegou a hora do projeto grande: levantar uma casa inteirinha do zero! Mão na massa?',
+
+  // Brutus — durão de poucas palavras, coração mole
+  brutus_01_training_dummy: 'Treino sem alvo não presta. Vamos forjar um boneco de ferro que aguente pancada.',
+  brutus_02_warmer: 'O frio das ilhas não tem dó de ninguém. Vou te ensinar a forjar um aquecedor portátil.',
+  brutus_03_brazier: 'Um braseiro de magma mantém qualquer praça acesa. Mostra se você sabe dosar o ferro.',
+  brutus_04_boulder: 'Rocha mineral boa não nasce sozinha. Presta atenção e vamos moldar um veio firme.',
+
+  // Flora — bem doce, carinhosa, encantada com a natureza
+  flora_01_energy_berry: 'As frutinhas energéticas deixam qualquer dragão animadinho num piscar de olhos! Quer cultivar umas comigo?',
+  flora_02_wheat: 'Olha que cheirinho bom de campo... Vamos preparar um saquinho de sementes de trigo dourado?',
+  flora_03_berry_bush: 'Nada deixa a vila mais alegre do que um arbusto cheio de frutinhas vermelhas! Vamos plantar um juntinhos?',
+  flora_04_oak_tree: 'Um carvalho antigo dá sombra boa pra todo mundo descansar. Quer ajudar um a crescer?',
+  flora_05_pine_tree: 'Os pinheiros deixam as colinas tão bonitas... Vamos trazer um pouquinho desse verde pra ilha?',
+
+  // Barnabé — velho lobo-do-mar bonachão e pé no chão
+  barnabe_01_fence: 'Cerca bem alinhada evita dor de cabeça na vila. Vamos erguer uma do jeito certo?',
+  barnabe_02_gate: 'Cerca sem portão não deixa ninguém passar. Bora encaixar esse fecho no código?',
+  barnabe_03_bridge_h: 'Pra cruzar o canal sem molhar a bota, só uma boa ponte horizontal. Vamos nessa?',
+  barnabe_04_bridge_v: 'Agora falta ligar a outra margem com uma ponte firme na vertical. Topa?',
+
+  // Pingo — animado, tagarela e fofo do frio
+  pingo_01_ice_tile: 'Bora deixar o chão bem geladinho?! Vou te mostrar como fazer um piso de gelo super brilhante!',
+  pingo_02_snow_pine: 'Pinheiro com neve nos galhos é a coisa mais fofa do mundo! Vamos fazer um agora?',
+  pingo_03_water_flow: 'Oba, água cristalina! Dá pra criar riachinhos lindos pela ilha inteira — bora testar?',
+  pingo_04_waterfall: 'Agora o meu favorito: uma cachoeira de verdade! Vai fazer um barulhinho maravilhoso!',
+
+  // Cromos — estiloso, fashion, cheio de charme
+  cromos_01_dirt_track: 'Todo grande visual começa pela base, meu bem. Vamos desenhar uma trilha de terra cheia de charme?',
+  cromos_02_cobblestone: 'Paralelepípedo clássico nunca sai de moda! Vamos dar um ar de vila elegante pra esse chão?',
+  cromos_03_wood_planks: 'Um tabuado rústico bem assentado traz um aconchego sem igual. Vamos compor esse look?',
+  cromos_04_flower_grass: 'Grama lisa é tão básica... Que tal salpicar flores silvestres pra dar vida à paleta?',
+  cromos_05_sand_beach: 'Areia dourada combina com tudo! Vamos trazer aquele clima de praia chique pra ilha?',
+  cromos_06_stone_mosaic: 'A peça de fechamento da coleção: um mosaico de pedra digno de galeria. Pronto pra brilhar?',
+
+  // Kai — informal, surfista, cheio de gírias
+  kai_01_lantern_post: 'A noite por aqui fica escura pra caramba, né? Bora programar uns postes irados pra iluminar a vila!',
+  kai_02_water_well: 'Toda galera precisa de água fresca por perto. Partiu levantar um poço de pedra maneiro?',
+  kai_03_stairs_wood: 'Subir morro pulando cansa demais! Bora talhar uma escada de madeira caprichada?',
+  kai_04_ramp_stone: 'Pra fechar no estilo: uma rampa de pedra lisinha pra descer e subir as colinas sem estresse. Bora?',
+
+  // Dr. Arquimedes — professor formal, acadêmico
+  arquimedes_01_terminal: 'Comecemos pelos fundamentos: vamos calibrar o Terminal do Grimório Lua com precisão.',
+  arquimedes_02_campfire: 'A combustão controlada exige repetição exata. Observe como estruturar uma fogueira estável em Lua.',
+  arquimedes_03_lava: 'Agora, um estudo avançado de termodinâmica: controlar o fluxo de lava sob condições precisas.',
+
+  // Mestre Casco — tranquilão e indígena
+  casco_01_incubator: 'Um ovo de dragão só escuta o chamado quando sente calor de casa. Sente aqui que eu te mostro como tecer o ninho.',
+  casco_02_whistle: 'O som certo atravessa a mata e o vento. Vamos entalhar um apito para chamar seu dragão de longe.',
+  casco_03_egg_earth: 'A terra guarda força paciente dentro da rocha. Vamos despertar um ovo nascido do chão firme.',
+  casco_04_egg_tide: 'As águas têm memória própria. Quando estiver sereno, vamos acordar um ovo das marés.',
+  casco_05_egg_wind: 'O vento não se prende, mas responde a quem sabe ouvir. Vamos despertar um ovo nascido do céu.'
+};
+
+export function getMasterLessonPitch(lessonId, fallbackDescription = '') {
+  return MASTER_LESSON_PITCHES[lessonId] || fallbackDescription;
+}

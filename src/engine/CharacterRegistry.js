@@ -14,7 +14,7 @@ export const PLAYABLE_HEROES = [
     category: "hunter",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_wolf_hunter_m,
-    greeting: "Saudações, jovem aventureiro! Os ventos da manhã trazem o rastro de feras e minérios raros. Mantenha os olhos abertos na vegetação!"
+    greeting: "Saudações. A brisa da manhã sempre traz pistas novas pela mata — fique de olho nas trilhas."
   },
   {
     id: "char_wolf_hunter_f",
@@ -23,7 +23,7 @@ export const PLAYABLE_HEROES = [
     category: "hunter",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_wolf_hunter_f,
-    greeting: "Olá! A floresta desperta com a luz do sol. Cada pegada na terra conta uma história para quem sabe observar!"
+    greeting: "Oi! Adoro essa hora em que o sol bate nas folhas. Cada pegada na terra conta uma historinha."
   },
   {
     id: "char_bat_vampire_m",
@@ -32,7 +32,7 @@ export const PLAYABLE_HEROES = [
     category: "vampire",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_bat_vampire_m,
-    greeting: "A noite é calma e cheia de mistérios... Quando a lua sobe aos céus, as energias secretas da ilha se revelam."
+    greeting: "A noite esconde muita coisa... mas só fala com quem sabe ficar em silêncio."
   },
   {
     id: "char_bat_vampire_f",
@@ -41,7 +41,7 @@ export const PLAYABLE_HEROES = [
     category: "vampire",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_bat_vampire_f,
-    greeting: "Boa noite, viajante. O silêncio da escuridão guarda os melhores pensamentos para criar e contemplar o luar."
+    greeting: "Boa noite. O luar deixa a ilha bem mais honesta do que a luz do dia, não acha?"
   },
   {
     id: "char_eagle_archer_m",
@@ -50,7 +50,7 @@ export const PLAYABLE_HEROES = [
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_eagle_archer_m,
-    greeting: "O ar matutino é perfeito para mirar longe! As montanhas e falésias da ilha guardam vistas espetaculares."
+    greeting: "Vento bom hoje! Lá de cima das falésias dá pra ver quase o arquipélago inteiro."
   },
   {
     id: "char_eagle_archer_f",
@@ -59,7 +59,7 @@ export const PLAYABLE_HEROES = [
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã
     avatarConfig: MASTER_NPC_CONFIGS.char_eagle_archer_f,
-    greeting: "Bom dia! Com precisão e calma, nenhuma distância é grande demais para alcançar seus objetivos!"
+    greeting: "Bom dia. Respiração calma e olho firme — é tudo que a gente precisa pra acertar o alvo."
   },
   {
     id: "char_cat_mage_m",
@@ -68,7 +68,7 @@ export const PLAYABLE_HEROES = [
     category: "mage",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_cat_mage_m,
-    greeting: "As constelações noturnas revelam fórmulas fascinantes de código e lógica... Observe as estrelas com atenção!"
+    greeting: "Hmm... se essa estrela mover dois graus pra esquerda... Ah! Oi! Desculpa, tava calculando uma constelação."
   },
   {
     id: "char_cat_witch_f",
@@ -77,7 +77,7 @@ export const PLAYABLE_HEROES = [
     category: "witch",
     timeOfDay: "night", // Aparece apenas à noite
     avatarConfig: MASTER_NPC_CONFIGS.char_cat_witch_f,
-    greeting: "Hihi! A lua cheia é a melhor conselheira para quem busca inspiração nos feitiços da ilha!"
+    greeting: "Hihi! Pelo brilho da Lua, eu senti que alguém especial ia passar por aqui hoje!"
   }
 ];
 
@@ -98,8 +98,8 @@ export const VILLAGE_NPCS = [
       'bambu_05_tent',
       'bambu_06_cottage'
     ],
-    greeting: "Opa, e aí, parceiro! Sou o Bambu, o engenheiro deste pedaço de paraíso! Quer mobiliar sua cabana e erguer casas na ilha? Tenho novos projetos prontos para você programar!",
-    masterDialogue: "Caramba, você é um verdadeiro arquiteto mestre! Todas as minhas receitas de mobílias, tendas e casas estão liberadas na sua bancada!"
+    greeting: "E aí, beleza? Eu sou o Bambu! Se quiser botar a mão na massa e deixar essa vila nos trinques, chegou no lugar certo!",
+    masterDialogue: "Show de bola! Você zerou todas as minhas plantas! Agora é só criar e montar a ilha do seu jeito."
   },
   {
     id: "npc_bull_blacksmith",
@@ -113,8 +113,8 @@ export const VILLAGE_NPCS = [
       'brutus_03_brazier',
       'brutus_04_boulder'
     ],
-    greeting: "Humpf! Chegue mais perto da forja se aguenta o calor! Sou Brutus. Aqui o ferro, o metal e o fogo só obedecem a quem sabe calcular as proporções exatas no código!",
-    masterDialogue: "Pelos chifres ancestrais! Suas peças de ferro e fogo vulcânico fortalecem seus dragões e iluminam a ilha! Todas as forjas e veios de minério estão liberados!"
+    greeting: "Hmph. Chega perto da forja só se aguentar o calor. Sou Brutus. Aqui o ferro só respeita conta bem feita.",
+    masterDialogue: "Hmph... Nada mal. Você pegou o jeito da bigorna. Todas as minhas receitas são suas."
   },
   {
     id: "npc_rabbit_farmer",
@@ -129,8 +129,8 @@ export const VILLAGE_NPCS = [
       'flora_04_oak_tree',
       'flora_05_pine_tree'
     ],
-    greeting: "Olá, docinho de cenoura! Eu sou a Flora. Cuido dos brotos mágicos, árvores nobres e flores da ilha! Venha aprender como fazer a natureza florescer com scripts Lua!",
-    masterDialogue: "Que jardim encantado você criou! Agora você pode cultivar trigos, arbustos frutíferos, carvalhos e pinheiros por toda a ilha!"
+    greeting: "Oi, meu bem! Eu sou a Flora. Tava aqui conversando com os brotinhos — quer aprender a fazer o jardim florescer com Lua?",
+    masterDialogue: "Ai, que lindeza! A ilha inteira tá mais verdinha por sua causa. Pode plantar tudo o que seu coração quiser!"
   },
   {
     id: "npc_alligator_ferryman",
@@ -144,8 +144,8 @@ export const VILLAGE_NPCS = [
       'barnabe_03_bridge_h',
       'barnabe_04_bridge_v'
     ],
-    greeting: "Ora, ora... Bem-vindo ao canal. Sou Barnabé. Conheço cada curva de rio desta ilha. Vamos conectar os caminhos e erguer pontes seguras com seu código!",
-    masterDialogue: "Excelente trabalho de engenharia! Nossos rios e vilas estão perfeitamente conectados com pontes de madeira e cercados modulares!"
+    greeting: "Ora, chegou em boa hora. Sou Barnabé. Se o assunto for rio, ponte ou travessia, é comigo mesmo.",
+    masterDialogue: "Serviço limpo e firme, do jeito que eu gosto. Nossos caminhos e pontes agora aguentam qualquer maré."
   },
   {
     id: "npc_penguin_angler",
@@ -159,8 +159,8 @@ export const VILLAGE_NPCS = [
       'pingo_03_water_flow',
       'pingo_04_waterfall'
     ],
-    greeting: "Brrr... Olá, amigo! Sou o Pingo! Vim dos mares gelados do sul para ensinar você a moldar pisos de gelo, pinheiros nevados e riachos de água cristalina!",
-    masterDialogue: "SPLASH! Os gelos e mares da ilha estão em festa! Seus pisos glaciais, pinheiros nevados, rios e cachoeiras dão vida ao nosso arquipélago!"
+    greeting: "Brrr! Oiê! Eu sou o Pingo! Não repara no friozinho não — bora brincar com gelo, neve e água cristalina?",
+    masterDialogue: "UHUUL! Você mandou super bem! Agora a ilha toda pode ter gelinho, pinheiro nevado e cachoeira!"
   },
   {
     id: "npc_chameleon_magician",
@@ -176,8 +176,8 @@ export const VILLAGE_NPCS = [
       'cromos_05_sand_beach',
       'cromos_06_stone_mosaic'
     ],
-    greeting: "Saudações cromáticas! Eu sou Cromos! O chão da ilha é uma tela em branco esperando pelas suas trilhas, paralelepípedos, gramados floridos e mosaicos reais!",
-    masterDialogue: "Deslumbrante! Você transformou a Ilha Lua numa obra-prima arquitetônica! Todos os pisos, praias e mosaicos estão à sua disposição!"
+    greeting: "Olá, estrela! Sou Cromos. Olha esse chão sem graça... vamos dar um toque de estilo e cor nessa ilha?",
+    masterDialogue: "Um arraso absoluto! Que paleta, que bom gosto! A ilha inteira virou uma passarela digna de você."
   },
   {
     id: "npc_shark_surfer",
@@ -191,8 +191,8 @@ export const VILLAGE_NPCS = [
       'kai_03_stairs_wood',
       'kai_04_ramp_stone'
     ],
-    greeting: "E aí, radical! Sou o Kai! Vamos equipar a vila com postes de iluminação noturna, poços de pedra, escadas e rampas para subir qualquer montanha!",
-    masterDialogue: "WOOHOO! A infraestrutura da ilha está de primeira linha! Seus postes, poços, escadas e rampas facilitam a vida de todos os aventureiros!"
+    greeting: "E aí, fera! Sou o Kai. Bora dar um trato nessa ilha com luzes, poços e umas rampas iradas?",
+    masterDialogue: "Mandou bem demais! A ilha ficou no capricho, toda conectada. Valeu pela moral!"
   },
   {
     id: "npc_owl_professor",
@@ -205,8 +205,8 @@ export const VILLAGE_NPCS = [
       'arquimedes_02_campfire',
       'arquimedes_03_lava'
     ],
-    greeting: "Saudações, jovem explorador das estrelas! Eu sou o Dr. Arquimedes. Domine o Grimório Lua, aprenda a controlar o fogo das fogueiras e a lava dos vulcões!",
-    masterDialogue: "Extraordinário! A sabedoria dos códigos corre livre em sua mente. O Grimório, as fogueiras e as forças magmáticas obedecem à sua vontade!"
+    greeting: "Saudações. Sou o Dr. Arquimedes. Se busca compreender os fundamentos da lógica Lua — e até o calor vulcânico —, comece por aqui.",
+    masterDialogue: "Excelente dedução e domínio técnico. Concluiu todo o meu currículo com louvor."
   },
   {
     id: "npc_turtle_elder",
@@ -221,8 +221,8 @@ export const VILLAGE_NPCS = [
       'casco_04_egg_tide',
       'casco_05_egg_wind'
     ],
-    greeting: "Seja bem-vindo, nobre coração. Eu sou o Mestre Casco. Os dragões da Ilha Lua aguardam seus ninhos acolhedores, apitos sagrados e o despertar de seus ovos elementais!",
-    masterDialogue: "Os céus e mares ressoam com a harmonia dos dragões! Você despertou todos os ovos sagrados e construiu ninhos dignos de guardiões lendários!"
+    greeting: "Chegue sem pressa... Eu sou o Mestre Casco. A terra guarda a memória dos dragões — sente aqui que eu te mostro como escutá-los.",
+    masterDialogue: "Os ventos e os dragões já reconhecem seus passos. Seu caminho com os antigos está completo."
   }
 ];
 

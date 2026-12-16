@@ -398,7 +398,7 @@ export class TutorialManager {
     const arrow = document.getElementById('tutorial-guide-arrow');
 
     if (counter) counter.innerText = 'Passo 2 de 4';
-    if (text) text.innerText = 'Excelente! Encontre Bambu, o Engenheiro na Ilha e pressione [E] para falar com ele!';
+    if (text) text.innerText = 'Excelente! Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!';
     if (arrow) arrow.style.display = 'flex';
     this.updateSafeOverlayPositions();
     this.updateGuideArrowDirection(this.game?.player);
@@ -684,7 +684,28 @@ export class TutorialManager {
     let left = (window.innerWidth - width) / 2;
     let top = window.innerHeight - height - 96;
 
-    if (anchor) {
+    // Quando o card de tutorial estiver visível, posiciona a bússola mais abaixo e na lateral dele;
+    // assim que o tutorial sair da tela, ela retorna automaticamente para o local padrão ao lado da mochila.
+    const tutOverlayVisible = Boolean(
+      this.tutorialOverlay &&
+      this.tutorialOverlay.style.display !== 'none' &&
+      !this.completed
+    );
+    const tutCard = tutOverlayVisible ? document.getElementById('tutorial-card') : null;
+    const tutCardRect = tutCard ? tutCard.getBoundingClientRect() : null;
+    const isTutorialCardActive = Boolean(tutCardRect && tutCardRect.width > 0 && tutCardRect.height > 0);
+
+    if (isTutorialCardActive) {
+      top = tutCardRect.bottom - Math.round(height * 0.35) + 10;
+      if (tutCardRect.right + gap + width <= window.innerWidth - gap) {
+        left = tutCardRect.right + gap;
+      } else if (tutCardRect.left >= width + 2 * gap) {
+        left = tutCardRect.left - width - gap;
+      } else {
+        left = window.innerWidth - width - gap;
+        top = tutCardRect.bottom + gap;
+      }
+    } else if (anchor) {
       // Em 2X (mochila expandida), mantém alinhado na parte de baixo igual quando está fechada/1X
       top = dock.expanded
         ? (anchor.bottom - height - 6)

@@ -233,7 +233,7 @@ export class StoryProgressionManager {
       if (act1.ready) return { unlocked: true, reason: '' };
       return {
         unlocked: false,
-        reason: 'Complete o preparo na Ilha Lua (Bambu 1–2, Mestre Casco 1, Flora 1 e Cromos 1).'
+        reason: 'Ainda falta se ajeitar na Ilha Lua com o pessoal da vila antes de encarar o mar.'
       };
     }
 
@@ -248,7 +248,7 @@ export class StoryProgressionManager {
       }
       return {
         unlocked: false,
-        reason: 'Restaure primeiro o Cristal de Gelo na Ilha Glacial.'
+        reason: 'A nevasca da Ilha Glacial ainda bloqueia essa rota. Passe lá primeiro.'
       };
     }
 
@@ -262,7 +262,7 @@ export class StoryProgressionManager {
       }
       return {
         unlocked: false,
-        reason: 'Restaure primeiro o Cristal de Magma na Ilha Vulcânica.'
+        reason: 'O mar até lá ainda está agitado demais. Resolva o que está acontecendo na Ilha Vulcânica primeiro.'
       };
     }
 
@@ -299,25 +299,35 @@ export class StoryProgressionManager {
         allowed: false,
         requiredMasterId: 'npc_monkey_builder',
         requiredMasterName: MASTER_DISPLAY_NAMES.npc_monkey_builder,
-        reason: 'Complete primeiro as 2 primeiras lições com Bambu, o Engenheiro, para preparar sua Mochila e Bancada antes de despertar seu 1º dragão!'
+        reason: 'Sem pressa... Passe primeiro lá na praça com o Bambu pra ajeitar sua mochila e sua bancada. Quando estiver pronto, volte aqui.'
       };
     }
 
     if (npcId === 'npc_rabbit_farmer' || npcId === 'npc_chameleon_magician' || npcId === 'npc_alligator_ferryman') {
       if (!hasBambuIntro) {
+        const bambuLockByNpc = {
+          npc_rabbit_farmer: 'Oi, meu bem! Antes de cuidar das mudinhas, passa lá na praça pra falar com o Bambu, tá?',
+          npc_chameleon_magician: 'Adorei o entusiasmo, estrela, mas dá um pulinho no Bambu primeiro pra arrumar suas coisas!',
+          npc_alligator_ferryman: 'Calma, marinheiro. Fala primeiro com o Bambu na praça — depois a gente conversa sobre travessias.'
+        };
         return {
           allowed: false,
           requiredMasterId: 'npc_monkey_builder',
           requiredMasterName: MASTER_DISPLAY_NAMES.npc_monkey_builder,
-          reason: 'Primeiro conclua as 2 lições iniciais com Bambu, o Engenheiro, na praça da Ilha Lua!'
+          reason: bambuLockByNpc[npcId] || 'Dá uma passada lá na praça com o Bambu primeiro!'
         };
       }
       if (!hasFirstDragonMilestone) {
+        const cascoLockByNpc = {
+          npc_rabbit_farmer: 'Que bom te ver! Antes da horta, vai visitar o Mestre Casco — ele tem algo muito especial esperando por você.',
+          npc_chameleon_magician: 'Ainda falta o toque principal do seu visual, meu bem: passa lá no Mestre Casco primeiro!',
+          npc_alligator_ferryman: 'Antes de sair por aí, vai dar um alô pro Mestre Casco. Ele tá esperando você.'
+        };
         return {
           allowed: false,
           requiredMasterId: 'npc_turtle_elder',
           requiredMasterName: MASTER_DISPLAY_NAMES.npc_turtle_elder,
-          reason: 'Visite primeiro o Mestre Casco no Santuário da Ilha Lua para construir o Ninho Incubador e despertar seu 1º dragão (Sylva)!'
+          reason: cascoLockByNpc[npcId] || 'Visite primeiro o Mestre Casco lá no santuário.'
         };
       }
       return { allowed: true };
