@@ -342,8 +342,9 @@ export class BiomeWeatherController {
   /**
    * Multiplicador suave de velocidade climática (incentiva comprar trajes no Cromos sem punir demais).
    */
-  getClimateSpeedMultiplier(avatarConfig = null) {
+  getClimateSpeedMultiplier(avatarConfig = null, eclipseEnded = false) {
     const biome = this.getCurrentBiome();
+    if (eclipseEnded && biome.weather === 'storm') return 1.0;
     if (!biome.requiredOutfit) return 1.0;
     const wearing = avatarConfig?.topStyle === biome.requiredOutfit;
     if (wearing) return 1.0;
@@ -352,7 +353,7 @@ export class BiomeWeatherController {
     return 0.92;
   }
 
-  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false, performancePreset = '8gb') {
+  update(deltaTimeMs, player, tileMap, viewportW = 1280, viewportH = 720, isIndoor = false, performancePreset = '8gb', eclipseEnded = false) {
     const dt = Math.min(deltaTimeMs / 1000, 0.05);
 
     // Ajusta contagem ativa do pool fixo conforme preset de performance (sem realocar)
@@ -444,17 +445,22 @@ export class BiomeWeatherController {
     }
 
     const activeBiome = this.getCurrentBiome();
-    const targetTint = activeBiome.tint;
+    const stormCleared = eclipseEnded && activeBiome.weather === 'storm';
+    const targetTint = stormCleared ? BIOME_DEFINITIONS.ilha_lua.tint : activeBiome.tint;
     const lerpRate = Math.min(1, dt * 2.5);
     this.currentTint.r += (targetTint.r - this.currentTint.r) * lerpRate;
     this.currentTint.g += (targetTint.g - this.currentTint.g) * lerpRate;
     this.currentTint.b += (targetTint.b - this.currentTint.b) * lerpRate;
     this.currentTint.a += (targetTint.a - this.currentTint.a) * lerpRate;
 
-    const targetIntensity = activeBiome.weather === 'clear' ? 0 : 1;
+    const targetIntensity = stormCleared || activeBiome.weather === 'clear' ? 0 : 1;
+    if (stormCleared) {
+      this.lightningFlash = 0;
+      this.lightningSecondaryTimer = 0;
+    }
     this.weatherIntensity += (targetIntensity - this.weatherIntensity) * Math.min(1, dt * 2.0);
 
-    if (this.weatherIntensity <= 0.02) return;
+    if (stormCleared || this.weatherIntensity <= 0.02) return;
 
     // Movimento 100% atrelado à viewport da câmera com direção constante por clima
     const weather = activeBiome.weather;

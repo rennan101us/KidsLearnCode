@@ -1,17 +1,40 @@
 // Only the selected rendition is requested, at the start of first-time onboarding before passport/avatar creation.
-export async function playPrologue({ mobile, music, effects }) {
+export function playPrologue(options) {
+  return playCinematic({
+    ...options,
+    title: 'Prólogo de Takuna',
+    file: 'takuna-v19',
+    captions: 'takuna-v19-pt-BR.vtt?rev=2',
+    loading: 'Carregando aventura…',
+    resumeLabel: 'Continuar introdução'
+  });
+}
+
+export function playKrekaEpilogue(options) {
+  return playCinematic({
+    ...options,
+    title: 'Epílogo de Takuna',
+    file: 'takuna-epilogue',
+    revision: '?rev=8',
+    captions: 'takuna-epilogue-pt-BR.vtt?rev=8',
+    loading: 'Carregando o epílogo…',
+    resumeLabel: 'Continuar epílogo'
+  });
+}
+
+async function playCinematic({ mobile, music, effects, title, file, revision = '', captions: captionsFile, loading, resumeLabel, beforeReveal }) {
   const overlay = document.createElement('dialog');
   overlay.className = 'takuna-intro';
-  overlay.setAttribute('aria-label', 'Prólogo de Takuna');
+  overlay.setAttribute('aria-label', title);
   overlay.innerHTML = `
     <video playsinline preload="metadata" disablepictureinpicture>
-      <track default kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/takuna-v19-pt-BR.vtt?rev=2">
+      <track default kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/${captionsFile}">
     </video>
     <div class="intro-tools">
       <button class="intro-skip"><span>Segure <kbd>Espaço</kbd> para pular</span></button>
     </div>
-    <div class="intro-status" role="status">Carregando aventura…</div>
-    <button class="intro-play" hidden>Continuar introdução</button>`;
+    <div class="intro-status" role="status">${loading}</div>
+    <button class="intro-play" hidden>${resumeLabel}</button>`;
   const video = overlay.querySelector('video');
   const skip = overlay.querySelector('.intro-skip');
   const play = overlay.querySelector('.intro-play');
@@ -54,6 +77,11 @@ export async function playPrologue({ mobile, music, effects }) {
         cancelHold();
         clearTimeout(timeout);
         video.pause();
+        try {
+          beforeReveal?.();
+        } catch (error) {
+          console.warn('Falha ao preparar a cena após o vídeo', error);
+        }
         overlay.classList.add('closing');
         setTimeout(resolve, 400);
       }
@@ -121,7 +149,7 @@ export async function playPrologue({ mobile, music, effects }) {
       });
       on(video, 'playing', () => { status.hidden = true; });
       on(video, 'waiting', () => { status.hidden = needsGesture; });
-      video.src = '/assets/videos/takuna-v19-' + (small ? '720' : '1080') + '.mp4';
+      video.src = `/assets/videos/${file}-${small ? '720' : '1080'}.mp4${revision}`;
       resume();
     });
   } finally {

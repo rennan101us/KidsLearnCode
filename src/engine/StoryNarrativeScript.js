@@ -7,6 +7,17 @@
  * - Diálogos narrativos completos (introdução, conclusão e pós-missão) das 8 Side Quests dos Heróis
  */
 
+export const HERO_POST_GAME_GREETINGS = {
+  char_wolf_hunter_m: 'Quando a Lua voltou, ouvi os uivos chegarem à forja. Eram os nossos, celebrando você e Astra!',
+  char_wolf_hunter_f: 'Hoje as trilhas brilham até a praça. Quem vier da floresta vai saber onde comemoramos a sua vitória.',
+  char_bat_vampire_m: 'O gelo devolveu cada estrela ao céu. Nunca vi uma noite tão bonita quanto a que você nos devolveu.',
+  char_bat_vampire_f: 'Pingo acendeu a primeira lanterna. Guardamos as outras para receber quem cruzar o mar em paz.',
+  char_eagle_archer_m: 'O primeiro voo depois da tempestade foi tão calmo que ouvi a festa na areia lá de cima!',
+  char_eagle_archer_f: 'Vi a outra Astra rasgar as últimas nuvens. Da próxima vez, vamos cruzar esse céu aberto juntos.',
+  char_cat_mage_m: 'A constelação que o Eclipse escondeu voltou. Desenhei seu caminho entre as estrelas para lembrar desta noite.',
+  char_cat_witch_f: 'A cada vez que o luar bate na velha bússola, lembro de como você levou todos nós de volta para casa.'
+};
+
 export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
   const hero = (playerName && String(playerName).trim()) || 'Aventureiro';
 
@@ -23,6 +34,18 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         'Procure Bambu na praça para aprender seus primeiros feitiços em Lua. Depois, Mestre Casco vai ajudar você a despertar seu primeiro dragão!'
       ],
       buttonLabel: 'Começar minha jornada!'
+    },
+
+    kreka_epilogue_arrival: {
+      id: 'kreka_epilogue_arrival',
+      speakerId: 'npc_alligator_ferryman',
+      speakerName: 'Barnabé — Guia do Baleio',
+      pages: [
+        `${hero}! Lembra da primeira vez que o Baleio trouxe você a este cais? Hoje ele voltou cantando. Fazia tempo que eu não ouvia aquele canto.`,
+        'O pessoal viu a Lua voltar. Da Glacial à Tempestuosa, já tem gente de olho no mar, esperando pra agradecer a você e à Astra.',
+        'As lanternas do cais vão ficar acesas em sua homenagem. Quando quiser rever a festa, é só voltar aos oito pilares, Guardião da Lua Plena!'
+      ],
+      buttonLabel: 'Continuar no Pós-Jogo'
     },
 
     beat_sylva_awakened: {

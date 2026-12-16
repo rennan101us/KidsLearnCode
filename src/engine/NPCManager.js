@@ -16,6 +16,7 @@ import { CharacterRegistry, getNPCData, hasAvailableQuestForNpc } from './Charac
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import {
   MASTER_NPC_CONFIGS,
+  generateNPCAppearance,
   resolveHeroAppearance,
   getTalkingMouthForCharacter,
   withTalkingMouth,
