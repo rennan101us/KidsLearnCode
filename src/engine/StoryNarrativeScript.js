@@ -100,14 +100,43 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
 
     beat_takuna_climax: {
       id: 'beat_takuna_climax',
-      speakerId: 'npc_turtle_elder',
-      speakerName: 'Mestre Casco — Guardião Ancestral',
+      speakerId: 'dragon_mythic_lua',
+      speakerName: 'Astra — Guardiã da Lua',
+      portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
       pages: [
-        `Um feixe de luz lunar atravessou os céus! O seu Script Mestre restaurou o Código Ancestral, ${hero} — e revelou a verdade escondida nas pinturas rupestres!`,
-        'A lenda se enganou! Takuna é o nome que os antigos deram a Astra, que sempre protegeu a Lua. Quem lançou o Eclipse e atacou o seu barco na tempestade foi Kreka, o Kraken das Profundezas!',
-        'Astra despertou! Voe com ele até os oito pilares no mar ao norte da Ilha Lua. Derrube os oito tentáculos para expor a cabeça de Kreka!'
+        `Por incontáveis luas eu aguardei o escolhido capaz de despertar o Código Ancestral... Obrigada, ${hero}! Você finalmente quebrou o selo que me prendia!`,
+        `Sinto o brilho dos quatro cristais atravessando as sombras... A casca do Eclipse está se partindo... Finalmente, estou livre!`,
+        `Olhe para os céus, ${hero}: as antigas lendas sussurravam o nome "Takuna" com medo, mas Takuna sempre fui eu — Astra, a guardiã da Lua Plena.`,
+        `O verdadeiro culpado por toda a escuridão e pelos problemas nas ilhas é Kreka, o Kraken das Profundezas! Ele dominou o mar, ergueu o Eclipse sombrio e me selou neste altar para que ninguém pudesse detê-lo.`,
+        `Agora estou livre, mas não conseguirei derrotar Kreka sozinha. Preciso da sua coragem e da sua sabedoria, ${hero}, para libertarmos os mares de uma vez por todas!`,
+        `Mas antes de voarmos juntos contra o terror dos oceanos, preciso testar a sua força. Prepare o seu dragão, ${hero} — mostre-me que você está pronto para enfrentar Kreka!`
       ],
-      buttonLabel: 'Celebrar com Astra!'
+      hatchAfterPageIndex: 1,
+      buttonLabel: 'Aceitar o Teste de Astra!'
+    },
+
+    astra_trial_rematch: {
+      id: 'astra_trial_rematch',
+      speakerId: 'dragon_mythic_lua',
+      speakerName: 'Astra — Guardiã da Lua',
+      portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
+      pages: [
+        `Você retornou, ${hero}! A força de Kreka cresce sob as ondas, e eu continuo aguardando aqui até que você prove estar pronto(a) para a batalha final.`,
+        `Quer testar sua força contra mim novamente?`
+      ]
+    },
+
+    astra_trial_victory: {
+      id: 'astra_trial_victory',
+      speakerId: 'dragon_mythic_lua',
+      speakerName: 'Astra — Guardiã da Lua',
+      portraitUrl: 'assets/Dragon/stamps/dragon_mythic_lua.svg',
+      pages: [
+        `Incrível, ${hero}! Sua coragem, agilidade e sintonia com seus dragões brilham mais forte do que a própria Lua Plena!`,
+        `Eu reconheço a sua bravura. Não há mais dúvida: você é o verdadeiro escolhido das ilhas.`,
+        `A partir deste instante, eu me junto a você! Voe comigo até os oito pilares ao norte da Ilha Lua — juntos, vamos derrotar Kreka e devolver a paz ao Arquipélago Lunar!`
+      ],
+      buttonLabel: 'Receber Astra na Equipe!'
     }
   };
 

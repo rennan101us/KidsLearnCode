@@ -927,6 +927,13 @@ export class TutorialManager {
       }
     }
 
+    if (obj.targetType === 'astra_trial') {
+      const astraAnchor = this.game?.astraAwakening?.resolveAltarAnchor?.();
+      if (astraAnchor) {
+        return { x: astraAnchor.x, y: astraAnchor.y, label: obj.targetName || 'Astra' };
+      }
+    }
+
     const targetPos = obj.targetType === 'arena' && obj.targetId === 'kreka'
       ? { x: ring.x * size, y: ring.y * size }
       : this.findNearestEntityOrTile(obj.targetId, player, false, obj.targetIsland || null);

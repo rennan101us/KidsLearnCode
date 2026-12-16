@@ -144,6 +144,8 @@ export class StoryProgressionManager {
     this.insertedCrystals = new Set();
     this.completedSideQuests = new Set();
     this.seenStoryBeats = new Set();
+    this.astraTrialPending = false;
+    this.astraAltarRemoved = false;
     this.astraAwakened = false;
     this.krekaDefeated = false;
     this.takunaEclipseActive = false;
@@ -358,11 +360,19 @@ export class StoryProgressionManager {
   }
 
   canTriggerTakunaClimax() {
-    return CODE_CRYSTALS.every(c => this.insertedCrystals.has(c.id)) && !this.astraAwakened;
+    return CODE_CRYSTALS.every(c => this.insertedCrystals.has(c.id)) && !this.astraAwakened && !this.astraTrialPending;
+  }
+
+  beginAstraTrial() {
+    this.astraTrialPending = true;
+    this.astraAltarRemoved = true;
+    return { success: true };
   }
 
   completeTakunaClimax(dragonManager = null) {
     if (this.astraAwakened) return { alreadyCompleted: true };
+    this.astraTrialPending = false;
+    this.astraAltarRemoved = true;
     this.astraAwakened = true;
     this.takunaEclipseActive = false;
     let adopted = null;
@@ -373,7 +383,7 @@ export class StoryProgressionManager {
       success: true,
       dragonId: 'dragon_mythic_lua',
       adopted,
-      message: 'A luz da Lua Plena revelou a verdade: Takuna é Astra! Voe até os oito pilares ao norte da Ilha Lua para enfrentar Kreka.'
+      message: 'Astra reconheceu sua bravura e se juntou à sua equipe! Voe até os oito pilares ao norte da Ilha Lua para enfrentar Kreka.'
     };
   }
 
@@ -426,6 +436,8 @@ export class StoryProgressionManager {
       insertedCrystals: Array.from(this.insertedCrystals),
       sideQuests: Array.from(this.completedSideQuests),
       seenStoryBeats: Array.from(this.seenStoryBeats),
+      astraTrialPending: this.astraTrialPending,
+      astraAltarRemoved: this.astraAltarRemoved,
       astraAwakened: this.astraAwakened,
       krekaDefeated: this.krekaDefeated,
       takunaEclipseActive: this.takunaEclipseActive,
@@ -446,6 +458,8 @@ export class StoryProgressionManager {
     this.completedSideQuests = new Set(Array.isArray(data.sideQuests) ? data.sideQuests : []);
     this.seenStoryBeats = new Set(Array.isArray(data.seenStoryBeats) ? data.seenStoryBeats : []);
     this.astraAwakened = Boolean(data.astraAwakened);
+    this.astraTrialPending = !this.astraAwakened && Boolean(data.astraTrialPending);
+    this.astraAltarRemoved = this.astraAwakened || this.astraTrialPending || Boolean(data.astraAltarRemoved);
     this.krekaDefeated = this.astraAwakened && Boolean(data.krekaDefeated);
     this.takunaEclipseActive = Boolean(data.takunaEclipseActive);
     const hasLegacyProgress = this.seenStoryBeats.has('prologue_eclipse') || this.collectedCrystals.size > 0 || this.astraAwakened;

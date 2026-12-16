@@ -905,7 +905,23 @@ export class DragonManager {
     return true;
   }
 
+  getAstraDragon() {
+    return this.dragonParty.find(d => d.id === 'dragon_mythic_lua') || null;
+  }
+
   switchActiveDragonFromSlot(slotIndex) {
+    // Dedicated 5th Mythic Slot (index 4 / Key 5) exclusively for Astra
+    if (slotIndex === 4) {
+      const astra = this.getAstraDragon();
+      if (!astra) return { success: false, reason: 'Astra ainda não se juntou à sua equipe!' };
+      if (this.activeDragonId === astra.id) {
+        return { success: true, alreadyActive: true, dragon: astra };
+      }
+      this.spawnSummonParticles(this.x, this.y, astra);
+      this.activeDragonId = astra.id;
+      return { success: true, switched: true, dragon: astra };
+    }
+
     if (slotIndex < 0 || slotIndex >= 4) return { success: false, reason: 'Slot inválido!' };
     const targetId = this.activeFormation[slotIndex];
     if (!targetId) return { success: false, reason: 'Nenhum dragão neste slot da formação!' };
@@ -1860,8 +1876,10 @@ export class DragonManager {
       targetDragon = this.dragonParty[existingIdx];
     } else {
       const isStarterSylva = species.id === 'dragon_land_forest';
-      const startLevel = isStarterSylva ? 2 : 1;
-      const startHp = isStarterSylva ? 165 : 110;
+      const isMythicAstra = species.id === 'dragon_mythic_lua';
+      const highestPartyLevel = this.dragonParty.reduce((mx, d) => Math.max(mx, d.level || 1), 1);
+      const startLevel = isMythicAstra ? Math.max(12, highestPartyLevel) : (isStarterSylva ? 2 : 1);
+      const startHp = isMythicAstra ? (160 + startLevel * 22) : (isStarterSylva ? 165 : 110);
       targetDragon = {
         ...species,
         level: startLevel,
@@ -1871,16 +1889,19 @@ export class DragonManager {
         maxHp: startHp,
         energy: 100,
         maxEnergy: 100,
-        bond: 50,
+        bond: isMythicAstra ? 100 : 50,
         status: 'ready'
       };
       this.dragonParty.push(targetDragon);
     }
 
-    // Auto-insere no primeiro slot livre da formação (Top 4) se houver espaço
-    const emptyFormationIdx = this.activeFormation.findIndex(id => id === null || id === undefined);
-    if (emptyFormationIdx !== -1 && !this.activeFormation.includes(targetDragon.id)) {
-      this.activeFormation[emptyFormationIdx] = targetDragon.id;
+    // Auto-insere no primeiro slot livre da formação (Top 4) apenas para dragões normais
+    // (Astra possui seu próprio 5º slot mítico dedicado nos atalhos!)
+    if (targetDragon.id !== 'dragon_mythic_lua') {
+      const emptyFormationIdx = this.activeFormation.findIndex(id => id === null || id === undefined);
+      if (emptyFormationIdx !== -1 && !this.activeFormation.includes(targetDragon.id)) {
+        this.activeFormation[emptyFormationIdx] = targetDragon.id;
+      }
     }
 
     this.setActiveDragon(targetDragon.id);

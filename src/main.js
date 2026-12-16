@@ -58,6 +58,7 @@ import { AnimalIslandDatePicker, calculateAgeFromDate } from './ui/AnimalIslandD
 import { CromosShopModal } from './ui/CromosShopModal.js';
 import { getDragonSkillIconSvg } from './ui/DragonSkillIcons.js';
 import { StoryProgressionManager } from './engine/StoryProgressionManager.js';
+import { AstraAwakeningController } from './engine/AstraAwakeningController.js';
 import { getStoryBeatDialogue } from './engine/StoryNarrativeScript.js';
 import { OceanWhaleGuardian } from './engine/OceanWhaleGuardian.js';
 import { EclipseWorldFX } from './engine/EclipseWorldFX.js';
@@ -112,9 +113,22 @@ class RPGApplication {
     this.storyManager = new StoryProgressionManager();
     this.oceanWhaleGuardian = new OceanWhaleGuardian(this);
     this.eclipseWorldFX = new EclipseWorldFX(this);
+    this.astraAwakening = new AstraAwakeningController(this);
     this.farmLuaAutomationUI = new FarmLuaAutomationUI(this);
     this.luaGrimoireModal = new LuaGrimoireModal(this);
     if (typeof window !== 'undefined') {
+      // Trava total de teclas e atalhos durante a cutscene de despertar/vitória da Astra
+      window.addEventListener('keydown', (e) => {
+        if (!this.astraAwakening?.isInputLocked?.()) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
+          if (this.astraAwakening.phase !== 'hatching') {
+            this.dialogueSystem?.advanceDialogue?.();
+          }
+        }
+      }, true);
+
       window.addEventListener('keydown', (e) => {
         if (this.mode !== 'play') return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -246,7 +260,13 @@ class RPGApplication {
       this.updateDragonQuickHUD?.();
       this.updateDragonSkillBar?.();
       this.triggerAutoSave?.();
-      if (result === 'victory' && opponentType === 'npc_hero' && npc && defeatLine) {
+      if (result === 'victory' && opponentType === 'astra_trial') {
+        setTimeout(() => {
+          this.astraAwakening?.startVictorySequence?.();
+        }, 320);
+      } else if ((result === 'defeat' || result === 'flee') && opponentType === 'astra_trial') {
+        this.showToast('Astra continua aguardando você no local do Altar da Lua quando estiver pronto(a)!', 4600);
+      } else if (result === 'victory' && opponentType === 'npc_hero' && npc && defeatLine) {
         this.dialogueSystem?.addSpeechBubble?.(npc.id, defeatLine, { x: npc.x, y: npc.y });
         this.showToast(`${npc.name}: "${defeatLine}"`, 4500);
       }
@@ -1801,7 +1821,11 @@ class RPGApplication {
             return;
           }
 
-          // 3b2. Clicar em Mecanismos, Altar da Lua, Caixa de Correio e Placas (máximo 2 tiles de distância!)
+          // 3b2. Clicar em Astra esperando no local do Altar, Mecanismos, Altar da Lua, Caixa de Correio e Placas
+          if (this.astraAwakening?.isInputLocked?.()) return;
+          if (this.astraAwakening?.tryClickWaitingAstra?.(worldPos.x, worldPos.y)) {
+            return;
+          }
           const clickedAltarCell = ['solid', 'decor', 'overhead']
             .map(ln => this.tileMap.getTile(ln, clickTx, clickTy))
             .find(c => c && c.tileId === 'struct_lunar_altar');
@@ -2051,14 +2075,15 @@ class RPGApplication {
           return;
         }
 
-        // Keys 1, 2, 3, 4: Cast Dragon Skills (when mounted/combat) OR Switch Active Dragon (when walking)
-        if (['1', '2', '3', '4'].includes(e.key)) {
+        // Keys 1, 2, 3, 4 (and 5 for Mythic Astra): Cast Dragon Skills (when mounted/combat) OR Switch Active Dragon (when walking)
+        if (['1', '2', '3', '4', '5'].includes(e.key)) {
           if (isInNpcDialogue) return;
           if (this.dragonManager) {
             const slotIndex = parseInt(e.key, 10) - 1;
             const isMountedOrCombat = (this.player.isMounted || this.dragonManager.isMounted() || this.dragonManager.state === 'combat');
 
             if (isMountedOrCombat) {
+              if (slotIndex >= 4) return;
               const res = this.dragonManager.castSkill(slotIndex, this.player, this.tileMap, this.camera);
               if (res.success) {
                 if (res.message) this.showToast(res.message);
@@ -2069,16 +2094,17 @@ class RPGApplication {
                 return;
               }
             } else {
-              // When walking (not mounted): Keys 1, 2, 3, 4 swap active dragon using formation slots 1 to 4
+              // When walking (not mounted): Keys 1..4 swap formation slots, Key 5 equips Mythic Astra
+              if (slotIndex === 4 && !this.dragonManager.getAstraDragon?.()) return;
               const switchRes = this.dragonManager.switchActiveDragonFromSlot(slotIndex);
               if (switchRes.success) {
                 this.soundSystem?.playClickSound?.();
                 this.updateDragonQuickHUD?.();
                 this.updateDragonSkillBar?.();
                 const dName = switchRes.dragon.name.split(',')[0];
-                this.showToast(`✦ [${e.key}] ${dName} agora está te acompanhando!`);
+                this.showToast(`[${e.key}] ${dName} agora está te acompanhando!`);
               } else if (switchRes.reason) {
-                this.showToast(`Slot ${e.key} da formação está vazio.`, 'warning');
+                this.showToast(slotIndex === 4 ? switchRes.reason : `Slot ${e.key} da formação está vazio.`, 'warning');
               }
               return;
             }
@@ -3659,6 +3685,7 @@ class RPGApplication {
         }
         if (data.storyProgress && this.storyManager) {
           this.storyManager.importState(data.storyProgress);
+          this.astraAwakening?.syncAltarStateWithStory?.();
         }
         const isCloud = this.supabaseClient && !this.supabaseClient.user?.isGuest;
         this._hasPendingCloudSync = Boolean(isCloud && localNewerThanCloud);
@@ -6637,8 +6664,10 @@ class RPGApplication {
     if (this.mode === 'play') {
       this.tutorialManager?.update(this.camera, this.player);
 
-      // NPC Dialogue Camera Zoom, Battle Arena Lock, Lua Puzzle Overview, or Normal Follow
-      if (this.battleArena?.isActive()) {
+      // Astra Awakening Cutscene, Battle Arena Lock, Lua Puzzle Overview, NPC Dialogue Camera Zoom, or Normal Follow
+      if (this.astraAwakening?.isCutsceneActive?.()) {
+        // Camera follow & zoom controlled smoothly by AstraAwakeningController
+      } else if (this.battleArena?.isActive()) {
         const arenaCam = this.battleArena.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
         if (arenaCam) {
           this.camera.zoom += (arenaCam.zoom - this.camera.zoom) * 0.1;
@@ -6789,6 +6818,11 @@ class RPGApplication {
       // Update Eclipse World FX (living Lunar Altar orbs + Takuna silhouette in Act 5)
       if (this.eclipseWorldFX) {
         this.eclipseWorldFX.update(dtSec);
+      }
+
+      // Update Astra Awakening Cutscene & Waiting Guardian FX
+      if (this.astraAwakening) {
+        this.astraAwakening.update(dtSec);
       }
 
       // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
@@ -7453,6 +7487,11 @@ class RPGApplication {
         this.eclipseWorldFX.render(this.ctx, this.tileMap, this.storyManager);
       }
 
+      // Render Astra Awakening FX (Ovo no Altar, Explosão de Luz ou Astra aguardando batalha)
+      if (this.mode === 'play' && this.astraAwakening) {
+        this.astraAwakening.renderWorld(this.ctx);
+      }
+
       // Keep the avatar at walking scale until the screen is fully dark.
       if (this.mode === 'play' && this.ferryVoyage?.boarding) {
         this.player.render(this.ctx, this.assetLoader, false);
@@ -7479,6 +7518,10 @@ class RPGApplication {
 
     if (this.mode === 'play' && this.ferryVoyage?.active) {
       this.renderFerryVoyage(this.ctx);
+    }
+
+    if (this.mode === 'play' && this.astraAwakening) {
+      this.astraAwakening.renderScreenOverlay(this.ctx, this.canvas.width, this.canvas.height);
     }
 
     // 1. Day / Night Atmospheric Lighting Tint & Deep Night Darkness Overlay (Play Mode)
@@ -7849,6 +7892,13 @@ class RPGApplication {
       }
     }
     adjacentTiles.sort((a, b) => a.score - b.score);
+
+    // 00. Astra aguardando no local do Altar da Lua após derrota/saída do teste
+    if (this.astraAwakening?.isPlayerNearWaitingAstra?.(3.4)) {
+      soundFX.playPop(1.1);
+      this.astraAwakening.openRematchDialogue();
+      return true;
+    }
 
     for (const { tx, ty } of adjacentTiles) {
       {
@@ -8527,6 +8577,17 @@ class RPGApplication {
     const sm = this.storyManager;
     const collected = sm?.collectedCrystals?.size || 0;
     const inserted = sm?.insertedCrystals?.size || 0;
+
+    if (sm?.astraTrialPending && !sm?.astraAwakened) {
+      return {
+        badge: 'Ato 5 — Teste de Astra',
+        title: 'Vencer o Teste da Guardiã Astra',
+        description: 'Astra foi libertada e aguarda você no local onde ficava o Altar da Lua para testar sua força antes da batalha contra Kreka!',
+        hint: 'Suba até o topo norte da Ilha Lua e converse com Astra (E ou clique) para iniciar a batalha.',
+        progress: 4,
+        targetType: 'astra_trial', targetId: 'dragon_mythic_lua', targetName: 'Astra', targetIsland: 'ilha_lua'
+      };
+    }
 
     if (sm?.astraAwakened && !sm.krekaDefeated) {
       return {
@@ -11064,7 +11125,7 @@ class RPGApplication {
     let lastFormationState = '';
     let lastSkillDragonId = '';
 
-    this.updateDragonQuickHUD = () => {
+    this.updateDragonQuickHUD = (forceRefresh = false) => {
       if (!quickHud || !this.dragonManager) return;
       const party = this.dragonManager.getParty?.() || [];
       const dragonsUnlocked = this.featureUnlockManager ? this.featureUnlockManager.isUnlocked('dragons') : true;
@@ -11077,13 +11138,16 @@ class RPGApplication {
       quickHud.style.display = 'flex';
       const formation = this.dragonManager.getFormation();
       const activeDragon = this.dragonManager.getActiveDragon();
+      const astraDragon = this.dragonManager.getAstraDragon?.() || null;
 
       const currentState = JSON.stringify({
         formation: formation.map(d => d ? { id: d.id, level: d.level } : null),
-        active: activeDragon?.id
+        astra: astraDragon ? { id: astraDragon.id, level: astraDragon.level } : null,
+        active: activeDragon?.id,
+        reveal: Boolean(this._astraSlotRevealPending)
       });
 
-      if (currentState === lastFormationState) return;
+      if (!forceRefresh && currentState === lastFormationState) return;
       lastFormationState = currentState;
 
       quickHud.innerHTML = '';
@@ -11097,7 +11161,6 @@ class RPGApplication {
         slotBtn.title = drag ? `${drag.name} (Nv. ${drag.level || 1}) - Clique para alternar` : `Slot ${i + 1} Vazio`;
 
         if (drag) {
-          const isStorm = drag.id === 'dragon_fly_storm';
           slotBtn.innerHTML = `
             <span class="dragon-hud-key-pill">${i + 1}</span>
             <div class="dragon-hud-avatar">
@@ -11127,6 +11190,53 @@ class RPGApplication {
         }
 
         quickHud.appendChild(slotBtn);
+      }
+
+      // 5º Slot Mítico Dedicado exclusivamente à Astra (tecla 5)
+      if (astraDragon) {
+        const isAstraActive = activeDragon?.id === astraDragon.id;
+        const shouldReveal = Boolean(this._astraSlotRevealPending);
+        if (shouldReveal) this._astraSlotRevealPending = false;
+
+        const astraBtn = document.createElement('button');
+        astraBtn.className = `dragon-hud-slot astra-mythic-slot ${isAstraActive ? 'active' : ''} ${shouldReveal ? 'astra-slot-reveal' : ''}`;
+        astraBtn.setAttribute('data-slot', '4');
+        astraBtn.title = `${astraDragon.name} (Nv. ${astraDragon.level || 1}) — Slot Mítico Lunar [Tecla 5]`;
+        astraBtn.innerHTML = `
+          <span class="dragon-hud-key-pill">5</span>
+          <div class="dragon-hud-avatar">
+            ${getDragonAvatarSvg(astraDragon, 34)}
+          </div>
+          <span class="dragon-hud-level-badge">Nv.${astraDragon.level || 1}</span>
+        `;
+        astraBtn.addEventListener('click', () => {
+          soundFX.playPop(1.45);
+          const res = this.dragonManager.switchActiveDragonFromSlot(4);
+          if (res.success) {
+            this.player?.spawnCraftPoof();
+            this.showToast(`Dragão ativo: ${res.dragon.name}!`);
+            lastFormationState = '';
+            this.updateDragonQuickHUD();
+            this.updateDragonSkillBar();
+          }
+        });
+        quickHud.appendChild(astraBtn);
+
+        if (shouldReveal) {
+          setTimeout(() => {
+            try {
+              const rect = astraBtn.getBoundingClientRect();
+              if (rect.width > 0) {
+                spawnDockSparkles?.(rect.left + rect.width / 2, rect.top + rect.height / 2, '#f59e0b');
+              }
+            } catch (_) {
+              // non-critical sparkle effect
+            }
+          }, 320);
+          setTimeout(() => {
+            astraBtn.classList.remove('astra-slot-reveal');
+          }, 5600);
+        }
       }
     };
 
@@ -13535,14 +13645,10 @@ class RPGApplication {
             onStep: () => this.player.spawnCraftPoof?.(),
             onComplete: (ev) => {
               if (ev?.lessonId === 'takuna_final_harmony' && this.storyManager) {
-                const climaxRes = this.storyManager.completeTakunaClimax(this.dragonManager);
-                if (climaxRes.success) {
-                  this.showToast(climaxRes.message, 6000);
-                  this.updateDragonQuickHUD?.();
-                  this.updateDragonSkillBar?.();
+                if (!this.storyManager.astraAwakened && !this.storyManager.astraTrialPending) {
                   setTimeout(() => {
-                    this.triggerStoryBeatOnce?.('beat_takuna_climax');
-                  }, 1100);
+                    this.astraAwakening?.startAwakeningSequence?.();
+                  }, 450);
                 }
               }
               this.triggerAutoSave();

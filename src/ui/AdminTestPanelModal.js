@@ -112,6 +112,8 @@ export class AdminTestPanelModal {
     sm.insertedCrystals.clear();
     sm.seenStoryBeats.clear();
     sm.astraAwakened = false;
+    sm.astraTrialPending = false;
+    sm.astraAltarRemoved = false;
     sm.krekaDefeated = false;
     sm.takunaEclipseActive = false;
     sm.compassReceived = idx >= 1;
@@ -167,6 +169,8 @@ export class AdminTestPanelModal {
     }
     if (idx >= 7) {
       sm.astraAwakened = true;
+      sm.astraTrialPending = false;
+      sm.astraAltarRemoved = true;
       sm.takunaEclipseActive = false;
       sm.markStoryBeatSeen('beat_takuna_climax');
       this.ensureDragonOwned('dragon_mythic_lua');

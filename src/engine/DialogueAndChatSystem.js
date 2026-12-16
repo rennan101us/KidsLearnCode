@@ -52,6 +52,18 @@ export class DialogueAndChatSystem {
       ? canvasEl.getBoundingClientRect()
       : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
 
+    if (document.body.classList.contains('astra-cutscene-active')) {
+      return {
+        canvasRect,
+        safeLeft: canvasRect.left + 16,
+        safeRight: canvasRect.left + canvasRect.width - 16,
+        safeTop: canvasRect.top + 18,
+        safeBottom: canvasRect.top + canvasRect.height - 18,
+        dockRect: null,
+        dockState: 'none'
+      };
+    }
+
     let safeTop = Math.max(canvasRect.top + 22, 72);
     const tutorialCard = document.getElementById('tutorial-card');
     const tutorialHud = document.getElementById('tutorial-hud-container');

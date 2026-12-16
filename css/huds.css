@@ -2092,3 +2092,150 @@ body.parent-visit-mode #parent-visit-banner {
   font-size: 0.95rem;
   cursor: pointer;
 }
+
+/* ==========================================================================
+   CUTSCENE DE DESPERTAR DA ASTRA — HUD DESLIZA PARA FORA DA TELA
+   ========================================================================== */
+#top-bar,
+.top-header,
+header.top-bar,
+#header-hero-bar,
+#tutorial-hud-container,
+#minimap-hud,
+#dragon-quick-hud,
+#dragon-skill-bar,
+#flight-altitude-hud,
+#backpack-modal,
+#ac-dock-collapsed-pill,
+#game-chat-bar,
+#mobile-touch-layer,
+#btn-quick-mount,
+#story-objective-arrow,
+#objective-arrow-hud,
+.objective-arrow-hud,
+#hud-playtime-warning {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+}
+
+body.astra-cutscene-active #top-bar,
+body.astra-cutscene-active .top-header,
+body.astra-cutscene-active header.top-bar,
+body.astra-cutscene-active #header-hero-bar,
+body.astra-cutscene-active #tutorial-hud-container,
+body.astra-cutscene-active #hud-playtime-warning {
+  transform: translateY(-140%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.astra-cutscene-active #minimap-hud,
+body.astra-cutscene-active #dragon-quick-hud,
+body.astra-cutscene-active #flight-altitude-hud {
+  transform: translateX(150%) translateY(-50%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.astra-cutscene-active #minimap-hud {
+  transform: translateX(150%) !important;
+}
+
+body.astra-cutscene-active #backpack-modal,
+body.astra-cutscene-active #ac-dock-collapsed-pill,
+body.astra-cutscene-active #dragon-skill-bar,
+body.astra-cutscene-active #game-chat-bar,
+body.astra-cutscene-active #btn-quick-mount,
+body.astra-cutscene-active #story-objective-arrow,
+body.astra-cutscene-active #objective-arrow-hud,
+body.astra-cutscene-active .objective-arrow-hud,
+body.astra-cutscene-active #mobile-touch-layer {
+  transform: translateY(160%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ==========================================================================
+   5º SLOT MÍTICO DEDICADO DA ASTRA NA BARRA DE ATALHOS DOS DRAGÕES
+   ========================================================================== */
+.dragon-hud-slot.astra-mythic-slot {
+  background: linear-gradient(155deg, #fdfbf7 0%, #e6f9f6 52%, #fef3c7 100%);
+  border: 2.5px solid #f59e0b;
+  box-shadow: 0 4px 0 0 #b45309, 0 0 14px rgba(245, 158, 11, 0.42);
+  margin-top: 4px;
+}
+
+.dragon-hud-slot.astra-mythic-slot:hover {
+  border-color: #19c8b9;
+  box-shadow: 0 6px 0 0 #0f8e83, 0 0 18px rgba(25, 200, 185, 0.55);
+}
+
+.dragon-hud-slot.astra-mythic-slot.active {
+  background: linear-gradient(155deg, #e6f9f6 0%, #fef9c3 100%);
+  border-color: #19c8b9;
+  box-shadow: 0 4px 0 0 #0f8e83, 0 0 20px rgba(25, 200, 185, 0.65), 0 0 10px rgba(245, 158, 11, 0.55);
+}
+
+.dragon-hud-slot.astra-mythic-slot .dragon-hud-key-pill {
+  background: #f59e0b;
+  color: #fdfbf7;
+  border-color: #b45309;
+}
+
+.dragon-hud-slot.astra-mythic-slot .dragon-hud-level-badge {
+  background: #0f8e83;
+  color: #fdfbf7;
+}
+
+.dragon-hud-slot.astra-mythic-slot.astra-slot-reveal {
+  animation: astraSlotEntrance 0.95s cubic-bezier(0.22, 1.32, 0.36, 1) both,
+             astraSlotPulseGlow 1.15s ease-in-out 0.95s 4;
+}
+
+.dragon-hud-slot.astra-mythic-slot.astra-slot-reveal::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 24px;
+  border: 3px solid #f59e0b;
+  pointer-events: none;
+  animation: astraSlotRingBurst 1.3s ease-out 0.15s 3;
+}
+
+@keyframes astraSlotEntrance {
+  0% {
+    opacity: 0;
+    transform: translateX(48px) scale(0.35) rotate(-14deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(-6px) scale(1.24) rotate(5deg);
+  }
+  80% {
+    transform: translateX(2px) scale(0.95) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes astraSlotPulseGlow {
+  0%, 100% {
+    box-shadow: 0 4px 0 0 #0f8e83, 0 0 16px rgba(25, 200, 185, 0.55);
+  }
+  50% {
+    box-shadow: 0 4px 0 0 #b45309, 0 0 28px rgba(245, 158, 11, 0.95), 0 0 42px rgba(25, 200, 185, 0.65);
+    transform: scale(1.09);
+  }
+}
+
+@keyframes astraSlotRingBurst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+  }
+}

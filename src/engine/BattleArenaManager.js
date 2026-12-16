@@ -341,6 +341,112 @@ export class BattleArenaManager {
     return true;
   }
 
+  /**
+   * Starts the special Guardian Trial battle against Astra (dragon_mythic_lua) at the Moon Altar spot.
+   * Auto-heals the player's active dragon before the test and scales Astra's level to the player (+2, min 12).
+   */
+  startAstraTrialBattle(spawnPos, player, dragonManager, camera = null) {
+    if (this.active || !player) return false;
+    const catalogDragon = DRAGON_CATALOG.find(d => d.id === 'dragon_mythic_lua') || DRAGON_CATALOG[0];
+
+    // Auto-heal player's active dragon (or first dragon in party) before the Guardian Test
+    const activeDrag = dragonManager?.getActiveDragon?.() || dragonManager?.dragonParty?.[0] || null;
+    if (activeDrag) {
+      activeDrag.maxHp = activeDrag.maxHp || 110;
+      activeDrag.hp = activeDrag.maxHp;
+      activeDrag.energy = activeDrag.maxEnergy || 100;
+    }
+
+    const playerLvl = activeDrag?.level || 10;
+    const battleLevel = Math.max(12, playerLvl + 2);
+    const maxHp = Math.round(160 + battleLevel * 26);
+
+    const sx = spawnPos?.x ?? player.x;
+    const sy = spawnPos?.y ?? (player.y - 128);
+
+    this.active = true;
+    this.phase = 'intro';
+    this.phaseTimer = 0.85;
+    this.elapsedTime = 0;
+    this.openProgress = 0;
+    this.result = null;
+    this.opponentType = 'astra_trial';
+    this.opponentWild = null;
+    this.opponentNpc = null;
+
+    this.opponentDragon = {
+      id: catalogDragon.id,
+      name: catalogDragon.name || 'Astra, Guardiã da Lua',
+      element: catalogDragon.element || 'Lunar',
+      category: catalogDragon.category || 'fly',
+      color: catalogDragon.color || '#19c8b9',
+      secondaryColor: catalogDragon.secondaryColor || '#f59e0b',
+      catalog: catalogDragon,
+      skills: catalogDragon.skills || [],
+      level: battleLevel,
+      hp: maxHp,
+      maxHp,
+      energy: 100,
+      maxEnergy: 100,
+      x: sx,
+      y: sy,
+      direction: 'south',
+      flightAltitude: 18,
+      targetAltitude: 18,
+      animTimer: 0,
+      hitFlashTimer: 0,
+      recoilX: 0,
+      recoilY: 0,
+      knockbackVx: 0,
+      knockbackVy: 0,
+      isDodging: false,
+      dodgeTimer: 0,
+      skillCooldowns: [0.6, 2.0, 4.8, 2.8],
+      aiTimer: 0.45,
+      strafeDir: Math.random() < 0.5 ? 1 : -1,
+      strafeTimer: 1.5,
+      isTelegraphing: false,
+      heroName: 'Astra',
+      loadout: { title: 'Guardiã da Lua' }
+    };
+
+    this.telegraphs = [];
+    this.hitBursts = [];
+    this.barrierSparks = [];
+    this.playerKnockbackVx = 0;
+    this.playerKnockbackVy = 0;
+    this.playerRecoilX = 0;
+    this.playerRecoilY = 0;
+    this.playerDragonHitFlash = 0;
+
+    this._buildArenaBounds(player.x + 32, player.y + 32, sx + 32, sy + 32);
+    this._autoPreparePlayerDragon(player, dragonManager);
+
+    const pClamp = this.clampPositionToArena(player.x, player.y, 48);
+    player.x = pClamp.x;
+    player.y = pClamp.y;
+    const oClamp = this.clampPositionToArena(this.opponentDragon.x, this.opponentDragon.y, 56);
+    this.opponentDragon.x = oClamp.x;
+    this.opponentDragon.y = oClamp.y;
+
+    dragonManager?.ensureDragonSpritesLoaded?.('dragon_mythic_lua');
+    dragonManager?.sakugaVfx?.preloadDragon?.(catalogDragon);
+    dragonManager?.spawnSummonParticles?.(oClamp.x, oClamp.y, catalogDragon);
+
+    this._setBanner('TESTE DA GUARDIÃ!', `Astra — Guardiã da Lua (Nv. ${battleLevel})`, 'battle', 1.6);
+    soundFX.playBattleStart();
+    musicManager.playNpcBattleTheme?.('astra_trial');
+    if (camera?.shake) camera.shake(0.32, 8);
+
+    this.onBattleStart?.({
+      opponentType: 'astra_trial',
+      opponentName: 'Astra — Guardiã da Lua',
+      opponentDragonName: catalogDragon.name,
+      opponentLevel: battleLevel
+    });
+    return true;
+  }
+
   _setBanner(title, subtitle = '', tone = 'battle', duration = 1.4) {
     this.banner = { title, subtitle, tone, timer: duration, maxTimer: duration };
     this.onBannerChange?.(this.banner);
@@ -366,17 +472,18 @@ export class BattleArenaManager {
         element: w.element || 'Selvagem'
       };
     }
-    if (this.opponentType === 'npc_hero' && this.opponentDragon) {
+    if ((this.opponentType === 'npc_hero' || this.opponentType === 'astra_trial') && this.opponentDragon) {
       const d = this.opponentDragon;
+      const isAstra = this.opponentType === 'astra_trial';
       return {
-        name: `${d.heroName} & ${d.name.split(',')[0]}`,
-        subtitle: `${d.loadout?.title || 'Herói'} • Nv. ${d.level || 1}`,
+        name: isAstra ? 'Astra — Guardiã da Lua' : `${d.heroName} & ${d.name.split(',')[0]}`,
+        subtitle: `${d.loadout?.title || (isAstra ? 'Guardiã da Lua' : 'Herói')} • Nv. ${d.level || 1}`,
         hp: Math.max(0, Math.round(d.hp ?? 0)),
         maxHp: Math.max(1, Math.round(d.maxHp || 100)),
         energy: Math.max(0, Math.round(d.energy ?? 100)),
         maxEnergy: Math.max(1, Math.round(d.maxEnergy || 100)),
         color: d.color || '#f59e0b',
-        element: d.element || 'Herói'
+        element: d.element || (isAstra ? 'Lunar' : 'Herói')
       };
     }
     return null;
@@ -516,7 +623,7 @@ export class BattleArenaManager {
    */
   onPlayerSkillCast(skill, slotIndex, affectedTiles, player, dragonManager, camera) {
     if (!this.active || this.phase !== 'fighting') return;
-    if (this.opponentType !== 'npc_hero' || !this.opponentDragon) return;
+    if ((this.opponentType !== 'npc_hero' && this.opponentType !== 'astra_trial') || !this.opponentDragon) return;
 
     const opp = this.opponentDragon;
     if (opp.hp <= 0) return;
@@ -685,7 +792,7 @@ export class BattleArenaManager {
   handleOpponentDefeated(player, dragonManager, camera = null) {
     if (!this.active || this.phase === 'ending') return;
 
-    const targetEntity = this.opponentType === 'npc_hero' ? this.opponentDragon : this.opponentWild;
+    const targetEntity = (this.opponentType === 'npc_hero' || this.opponentType === 'astra_trial') ? this.opponentDragon : this.opponentWild;
     if (targetEntity) {
       this.triggerLastHitCinematic(targetEntity.x + 32, targetEntity.y + 32, camera);
     }
@@ -695,7 +802,11 @@ export class BattleArenaManager {
     this.result = 'victory';
     this.telegraphs = [];
 
-    if (this.opponentType === 'npc_hero' && this.opponentNpc && this.opponentDragon) {
+    if (this.opponentType === 'astra_trial' && this.opponentDragon) {
+      dragonManager?.addExperienceToActive?.(180);
+      dragonManager?.spawnCartoonPoof?.(this.opponentDragon.x + 32, this.opponentDragon.y + 32);
+      this._setBanner('TESTE SUPERADO!', 'Astra reconhece a sua força! (+180 XP)', 'victory', 1.8);
+    } else if (this.opponentType === 'npc_hero' && this.opponentNpc && this.opponentDragon) {
       this.npcCooldowns.set(this.opponentNpc.id, Date.now() + 90_000);
       dragonManager?.addExperienceToActive?.(120);
       dragonManager?.spawnCartoonPoof?.(this.opponentDragon.x + 32, this.opponentDragon.y + 32);
@@ -1008,8 +1119,8 @@ export class BattleArenaManager {
       }
     }
 
-    // Update Hero NPC Dragon AI & Physics
-    if (this.opponentType === 'npc_hero' && this.opponentDragon) {
+    // Update Hero NPC / Astra Trial Dragon AI & Physics
+    if ((this.opponentType === 'npc_hero' || this.opponentType === 'astra_trial') && this.opponentDragon) {
       this._updateHeroNpcDragon(dt, player, dragonManager, tileMap, camera);
     }
 
@@ -1477,7 +1588,7 @@ export class BattleArenaManager {
    * Renders the Hero NPC mounted on their dragon inside the battle arena (with hit-flash & recoil!).
    */
   renderHeroNpcOpponent(ctx, dragonManager, npcManager) {
-    if (!this.active || this.opponentType !== 'npc_hero' || !this.opponentDragon) return;
+    if (!this.active || (this.opponentType !== 'npc_hero' && this.opponentType !== 'astra_trial') || !this.opponentDragon) return;
     const opp = this.opponentDragon;
     if (opp.hp <= 0) return;
 
