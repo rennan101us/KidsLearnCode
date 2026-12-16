@@ -173,6 +173,9 @@ export class MobileEnvironment {
       '.farm-lua-modal',
       '#lunar-altar-modal-overlay',
       '#ferry-port-modal',
+      '#mailbox-objective-modal',
+      '#kreka-victory-modal',
+      '#kreka-rematch-modal',
       '#session-conflict-modal',
       '#session-kicked-modal'
     ];

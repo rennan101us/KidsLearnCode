@@ -867,6 +867,7 @@ body.is-mobile-device #lunar-altar-modal-overlay > div,
 body.is-mobile-device #mailbox-objective-modal > div,
 body.is-mobile-device #kreka-victory-modal > div,
 body.is-mobile-device #kreka-rematch-modal > div,
+body.is-mobile-device #ferry-port-modal .ferry-modal-card,
 body.is-mobile-device .modal-backdrop > div,
 body.is-mobile-device .lua-grimoire-card,
 body.is-mobile-device .lua-puzzle-card,
@@ -879,6 +880,17 @@ body.is-mobile-device .farm-lua-card {
   flex-direction: column !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
+}
+
+/* Cartões de alerta/tutorial/porto/altar permitem rolagem vertical interna sem cortar badges ou botões */
+body.is-mobile-device .modal-backdrop > div,
+body.is-mobile-device #lunar-altar-modal-overlay > div,
+body.is-mobile-device #mailbox-objective-modal > div,
+body.is-mobile-device #kreka-victory-modal > div,
+body.is-mobile-device #kreka-rematch-modal > div,
+body.is-mobile-device #ferry-port-modal .ferry-modal-card {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Mapa Mundi e modais de tela cheia ocupam área útil proporcional sem estourar a tela */
@@ -952,14 +964,40 @@ body.is-mobile-device .expanded-map-canvas-container {
   height: auto !important;
 }
 
-/* Caixa de diálogo NPC compacta na parte inferior */
+/* Caixa de diálogo NPC ancorada na base e centralizada, sem cortar o nome do personagem */
+body.is-mobile-device .ac-dialogue-modal {
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)) !important;
+}
+
 body.is-mobile-device .ac-dialogue-box,
 body.is-mobile-device .npc-dialogue-box {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
   width: min(620px, calc(100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
-  max-height: 54dvh !important;
-  overflow-y: auto !important;
-  padding: 12px 16px !important;
+  max-width: calc(100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  max-height: 52dvh !important;
+  overflow: visible !important;
+  padding: 18px 16px 12px !important;
   border-radius: 18px !important;
+  margin: 0 auto !important;
+}
+
+body.is-mobile-device .ac-dialogue-box::before,
+body.is-mobile-device .ac-dialogue-box::after {
+  display: none !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-dialogue-text,
+body.is-mobile-device .npc-dialogue-box .ac-dialogue-text {
+  max-height: 28dvh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  font-size: 0.9rem !important;
+  line-height: 1.4 !important;
 }
 
 /* ==========================================================================
@@ -1322,84 +1360,549 @@ body.is-mobile-device #coding-modal .codekit-block {
 /* ==========================================================================
    13. Criador de Personagem, Passaporte, Loja, Grimório, Puzzles e Horta
    ========================================================================== */
+
+/* Criador de Personagem (.cc-modal-overlay) — 2 colunas compactas em tela cheia paisagem */
+body.is-mobile-device .cc-modal-overlay,
 body.is-mobile-device #character-creator-modal.cc-modal-overlay {
-  padding: 0 !important;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) !important;
+  width: 100dvw !important;
   height: 100dvh !important;
-}
-
-body.is-mobile-device #character-creator-modal .cc-window {
-  height: 100dvh !important;
+  max-width: 100dvw !important;
   max-height: 100dvh !important;
+  background: #fdfbf7 !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-header {
-  padding: 8px 14px !important;
+body.is-mobile-device .cc-modal-overlay .cc-window {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-title {
-  font-size: 1.05rem !important;
+body.is-mobile-device .cc-modal-overlay .cc-header {
+  padding: 5px 12px !important;
+  min-height: 36px !important;
+  border-bottom-width: 2px !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-subtitle {
+body.is-mobile-device .cc-modal-overlay .cc-title-group {
+  gap: 8px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-title {
+  font-size: 0.96rem !important;
+  line-height: 1.15 !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-subtitle {
   display: none !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-stage-panel {
-  width: 195px !important;
-  padding: 8px 10px !important;
-  overflow-y: auto !important;
+body.is-mobile-device .cc-modal-overlay .cc-close-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  box-shadow: 0 2px 0 #9e8e74 !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-preview-stage,
-body.is-mobile-device #character-creator-modal .cc-canvas {
-  width: 145px !important;
-  height: 185px !important;
-  margin-bottom: 6px !important;
+body.is-mobile-device .cc-modal-overlay .cc-body {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  overflow: hidden !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-footer {
-  padding: 8px 14px !important;
-  gap: 10px !important;
+body.is-mobile-device .cc-modal-overlay .cc-stage-panel {
+  width: clamp(210px, 35%, 268px) !important;
+  height: 100% !important;
+  padding: 6px 8px !important;
+  border-right-width: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-name-input {
-  padding: 7px 12px !important;
-  font-size: 0.84rem !important;
+body.is-mobile-device .cc-modal-overlay .cc-preview-stage {
+  width: 100% !important;
+  height: auto !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
 }
 
-body.is-mobile-device #character-creator-modal .cc-save-btn {
-  padding: 8px 16px !important;
-  font-size: 0.84rem !important;
+body.is-mobile-device .cc-modal-overlay .cc-canvas {
+  width: auto !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 340 / 440 !important;
+  object-fit: contain !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-stage-controls {
+  gap: 4px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-direction-pills {
+  padding: 3px !important;
+  gap: 3px !important;
+  border-width: 1.5px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-dir-btn {
+  padding: 3px 2px !important;
+  font-size: 0.64rem !important;
+  line-height: 1.1 !important;
+  border-width: 1px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-anim-pills {
+  gap: 4px !important;
+  flex-wrap: nowrap !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-anim-btn {
+  padding: 3px 7px !important;
+  font-size: 0.66rem !important;
+  gap: 3px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 2px 0 #d5cbaf !important;
   white-space: nowrap !important;
 }
 
-/* Passaporte de Onboarding (Paisagem Mobile) */
-body.is-mobile-device #first-time-name-modal .klc-passport-book {
-  width: min(580px, calc(100dvw - 24px)) !important;
-  max-height: calc(100dvh - 16px) !important;
+body.is-mobile-device .cc-modal-overlay .cc-anim-btn.active {
+  box-shadow: 0 2px 0 #b45309 !important;
 }
 
-body.is-mobile-device #first-time-name-modal .klc-passport-header {
-  padding: 10px 14px !important;
+body.is-mobile-device .cc-modal-overlay .cc-anim-btn svg,
+body.is-mobile-device .cc-modal-overlay .cc-random-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+  flex-shrink: 0 !important;
 }
 
-body.is-mobile-device #first-time-name-modal .klc-passport-page {
-  padding: 12px 16px !important;
+body.is-mobile-device .cc-modal-overlay .cc-random-btn {
+  margin-top: 0 !important;
+  padding: 3px 10px !important;
+  font-size: 0.68rem !important;
+  gap: 5px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 2px 0 #c2410c !important;
 }
 
-body.is-mobile-device #first-time-name-modal .klc-passport-grid {
-  grid-template-columns: 126px minmax(0, 1fr) !important;
-  gap: 14px !important;
+body.is-mobile-device .cc-modal-overlay .cc-options-panel {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-category-nav {
+  padding: 6px 10px !important;
+  gap: 6px !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-tab-btn {
+  padding: 5px 11px !important;
+  font-size: 0.75rem !important;
+  gap: 5px !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 2px 0 #d5cbaf !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-tab-btn.active {
+  box-shadow: 0 2px 0 #0f8e83 !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-tab-btn .ui-icon {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-tab-content {
+  padding: 10px 12px !important;
+  gap: 12px !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-options-stack {
+  gap: 12px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-option-group + .cc-option-group {
+  padding-top: 12px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-section-title {
+  font-size: 0.84rem !important;
+  margin-bottom: 6px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-swatches-grid {
+  gap: 8px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-swatch {
+  width: 34px !important;
+  height: 34px !important;
+  border-width: 2.5px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-items-grid {
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-item-card {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 0 #e2d9be !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-preview-icon {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-footer {
+  padding: 5px 12px !important;
+  gap: 10px !important;
+  border-top-width: 2px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-name-input-group {
+  gap: 8px !important;
+  max-width: 300px !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-name-label {
+  font-size: 0.78rem !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-name-input {
+  padding: 5px 12px !important;
+  font-size: 0.82rem !important;
+}
+
+body.is-mobile-device .cc-modal-overlay .cc-save-btn {
+  padding: 6px 16px !important;
+  font-size: 0.82rem !important;
+  gap: 6px !important;
+  box-shadow: 0 3px 0 #0f8e83 !important;
+  white-space: nowrap !important;
+}
+
+/* Passaporte de Onboarding (Paisagem Mobile — cabe 100% com botão visível) */
+body.is-mobile-device #first-time-name-modal .klc-passport-book,
+body.is-mobile-device .klc-passport-overlay .klc-passport-book {
+  width: min(580px, calc(100dvw - 20px)) !important;
+  max-height: calc(100dvh - 14px) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 20px !important;
+  border-width: 3px !important;
+  box-shadow: 0 6px 0 0 #0d3657, 0 14px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-header,
+body.is-mobile-device .klc-passport-overlay .klc-passport-header {
+  padding: 7px 14px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-title,
+body.is-mobile-device .klc-passport-overlay .klc-passport-title {
+  font-size: 1rem !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-code,
+body.is-mobile-device .klc-passport-overlay .klc-passport-code {
+  font-size: 0.68rem !important;
+  padding: 3px 8px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-page,
+body.is-mobile-device .klc-passport-overlay .klc-passport-page {
+  padding: 10px 14px 8px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-grid,
+body.is-mobile-device .klc-passport-overlay .klc-passport-grid {
+  grid-template-columns: 112px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: center !important;
 }
 
 body.is-mobile-device #first-time-name-modal .klc-passport-photo-frame,
-body.is-mobile-device #first-time-name-modal .klc-passport-photo-canvas {
-  width: 120px !important;
-  height: 146px !important;
+body.is-mobile-device #first-time-name-modal .klc-passport-photo-canvas,
+body.is-mobile-device .klc-passport-overlay .klc-passport-photo-frame,
+body.is-mobile-device .klc-passport-overlay .klc-passport-photo-canvas {
+  width: 108px !important;
+  height: 124px !important;
 }
 
-/* Loja do Cromos & Grimório Lua */
-body.is-mobile-device #cromos-shop-modal > div,
+body.is-mobile-device #first-time-name-modal .klc-passport-photo-placeholder,
+body.is-mobile-device .klc-passport-overlay .klc-passport-photo-placeholder {
+  font-size: 0.7rem !important;
+  padding: 6px !important;
+  gap: 4px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-photo-tag,
+body.is-mobile-device .klc-passport-overlay .klc-passport-photo-tag {
+  font-size: 0.64rem !important;
+  padding: 2px 8px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-fields,
+body.is-mobile-device .klc-passport-overlay .klc-passport-fields {
+  gap: 8px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-input,
+body.is-mobile-device .klc-passport-overlay .klc-passport-input {
+  padding: 7px 14px !important;
+  font-size: 0.9rem !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-mrz,
+body.is-mobile-device .klc-passport-overlay .klc-passport-mrz {
+  margin-top: 8px !important;
+  padding-top: 6px !important;
+  font-size: 0.62rem !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-footer,
+body.is-mobile-device .klc-passport-overlay .klc-passport-footer {
+  padding: 8px 14px 10px !important;
+}
+
+body.is-mobile-device #first-time-name-modal .klc-passport-btn,
+body.is-mobile-device .klc-passport-overlay .klc-passport-btn {
+  padding: 8px 16px !important;
+  font-size: 0.86rem !important;
+}
+
+/* Tutorial Visitante Parental & Limite de Tempo — evita corte do badge superior e libera rolagem */
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-card,
+body.is-mobile-device #modal-playtime-limit > div {
+  padding: 12px 16px 14px !important;
+  gap: 8px !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-ribbon,
+body.is-mobile-device #modal-playtime-limit > div > div:first-child {
+  position: static !important;
+  transform: none !important;
+  margin: 0 auto 4px !important;
+  width: fit-content !important;
+  font-size: 0.76rem !important;
+  padding: 4px 14px !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-title {
+  font-size: 1.05rem !important;
+  margin: 0 !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-subtitle {
+  font-size: 0.8rem !important;
+  margin: 0 !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-steps {
+  gap: 6px !important;
+  margin: 4px 0 !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-step {
+  padding: 7px 10px !important;
+  gap: 10px !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-step p {
+  font-size: 0.78rem !important;
+  line-height: 1.3 !important;
+}
+
+body.is-mobile-device #parent-visit-tutorial-modal .parent-tutorial-cta {
+  padding: 9px 16px !important;
+  font-size: 0.86rem !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #modal-playtime-limit h3 {
+  font-size: 1.1rem !important;
+  margin-bottom: 6px !important;
+}
+
+body.is-mobile-device #modal-playtime-limit p {
+  font-size: 0.84rem !important;
+  line-height: 1.4 !important;
+  margin-bottom: 12px !important;
+}
+
+/* Dica do Mestre (#coding-help-modal) — fundo sólido, alinhamento do X e altura segura */
+body.is-mobile-device #coding-help-modal {
+  z-index: 80 !important;
+  background: rgba(20, 15, 10, 0.72) !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+
+body.is-mobile-device #coding-help-modal .coding-help-card {
+  background: #fdfbf7 !important;
+  opacity: 1 !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow-y: auto !important;
+  padding: 12px 16px !important;
+  gap: 10px !important;
+  border-radius: 18px !important;
+}
+
+body.is-mobile-device #coding-help-modal .coding-help-header {
+  padding-bottom: 8px !important;
+  gap: 10px !important;
+}
+
+body.is-mobile-device #coding-help-modal .coding-help-avatar {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+body.is-mobile-device #coding-help-modal #btn-close-help {
+  margin-left: auto !important;
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+}
+
+/* Loja do Cromos — cabeçalho e abas compactos para dar espaço real à grade de itens */
+body.is-mobile-device #cromos-shop-modal > div {
+  max-width: calc(100dvw - 20px) !important;
+  height: calc(100dvh - 16px) !important;
+  max-height: calc(100dvh - 16px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+body.is-mobile-device #cromos-shop-modal > div > div:first-child {
+  padding: 7px 12px !important;
+}
+
+body.is-mobile-device #cromos-shop-modal h2,
+body.is-mobile-device #cromos-shop-modal h3 {
+  font-size: 0.98rem !important;
+  margin: 0 !important;
+}
+
+body.is-mobile-device #cromos-shop-subtitle {
+  display: none !important;
+}
+
+body.is-mobile-device #cromos-shop-gold {
+  padding: 4px 10px !important;
+  font-size: 0.78rem !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+body.is-mobile-device #cromos-shop-tabs {
+  padding: 5px 10px !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #cromos-shop-subbar {
+  padding: 4px 10px !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #cromos-shop-subbar > span {
+  display: none !important;
+}
+
+body.is-mobile-device #cromos-shop-tabs button,
+body.is-mobile-device #cromos-shop-subbar button {
+  padding: 4px 10px !important;
+  font-size: 0.74rem !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #cromos-shop-grid {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  padding: 8px 10px !important;
+  gap: 8px !important;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mochila Expandida — evita sobreposição da seta recolher com moedas e maximiza espaço dos bolsos */
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-expanded-header {
+  padding: 6px 10px 6px 46px !important;
+  gap: 8px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-tabs {
+  padding: 4px 8px !important;
+  margin-bottom: 6px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-expanded .ac-dock-tab-btn {
+  padding: 5px 10px !important;
+  font-size: 0.76rem !important;
+}
+
+/* Perfil do Aventureiro — botões mais compactos para caber tudo sem corte em 375px */
+body.is-mobile-device #player-profile-modal .crafting-body {
+  gap: 8px !important;
+  padding: 8px 12px !important;
+}
+
+body.is-mobile-device #player-profile-modal .crafting-body button {
+  padding: 8px 12px !important;
+  font-size: 0.84rem !important;
+}
+
+/* Travessia do Baleio (#ferry-port-modal) */
+body.is-mobile-device #ferry-port-modal .ferry-modal-card {
+  padding: 12px 14px !important;
+}
+
+body.is-mobile-device #ferry-port-modal .ferry-port-btn {
+  padding: 8px 14px !important;
+  font-size: 0.86rem !important;
+}
+
+/* Grimório Lua & Altar Lunar */
 body.is-mobile-device #lua-grimoire-modal > div,
 body.is-mobile-device #lunar-altar-modal-overlay > div,
 body.is-mobile-device #ferry-port-modal > div {
