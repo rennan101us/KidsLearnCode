@@ -15,11 +15,20 @@ const WHALE_OPEN_SVG = 'assets/ilha-lua/cenario/whale_guardian_emerge_open.svg';
 const WHALE_CLOSED_SVG = 'assets/ilha-lua/cenario/whale_guardian_emerge_closed.svg';
 const WHALE_PORTRAIT_SVG = 'assets/ilha-lua/icones/whale_guardian_portrait.svg';
 
-const ISLAND_SAFE_FALLBACKS = {
-  ilha_lua: { tx: 25, ty: -1 },
-  ilha_glacial: { tx: 30, ty: 54 },
+const ISLAND_DOCK_DROP_OFFS = {
+  ilha_lua: { tx: 28, ty: 0 },
+  ilha_glacial: { tx: 32, ty: 53 },
   ilha_vulcanica: { tx: -36, ty: -2 },
-  ilha_tempestade: { tx: 98, ty: -1 }
+  ilha_tempestade: { tx: 99, ty: 0 }
+};
+
+// Limite externo suave quando o jogador voa livremente montado na Astra
+// (mantém folga generosa além das 4 ilhas e da Arena de Kreka ao norte).
+const ASTRA_SOFT_WORLD_BOUNDS = {
+  minTx: -125,
+  maxTx: 192,
+  minTy: -86,
+  maxTy: 130
 };
 
 export class OceanWhaleGuardian {
@@ -31,7 +40,7 @@ export class OceanWhaleGuardian {
     this.timer = 0;
     this.cooldownUntil = 0;
 
-    this.lastSafeShorePos = null; // { x, y, island }
+    this.lastSafeIsland = null; // 'ilha_lua' | 'ilha_glacial' | 'ilha_vulcanica' | 'ilha_tempestade'
     this.startPos = { x: 0, y: 0 };
     this.returnPos = { x: 0, y: 0 };
     this.capturedFlightAltitude = 0;
@@ -87,6 +96,41 @@ export class OceanWhaleGuardian {
   isPlayerHidden() {
     // During the ascent the rescue pass draws the rider and mount together.
     return this.active && (this.playerHidden || (this.phase === 'emerge' && this.whaleEmergeProgress > 0.01));
+  }
+
+  _hasAstraUnlocked(game = this.game) {
+    return Boolean(game?.storyManager?.astraAwakened || game?.dragonManager?.getAstraDragon?.());
+  }
+
+  _isRidingAstra(game = this.game) {
+    const player = game?.player;
+    const dm = game?.dragonManager;
+    if (!player?.isMounted || !dm?.isMounted?.()) return false;
+    const activeDragon = dm.getActiveDragon?.();
+    return activeDragon?.id === 'dragon_mythic_lua';
+  }
+
+  _clampPlayerToSoftWorldBounds(game, ts) {
+    const player = game?.player;
+    const dm = game?.dragonManager;
+    if (!player) return;
+
+    const minX = ASTRA_SOFT_WORLD_BOUNDS.minTx * ts;
+    const maxX = ASTRA_SOFT_WORLD_BOUNDS.maxTx * ts;
+    const minY = ASTRA_SOFT_WORLD_BOUNDS.minTy * ts;
+    const maxY = ASTRA_SOFT_WORLD_BOUNDS.maxTy * ts;
+
+    let clamped = false;
+    if (player.x < minX) { player.x = minX; clamped = true; }
+    else if (player.x > maxX) { player.x = maxX; clamped = true; }
+
+    if (player.y < minY) { player.y = minY; clamped = true; }
+    else if (player.y > maxY) { player.y = maxY; clamped = true; }
+
+    if (clamped && dm) {
+      dm.x = player.x;
+      dm.y = player.y;
+    }
   }
 
   _getIslandByTile(tx, ty) {
@@ -198,11 +242,16 @@ export class OceanWhaleGuardian {
     // Linha d'água logo abaixo da sombra do player/dragão
     this.waterLineY = this.startPos.y + 62;
 
-    const safeIsland = this.lastSafeShorePos?.island || 'ilha_lua';
-    const fallback = ISLAND_SAFE_FALLBACKS[safeIsland] || ISLAND_SAFE_FALLBACKS.ilha_lua;
-    this.returnPos = this.lastSafeShorePos
-      ? { x: this.lastSafeShorePos.x, y: this.lastSafeShorePos.y }
-      : { x: fallback.tx * ts, y: fallback.ty * ts };
+    const curTx = Math.floor((player.x + 32) / ts);
+    const curTy = Math.floor((player.y + 32) / ts);
+    const currentIsland = this._getIslandByTile(curTx, curTy);
+    const curAccess = game.storyManager?.isIslandUnlocked?.(currentIsland, {
+      blocklySystem: game.blocklySystem,
+      dragonManager: game.dragonManager
+    });
+    const safeIsland = this.lastSafeIsland || (curAccess?.unlocked ? currentIsland : 'ilha_lua');
+    const dockPos = ISLAND_DOCK_DROP_OFFS[safeIsland] || ISLAND_DOCK_DROP_OFFS.ilha_lua;
+    this.returnPos = { x: dockPos.tx * ts, y: dockPos.ty * ts };
 
     this.whaleFacingRight = (this.returnPos.x - this.startPos.x) >= 0;
 
@@ -246,16 +295,24 @@ export class OceanWhaleGuardian {
       ilha_tempestade: 'Ilha Tempestuosa'
     };
 
-    const pages = [
-      'Pequeno explorador! Por conta do Takuna, as correntes e os ventos fora das ilhas estão muito perigosos para voar ou nadar sozinho.',
-      'Eu sempre vou te proteger e te trazer de volta em segurança para a ilha quando você chegar ao limite do mar aberto!'
-    ];
+    const hasAstra = this._hasAstraUnlocked(game);
+    const pages = hasAstra
+      ? [
+          'Pequeno explorador! Mesmo com a Astra na sua equipe, as correntes do mar aberto ainda são fortes demais para nadar ou voar com outros dragões.',
+          'Trouxe você de volta em segurança para perto do cais! Monte na Astra para cruzar o oceano livremente e seguir até a Arena de Kreka sem que eu precise te resgatar.'
+        ]
+      : [
+          'Pequeno explorador! Por conta do Takuna, as correntes e os ventos fora das ilhas estão muito perigosos para voar ou nadar sozinho.',
+          'Eu sempre vou te proteger e te trazer de volta em segurança para perto do cais da ilha quando você chegar ao limite do mar aberto!'
+        ];
 
-    if (!this.wasOuterBoundary && this.targetIsland && this.rescueReason) {
-      const label = islandNames[this.targetIsland] || 'essa ilha';
-      pages.push(`A rota para a ${label} ainda está selada: ${this.rescueReason}. Quando estiver pronto, fale com o Barnabé no cais para viajar comigo!`);
-    } else {
-      pages.push('Sempre que quiser cruzar o oceano para outra ilha desbloqueada, converse com o Barnabé no cais — eu te levo em segurança!');
+    if (!hasAstra) {
+      if (!this.wasOuterBoundary && this.targetIsland && this.rescueReason) {
+        const label = islandNames[this.targetIsland] || 'essa ilha';
+        pages.push(`A rota para a ${label} ainda está selada: ${this.rescueReason}. Quando estiver pronto, fale com o Barnabé no cais para viajar comigo!`);
+      } else {
+        pages.push('Sempre que quiser cruzar o oceano para outra ilha desbloqueada, converse com o Barnabé no cais — eu te levo em segurança!');
+      }
     }
 
     if (game.dialogueSystem?.startNPCDialogue) {
@@ -442,8 +499,15 @@ export class OceanWhaleGuardian {
     if (!isWater && !isMagma && !isFlying) {
       const curAccess = game.storyManager.isIslandUnlocked(currentIsland, ctx);
       if (curAccess.unlocked) {
-        this.lastSafeShorePos = { x: player.x, y: player.y, island: currentIsland };
+        this.lastSafeIsland = currentIsland;
       }
+    }
+
+    // Montado na Astra: imune ao resgate do Baleio em todo o oceano,
+    // protegido apenas por um limite externo suave distante do arquipélago e da Arena de Kreka.
+    if (this._isRidingAstra(game)) {
+      this._clampPlayerToSoftWorldBounds(game, ts);
+      return;
     }
 
     if (Date.now() < this.cooldownUntil) return;
