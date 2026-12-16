@@ -1030,11 +1030,11 @@ class HomePageController {
         ? ` (${activeSession.platform})`
         : (activeSession?.deviceType === 'mobile' ? ' (Mobile)' : '');
 
-      const overlay = document.createElement('div');
+      const overlay = document.createElement('dialog');
       overlay.id = 'home-session-conflict-modal';
       overlay.setAttribute('role', 'alertdialog');
       overlay.setAttribute('aria-modal', 'true');
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(40,28,14,0.68);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Nunito,Outfit,sans-serif;';
+      overlay.style.cssText = 'position:fixed;inset:0;margin:0;padding:16px;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;z-index:100050;background:rgba(40,28,14,0.68);display:flex;align-items:center;justify-content:center;font-family:Nunito,Outfit,sans-serif;box-sizing:border-box;';
 
       overlay.innerHTML = `
         <div style="width:min(410px,92vw);background:#fdfbf7;border:3px solid #7a583e;border-radius:22px;box-shadow:0 8px 0 0 #5c3c26;overflow:hidden;text-align:center;">
@@ -1062,14 +1062,25 @@ class HomePageController {
         </div>
       `;
 
+      let resolved = false;
       const cleanup = (accepted) => {
+        if (resolved) return;
+        resolved = true;
+        try { if (overlay.open) overlay.close(); } catch (_) {}
         overlay.remove();
         resolve(accepted);
       };
 
+      overlay.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        cleanup(false);
+      });
       overlay.querySelector('#btn-home-session-cancel')?.addEventListener('click', () => cleanup(false));
       overlay.querySelector('#btn-home-session-confirm')?.addEventListener('click', () => cleanup(true));
       document.body.appendChild(overlay);
+      if (typeof overlay.showModal === 'function') {
+        overlay.showModal();
+      }
     });
   }
 }

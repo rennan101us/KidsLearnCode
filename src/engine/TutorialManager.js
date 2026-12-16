@@ -146,79 +146,135 @@ export class TutorialManager {
     return this.guideArrow;
   }
 
-  playCompassRevealAnimation(onDone = null) {
-    const arrow = this.ensureCompassDOM();
-    if (!arrow || typeof document === 'undefined') {
+  playGadgetBubbleFlight({ kind = 'compass', onDone = null } = {}) {
+    this.ensureCompassDOM();
+    if (typeof document === 'undefined') {
       onDone?.();
       return;
     }
 
-    const existing = document.getElementById('compass-reveal-backdrop');
-    if (existing) existing.remove();
-
-    const backdrop = document.createElement('div');
-    backdrop.id = 'compass-reveal-backdrop';
-    backdrop.className = 'compass-reveal-backdrop';
-    backdrop.innerHTML = `
-      <div class="compass-reveal-card">
-        <span class="compass-reveal-badge">Presente do Barnabé</span>
-        <div class="compass-reveal-dial">${this.getBrassCompassSvgMarkup('compass-reveal-needle')}</div>
-        <h3 class="compass-reveal-title">Bússola de Latão</h3>
-        <p class="compass-reveal-desc">Encontrada nos destroços do barco que afundou. Ela ficará sempre ao lado da sua mochila apontando o próximo objetivo — procure o dono dela pela ilha!</p>
-        <button type="button" class="compass-reveal-btn" id="compass-reveal-ok">Encaixar ao lado da mochila</button>
-      </div>`;
-    document.body.appendChild(backdrop);
-
-    const revealNeedle = backdrop.querySelector('#compass-reveal-needle');
-    if (revealNeedle) {
-      revealNeedle.style.transformOrigin = '24px 24px';
-      revealNeedle.animate(
-        [
-          { transform: 'rotate(-140deg)' },
-          { transform: 'rotate(25deg)' },
-          { transform: 'rotate(-10deg)' },
-          { transform: 'rotate(0deg)' }
-        ],
-        { duration: 1100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
-      );
+    const isLantern = kind === 'lantern';
+    const targetEl = isLantern
+      ? document.getElementById('hud-lantern-btn')
+      : document.getElementById('tutorial-guide-arrow');
+    if (!targetEl) {
+      onDone?.();
+      return;
     }
-    soundFX.playSuccess?.();
 
-    let settled = false;
-    const dockNow = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(autoTimer);
-      backdrop.style.opacity = '0';
-      setTimeout(() => backdrop.remove(), 260);
+    // Garante que o elemento alvo já tenha posição calculada (invisível até a bolha chegar)
+    this._isGlidingCompass = false;
+    targetEl.style.display = 'flex';
+    targetEl.style.visibility = 'hidden';
+    if (isLantern) {
+      this.updateLanternButtonState(this.game?.player);
+      targetEl.style.display = 'flex';
+      targetEl.style.visibility = 'hidden';
+    }
+    this.updateSafeOverlayPositions();
+    const targetRect = targetEl.getBoundingClientRect();
+    const endX = targetRect.width > 0 ? targetRect.left + targetRect.width / 2 : window.innerWidth / 2;
+    const endY = targetRect.height > 0 ? targetRect.top + targetRect.height / 2 : window.innerHeight - 64;
 
-      // Posiciona a bússola no centro da tela e desliza até o lado direito da mochila
-      this._isGlidingCompass = true;
-      arrow.style.display = 'flex';
-      arrow.style.visibility = 'visible';
-      arrow.classList.remove('is-compact', 'is-gliding');
-      const w = arrow.offsetWidth || 72;
-      const h = arrow.offsetHeight || 82;
-      arrow.style.left = `${Math.round((window.innerWidth - w) / 2)}px`;
-      arrow.style.top = `${Math.round((window.innerHeight - h) / 2)}px`;
-      arrow.style.transform = 'scale(1.55)';
-      void arrow.offsetWidth;
+    // Origem: acima do jogador na tela (igual RewardBubbleSystem) ou centro da tela
+    let startX = window.innerWidth / 2;
+    let startY = window.innerHeight * 0.44;
+    const player = this.game?.player;
+    const camera = this.game?.camera;
+    const canvas = this.game?.canvas;
+    if (player && camera && canvas && typeof camera.worldToScreen === 'function') {
+      const rect = canvas.getBoundingClientRect();
+      const pt = camera.worldToScreen(player.x + 32, player.y - 18);
+      if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
+        startX = Math.max(56, Math.min(window.innerWidth - 56, rect.left + pt.x));
+        startY = Math.max(72, Math.min(window.innerHeight - 120, rect.top + pt.y - 24));
+      }
+    }
 
-      arrow.classList.add('is-gliding');
-      this._isGlidingCompass = false;
-      this.updateSafeOverlayPositions();
-      arrow.style.transform = 'scale(1)';
-      soundFX.playPop?.(1.35);
+    player?.setCelebrating?.(true);
+    const fanfareMs = Math.max(700, Math.min(1300, soundFX.playAchievementFanfare?.() || 900));
 
-      setTimeout(() => {
-        arrow.classList.remove('is-gliding');
+    let overlay = document.getElementById('reward-bubble-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'reward-bubble-overlay';
+      overlay.className = 'reward-bubble-overlay';
+      overlay.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(overlay);
+    }
+
+    const accentColor = isLantern ? '#f59e0b' : '#19c8b9';
+    const iconMarkup = isLantern
+      ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line><line x1="12" y1="12" x2="12" y2="12.01"></line></svg>`
+      : this.getBrassCompassSvgMarkup('bubble-compass-needle');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'reward-bubble reward-bubble-item';
+    bubble.style.cssText = `position:fixed;left:${startX}px;top:${startY}px;width:68px;height:68px;transform:translate(-50%,-50%) scale(0.35);opacity:0;z-index:10095;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 32% 28%, #fffdf5 0%, ${isLantern ? '#fef08a' : '#e6f9f6'} 55%, ${accentColor} 100%);border:3px solid #7a583e;box-shadow:0 6px 0 0 #5c3c26, 0 12px 28px rgba(80,50,20,0.28);display:flex;align-items:center;justify-content:center;transition:transform 0.34s cubic-bezier(0.16,1,0.3,1), opacity 0.24s ease;`;
+    bubble.innerHTML = `<div style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;">${iconMarkup}</div>`;
+    overlay.appendChild(bubble);
+
+    void bubble.offsetWidth;
+    bubble.style.opacity = '1';
+    bubble.style.transform = 'translate(-50%, -50%) scale(1.12)';
+
+    setTimeout(() => {
+      bubble.style.transition = 'none';
+      const flightMs = 560;
+      const ctrlX = (startX + endX) * 0.5 + (isLantern ? -42 : 42);
+      const ctrlY = Math.min(startY, endY) - 68;
+      const startTime = performance.now();
+
+      const step = (now) => {
+        const rawT = Math.min(1, (now - startTime) / flightMs);
+        const t = 1 - Math.pow(1 - rawT, 3);
+        const inv = 1 - t;
+        const curX = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+        const curY = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+        const curScale = 1.12 - 0.28 * t;
+        bubble.style.left = `${curX.toFixed(1)}px`;
+        bubble.style.top = `${curY.toFixed(1)}px`;
+        bubble.style.transform = `translate(-50%, -50%) scale(${curScale.toFixed(3)})`;
+
+        if (rawT < 1) {
+          requestAnimationFrame(step);
+          return;
+        }
+
+        bubble.remove();
+        player?.setCelebrating?.(false);
+
+        // Anel de pop no encaixe (igual RewardBubbleSystem)
+        const ring = document.createElement('div');
+        ring.className = 'reward-bubble-pop-ring';
+        ring.style.left = `${endX}px`;
+        ring.style.top = `${endY}px`;
+        ring.style.borderColor = accentColor;
+        overlay.appendChild(ring);
+        setTimeout(() => ring.remove(), 460);
+
+        targetEl.style.display = 'flex';
+        targetEl.style.visibility = 'visible';
+        targetEl.classList.remove('reward-jelly-bounce');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('reward-jelly-bounce');
+        setTimeout(() => targetEl.classList.remove('reward-jelly-bounce'), 460);
+
+        soundFX.playPop?.(1.35);
+        this.updateSafeOverlayPositions();
         onDone?.();
-      }, 800);
-    };
+      };
 
-    const autoTimer = setTimeout(dockNow, 3800);
-    backdrop.querySelector('#compass-reveal-ok')?.addEventListener('click', dockNow);
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) dockNow(); });
+      requestAnimationFrame(step);
+    }, fanfareMs);
+  }
+
+  playCompassRevealAnimation(onDone = null) {
+    this.playGadgetBubbleFlight({ kind: 'compass', onDone });
+  }
+
+  playLanternRevealAnimation(onDone = null) {
+    this.playGadgetBubbleFlight({ kind: 'lantern', onDone });
   }
 
   setupListeners() {
@@ -531,9 +587,63 @@ export class TutorialManager {
     }
 
     const arrow = document.getElementById('tutorial-guide-arrow');
-    if (!arrow || arrow.style.display === 'none' || this._isGlidingCompass) return;
-
+    const lanternBtn = document.getElementById('hud-lantern-btn');
     const mobileButton = document.getElementById('btn-mobile-backpack');
+    const isMobileDevice = document.body.classList.contains('is-mobile-device');
+
+    // No Mobile: embute Lanterna (esquerda) e Bússola (direita) dentro da barra superior ao lado da Mochila
+    if (isMobileDevice && mobileButton && mobileButton.parentElement) {
+      const headerBar = mobileButton.parentElement;
+      if (lanternBtn) {
+        lanternBtn.classList.add('is-mobile-docked');
+        if (lanternBtn.parentElement !== headerBar) {
+          headerBar.insertBefore(lanternBtn, mobileButton);
+        }
+      }
+      if (arrow && !this._isGlidingCompass) {
+        arrow.classList.add('is-mobile-docked');
+        arrow.classList.remove('is-compact', 'is-side-compact');
+        if (arrow.parentElement !== headerBar) {
+          mobileButton.insertAdjacentElement('afterend', arrow);
+        }
+      }
+      return;
+    }
+
+    // No Desktop: garante que Lanterna e Bússola voltem para a camada flutuante ao lado do dock inferior
+    if (this.compassLayer) {
+      if (lanternBtn && lanternBtn.classList.contains('is-mobile-docked')) {
+        lanternBtn.classList.remove('is-mobile-docked');
+        this.compassLayer.appendChild(lanternBtn);
+      }
+      if (arrow && arrow.classList.contains('is-mobile-docked')) {
+        arrow.classList.remove('is-mobile-docked');
+        this.compassLayer.appendChild(arrow);
+      }
+    }
+
+    if (!arrow || arrow.style.display === 'none' || this._isGlidingCompass) {
+      // Ainda posiciona a lanterna mesmo se a bússola estiver oculta (ex: pós-jogo)
+      if (lanternBtn && lanternBtn.style.display !== 'none') {
+        const anchor = dock.visible ? dock.rect : null;
+        const gap = window.innerWidth <= 540 ? 8 : 12;
+        const lw = lanternBtn.offsetWidth || 52;
+        const lh = lanternBtn.offsetHeight || 52;
+        let lLeft = (window.innerWidth - lw) / 2 - 72;
+        let lTop = window.innerHeight - lh - 96;
+        if (anchor) {
+          lTop = dock.expanded
+            ? (anchor.bottom - lh - 6)
+            : (anchor.top + anchor.bottom - lh) / 2;
+          lLeft = anchor.left >= lw + 2 * gap ? anchor.left - lw - gap : anchor.left;
+          if (anchor.left < lw + 2 * gap && anchor.top >= lh + 2 * gap) lTop = anchor.top - lh - gap;
+        }
+        lanternBtn.style.left = `${Math.round(Math.max(gap, Math.min(lLeft, window.innerWidth - lw - gap)))}px`;
+        lanternBtn.style.top = `${Math.round(Math.max(gap, Math.min(lTop, window.innerHeight - lh - gap)))}px`;
+      }
+      return;
+    }
+
     const anchor = dock.visible ? dock.rect
       : mobileButton?.getClientRects().length ? mobileButton.getBoundingClientRect() : null;
     const gap = window.innerWidth <= 540 ? 8 : 12;
@@ -546,7 +656,10 @@ export class TutorialManager {
     let top = window.innerHeight - height - 96;
 
     if (anchor) {
-      top = (anchor.top + anchor.bottom - height) / 2;
+      // Em 2X (mochila expandida), mantém alinhado na parte de baixo igual quando está fechada/1X
+      top = dock.expanded
+        ? (anchor.bottom - height - 6)
+        : (anchor.top + anchor.bottom - height) / 2;
       if (anchor.right + gap + width <= window.innerWidth - gap) {
         // Preferência principal: sempre ao lado direito da mochila (aberta ou fechada)
         left = anchor.right + gap;
@@ -579,15 +692,16 @@ export class TutorialManager {
     arrow.style.left = `${Math.round(Math.max(gap, Math.min(left, window.innerWidth - width - gap)))}px`;
     arrow.style.top = `${Math.round(Math.max(gap, Math.min(top, window.innerHeight - height - gap)))}px`;
 
-    // Posiciona o botão da Lanterna simetricamente ao lado ESQUERDO da mochila
-    const lanternBtn = document.getElementById('hud-lantern-btn');
+    // Posiciona o botão da Lanterna simetricamente ao lado ESQUERDO da mochila (alinhado na base em 2X)
     if (lanternBtn && lanternBtn.style.display !== 'none') {
       const lw = lanternBtn.offsetWidth || 52;
       const lh = lanternBtn.offsetHeight || 52;
       let lLeft = (window.innerWidth - lw) / 2 - 72;
       let lTop = window.innerHeight - lh - 96;
       if (anchor) {
-        lTop = (anchor.top + anchor.bottom - lh) / 2;
+        lTop = dock.expanded
+          ? (anchor.bottom - lh - 6)
+          : (anchor.top + anchor.bottom - lh) / 2;
         if (anchor.left >= lw + 2 * gap) {
           lLeft = anchor.left - lw - gap;
         } else if (anchor.top >= lh + 2 * gap) {

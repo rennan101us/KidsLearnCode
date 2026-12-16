@@ -11435,7 +11435,9 @@ class RPGApplication {
                 if (beatId === 'beat_crystal_thunder' && this.storyManager && !this.storyManager.lanternReceived) {
                   this.storyManager.lanternReceived = true;
                   this.triggerAutoSave?.();
-                  this.tutorialManager?.updateLanternButtonState?.(this.player);
+                  this.tutorialManager?.playLanternRevealAnimation?.(() => {
+                    this.tutorialManager?.updateLanternButtonState?.(this.player);
+                  });
                   this.showToast('Você recebeu a Lanterna do Kai! Clique no ícone à esquerda da mochila ou pressione [L].', 4800);
                 }
               });
