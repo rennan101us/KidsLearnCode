@@ -4411,12 +4411,18 @@ body:has(#backpack-modal.state-expanded) .tutorial-hud-container {
   z-index: 3050;
 }
 
-/* Modo Editor (Admin): oculta mochila, bússola, lanterna e relógio para foco total na edição */
+/* Modo Editor (Admin), Batalha e Mapa Expandido: oculta bússola e lanterna para foco total */
 body.editor-mode-active #backpack-modal,
 body.editor-mode-active #compass-hud-layer,
 body.editor-mode-active #tutorial-guide-arrow,
 body.editor-mode-active #hud-lantern-btn,
-body.editor-mode-active #ac-time-widget {
+body.editor-mode-active #ac-time-widget,
+body.battle-mode-active #compass-hud-layer,
+body.battle-mode-active #tutorial-guide-arrow,
+body.battle-mode-active #hud-lantern-btn,
+body.expanded-map-open #compass-hud-layer,
+body.expanded-map-open #tutorial-guide-arrow,
+body.expanded-map-open #hud-lantern-btn {
   display: none !important;
 }
 

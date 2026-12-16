@@ -12677,6 +12677,21 @@ class RPGApplication {
       const renderQuestsTab = () => {
         const questsGrid = document.getElementById('backpack-quests-grid');
         if (!questsGrid) return;
+        if (!questsGrid.dataset.questGuardBound) {
+          questsGrid.dataset.questGuardBound = '1';
+          const warnProtected = (e) => {
+            if (!e.target.closest('[data-quest-item-id], .quest-item-card')) return;
+            e.preventDefault();
+            soundFX.playErrorBuzz?.();
+            this.showToast('Itens de Missões são protegidos: não podem ser descartados, jogados no mundo ou vendidos.', 3500);
+          };
+          questsGrid.addEventListener('contextmenu', warnProtected);
+          questsGrid.addEventListener('dragstart', (e) => {
+            if (!document.getElementById('lunar-altar-modal-overlay')) {
+              warnProtected(e);
+            }
+          });
+        }
         const sm = this.storyManager;
         const CRYSTAL_META = [
           { id: 'crystal_code_harmony', name: 'Cristal da Harmonia', desc: 'Relíquia da Ilha Lua. Encaixe no Altar da Lua.', color: '#19c8b9', dark: '#0f8e83' },

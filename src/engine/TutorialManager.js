@@ -859,9 +859,39 @@ export class TutorialManager {
     return best;
   }
 
+  shouldHideFieldGadgets() {
+    if (!this.game || this.game.mode !== 'play' || this.game.krekaActive) return true;
+    if (this.game.battleArena?.isActive?.()) return true;
+    if (typeof document !== 'undefined') {
+      if (document.body.classList.contains('battle-mode-active') || document.body.classList.contains('expanded-map-open')) {
+        return true;
+      }
+      if (document.getElementById('npc-dialogue-box')?.classList.contains('active')) return true;
+      const blockingSelectors = [
+        '#coding-modal',
+        '#crafting-modal',
+        '#cromos-shop-modal',
+        '#character-creator-modal',
+        '.lua-puzzle-modal',
+        '.lua-grimoire-modal',
+        '.farm-lua-modal'
+      ];
+      for (const sel of blockingSelectors) {
+        const el = document.querySelector(sel);
+        if (el && el.style.display !== 'none' && el.getClientRects().length > 0) {
+          return true;
+        }
+      }
+    }
+    if (this.game.dialogueSystem?.isDialogueOpen || this.game.dialogueSystem?.activeNpc || this.game.activeDialogueNpc) {
+      return true;
+    }
+    return false;
+  }
+
   resolveSmartObjectiveTarget(player) {
     if (!this.game || typeof this.game.getCurrentPlayerObjective !== 'function') return null;
-    if (this.game.mode !== 'play' || this.game.krekaActive) return null;
+    if (this.shouldHideFieldGadgets()) return null;
 
     const sm = this.game.storyManager;
     const hasCompass = !sm || sm.compassReceived || sm.hasSeenStoryBeat?.('prologue_eclipse') || this.isCompleted;
@@ -942,8 +972,7 @@ export class TutorialManager {
     const sm = this.game?.storyManager;
     const show = Boolean(
       sm?.lanternReceived &&
-      this.game?.mode === 'play' &&
-      !this.game?.krekaActive
+      !this.shouldHideFieldGadgets()
     );
     if (!show) {
       btn.style.display = 'none';
