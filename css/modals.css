@@ -4420,7 +4420,7 @@ body.editor-mode-active #ac-time-widget {
   display: none !important;
 }
 
-/* Mochila fechada: botão circular só com o ícone da mochila */
+/* Mochila fechada: botão circular só com o ícone preenchido no mesmo estilo da Lanterna */
 #ac-dock-collapsed-pill {
   width: 54px !important;
   height: 54px !important;
@@ -4429,13 +4429,22 @@ body.editor-mode-active #ac-time-widget {
   border-radius: 50% !important;
   justify-content: center !important;
   gap: 0 !important;
+  background: #fdfbf7 !important;
+  border: 2.5px solid #7a583e !important;
+  color: #794f27 !important;
+  box-shadow: 0 4px 0 0 #5c3c26, 0 8px 16px rgba(80, 50, 20, 0.24) !important;
 }
 
-/* Botão da Lanterna ao lado esquerdo da mochila (só ícone) */
+#ac-dock-collapsed-pill .ac-dock-pill-bag-icon {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* Botão da Lanterna ao lado esquerdo da mochila (mesmo estilo preenchido da Mochila) */
 .hud-lantern-btn {
   position: fixed;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: 2.5px solid #7a583e;
   background: #fdfbf7;

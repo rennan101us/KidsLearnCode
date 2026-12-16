@@ -124,10 +124,9 @@ export class TutorialManager {
       layer.className = 'compass-hud-layer';
       layer.innerHTML = `
         <button type="button" id="hud-lantern-btn" class="hud-lantern-btn" style="display: none;" title="Ligar/Desligar Lanterna [L]" aria-label="Lanterna">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path>
-            <line x1="6" y1="6" x2="18" y2="6"></line>
-            <line x1="12" y1="12" x2="12" y2="12.01"></line>
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="none" aria-hidden="true">
+            <rect x="5" y="2" width="14" height="3.2" rx="1.6" fill="currentColor" fill-opacity="0.82"/>
+            <path d="M5.5 6.4h13c0 1.9-1.9 2.6-2.2 4.3v9.3a2 2 0 0 1-2 2H9.7a2 2 0 0 1-2-2v-9.3C7.4 9 5.5 8.3 5.5 6.4Zm6.5 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="currentColor"/>
           </svg>
         </button>
         <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;" title="Bússola de Objetivos" aria-label="Bússola de Objetivos">
@@ -205,7 +204,7 @@ export class TutorialManager {
 
     const accentColor = isLantern ? '#f59e0b' : '#19c8b9';
     const iconMarkup = isLantern
-      ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"></path><line x1="6" y1="6" x2="18" y2="6"></line><line x1="12" y1="12" x2="12" y2="12.01"></line></svg>`
+      ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="none"><rect x="5" y="2" width="14" height="3.2" rx="1.6" fill="#794f27" fill-opacity="0.82"/><path d="M5.5 6.4h13c0 1.9-1.9 2.6-2.2 4.3v9.3a2 2 0 0 1-2 2H9.7a2 2 0 0 1-2-2v-9.3C7.4 9 5.5 8.3 5.5 6.4Zm6.5 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="#794f27"/></svg>`
       : this.getBrassCompassSvgMarkup('bubble-compass-needle');
 
     const bubble = document.createElement('div');
