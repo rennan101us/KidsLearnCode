@@ -1595,6 +1595,21 @@ export class DragonManager {
       }
     }
 
+    // 2c. Kreka In-World Sea Boss Battle Hit (Astra's real directional skills)
+    if (this.krekaBattle?.isActive?.()) {
+      this.krekaBattle.onDragonSkillCast({
+        dragon,
+        slotIndex,
+        skill,
+        affectedTiles,
+        finalDamage,
+        emission,
+        dir,
+        player,
+        camera: camera || this.camera
+      });
+    }
+
     // 3. Spawn Sakuga Visual FX for Skill Element, Level & Facing Direction (100% Sakuga)
     this.sakugaVfx.spawnSkillEffect({
       element: skill.element,

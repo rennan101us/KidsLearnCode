@@ -1,5 +1,6 @@
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
+import { KrekaWorldBattle } from './engine/KrekaWorldBattle.js';
 import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame } from './engine/WhaleDock.js';
 import { initErrorMonitor } from './engine/ErrorMonitor.js';
 initErrorMonitor();
@@ -214,12 +215,14 @@ class RPGApplication {
     this.lastRenderTimestamp = performance.now();
     this.npcManager = new NPCManager(this.tileMap, this.assetLoader);
     this.battleArena = new BattleArenaManager();
+    this.krekaBattle = new KrekaWorldBattle(this);
     this.farmingSystem = new FarmingSystem();
     this.footprintSystem = new FootprintSystem();
     this.player = new Player(320, 320);
     this.player.dragonManager = this.dragonManager;
     if (this.dragonManager) {
       this.dragonManager.battleArena = this.battleArena;
+      this.dragonManager.krekaBattle = this.krekaBattle;
       this.dragonManager.camera = this.camera;
       this.dragonManager.npcManager = this.npcManager;
       this.dragonManager.farmingSystem = this.farmingSystem;
@@ -6592,7 +6595,6 @@ class RPGApplication {
   }
 
   _gameLoopStep(currentTime) {
-    if (this.krekaActive) { this.lastTime = currentTime; return; }
     // Clamping estrito para evitar saltos temporais de física quando a aba fica em segundo plano (máx ~30 FPS step)
     let deltaTime = Math.min(Math.max(0, currentTime - this.lastTime), 33.34);
     this.lastTime = currentTime;
@@ -6713,9 +6715,15 @@ class RPGApplication {
     if (this.mode === 'play') {
       this.tutorialManager?.update(this.camera, this.player);
 
-      // Astra Awakening Cutscene, Battle Arena Lock, Lua Puzzle Overview, NPC Dialogue Camera Zoom, or Normal Follow
+      // Astra Awakening Cutscene, Kreka Sea Battle, Battle Arena Lock, Lua Puzzle Overview, NPC Dialogue Camera Zoom, or Normal Follow
       if (this.astraAwakening?.isCutsceneActive?.()) {
         // Camera follow & zoom controlled smoothly by AstraAwakeningController
+      } else if (this.krekaBattle?.isActive()) {
+        const krekaCam = this.krekaBattle.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
+        if (krekaCam) {
+          this.camera.zoom += (krekaCam.zoom - this.camera.zoom) * 0.085;
+          this.camera.follow(krekaCam.x, krekaCam.y, 0.11);
+        }
       } else if (this.battleArena?.isActive()) {
         const arenaCam = this.battleArena.getCameraTarget(this.canvas.width, this.canvas.height, this.player);
         if (arenaCam) {
@@ -6788,12 +6796,17 @@ class RPGApplication {
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
       // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
-      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive()) {
+      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive() && !this.krekaBattle?.isSinking()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
         this.applyWorldGlobeWrap();
         this.updateAreaDiscoveryBanner();
+      }
+
+      // Update Kreka In-World Sea Boss Battle
+      if (this.krekaBattle?.isActive()) {
+        this.krekaBattle.update(dtSec);
       }
 
       // Update Lua Dragon Puzzles (auto-entry detection & step-by-step dragon animation)
@@ -7453,6 +7466,10 @@ class RPGApplication {
       if (this.dragonManager && this.mode === 'play') {
         this.ctx.save();
         try {
+          if (this.mode === 'play' && this.krekaBattle?.isActive() && !this.indoorSceneManager?.isInIndoorScene?.()) {
+            drawRing(this.ctx, this, this.eclipseWorldFX?.time || (performance.now() / 1000));
+            this.krekaBattle.renderWorld(this.ctx);
+          }
           this.dragonManager.renderOverlay(this.ctx, this.assetLoader, this.player, hidePlayer);
           this.battleArena?.renderArenaOverlay(this.ctx);
         } catch (dragonErr) {
@@ -7534,7 +7551,7 @@ class RPGApplication {
 
       // Render Eclipse World FX (Altar da Lua vivo & Silhueta de Takuna no Ato 5)
       if (this.mode === 'play' && this.eclipseWorldFX) {
-        if (!this.indoorSceneManager?.isInIndoorScene?.()) {
+        if (!this.indoorSceneManager?.isInIndoorScene?.() && !this.krekaBattle?.isActive()) {
           drawRing(this.ctx, this, this.eclipseWorldFX.time);
         }
         this.eclipseWorldFX.render(this.ctx, this.tileMap, this.storyManager);
@@ -7575,6 +7592,10 @@ class RPGApplication {
 
     if (this.mode === 'play' && this.astraAwakening) {
       this.astraAwakening.renderScreenOverlay(this.ctx, this.canvas.width, this.canvas.height);
+    }
+
+    if (this.mode === 'play' && this.krekaBattle?.isActive()) {
+      this.krekaBattle.renderScreenOverlay(this.ctx, this.canvas.width, this.canvas.height);
     }
 
     // 1. Day / Night Atmospheric Lighting Tint & Deep Night Darkness Overlay (Play Mode)
@@ -9468,31 +9489,30 @@ class RPGApplication {
   }
 
   async startKrekaFight(isRematch = false) {
-    this.krekaActive = true;
+    if (this.krekaBattle?.isActive()) return;
     const wasAlreadyDefeated = Boolean(this.storyManager?.krekaDefeated);
-    let won = false;
     try {
-      const { fightKreka } = await import('./engine/KrekaArena.js');
-      const result = await fightKreka(this, () => {
-        won = true;
-        this.storyManager.krekaDefeated = true;
-        if (!wasAlreadyDefeated && !isRematch) {
-          this.storyManager.markStoryBeatSeen('kreka_epilogue_unlocked');
+      await this.krekaBattle.start(isRematch, (event) => {
+        if (event === 'defeated') {
+          this.storyManager.krekaDefeated = true;
+          if (!wasAlreadyDefeated && !isRematch) {
+            this.storyManager.markStoryBeatSeen('kreka_epilogue_unlocked');
+          }
+          this.triggerAutoSave();
+          soundFX.playSuccess?.();
+        } else if (event === 'sinking_complete') {
+          if (!wasAlreadyDefeated && !isRematch) {
+            // Carrega automaticamente a cutscene do epílogo assim que Kreka afunda (sem clique extra!)
+            void this.resumeKrekaEpilogue();
+          } else {
+            this.showKrekaVictoryModal(false);
+          }
         }
-        this.triggerAutoSave();
-        soundFX.playSuccess?.();
       });
-      if (result?.won) won = true;
     } catch (error) {
       console.error('Kreka', error);
-      this.showToast('Não foi possível abrir a batalha. Tente novamente na arena.', 4500);
-    } finally {
       this.krekaActive = false;
-    }
-    if (won && !wasAlreadyDefeated && !isRematch) {
-      await this.resumeKrekaEpilogue();
-    } else if (won) {
-      this.showKrekaVictoryModal(false);
+      this.showToast('Não foi possível iniciar a batalha no mar. Tente novamente na arena.', 4500);
     }
   }
 

@@ -8,6 +8,12 @@ import {
   isKrekaVulnerable,
   getVulnerabilityRemainingRatio
 } from '../src/engine/KrekaArena.js';
+import {
+  createKrekaWorldState,
+  isWorldKrekaVulnerable,
+  applyWorldKrekaDamage,
+  stepKrekaWorldState
+} from '../src/engine/KrekaWorldBattle.js';
 import Story from '../src/engine/StoryProgressionManager.js';
 import { ring, vertices, ringDistance } from '../src/engine/KrekaRing.js';
 import { OceanWhaleGuardian } from '../src/engine/OceanWhaleGuardian.js';
@@ -124,4 +130,61 @@ test('Todos os destinos principais da campanha e Luna existem no mapa oficial', 
   for (const id of required) {
     assert.ok(present.has(id), `Destino obrigatório ausente no mapa: ${id}`);
   }
+});
+
+test('KrekaWorldBattle progride pelas 4 fases, solta orbes de cura e conclui afundamento automático', () => {
+  const s = createKrekaWorldState(12, 64);
+  assert.equal(s.phase, 1);
+  assert.equal(s.arms.length, 8);
+  assert.ok(s.head.maxHp > 5000);
+
+  // Fase 1: cabeça protegida enquanto houver tentáculos
+  const blocked = applyWorldKrekaDamage(s, s.head, 200);
+  assert.equal(blocked.blocked, true);
+
+  // Derrota os 8 tentáculos da Fase 1 -> cada um solta orbe lunar e libera Fase 2
+  for (const arm of s.arms) {
+    const r = applyWorldKrekaDamage(s, arm, arm.maxHp);
+    assert.equal(r.hit, true);
+    assert.equal(r.tentacleDefeated, true);
+  }
+  assert.equal(s.healOrbs.length, 8);
+  assert.equal(s.phase, 2);
+
+  // Avança para a janela de vulnerabilidade da Fase 2
+  s.time = s.cycleAnchor + 5.4;
+  assert.equal(isWorldKrekaVulnerable(s), true);
+
+  // Dano até 50% -> ativa Fase 3 (4 Tentáculos de Elite + 2 Redemoinhos)
+  const p3 = applyWorldKrekaDamage(s, s.head, Math.ceil(s.head.maxHp * 0.52));
+  assert.equal(p3.phaseChangedTo, 3);
+  assert.equal(s.phase, 3);
+  assert.equal(s.arms.length, 12);
+  assert.equal(s.whirlpools.length, 2);
+
+  // Avança para janela de vulnerabilidade da Fase 3 e reduz até <= 25% -> Fase 4
+  s.time = s.cycleAnchor + 5.2;
+  assert.equal(isWorldKrekaVulnerable(s), true);
+  const p4 = applyWorldKrekaDamage(s, s.head, Math.ceil(s.head.maxHp * 0.28));
+  assert.equal(p4.phaseChangedTo, 4);
+  assert.equal(s.phase, 4);
+
+  // Durante janela protegida da Fase 4, ativa laser giratório
+  s.time = s.cycleAnchor + 0.1;
+  stepKrekaWorldState(s, 0.05, { x: s.cx, y: s.cy + 160 }, false);
+  assert.ok(s.laser);
+
+  // Avança para vulnerabilidade da Fase 4 e derrota Kreka -> inicia afundamento automático
+  s.time = s.cycleAnchor + 5.0;
+  assert.equal(isWorldKrekaVulnerable(s), true);
+  const ko = applyWorldKrekaDamage(s, s.head, s.head.hp);
+  assert.equal(ko.bossDefeated, true);
+  assert.equal(s.sinking, true);
+  assert.equal(s.shots.length, 0);
+  assert.equal(s.whirlpools.length, 0);
+  assert.equal(s.laser, null);
+
+  // Após sinkingDuration, stepKrekaWorldState sinaliza sinkingDone = true para carregar cutscene automaticamente
+  const sinkEnd = stepKrekaWorldState(s, s.sinkingDuration + 0.1, { x: s.cx, y: s.cy + 160 }, false);
+  assert.equal(sinkEnd.sinkingDone, true);
 });
