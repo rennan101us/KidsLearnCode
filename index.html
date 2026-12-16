@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="preload" as="image" href="assets/homepage/hero-poster.jpg?v=eclipse-1" fetchpriority="high" />
+  <link rel="preload" as="image" href="assets/homepage/hero-poster.jpg?v=eclipse-1440p" fetchpriority="high" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/home.css?v=eclipse-1" />
   <link rel="stylesheet" href="/css/page-transitions.css" />
@@ -90,7 +90,9 @@
     <!-- FULL-BLEED CINEMATIC HERO (Sea of Remnants + Animal Crossing + Crystal of Atlan) -->
     <section class="home-hero-cinema">
       <div class="hero-bg-media" aria-hidden="true">
-        <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg?v=eclipse-1">
+        <video controlslist="nodownload" disablepictureinpicture disableremoteplayback class="hero-bg-video" autoplay muted loop playsinline preload="auto" poster="assets/homepage/hero-poster.jpg?v=eclipse-1440p">
+          <source src="assets/videos/ilha-lua-hero-1440p.mp4?v=eclipse-1" type="video/mp4" media="(min-width: 1200px)" />
+          <source src="assets/videos/ilha-lua-hero-1440p.webm?v=eclipse-1" type="video/webm" media="(min-width: 1200px)" />
           <source src="assets/videos/ilha-lua-hero.mp4?v=eclipse-1" type="video/mp4" />
           <source src="assets/videos/ilha-lua-hero.webm?v=eclipse-1" type="video/webm" />
         </video>

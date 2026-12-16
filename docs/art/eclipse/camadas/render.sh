@@ -9,6 +9,9 @@ node scene.cjs | "$tmp/render" | ffmpeg -loglevel error -y -f rawvideo -pix_fmt 
 
 # Publish the loop and matching first frame to the homepage.
 assets=../../../../assets
-ffmpeg -loglevel error -y -i B-final.mp4 -frames:v 1 -q:v 2 "$assets/homepage/hero-poster.jpg"
+hero_filter='scale=2560:1440:flags=lanczos,unsharp=5:5:0.25:5:5:0'
+ffmpeg -loglevel error -y -i B-final.mp4 -vf "$hero_filter" -frames:v 1 -q:v 2 "$assets/homepage/hero-poster.jpg"
+ffmpeg -loglevel error -y -i B-final.mp4 -vf "$hero_filter" -an -c:v libx264 -threads 8 -preset medium -crf 19 -pix_fmt yuv420p -movflags +faststart "$assets/videos/ilha-lua-hero-1440p.mp4"
+ffmpeg -loglevel error -y -i B-final.mp4 -vf "$hero_filter" -an -c:v libvpx-vp9 -b:v 0 -crf 27 -row-mt 1 -threads 6 -speed 4 "$assets/videos/ilha-lua-hero-1440p.webm"
 ffmpeg -loglevel error -y -i B-final.mp4 -an -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart "$assets/videos/ilha-lua-hero.mp4"
 ffmpeg -loglevel error -y -i B-final.mp4 -an -c:v libvpx-vp9 -b:v 0 -crf 31 -row-mt 1 -threads 6 -speed 4 "$assets/videos/ilha-lua-hero.webm"
