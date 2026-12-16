@@ -5,17 +5,15 @@ export async function playPrologue({ mobile, music, effects }) {
   overlay.setAttribute('aria-label', 'Prólogo de Takuna');
   overlay.innerHTML = `
     <video playsinline preload="metadata" disablepictureinpicture>
-      <track kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/takuna-v19-pt-BR.vtt">
+      <track default kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/takuna-v19-pt-BR.vtt?rev=2">
     </video>
     <div class="intro-tools">
-      <button class="intro-cc" aria-label="Legendas" aria-pressed="false">CC</button>
       <button class="intro-skip"><span>Segure <kbd>Espaço</kbd> para pular</span></button>
     </div>
     <div class="intro-status" role="status">Carregando aventura…</div>
     <button class="intro-play" hidden>Continuar introdução</button>`;
   const video = overlay.querySelector('video');
   const skip = overlay.querySelector('.intro-skip');
-  const cc = overlay.querySelector('.intro-cc');
   const play = overlay.querySelector('.intro-play');
   const status = overlay.querySelector('.intro-status');
   const small = mobile || matchMedia('(pointer: coarse)').matches ||
@@ -28,10 +26,6 @@ export async function playPrologue({ mobile, music, effects }) {
   let timeout, hold, holding, done = false, needsGesture = false;
   const buses = [music, effects];
   const muted = buses.every(bus => bus.isMuted || bus.volume === 0);
-  function captions(enabled) {
-    video.textTracks[0].mode = enabled ? 'showing' : 'disabled';
-    cc.setAttribute('aria-pressed', String(enabled));
-  }
   function cancelHold() {
     clearTimeout(hold);
     holding = null;
@@ -45,7 +39,14 @@ export async function playPrologue({ mobile, music, effects }) {
     // A single mixed track, slightly above the island theme for speech clarity.
     video.volume = Math.min(1, (music.isMuted ? 0 : music.volume) +
       (effects.isMuted ? 0 : effects.volume) * 0.2);
-    captions(muted);
+    // WebVTT follows the media clock, including pauses, buffering and seeks.
+    const captions = video.querySelector('track').track;
+    function showCaptions() {
+      if (captions.mode !== 'showing') captions.mode = 'showing';
+    }
+    on(video.textTracks, 'change', showCaptions);
+    on(video, 'loadedmetadata', showCaptions);
+    showCaptions();
     await new Promise(resolve => {
       function finish() {
         if (done) return;
@@ -84,7 +85,6 @@ export async function playPrologue({ mobile, music, effects }) {
         }
       }
       on(overlay, 'cancel', e => e.preventDefault());
-      on(cc, 'click', () => captions(video.textTracks[0].mode !== 'showing'));
       on(play, 'click', resume);
       on(skip, 'pointerdown', e => {
         if (e.button !== 0 || !e.isPrimary) return;
@@ -113,7 +113,7 @@ export async function playPrologue({ mobile, music, effects }) {
         } else if (!needsGesture) resume();
       });
       on(video, 'ended', finish);
-      on(video, 'error', finish);
+      on(video, 'error', event => { if (event.target === video) finish(); });
       let lastTime = -1;
       on(video, 'timeupdate', () => {
         if (lastTime !== video.currentTime) watchdog();

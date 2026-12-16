@@ -28,7 +28,7 @@ test('desktop intro plays with captions and requires holding Space', async ({pag
   await onboarding(page);
   const video = page.locator('.takuna-intro video');
   await expect(video).toHaveAttribute('src', /1080.mp4/);
-  await page.locator('.intro-cc').click();
+  await expect.poll(() => video.evaluate(v => v.textTracks[0].mode)).toBe('showing');
   await expect.poll(() => video.evaluate(v => v.textTracks[0].cues?.length)).toBeGreaterThan(20);
   await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
   await page.keyboard.press('Space', {delay:200});
