@@ -11,7 +11,7 @@
 import { soundFX } from './engine/SoundFX.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 
-const CLIP_VER = '2026c';
+const CLIP_VER = '2026d';
 
 const GAMEPLAY_SCENES = [
   {
@@ -44,7 +44,7 @@ const GAMEPLAY_SCENES = [
   },
   {
     title: 'Voe com seu dragão',
-    desc: 'Monte na Astra e sobrevoe praias, florestas e o arquipélago inteiro do alto.',
+    desc: 'Monte na Zephyra e sobrevoe praias, florestas e o arquipélago inteiro do alto.',
     mp4: 'assets/videos/clip-dragon-fly.mp4',
     webm: 'assets/videos/clip-dragon-fly.webm',
     poster: `assets/homepage/clip-dragon-fly.jpg?v=${CLIP_VER}`
@@ -74,17 +74,17 @@ const ROSTER_CHARACTERS = [
     ]
   },
   {
-    id: 'astra',
-    name: 'Astra (Takuna), Dragão Guardião da Lua',
-    quote: '“Conhecida nas lendas como Takuna, Astra brilha sob a luz lunar, cruza o arquipélago com velocidade estelar e acompanha os guardiões nas missões mais épicas.”',
-    mp4: 'assets/videos/clip-dragon-fly.mp4',
-    webm: 'assets/videos/clip-dragon-fly.webm',
-    poster: `assets/homepage/clip-dragon-fly.jpg?v=${CLIP_VER}`,
-    badgeImg: `assets/Dragon/stamps/dragon_mythic_lua.svg?v=${CLIP_VER}`,
+    id: 'glacius',
+    name: 'Glacius, o Dragão dos Icebergs',
+    quote: '“Guardião das águas geladas do arquipélago, Glacius desliza sobre o oceano e dispara rajadas de gelo glacial nas aventuras e batalhas.”',
+    mp4: 'assets/videos/clip-glacio.mp4',
+    webm: 'assets/videos/clip-glacio.webm',
+    poster: `assets/homepage/clip-glacio.jpg?v=${CLIP_VER}`,
+    badgeImg: `assets/Dragon/stamps/dragon_water_frost.svg?v=${CLIP_VER}`,
     stats: [
-      { label: 'Voo Estelar', val: 100 },
-      { label: 'Poder Lunar', val: 98 },
-      { label: 'Sintonia', val: 96 }
+      { label: 'Gelo Glacial', val: 100 },
+      { label: 'Nado Ágil', val: 96 },
+      { label: 'Defesa', val: 95 }
     ]
   },
   {

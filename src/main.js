@@ -1,3 +1,4 @@
+import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
 import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame } from './engine/WhaleDock.js';
 import { initErrorMonitor } from './engine/ErrorMonitor.js';
@@ -28,7 +29,7 @@ import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
-import { playPrologue } from './ui/Prologue.js';
+import { playPrologue, playKrekaEpilogue } from './ui/Prologue.js';
 import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 import { getCoinIconHtml } from './ui/CoinIcon.js';
@@ -75,6 +76,8 @@ function waitForGameFrame() {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   });
 }
+
+const LUA_FERRY_PORT = { id: 'ilha_lua', name: 'Ilha Lua', tx: 28, ty: 0, fare: 0 };
 
 class RPGApplication {
   constructor() {
@@ -221,7 +224,13 @@ class RPGApplication {
       this.dragonManager.npcManager = this.npcManager;
       this.dragonManager.farmingSystem = this.farmingSystem;
     }
-    this.battleArena.onToast = (msg, dur) => this.showToast?.(msg, dur);
+    this._invisibleBattleLog = [];
+    this._recordBattleLog = (msg) => {
+      if (!msg) return;
+      this._invisibleBattleLog.push({ message: String(msg), timestamp: Date.now() });
+      if (this._invisibleBattleLog.length > 200) this._invisibleBattleLog.shift();
+    };
+    this.battleArena.onToast = (msg) => this._recordBattleLog(msg);
     this.battleArena.onBannerChange = (banner) => {
       const el = document.getElementById('battle-arena-banner');
       const titleEl = document.getElementById('battle-banner-title');
@@ -2722,6 +2731,13 @@ class RPGApplication {
   }
 
   showToast(message, duration = 3200) {
+    if (this.battleArena?.isActive?.()) {
+      this._recordBattleLog?.(message);
+      const activeToast = document.getElementById('rpg-toast');
+      if (activeToast) activeToast.classList.remove('show');
+      clearTimeout(this.toastTimeout);
+      return;
+    }
     const toast = document.getElementById('rpg-toast');
     if (!toast) return;
     toast.innerHTML = `<span>${message}</span>`;
@@ -6831,6 +6847,7 @@ class RPGApplication {
 
       // Update Biome Weather Controller & Indoor Scene Transitions (Phase 1)
       if (this.biomeWeatherController) {
+        const eclipseEnded = Boolean(this.storyManager?.krekaDefeated);
         this.biomeWeatherController.update(
           deltaTime,
           this.player,
@@ -6838,11 +6855,12 @@ class RPGApplication {
           this.canvas.width,
           this.canvas.height,
           Boolean(this.indoorSceneManager?.isInIndoorScene()),
-          this.performanceController?.settings?.preset || '8gb'
+          this.performanceController?.settings?.preset || '8gb',
+          eclipseEnded
         );
         // Aplica multiplicador climático suave quando o jogador está a pé
         if (!this.player.isMounted) {
-          const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig);
+          const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig, eclipseEnded);
           this.player.speed = (this.player.isSprinting ? this.player.sprintSpeed : this.player.baseSpeed) * climateMul;
         }
         // Nevasca (Glacial), Cinzas/Calor (Vulcânica) & Tempestade Elétrica (Tempestuosa antes do Farol) bloqueiam voo
@@ -6851,7 +6869,7 @@ class RPGApplication {
           const isOutdoors = !this.indoorSceneManager?.isInIndoorScene();
           const inGlacial = curBiomeId === 'ilha_glacial' && isOutdoors;
           const inVolcanic = curBiomeId === 'ilha_vulcanica' && isOutdoors;
-          const inStormLocked = curBiomeId === 'ilha_tempestade' && !this.stormLighthouseLit && isOutdoors;
+          const inStormLocked = curBiomeId === 'ilha_tempestade' && !this.stormLighthouseLit && !eclipseEnded && isOutdoors;
           if (curBiomeId === 'ilha_tempestade' && isOutdoors) {
             this._stormCircuitSyncAcc = (this._stormCircuitSyncAcc || 0) + deltaTime;
             if (this._stormCircuitSyncAcc >= 0.35) {
@@ -7533,11 +7551,16 @@ class RPGApplication {
       this.biomeWeatherController.render(this.ctx, this.canvas.width, this.canvas.height);
     }
     if (this.mode === 'play' && this.dayNightSystem && !this.isFullLightActive) {
-      const inStormNight = this.biomeWeatherController?.currentBiomeId === 'ilha_tempestade' && !this.indoorSceneManager?.isInIndoorScene();
+      const inStormNight = this.biomeWeatherController?.currentBiomeId === 'ilha_tempestade' &&
+        !this.storyManager?.krekaDefeated && !this.indoorSceneManager?.isInIndoorScene();
       const ambient = inStormNight
         ? { r: 8, g: 14, b: 36, alpha: 0.78, name: 'Noite Tempestuosa' }
         : this.dayNightSystem.getAmbientLight();
       this.renderDynamicWorldLighting(ambient);
+    }
+
+    if (this.mode === 'play' && this.storyManager?.krekaDefeated && !this.indoorSceneManager?.isInIndoorScene()) {
+      drawPostGameDecorations(this.ctx, this.camera, this.tileMap, performance.now() / 1000);
     }
 
     // 2. Animal Crossing Floating Speech Bubbles (Rendered in screen space)
@@ -9288,6 +9311,7 @@ class RPGApplication {
         <p style="margin:0 0 18px;font-size:14px;font-weight:700;color:#725d42;line-height:1.45;">Kreka já foi derrotado e a Lua Plena brilha sobre o arquipélago. Deseja desafiar Kreka novamente na arena?</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
           <button type="button" id="kreka-rematch-go" style="border:none;border-radius:50px;background:#19c8b9;color:#fdfbf7;padding:11px 22px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:15px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #0f8e83;">Desafiar Kreka novamente</button>
+          <button type="button" id="kreka-epilogue-replay" style="border:2px solid #c4b89e;border-radius:50px;background:#f7f3df;color:#794f27;padding:10px 20px;font-family:Nunito,sans-serif;font-weight:900;cursor:pointer;">Rever epílogo</button>
           <button type="button" id="kreka-rematch-cancel" style="border:none;border-radius:50px;background:#f7f3df;color:#794f27;border:2px solid #c4b89e;padding:10px 20px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:14px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 4px 0 0 #c4b89e;">Voltar ao mar</button>
         </div>
       </div>`;
@@ -9298,6 +9322,10 @@ class RPGApplication {
     overlay.querySelector('#kreka-rematch-cancel')?.addEventListener('click', () => {
       soundFX.playPop?.(0.95);
       close();
+    });
+    overlay.querySelector('#kreka-epilogue-replay')?.addEventListener('click', () => {
+      close();
+      void this.resumeKrekaEpilogue({ replay: true });
     });
     overlay.querySelector('#kreka-rematch-go')?.addEventListener('click', () => {
       soundFX.playPop?.(1.2);
@@ -9347,6 +9375,56 @@ class RPGApplication {
     document.body.appendChild(overlay);
   }
 
+  async resumeKrekaEpilogue({ replay = false } = {}) {
+    const story = this.storyManager;
+    if (this.krekaEpiloguePlaying || !story?.krekaDefeated) return;
+    if (!replay && (!story.hasSeenStoryBeat('kreka_epilogue_unlocked') ||
+        story.hasSeenStoryBeat('kreka_epilogue_arrival'))) return;
+
+    this.krekaEpiloguePlaying = true;
+    const player = this.player;
+    player.isDialogueActive = true;
+    player.resetKeys?.();
+    this.mobileControls?.resetJoystick?.();
+    let arrived = false;
+    const landAtDock = () => {
+      const ts = this.tileMap.tileSize;
+      player.x = LUA_FERRY_PORT.tx * ts;
+      player.y = LUA_FERRY_PORT.ty * ts;
+      player.direction = 'west';
+      if (player.isMounted || this.dragonManager?.isMounted()) {
+        this.dragonManager?.setMode('follow');
+        player.isMounted = false;
+        this.updateQuickMountHUD?.(false);
+      }
+      // Place the following dragon beside the player instead of crossing the sea.
+      if (this.dragonManager?.isFollowing()) {
+        this.dragonManager.x = player.x;
+        this.dragonManager.y = player.y;
+      }
+      this.camera?.follow(player.x + 32, player.y + 32, 1);
+      if (this.biomeWeatherController) this.biomeWeatherController.biomeCheckCooldown = 0;
+      arrived = true;
+    };
+    try {
+      await playKrekaEpilogue({
+        mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX,
+        beforeReveal: replay ? undefined : landAtDock
+      });
+    } catch (error) {
+      console.warn('Epílogo de Takuna indisponível', error);
+    } finally {
+      this.krekaEpiloguePlaying = false;
+      player.isDialogueActive = false;
+    }
+
+    if (replay) return;
+    if (!arrived) landAtDock();
+    musicManager.playIslandTheme('ilha_lua', 850);
+    this.triggerStoryBeatOnce('kreka_epilogue_arrival');
+    this.triggerAutoSave();
+  }
+
   async startKrekaFight(isRematch = false) {
     this.krekaActive = true;
     const wasAlreadyDefeated = Boolean(this.storyManager?.krekaDefeated);
@@ -9356,6 +9434,9 @@ class RPGApplication {
       const result = await fightKreka(this, () => {
         won = true;
         this.storyManager.krekaDefeated = true;
+        if (!wasAlreadyDefeated && !isRematch) {
+          this.storyManager.markStoryBeatSeen('kreka_epilogue_unlocked');
+        }
         this.triggerAutoSave();
         soundFX.playSuccess?.();
       });
@@ -9366,8 +9447,10 @@ class RPGApplication {
     } finally {
       this.krekaActive = false;
     }
-    if (won) {
-      this.showKrekaVictoryModal(!wasAlreadyDefeated && !isRematch);
+    if (won && !wasAlreadyDefeated && !isRematch) {
+      await this.resumeKrekaEpilogue();
+    } else if (won) {
+      this.showKrekaVictoryModal(false);
     }
   }
 
@@ -9591,7 +9674,7 @@ class RPGApplication {
     }
 
     const ports = [
-      { id: 'ilha_lua', name: 'Ilha Lua', tx: 28, ty: 0, fare: 0 },
+      LUA_FERRY_PORT,
       { id: 'ilha_glacial', name: 'Ilha Glacial', tx: 32, ty: 53, fare: 30 },
       { id: 'ilha_vulcanica', name: 'Vulcânica', tx: -36, ty: -2, fare: 50 },
       { id: 'ilha_tempestade', name: 'Tempestuosa', tx: 99, ty: 0, fare: 75 }
@@ -12200,6 +12283,7 @@ class RPGApplication {
       } else {
         // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros
         this.tutorialManager?.hideTutorial?.();
+        void this.resumeKrekaEpilogue();
       }
     };
 
