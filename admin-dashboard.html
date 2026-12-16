@@ -478,11 +478,34 @@
 
     <!-- Conteúdo Principal do Dashboard -->
     <main id="admin-dashboard-section" style="display: none;">
-      <!-- Seletor de Mês para KPI Financeiro -->
+      <!-- Seletor de Mês para KPI Financeiro (compatível com todos os navegadores) -->
       <div class="toolbar">
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <strong style="font-size: 0.9rem;">Mês de Referência (Ganhos):</strong>
-          <input type="month" id="admin-month-picker" class="pill-input" style="width: auto; padding: 8px 14px;">
+          <div id="admin-month-picker-group" style="display: inline-flex; align-items: center; gap: 6px;">
+            <button type="button" id="btn-month-prev" class="pill-btn btn-wood" style="padding: 6px 11px; font-size: 0.85rem;" title="Mês anterior" aria-label="Mês anterior">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <select id="admin-month-select" class="pill-select" style="width: auto; padding: 7px 14px;" aria-label="Mês">
+              <option value="01">Janeiro</option>
+              <option value="02">Fevereiro</option>
+              <option value="03">Março</option>
+              <option value="04">Abril</option>
+              <option value="05">Maio</option>
+              <option value="06">Junho</option>
+              <option value="07">Julho</option>
+              <option value="08">Agosto</option>
+              <option value="09">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12">Dezembro</option>
+            </select>
+            <select id="admin-year-select" class="pill-select" style="width: auto; padding: 7px 12px;" aria-label="Ano"></select>
+            <button type="button" id="btn-month-next" class="pill-btn btn-wood" style="padding: 6px 11px; font-size: 0.85rem;" title="Próximo mês" aria-label="Próximo mês">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button type="button" id="btn-month-today" class="pill-btn btn-mint" style="padding: 6px 12px; font-size: 0.78rem;">Mês Atual</button>
+          </div>
         </div>
         <span id="admin-last-sync" class="badge badge-soft">Carregando dados do Firebase...</span>
       </div>

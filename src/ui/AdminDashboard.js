@@ -116,16 +116,53 @@ class AdminDashboard {
     this.alertBox = document.getElementById('admin-alert');
     this.btnRefresh = document.getElementById('btn-admin-refresh');
     this.btnLogout = document.getElementById('btn-admin-logout');
-    this.monthPicker = document.getElementById('admin-month-picker');
+    this.monthSelect = document.getElementById('admin-month-select');
+    this.yearSelect = document.getElementById('admin-year-select');
     this.searchInput = document.getElementById('admin-search-input');
     this.roleFilter = document.getElementById('admin-filter-role');
     this.tbody = document.getElementById('admin-players-tbody');
     this.detailModal = document.getElementById('player-detail-modal');
 
-    if (this.monthPicker) this.monthPicker.value = this.selectedMonthKey;
+    this.initMonthPickerControls();
 
     this.bindEvents();
     this.initAuth();
+  }
+
+  initMonthPickerControls() {
+    const nowYear = new Date().getFullYear();
+    if (this.yearSelect) {
+      this.yearSelect.innerHTML = '';
+      for (let y = nowYear - 3; y <= nowYear + 2; y++) {
+        const opt = document.createElement('option');
+        opt.value = String(y);
+        opt.textContent = String(y);
+        this.yearSelect.appendChild(opt);
+      }
+    }
+    this.syncMonthPickerUI();
+  }
+
+  syncMonthPickerUI() {
+    const [year, month] = String(this.selectedMonthKey || getCurrentMonthKey()).split('-');
+    if (this.monthSelect && month) this.monthSelect.value = month;
+    if (this.yearSelect && year) {
+      if (!Array.from(this.yearSelect.options).some((o) => o.value === year)) {
+        const opt = document.createElement('option');
+        opt.value = year;
+        opt.textContent = year;
+        this.yearSelect.appendChild(opt);
+      }
+      this.yearSelect.value = year;
+    }
+  }
+
+  shiftSelectedMonth(delta) {
+    const [yStr, mStr] = String(this.selectedMonthKey || getCurrentMonthKey()).split('-');
+    const d = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
+    this.selectedMonthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    this.syncMonthPickerUI();
+    this.loadMonthlyRevenue();
   }
 
   showAlert(msg, isError = false) {
@@ -214,8 +251,19 @@ class AdminDashboard {
 
     this.btnRefresh?.addEventListener('click', () => this.loadAllData());
 
-    this.monthPicker?.addEventListener('change', () => {
-      this.selectedMonthKey = this.monthPicker.value || getCurrentMonthKey();
+    const onMonthDropdownChange = () => {
+      const y = this.yearSelect?.value || String(new Date().getFullYear());
+      const m = this.monthSelect?.value || String(new Date().getMonth() + 1).padStart(2, '0');
+      this.selectedMonthKey = `${y}-${m}`;
+      this.loadMonthlyRevenue();
+    };
+    this.monthSelect?.addEventListener('change', onMonthDropdownChange);
+    this.yearSelect?.addEventListener('change', onMonthDropdownChange);
+    document.getElementById('btn-month-prev')?.addEventListener('click', () => this.shiftSelectedMonth(-1));
+    document.getElementById('btn-month-next')?.addEventListener('click', () => this.shiftSelectedMonth(1));
+    document.getElementById('btn-month-today')?.addEventListener('click', () => {
+      this.selectedMonthKey = getCurrentMonthKey();
+      this.syncMonthPickerUI();
       this.loadMonthlyRevenue();
     });
 
@@ -494,17 +542,33 @@ class AdminDashboard {
     let paidCount = 0;
 
     try {
-      const q = query(
-        collection(firestoreDb, 'payments'),
-        where('monthKey', '==', monthKey),
-        where('status', '==', 'paid')
-      );
-      const snap = await getDocs(q);
-      snap.forEach((d) => {
-        const p = d.data();
-        totalCents += Number(p.amountCents || 0);
-        paidCount++;
-      });
+      let paymentsList = Array.from(this.paymentsById.values());
+      if (paymentsList.length === 0) {
+        const snap = await getDocs(collection(firestoreDb, 'payments')).catch(() => null);
+        if (snap) {
+          paymentsList = [];
+          snap.forEach((d) => {
+            const p = { id: d.id, ...d.data() };
+            this.paymentsById.set(d.id, p);
+            paymentsList.push(p);
+          });
+        }
+      }
+
+      for (const p of paymentsList) {
+        if (String(p.status || '').toLowerCase() !== 'paid') continue;
+        let pMonth = p.monthKey;
+        if (!pMonth) {
+          const dt = toJsDate(p.paidAt || p.createdAt || p.updatedAt);
+          if (dt && !isNaN(dt.getTime())) {
+            pMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          }
+        }
+        if (pMonth === monthKey) {
+          totalCents += Number(p.amountCents || 0);
+          paidCount++;
+        }
+      }
     } catch (err) {
       try {
         const aggSnap = await getDoc(doc(firestoreDb, 'analytics_monthly', monthKey));
