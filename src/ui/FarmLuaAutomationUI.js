@@ -245,7 +245,7 @@ export class FarmLuaAutomationUI {
         </button>
       </div>
       <div id="farm-lua-status" style="padding:8px 12px;border-radius:14px;background:#f7f3df;border:1.5px solid #d8ccb6;font-size:0.8rem;font-weight:700;margin-bottom:10px;">
-        Programe seu dragão para cuidar dos 18 canteiros da Horta da Flora!
+        Monte os blocos para automatizar a horta.
       </div>
       <div id="farm-lua-palette" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
       <div id="farm-lua-blocks" style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:#f8f5ec;border:2px dashed #c4b89e;margin-bottom:10px;"></div>

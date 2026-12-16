@@ -3221,7 +3221,14 @@ class RPGApplication {
       }
 
       // 1. Persistência contínua 100% local no IndexedDB (sem custo/cota no Firestore)
-      const res = await this.storageManager.saveGame(payload);
+      // Salva apenas o diff (delta) sobre defaultWorldMap.json (~2-50 KB) em vez do mapa inteiro (8.6 MB)
+      const mapDiff = this._canonicalWorldMap
+        ? TileMap.computeMapDiff(mapData, this._canonicalWorldMap)
+        : null;
+      const localPayload = mapDiff
+        ? { ...payload, map: null, mapDiff }
+        : payload;
+      const res = await this.storageManager.saveGame(localPayload);
 
       // 2. Edições de mapa locais (broadcast P2P/local apenas; publicação oficial via Exportar JSON -> defaultWorldMap.json)
       if (!isIndoorNow && (broadcastMap || this.hasUnsavedMapChanges) && this.supabaseClient) {
@@ -3469,6 +3476,7 @@ class RPGApplication {
               data = { ...cloudData, userId: currentUid, savedAt: cloudTime || Date.now() };
               if (isFreshCloudReset) {
                 data.map = null;
+                data.mapDiff = null;
                 data.placedObjects = [];
                 data.indoorMaps = {};
                 if (this.tutorialManager) this.tutorialManager.completed = false;
@@ -3508,65 +3516,115 @@ class RPGApplication {
         defaultMap = await defaultMapPromise;
       }
 
-      // VERSIONAMENTO AUTOMÁTICO DO MAPA (worldVersion):
+      // VERSIONAMENTO AUTOMÁTICO DO MAPA (worldVersion) + COMPACTAÇÃO VIA mapDiff:
       // Compara [Cache Local (IndexedDB), defaultWorldMap.json (Vercel CDN)],
-      // garantindo que TODOS os usuários recebam atualizações sem limpar cache local e sem custo no Firestore!
-      const isMapEmpty = !data || !data.map || !data.map.layers || !data.map.layers.ground || (data.map.layers.ground instanceof Map ? data.map.layers.ground.size === 0 : (typeof data.map.layers.ground === 'object' && Object.keys(data.map.layers.ground).length === 0));
-      const localVersion = isMapEmpty ? 0 : Number(data?.map?.worldVersion || 1);
+      // preservando 100% das modificações do jogador em formato delta (KB em vez de 8.6 MB)!
+      const hasLegacyFullMap = Boolean(
+        data?.map?.layers?.ground &&
+        (data.map.layers.ground instanceof Map
+          ? data.map.layers.ground.size > 0
+          : (typeof data.map.layers.ground === 'object' && Object.keys(data.map.layers.ground).length > 0))
+      );
+      const hasMapDiff = Boolean(data?.mapDiff && data.mapDiff.format === 'map_diff_v1');
+      const localVersion = hasMapDiff
+        ? Number(data.mapDiff.baseWorldVersion || data.mapDiff.worldVersion || 1)
+        : (hasLegacyFullMap ? Number(data?.map?.worldVersion || 1) : 0);
       const defaultVersion = defaultMap ? Number(defaultMap.worldVersion || 1) : 0;
 
-      let chosenMap = null;
-      let chosenSource = null;
+      let resolvedMap = null;
+      let shouldPersistCompact = false;
+      let shouldReapplyPlacedObjects = false;
 
-      if (defaultMap && (defaultVersion > localVersion || isMapEmpty)) {
-        chosenMap = defaultMap;
-        chosenSource = 'default_world_update';
-      }
-
-      if (chosenMap) {
-        console.log(`[WorldSync] Mapa atualizado automaticamente via ${chosenSource} (v${chosenMap.worldVersion || 1} > local v${localVersion})`);
-        if (!data) {
-          data = {
-            id: 'active_save',
-            userId: this.supabaseClient?.user?.id || null,
-            map: chosenMap,
-            player: {
-              ...(chosenMap.spawnPoint ? { x: chosenMap.spawnPoint.x, y: chosenMap.spawnPoint.y } : { x: 1792, y: 0 }),
-              scale: 1.0,
-              level: 1,
-              xp: 0,
-              gold: 100,
-              onboardingCompleted: false,
-              tutorialCompleted: false,
-              clothingState: 'naked'
-            },
-            inventory: { items: [], eggs: [] },
-            dragons: { party: [], formation: [], activeDragonId: null },
-            codingProgress: { completedLessons: [], unlockedAssets: [] },
-            ownedOutfits: [],
-            placedObjects: [],
-            indoorMaps: {},
-            activeHero: 'char_wolf_hunter_m',
-            savedAt: Date.now()
-          };
-          if (forceUrlReset) {
-            if (this.tutorialManager) this.tutorialManager.completed = false;
-            this.luaDragonPuzzleManager?.solvedIds?.clear?.();
-            this.luaDragonPuzzleManager?.efficiencyStars?.clear?.();
-            this.storyProgressionManager?.fromJSON?.({});
+      if (!data && defaultMap) {
+        resolvedMap = defaultMap;
+        data = {
+          id: 'active_save',
+          userId: this.supabaseClient?.user?.id || null,
+          map: null,
+          mapDiff: null,
+          player: {
+            ...(defaultMap.spawnPoint ? { x: defaultMap.spawnPoint.x, y: defaultMap.spawnPoint.y } : { x: 1792, y: 0 }),
+            scale: 1.0,
+            level: 1,
+            xp: 0,
+            gold: 100,
+            onboardingCompleted: false,
+            tutorialCompleted: false,
+            clothingState: 'naked'
+          },
+          inventory: { items: [], eggs: [] },
+          dragons: { party: [], formation: [], activeDragonId: null },
+          codingProgress: { completedLessons: [], unlockedAssets: [] },
+          ownedOutfits: [],
+          placedObjects: [],
+          indoorMaps: {},
+          activeHero: 'char_wolf_hunter_m',
+          savedAt: Date.now()
+        };
+        if (forceUrlReset) {
+          if (this.tutorialManager) this.tutorialManager.completed = false;
+          this.luaDragonPuzzleManager?.solvedIds?.clear?.();
+          this.luaDragonPuzzleManager?.efficiencyStars?.clear?.();
+          this.storyProgressionManager?.fromJSON?.({});
+        }
+        shouldPersistCompact = true;
+      } else if (data && defaultMap) {
+        if (hasMapDiff) {
+          if (defaultVersion > localVersion) {
+            console.log(`[WorldSync] Mapa atualizado automaticamente via default_world_update (v${defaultVersion} > local v${localVersion}) preservando objetos do jogador`);
+            resolvedMap = TileMap.applyMapDiff(defaultMap, data.mapDiff, { preservePlayerPlacedOnly: true });
+            data.map = null;
+            data.mapDiff = TileMap.computeMapDiff(resolvedMap, defaultMap);
+            data.savedAt = Math.max(data.savedAt || 0, Date.now());
+            shouldPersistCompact = true;
+            shouldReapplyPlacedObjects = true;
+          } else {
+            resolvedMap = TileMap.applyMapDiff(defaultMap, data.mapDiff);
+          }
+        } else if (hasLegacyFullMap) {
+          if (defaultVersion > localVersion) {
+            console.log(`[WorldSync] Mapa legado atualizado via default_world_update (v${defaultVersion} > local v${localVersion}) preservando objetos do jogador`);
+            const legacyPlaced = this.extractPlayerPlacedObjects ? this.extractPlayerPlacedObjects(data.map) : [];
+            if (legacyPlaced.length > 0 && (!Array.isArray(data.placedObjects) || data.placedObjects.length === 0)) {
+              data.placedObjects = legacyPlaced;
+            }
+            resolvedMap = defaultMap;
+            data.map = null;
+            data.mapDiff = null;
+            data.savedAt = Math.max(data.savedAt || 0, Date.now());
+            shouldPersistCompact = true;
+            shouldReapplyPlacedObjects = true;
+          } else {
+            // Migra automaticamente o save legado (8.6 MB) para mapDiff compacto preservando 100% do mapa
+            resolvedMap = data.map;
+            data.mapDiff = TileMap.computeMapDiff(data.map, defaultMap);
+            data.map = null;
+            shouldPersistCompact = true;
           }
         } else {
-          data.map = chosenMap;
-          data.savedAt = Math.max(data.savedAt || 0, Date.now());
+          // Sem mapa local (ex.: novo dispositivo carregado da nuvem ou reset)
+          resolvedMap = defaultMap;
+          data.map = null;
+          data.mapDiff = null;
+          shouldReapplyPlacedObjects = true;
+          shouldPersistCompact = true;
         }
+      } else if (data) {
+        resolvedMap = data.map ? data.map : data;
+      }
+
+      if (data && shouldPersistCompact) {
         await withLoadTimeout(this.storageManager.saveGame(data).catch(() => null), 4000, 'storageManager.saveGame');
       }
 
       if (data) {
         // 1. Restaurar TileMap
-        const mapPayload = data.map ? data.map : data;
+        const mapPayload = resolvedMap || (data.map ? data.map : data);
         this._canonicalWorldMap = defaultMap || null;
         if (this.tileMap.fromJSON(mapPayload)) {
+          if (shouldReapplyPlacedObjects && Array.isArray(data.placedObjects) && data.placedObjects.length > 0) {
+            this.applyPlayerPlacedObjects(data.placedObjects);
+          }
           if (this.updatePlayCameraZoomUI) {
             this.updatePlayCameraZoomUI(this.getPlatformPlayCameraZoom());
           }
@@ -5782,13 +5840,13 @@ class RPGApplication {
       }
       if (confirmMessage) {
         confirmMessage.innerText = routedToParent
-          ? `O e-mail de confirmação foi enviado para ${displayTarget} (e-mail dos pais). Peça ao seu pai, mãe ou responsável para abrir esse e-mail e concluir a verificação (documento + reconhecimento facial) no Portal dos Pais.`
-          : `Enviamos um link de confirmação para ${displayTarget}. Acesse sua caixa de entrada e clique no botão para validar sua conta.`;
+          ? `Link enviado para ${displayTarget}. Peça ao responsável para autorizar no Portal dos Pais.`
+          : `Link enviado para ${displayTarget}. Abra seu e-mail e clique no botão para ativar.`;
       }
       if (confirmInstruction) {
         confirmInstruction.innerText = routedToParent
-          ? `Após o responsável clicar no link enviado para ${displayTarget} (e-mail dos pais) e concluir a autorização, toque no botão abaixo para liberar a próxima etapa.`
-          : `Após clicar no link recebido em ${displayTarget}, toque no botão abaixo para liberar a próxima etapa.`;
+          ? 'Depois que o responsável aprovar, toque abaixo.'
+          : 'Depois de clicar no link, toque abaixo.';
       }
       if (labelConfirmCheck) {
         labelConfirmCheck.innerText = routedToParent ? 'O responsável já confirmou' : 'Já confirmei meu e-mail';

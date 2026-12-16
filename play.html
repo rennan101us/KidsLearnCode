@@ -1171,8 +1171,7 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           </svg>
           <div>
-            <h2>Escolha Seu Herói da Ilha Lua</h2>
-            <p style="font-size: 0.78rem; opacity: 0.9; font-weight: 500;">Selecione um dos heróis da ilha para iniciar sua jornada.</p>
+            <h2>Escolha seu Herói</h2>
           </div>
         </div>
         <button id="btn-close-hero-selection" class="modal-close-btn" title="Fechar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
@@ -1269,7 +1268,7 @@
                 </span>
               </div>
             </div>
-            <p id="lesson-desc" class="codekit-mission-desc">Arraste a peça para a mesa de montagem e veja a transformação do código Lua em tempo real ao lado!</p>
+            <p id="lesson-desc" class="codekit-mission-desc">Arraste os blocos para montar seu código.</p>
           </div>
         </div>
         <div class="codekit-mission-actions">
@@ -1305,15 +1304,11 @@
           <div class="codekit-col-header">
             <div class="codekit-col-title">
               <svg class="ui-icon" style="width: 15px; height: 15px; color: #00a896;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg>
-              <span>Paleta de Blocos</span>
+              <span>Blocos</span>
             </div>
           </div>
           <div id="scratch-palette" class="codekit-palette-items">
             <!-- Populated with blocks -->
-          </div>
-          <div class="codekit-hint-box">
-            <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-            <span>Arraste as peças para a mesa de montagem</span>
           </div>
         </div>
 
@@ -1322,9 +1317,9 @@
           <div class="codekit-col-header">
             <div class="codekit-col-title">
               <svg class="ui-icon" style="width: 15px; height: 15px; color: #38bdf8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-              <span>Mesa de Montagem</span>
+              <span>Montagem</span>
             </div>
-            <button id="btn-clear-workspace" class="codekit-mini-btn" title="Limpar todas as peças colocadas na mesa de montagem">Limpar Mesa</button>
+            <button id="btn-clear-workspace" class="codekit-mini-btn" title="Limpar mesa">Limpar</button>
           </div>
           <div id="scratch-workspace" class="codekit-workspace-canvas">
             <!-- Dropzone for assembling the blocks -->
@@ -1347,7 +1342,7 @@
           <div class="codekit-col-header">
             <div class="codekit-col-title">
               <svg class="ui-icon" style="width: 15px; height: 15px; color: #f59e0b;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-              <span>Código Lua (Tempo Real)</span>
+              <span>Código Lua</span>
             </div>
             <button id="btn-toggle-lua-edit" type="button" class="codekit-mini-btn" title="Desbloqueado no Pós-Game após despertar Astra" style="display: inline-flex; align-items: center; gap: 5px; opacity: 0.72;">
               <svg class="ui-icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
@@ -1450,11 +1445,11 @@
             <span id="auth-confirm-target-text"></span>
           </div>
           <p id="auth-confirm-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.88rem; font-weight: 600; color: var(--animal-text-body, #725d42); line-height: 1.5; margin: 0;">
-            Enviamos um link de ativação para o seu e-mail. Por favor, acesse sua caixa de entrada e clique no link para autorizar o acesso à Ilha Lua.
+            Enviamos um link de confirmação para o seu e-mail.
           </p>
-          <div style="background: var(--animal-bg-content, #f7f3df); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 14px; padding: 10px 14px; width: 100%; box-sizing: border-box;">
+          <div style="background: var(--animal-bg-content, #f7f3df); border: 1.5px solid var(--animal-border, #c4b89e); border-radius: 14px; padding: 8px 12px; width: 100%; box-sizing: border-box;">
             <span id="auth-confirm-instruction" style="font-size: 0.76rem; font-weight: 700; color: var(--animal-primary-dark, #0f8e83); line-height: 1.4; display: block;">
-              Após clicar no link recebido no seu e-mail, toque no botão abaixo para liberar a próxima etapa.
+              Depois de clicar no link, toque abaixo.
             </span>
           </div>
           <div id="auth-parent-invite-box" style="display: none; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 10px 14px; width: 100%; box-sizing: border-box; text-align: left;">
@@ -1480,9 +1475,9 @@
               <line x1="2" y1="10" x2="22" y2="10"></line>
             </svg>
           </div>
-          <h3 style="font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.2rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0;">Ativar Passaporte da Ilha Lua</h3>
+          <h3 style="font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.2rem; font-weight: 800; color: var(--animal-text, #794f27); margin: 0;">Ativar Passaporte</h3>
           <p style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.86rem; font-weight: 600; color: var(--animal-text-body, #725d42); line-height: 1.5; margin: 0;">
-            E-mail confirmado! Conclua a ativação via <strong>Pix (AbacatePay)</strong> ou aplique um <strong>cupom promocional</strong> para liberar o acesso completo.
+            Pague via Pix ou aplique um cupom para liberar o acesso.
           </p>
 
           <div style="width: 100%; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 16px; padding: 12px 16px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center;">
@@ -1500,7 +1495,7 @@
 
           <button type="button" id="btn-pay-pix" class="codekit-btn-primary" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; display: flex; align-items: center; justify-content: center; gap: 8px;">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 12l10 10 10-10L12 2z"></path></svg>
-            <span id="label-pay-pix">Pagar com Pix (AbacatePay)</span>
+            <span id="label-pay-pix">Pagar com Pix</span>
           </button>
           <button type="button" id="btn-payment-signout" class="codekit-btn-secondary" style="width: 100%; border-radius: 50px; font-weight: 700; padding: 8px 0; opacity: 0.85;">
             Sair da conta
@@ -1574,8 +1569,7 @@
                     </svg>
                   </button>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 2px 6px 0;">
-                  <span style="font-size: 0.72rem; color: var(--animal-text-muted, #8a7b66);">Você também pode digitar dia/mês/ano</span>
+                <div style="display: flex; justify-content: flex-end; align-items: center; padding: 2px 6px 0;">
                   <span id="auth-age-calc-badge" style="display: none; font-size: 0.72rem; font-weight: 800; color: #0f8e83; background: #e6f9f6; padding: 2px 8px; border-radius: 50px; border: 1px solid #19c8b9;"></span>
                 </div>
               </div>
@@ -1620,7 +1614,7 @@
           <div style="text-align: center;">
             <h4 style="margin: 0 0 6px 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.1rem; color: var(--animal-text, #794f27);">Recuperar Senha</h4>
             <p style="margin: 0; font-size: 0.84rem; color: var(--animal-text-body, #725d42); line-height: 1.4;">
-              Informe seu e-mail cadastrado e enviaremos um link seguro para você criar uma nova senha.
+              Informe seu e-mail para receber o link.
             </p>
           </div>
           <input type="email" id="auth-reset-email" placeholder="Seu E-mail Cadastrado" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
@@ -1643,10 +1637,7 @@
         <!-- Set New Password View (When redirected via email reset link) -->
         <div id="auth-new-password-container" style="display: none; flex-direction: column; gap: 14px;">
           <div style="text-align: center;">
-            <h4 style="margin: 0 0 6px 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.1rem; color: var(--animal-text, #794f27);">Definir Nova Senha</h4>
-            <p style="margin: 0; font-size: 0.84rem; color: var(--animal-text-body, #725d42); line-height: 1.4;">
-              Digite a nova senha que você deseja usar para acessar a Ilha Lua.
-            </p>
+            <h4 style="margin: 0; font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.1rem; color: var(--animal-text, #794f27);">Definir Nova Senha</h4>
           </div>
           <input type="password" id="auth-new-password" placeholder="Nova Senha" style="background: var(--animal-bg, #f8f8f0); color: var(--animal-text, #794f27); border: 2px solid var(--animal-border, #c4b89e); border-radius: 50px; padding: 10px 16px; font-size: 0.9rem; font-weight: 600; outline: none;">
           <button type="button" id="btn-submit-new-password" class="btn-equip-tool" style="width: 100%; padding: 11px 0; font-weight: 800; font-size: 0.9rem; border-radius: 50px;">
@@ -1671,7 +1662,7 @@
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
             <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
           </svg>
-          <span>Portal de Amigos P2P</span>
+          <span>Amigos</span>
         </div>
         <button id="btn-close-p2p-modal" class="modal-close-btn" title="Fechar">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -1685,8 +1676,8 @@
         <!-- Status atual da sessão P2P -->
         <div id="p2p-status-card" style="background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
           <div>
-            <div id="p2p-status-title" style="font-weight: 800; color: var(--animal-text, #794f27); font-size: 0.95rem;">Sua Ilha (Modo Solo)</div>
-            <div id="p2p-status-subtitle" style="font-size: 0.78rem; color: var(--animal-text-body, #725d42); margin-top: 2px;">Convide até 3 amigos para explorar juntos (máx. 4 jogadores).</div>
+            <div id="p2p-status-title" style="font-weight: 800; color: var(--animal-text, #794f27); font-size: 0.95rem;">Sua Ilha (Solo)</div>
+            <div id="p2p-status-subtitle" style="font-size: 0.78rem; color: var(--animal-text-body, #725d42); margin-top: 2px;">Até 4 jogadores na mesma ilha.</div>
           </div>
           <span id="p2p-player-count-badge" style="background: #19c8b9; color: #fff; font-weight: 800; font-size: 0.78rem; padding: 5px 12px; border-radius: 50px; box-shadow: 0 3px 0 #0f8e83; white-space: nowrap;">1 / 4</span>
         </div>
@@ -1698,7 +1689,7 @@
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
               <polyline points="9 22 9 12 15 12 15 22"></polyline>
             </svg>
-            <span>Convidar Amigos para Minha Ilha</span>
+            <span>Convidar Amigos</span>
           </div>
 
           <div id="p2p-code-display-box" style="display: none; background: #e6f9f6; border: 2px dashed #19c8b9; border-radius: 16px; padding: 12px; align-items: center; justify-content: space-between; gap: 10px;">
@@ -1723,7 +1714,7 @@
               <path d="M5 12h14"></path>
               <path d="m12 5 7 7-7 7"></path>
             </svg>
-            <span>Visitar a Ilha de um Amigo</span>
+            <span>Visitar Amigo</span>
           </div>
           <div style="display: flex; gap: 8px;">
             <input type="text" id="p2p-join-code-input" maxlength="7" placeholder="Ex: KLC-7M9" style="flex: 1; text-transform: uppercase; font-family: var(--font-mono, 'JetBrains Mono', monospace); background: #f8f8f0; color: #794f27; border: 2px solid #c4b89e; border-radius: 50px; padding: 10px 16px; font-size: 0.95rem; font-weight: 800; letter-spacing: 1.5px; outline: none;">
@@ -1752,7 +1743,7 @@
       </svg>
     </div>
     <h2 id="p2p-travel-title" style="font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); color: #794f27; margin: 0; font-size: 1.5rem;">Viajando para a Ilha do Amigo...</h2>
-    <p id="p2p-travel-subtitle" style="font-family: var(--animal-font, 'Nunito', sans-serif); color: #725d42; margin: 0; font-weight: 700; font-size: 0.95rem;">Estabelecendo conexão Peer-to-Peer segura</p>
+    <p id="p2p-travel-subtitle" style="font-family: var(--animal-font, 'Nunito', sans-serif); color: #725d42; margin: 0; font-weight: 700; font-size: 0.95rem;">Conectando...</p>
     <div style="width: 320px; max-width: 85vw; height: 16px; background: #fdfbf7; border: 2px solid #7a583e; border-radius: 50px; overflow: hidden; padding: 2px;">
       <div id="p2p-travel-progress-bar" style="width: 15%; height: 100%; background: #19c8b9; border-radius: 50px; transition: width 0.25s ease;"></div>
     </div>
@@ -1761,9 +1752,8 @@
   <!-- Modal: Mini Tutorial do Modo Visitante Parental -->
   <div id="parent-visit-tutorial-modal" class="modal-backdrop" style="display: none; align-items: center; justify-content: center; z-index: 10005; position: fixed; inset: 0; background: rgba(20, 15, 10, 0.68);">
     <div class="animal-card parent-tutorial-card">
-      <div class="parent-tutorial-ribbon">Guia Rápido do Responsável</div>
-      <h3 class="parent-tutorial-title">Bem-vindo à Ilha do seu Filho!</h3>
-      <p class="parent-tutorial-subtitle">Você está no modo visitante familiar. Veja como interagir e ajudar a organizar a ilha:</p>
+      <div class="parent-tutorial-ribbon">Modo Visitante</div>
+      <h3 class="parent-tutorial-title">Ilha do seu Filho</h3>
       <div class="parent-tutorial-steps">
         <div class="parent-tutorial-step">
           <div class="parent-tutorial-step-icon">
@@ -1776,8 +1766,8 @@
             </svg>
           </div>
           <div>
-            <strong>Como se movimentar</strong>
-            <p>Use as teclas <b>W, A, S, D</b> ou as <b>setas do teclado</b> para caminhar livremente pela ilha.</p>
+            <strong>Mover</strong>
+            <p><b>WASD</b> ou <b>setas</b> para andar.</p>
           </div>
         </div>
         <div class="parent-tutorial-step">
@@ -1792,8 +1782,8 @@
             </svg>
           </div>
           <div>
-            <strong>Organizar objetos colocados no chão</strong>
-            <p>Aproxime-se de móveis ou decorações que seu filho colocou no chão e clique neles para mover para um novo lugar.</p>
+            <strong>Organizar</strong>
+            <p>Clique em objetos no chão para mover.</p>
           </div>
         </div>
         <div class="parent-tutorial-step">
@@ -1804,13 +1794,13 @@
             </svg>
           </div>
           <div>
-            <strong>Casas, tendas e conversa</strong>
-            <p>Entre nas casas e tendas aproximando-se das portas e pressione <b>Enter</b> para conversar no chat com seu filho.</p>
+            <strong>Casas e chat</strong>
+            <p>Entre pelas portas e aperte <b>Enter</b> para conversar.</p>
           </div>
         </div>
       </div>
       <button type="button" id="btn-close-parent-tutorial" class="btn-equip-tool parent-tutorial-cta">
-        <span>Entendi, vamos passear!</span>
+        <span>Começar</span>
       </button>
     </div>
   </div>
@@ -1828,13 +1818,13 @@
         </svg>
       </div>
       <h3 style="font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif); font-weight: 900; font-size: 1.35rem; color: var(--animal-text, #794f27); margin: 0 0 10px;">
-        Hora de Descansar os Olhos!
+        Hora de Descansar!
       </h3>
-      <p style="font-size: 0.95rem; line-height: 1.6; color: var(--animal-text-body, #725d42); margin: 0 0 20px;">
-        Você atingiu o tempo diário configurado pelos seus pais para hoje. Seu progresso foi salvo com todo carinho no servidor. Nos vemos amanhã para mais aventuras na Ilha Lua!
+      <p style="font-size: 0.95rem; line-height: 1.5; color: var(--animal-text-body, #725d42); margin: 0 0 20px;">
+        Tempo diário atingido. Seu progresso foi salvo — até amanhã!
       </p>
       <button type="button" id="btn-confirm-playtime-exit" class="btn-equip-tool" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 12px 0; font-size: 0.95rem; cursor: pointer;">
-        <span>Salvar e Sair do Jogo</span>
+        <span>Salvar e Sair</span>
       </button>
     </div>
   </div>
@@ -2277,13 +2267,13 @@
               <circle cx="6" cy="18" r="3"></circle>
               <circle cx="18" cy="16" r="3"></circle>
             </svg>
-            <span>Áudio (BG Music &amp; VFX)</span>
+            <span>Áudio</span>
           </div>
 
           <!-- BG Music Volume -->
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.80rem; font-weight: 700; color: #725d42;">
-              <span>BG Music (Música de Fundo)</span>
+              <span>Música</span>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span id="label-settings-bgm-vol" style="color: #0f8e83; font-weight: 800;">45%</span>
                 <button type="button" id="btn-settings-bgm-mute" style="background: #e6f9f6; border: 2px solid #19c8b9; border-radius: 50px; padding: 2px 10px; font-family: 'Nunito', sans-serif; font-size: 0.72rem; font-weight: 800; color: #0f8e83; cursor: pointer;">Ativo</button>
@@ -2295,7 +2285,7 @@
           <!-- VFX / SFX Volume -->
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.80rem; font-weight: 700; color: #725d42;">
-              <span>VFX (Efeitos &amp; Skills)</span>
+              <span>Efeitos</span>
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span id="label-settings-sfx-vol" style="color: #0f8e83; font-weight: 800;">75%</span>
                 <button type="button" id="btn-settings-sfx-mute" style="background: #e6f9f6; border: 2px solid #19c8b9; border-radius: 50px; padding: 2px 10px; font-family: 'Nunito', sans-serif; font-size: 0.72rem; font-weight: 800; color: #0f8e83; cursor: pointer;">Ativo</button>
@@ -2309,7 +2299,10 @@
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <label style="font-family: 'Nunito', 'Outfit', sans-serif; font-size: 0.85rem; font-weight: 800; color: var(--animal-text, #794f27); display: flex; align-items: center; gap: 6px;">
             <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
-            Predefinição por Memória RAM
+            <span>Desempenho</span>
+            <span title="Escolha conforme a memória do aparelho para manter o jogo fluido." style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #f7f3df; border: 1.5px solid #c4b89e; color: #8a7b66; cursor: help; margin-left: auto;">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </span>
           </label>
           <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
             <button type="button" class="perf-preset-pill active" id="perf-preset-4gb" data-preset="4gb" style="padding: 8px 4px; border-radius: 50px; font-size: 0.80rem; font-weight: 800; border: 2px solid #d5cbaf; background: #f7f3df; color: #725d42; cursor: pointer; transition: all 0.15s; text-align: center;">4 GB (Leve)</button>
@@ -2378,7 +2371,7 @@
 
       <div class="crafting-body" style="padding: 22px 20px; display: flex; flex-direction: column; gap: 18px; align-items: center;">
         <p style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.95rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
-          Você realmente deseja sair do jogo e voltar à tela inicial?
+          Deseja sair do jogo?
         </p>
 
         <div style="display: flex; gap: 12px; width: 100%;">
@@ -2410,7 +2403,7 @@
 
       <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; align-items: center;">
         <p id="session-conflict-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.92rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
-          Sua conta está ativa em outro aparelho. Deseja desconectar o aparelho anterior e continuar aqui?
+          Conta ativa em outro aparelho. Desconectar o anterior e entrar aqui?
         </p>
 
         <div style="display: flex; gap: 10px; width: 100%; flex-wrap: wrap;">
@@ -2441,7 +2434,7 @@
 
       <div class="crafting-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px; align-items: center;">
         <p id="session-kicked-message" style="font-family: var(--animal-font, 'Nunito', sans-serif); font-size: 0.92rem; font-weight: 700; color: var(--animal-text, #794f27); line-height: 1.5; margin: 0;">
-          Sua conta foi conectada em outro aparelho. Para proteger seu progresso, esta sessão foi desconectada.
+          Sua conta foi aberta em outro aparelho e esta sessão foi encerrada.
         </p>
 
         <button type="button" id="btn-session-kicked-ok" style="width: 100%; border-radius: 50px; font-weight: 800; padding: 11px 16px; font-size: 0.9rem; background: #19c8b9; color: #fdfbf7; border: 2px solid #0f8e83; box-shadow: 0 4px 0 0 #0b6e66; cursor: pointer; transition: all 0.15s ease;">

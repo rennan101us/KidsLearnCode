@@ -234,8 +234,8 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
 <body>
   <div class="card">
     <div class="header">
-      <h1>Takuna</h1>
-      <p>${escapeHtml(subtitle)}</p>
+      <h1>Takuna</h1>${subtitle ? `
+      <p>${escapeHtml(subtitle)}</p>` : ''}
     </div>
     <div class="body">
       ${iconSvg}
@@ -243,7 +243,7 @@ function renderAnimalIslandPage({ title, subtitle, heading, iconSvg, contentHtml
       ${contentHtml}
     </div>
     <div class="footer">
-      Takuna &bull; Ilha Lua &bull; Plataforma Educacional de Programação
+      Takuna &bull; Ilha Lua
     </div>
   </div>
 </body>
@@ -267,13 +267,13 @@ export default async function handler(req, res) {
       res.status(400).setHeader('Content-Type', 'text/html; charset=utf-8').send(
         renderAnimalIslandPage({
           title: isExpired ? 'Link Expirado' : 'Link Inválido',
-          subtitle: 'Verificação de E-mail',
-          heading: isExpired ? 'Este link expirou (24h)' : 'Link de confirmação inválido',
+          subtitle: '',
+          heading: isExpired ? 'Link expirado' : 'Link inválido',
           iconSvg: WARN_ICON,
           contentHtml: `
             <p>${isExpired
-              ? 'O prazo de 24 horas deste link de confirmação terminou. Volte ao jogo e clique em "Reenviar link de confirmação" para receber um novo e-mail.'
-              : 'Não foi possível validar este link. Verifique se você copiou o endereço completo ou solicite um novo link no jogo.'}</p>
+              ? 'Solicite um novo link no jogo.'
+              : 'Link inválido. Solicite um novo no jogo.'}</p>
             <a href="${escapeHtml(appOrigin)}" class="btn btn-primary">Voltar para a Ilha Lua</a>
           `
         })
@@ -288,18 +288,18 @@ export default async function handler(req, res) {
 
     res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(
       renderAnimalIslandPage({
-        title: isMinor ? 'Autorização do Responsável' : 'Confirmar E-mail',
-        subtitle: isMinor ? 'Autorização Parental • ECA (Lei 8.069/90)' : 'Ilha Lua • Ativação do Passaporte',
-        heading: isMinor ? `Autorizar acesso de ${payload.childName || 'seu filho(a)'}` : 'Confirmar seu e-mail',
+        title: isMinor ? 'Autorizar Acesso' : 'Confirmar E-mail',
+        subtitle: isMinor ? 'Portal dos Pais' : '',
+        heading: isMinor ? `Autorizar ${payload.childName || 'seu filho(a)'}` : 'Confirmar e-mail',
         iconSvg: MAIL_ICON,
         contentHtml: `
           <p>${isMinor
-            ? `Confirme abaixo como responsável legal (${targetEmail}) para iniciar a verificação segura (documento + reconhecimento facial) e autorizar a conta de <strong>${childName}</strong>.`
-            : `Clique no botão abaixo para confirmar o e-mail <strong>${targetEmail}</strong> e liberar seu passaporte na Ilha Lua.`}</p>
+            ? `Responsável: <strong>${targetEmail}</strong> · Conta: <strong>${childName}</strong>`
+            : `E-mail: <strong>${targetEmail}</strong>`}</p>
           <form method="POST" action="/api/verify-email">
             <input type="hidden" name="token" value="${escapeHtml(token)}" />
             <button type="submit" class="btn btn-primary">
-              ${isMinor ? 'Continuar para Verificação Parental' : 'Confirmar meu E-mail Agora'}
+              ${isMinor ? 'Continuar Verificação' : 'Confirmar E-mail'}
             </button>
           </form>
         `
@@ -434,15 +434,12 @@ export default async function handler(req, res) {
 
     res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(
       renderAnimalIslandPage({
-        title: 'E-mail Confirmado!',
-        subtitle: 'Passaporte da Ilha Lua Ativado',
-        heading: 'E-mail Confirmado com Sucesso!',
+        title: 'E-mail Confirmado',
+        subtitle: '',
+        heading: 'E-mail confirmado!',
         iconSvg: CHECK_ICON,
         contentHtml: `
-          <p>Seu e-mail foi validado! Volte para a aba do jogo e clique em "Já confirmei meu e-mail" ou entre diretamente abaixo.</p>
-          <div class="info-box">
-            Tudo pronto! Sua aventura na Ilha Lua está liberada para a próxima etapa.
-          </div>
+          <p>Sua conta já está liberada.</p>
           <a href="${escapeHtml(appOrigin)}/?emailVerified=1" class="btn btn-primary">Abrir a Ilha Lua</a>
         `
       })

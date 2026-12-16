@@ -463,3 +463,64 @@ body.parent-portal-body {
 .success-svg { width: 40px; height: 40px; color: var(--animal-primary-dark, #0f8e83); }
 .success-title { font-family: var(--animal-font-title, 'Nunito', 'Outfit', sans-serif); font-size: 1.5rem; color: var(--animal-text, #794f27); margin: 0 0 10px; }
 .success-desc { font-size: 1rem; color: var(--animal-text-body, #725d42); max-width: 520px; margin: 0 auto; line-height: 1.6; }
+
+/* Card Info Tooltips (Animal Island UI) */
+.portal-card-tip {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 25;
+}
+.portal-tip-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg-content, #f7f3df);
+  color: var(--animal-text-muted, #8a7b66);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.portal-tip-btn:hover,
+.portal-tip-btn:focus-visible {
+  background: var(--animal-primary-bg, #e6f9f6);
+  border-color: var(--animal-primary, #19c8b9);
+  color: var(--animal-primary-dark, #0f8e83);
+  outline: none;
+}
+.portal-tip-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.portal-tip-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  max-width: min(260px, calc(100vw - 64px));
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  border: 2px solid var(--animal-border-wood, #7a583e);
+  border-radius: 14px;
+  padding: 10px 13px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.45;
+  box-shadow: 0 4px 0 0 var(--animal-border, #c4b89e);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  text-align: left;
+}
+.portal-card-tip:hover .portal-tip-bubble,
+.portal-card-tip:focus-within .portal-tip-bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}

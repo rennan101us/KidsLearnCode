@@ -488,8 +488,7 @@ export class CromosShopModal {
       <div style="width:min(820px,94vw);max-height:88vh;background:#fdfbf7;border:4px solid #7a583e;border-radius:24px;box-shadow:0 12px 0 #5c3c26;display:flex;flex-direction:column;overflow:hidden;color:#794f27;">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;background:#f7f3df;border-bottom:2px solid #c4b89e;">
           <div>
-            <h3 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:-0.01em;color:#794f27;">Empório & Ateliê do Cromos</h3>
-            <span id="cromos-shop-subtitle" style="font-size:0.84rem;color:#8a7b66;font-weight:700;">Roupas exclusivas para Personalizar Personagem, materiais e decoração</span>
+            <h3 style="margin:0;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:1.3rem;letter-spacing:-0.01em;color:#794f27;">Loja do Cromos</h3>
           </div>
           <div style="display:flex;align-items:center;gap:12px;">
             <span id="cromos-shop-gold" style="background:#fef3c7;border:2px solid #f59e0b;border-radius:50px;padding:6px 14px;font-weight:800;color:#92400e;">0 Moedas</span>
@@ -569,7 +568,6 @@ export class CromosShopModal {
             <button data-outfit-filter="${f.id}" style="padding:6px 14px;border-radius:50px;border:2px solid ${this.outfitFilter === f.id ? '#7a583e' : '#d6cbb5'};background:${this.outfitFilter === f.id ? '#7a583e' : '#f8f8f0'};color:${this.outfitFilter === f.id ? '#fdfbf7' : '#794f27'};font-size:0.82rem;font-weight:800;cursor:pointer;">${f.label}</button>
           `).join('')}
         </div>
-        <span style="font-size:0.78rem;color:#8a7b66;font-weight:700;">Roupas compradas vão para Personalizar Personagem</span>
       `;
       subbarEl.querySelectorAll('[data-outfit-filter]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -586,7 +584,7 @@ export class CromosShopModal {
       const inv = this.game.inventorySystem;
       const items = (inv?.getItems() || []).filter(it => !this.isUnsellableItem(it));
       if (items.length === 0) {
-        gridEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#8a7b66;font-weight:700;">Sua mochila está vazia. Colete recursos usando os poderes dos dragões para vender aqui!</p>`;
+        gridEl.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#8a7b66;font-weight:700;">Nenhum item para vender.</p>`;
         return;
       }
       gridEl.innerHTML = items.map(it => {
@@ -689,7 +687,7 @@ export class CromosShopModal {
               </div>
             </div>
           </div>
-          <p style="margin:0;font-size:0.78rem;color:#725d42;line-height:1.35;">${item.desc}</p>
+          ${!isOutfit && item.desc ? `<p style="margin:0;font-size:0.78rem;color:#725d42;line-height:1.35;">${item.desc}</p>` : ''}
           <button data-buy-id="${item.id}" ${isLocked ? 'disabled' : ''} style="margin-top:auto;padding:8px 12px;border-radius:50px;border:none;background:${btnBg};color:#fdfbf7;font-weight:800;cursor:${isLocked ? 'not-allowed' : 'pointer'};box-shadow:0 3px 0 ${btnShadow};display:inline-flex;align-items:center;justify-content:center;gap:5px;">${btnText}</button>
         </div>
       `;

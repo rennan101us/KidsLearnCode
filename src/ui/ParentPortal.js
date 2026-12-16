@@ -643,13 +643,13 @@ export class ParentPortal {
     }
     if (hintEl) {
       hintEl.textContent = this.hasFamilyPlan
-        ? 'Seu Pacote Família está ativo: os e-mails adicionados abaixo recebem acesso liberado automaticamente (até 4 filhos).'
-        : 'Adicione até 4 e-mails de filhos para vincular ao seu painel. Quando a conta do filho existir ou for criada com esse e-mail, ela ficará vinculada a você.';
+        ? 'Pacote Família ativo (até 4 filhos).'
+        : 'Até 4 contas vinculadas.';
     }
     if (!listEl) return;
 
     if (emails.length === 0) {
-      listEl.innerHTML = '<p style="margin: 6px 0 0; font-size: 0.85rem; color: #8a7b66; font-weight: 700;">Nenhum e-mail de filho cadastrado manualmente ainda.</p>';
+      listEl.innerHTML = '<p style="margin: 6px 0 0; font-size: 0.85rem; color: #8a7b66; font-weight: 700;">Nenhum e-mail adicionado.</p>';
       return;
     }
 

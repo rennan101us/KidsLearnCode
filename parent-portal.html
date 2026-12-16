@@ -58,14 +58,20 @@
     <!-- SEÇÃO 1: FLUXO DE VERIFICAÇÃO PARENTAL (Via Link de E-mail) -->
     <main id="section-verification" class="portal-card" style="display: none;">
       <div class="portal-ribbon">
-        <span id="verification-step-indicator">Etapa 1 de 3: Identificação do Responsável</span>
+        <span id="verification-step-indicator">Etapa 1 de 3</span>
+      </div>
+      <div class="portal-card-tip">
+        <button type="button" class="portal-tip-btn" aria-label="Sobre a verificação parental">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
+        <div class="portal-tip-bubble" role="tooltip">Confirmação única do responsável. Documento e reconhecimento facial rodam 100% no seu navegador e nenhuma imagem é armazenada.</div>
       </div>
 
       <!-- Stepper Visual Animal Island -->
       <nav class="portal-stepper" aria-label="Progresso da verificação parental">
         <div class="stepper-pill active" id="stepper-pill-1">
           <span class="stepper-num">1</span>
-          <span>Identificação</span>
+          <span>Dados</span>
         </div>
         <div class="stepper-connector"></div>
         <div class="stepper-pill" id="stepper-pill-2">
@@ -75,49 +81,42 @@
         <div class="stepper-connector"></div>
         <div class="stepper-pill" id="stepper-pill-3">
           <span class="stepper-num">3</span>
-          <span>Reconhecimento Facial</span>
+          <span>Rosto</span>
         </div>
       </nav>
 
       <!-- Passo 1: Identificação -->
       <div id="verify-step-1" class="verify-step">
-        <h2 class="portal-step-title">Autorização de Acesso ao Jogo</h2>
+        <h2 class="portal-step-title">Autorização do Responsável</h2>
         <p class="portal-step-desc">
-          Olá! O aventureiro(a) <strong id="verify-child-name" style="color: var(--animal-primary-dark, #0f8e83);">...</strong> solicitou cadastro seguro na Ilha Lua.
-          Conforme o Estatuto da Criança e do Adolescente (ECA), precisamos da autorização do responsável legal.
+          Autorize a conta de <strong id="verify-child-name" style="color: var(--animal-primary-dark, #0f8e83);">...</strong> na Ilha Lua.
         </p>
         <div class="portal-form-group">
-          <label for="parent-full-name">Nome Completo do Responsável</label>
+          <label for="parent-full-name">Nome completo</label>
           <input type="text" id="parent-full-name" placeholder="Ex: Maria dos Santos" class="portal-input">
         </div>
         <div class="portal-form-group">
-          <label for="parent-doc-type">Tipo de Documento para Conferência</label>
+          <label for="parent-doc-type">Documento</label>
           <select id="parent-doc-type" class="portal-input">
-            <option value="rg">RG (Carteira de Identidade)</option>
-            <option value="cnh">CNH (Carteira de Habilitação)</option>
+            <option value="rg">RG</option>
+            <option value="cnh">CNH</option>
             <option value="passaporte">Passaporte</option>
           </select>
         </div>
         <div class="portal-form-group">
-          <label for="parent-new-password">Crie uma Senha para o seu Painel de Pais</label>
-          <input type="password" id="parent-new-password" placeholder="Mínimo de 6 caracteres" class="portal-input">
-          <span class="portal-input-hint">Com esta senha você poderá acessar o Painel de Controle a qualquer momento.</span>
+          <label for="parent-new-password">Senha do painel</label>
+          <input type="password" id="parent-new-password" placeholder="Mínimo 6 caracteres" class="portal-input">
         </div>
         <button type="button" id="btn-goto-step-2" class="portal-btn portal-btn-primary">
-          <span>Prosseguir para Conferência de Documento</span>
+          <span>Continuar</span>
           <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
       </div>
 
       <!-- Passo 2: Documento 100% no Aparelho (Zero Armazenamento) -->
       <div id="verify-step-2" class="verify-step" style="display: none;">
-        <h2 class="portal-step-title">Conferência Privada de Documento</h2>
-        <div class="portal-privacy-notice">
-          <svg viewBox="0 0 24 24" class="ui-icon notice-icon" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-          <p>
-            <strong>Sua privacidade é nossa prioridade:</strong> a leitura OCR e a extração da foto 3x4 rodam 100% no seu navegador. Nenhuma imagem do seu documento ou CPF é enviada aos nossos servidores.
-          </p>
-        </div>
+        <h2 class="portal-step-title">Documento</h2>
+        <p class="portal-step-desc">Envie uma foto nítida do documento (análise 100% local).</p>
 
         <div class="portal-upload-box">
           <input type="file" id="doc-file-input" accept="image/*" class="portal-file-hidden">
@@ -126,20 +125,17 @@
           <div class="doc-upload-actions">
             <label for="doc-camera-input" class="portal-btn portal-btn-primary doc-action-btn">
               <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-              <span>Tirar Foto do Documento</span>
+              <span>Tirar Foto</span>
             </label>
             <label for="doc-file-input" class="portal-btn portal-btn-wood doc-action-btn">
               <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-              <span>Escolher Foto da Galeria</span>
+              <span>Galeria</span>
             </label>
           </div>
-          <p class="portal-upload-subtext" style="text-align: center; margin: 10px 0 0;">
-            Fotografe a frente do RG, a CNH aberta ou o Passaporte em local iluminado e sem reflexo.
-          </p>
 
           <div id="doc-ai-progress-wrap" class="ai-progress-wrap" style="display: none;">
             <div class="ai-progress-header">
-              <span id="doc-ai-progress-label" class="ai-progress-label">Preparando análise local...</span>
+              <span id="doc-ai-progress-label" class="ai-progress-label">Analisando...</span>
               <span id="doc-ai-progress-pct" class="ai-progress-pct">0%</span>
             </div>
             <div class="ai-progress-track">
@@ -153,32 +149,32 @@
             <div class="verify-checklist" id="doc-checklist">
               <span class="check-pill pending" id="doc-check-quality">
                 <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-                <span>Qualidade e Luz</span>
+                <span>Qualidade</span>
               </span>
               <span class="check-pill pending" id="doc-check-face3x4">
                 <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-                <span>Foto 3x4 Extraída</span>
+                <span>Foto 3x4</span>
               </span>
               <span class="check-pill pending" id="doc-check-ocrText">
                 <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-                <span>Leitura OCR</span>
+                <span>Leitura</span>
               </span>
               <span class="check-pill pending" id="doc-check-adultDoc">
                 <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-                <span>Maioridade no Doc</span>
+                <span>Maioridade</span>
               </span>
             </div>
 
             <div id="doc-validation-badge" class="doc-validation-badge">
               <svg id="doc-validation-icon" viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span id="doc-validation-text">Documento conferido no aparelho</span>
+              <span id="doc-validation-text">Documento validado</span>
             </div>
           </div>
         </div>
         <div class="portal-btn-row">
           <button type="button" id="btn-back-to-step-1" class="portal-btn portal-btn-wood">Voltar</button>
           <button type="button" id="btn-goto-step-3" class="portal-btn portal-btn-primary" disabled>
-            <span>Prosseguir para Reconhecimento Facial</span>
+            <span>Continuar</span>
             <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </div>
@@ -186,14 +182,12 @@
 
       <!-- Passo 3: Reconhecimento Facial Real + Prova de Vida + Comparação 3x4 -->
       <div id="verify-step-3" class="verify-step" style="display: none;">
-        <h2 class="portal-step-title">Reconhecimento Facial do Responsável</h2>
-        <p class="portal-step-desc">
-          Posicione seu rosto dentro da moldura oval. Nossa IA local verificará prova de vida, compatibilidade com a foto 3x4 do documento e maioridade — 100% no seu navegador.
-        </p>
+        <h2 class="portal-step-title">Reconhecimento Facial</h2>
+        <p class="portal-step-desc">Centralize seu rosto na moldura.</p>
 
         <div id="face-ai-progress-wrap" class="ai-progress-wrap" style="display: none;">
           <div class="ai-progress-header">
-            <span id="face-ai-progress-label" class="ai-progress-label">Inicializando IA facial...</span>
+            <span id="face-ai-progress-label" class="ai-progress-label">Preparando câmera...</span>
             <span id="face-ai-progress-pct" class="ai-progress-pct">0%</span>
           </div>
           <div class="ai-progress-track">
@@ -204,13 +198,13 @@
         <div class="camera-scanner-container">
           <video id="camera-stream" autoplay playsinline muted class="camera-video"></video>
           <div class="face-oval-guide" id="face-oval-guide"><div class="scanner-pulse-ring"></div></div>
-          <div id="camera-feedback-badge" class="camera-feedback-badge">Centralize seu rosto na moldura oval</div>
+          <div id="camera-feedback-badge" class="camera-feedback-badge">Centralize seu rosto</div>
         </div>
 
         <div class="verify-checklist" id="face-checklist" style="margin-top: 16px;">
           <span class="check-pill pending" id="face-check-centered">
             <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-            <span>Rosto Centralizado</span>
+            <span>Centralizado</span>
           </span>
           <span class="check-pill pending" id="face-check-liveness">
             <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
@@ -218,11 +212,11 @@
           </span>
           <span class="check-pill pending" id="face-check-faceMatch">
             <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-            <span>Compatível com 3x4</span>
+            <span>Foto 3x4</span>
           </span>
           <span class="check-pill pending" id="face-check-adultAge">
             <svg viewBox="0 0 24 24" class="ui-icon check-pill-icon" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"></circle></svg>
-            <span>Maioridade Confirmada</span>
+            <span>Maioridade</span>
           </span>
         </div>
 
@@ -230,14 +224,14 @@
           <p id="face-retry-message" style="margin: 0 0 10px;"></p>
           <button type="button" id="btn-retry-face" class="portal-btn portal-btn-wood">
             <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-            <span>Tentar Reconhecimento Novamente</span>
+            <span>Tentar Novamente</span>
           </button>
         </div>
 
         <div class="portal-btn-row">
           <button type="button" id="btn-back-to-step-2" class="portal-btn portal-btn-wood">Voltar</button>
           <button type="button" id="btn-confirm-verification" class="portal-btn portal-btn-primary" disabled>
-            <span>Concluir Verificação e Liberar Acesso</span>
+            <span>Concluir e Liberar</span>
             <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </button>
         </div>
@@ -248,12 +242,12 @@
         <div class="success-badge-circle">
           <svg viewBox="0 0 24 24" class="success-svg" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
-        <h2 class="success-title">OK! Verificação Concluída!</h2>
+        <h2 class="success-title">Tudo pronto!</h2>
         <p class="success-desc">
-          A maioridade do responsável foi confirmada com sucesso. A conta do aventureiro <strong id="success-child-name" style="color: var(--animal-primary-dark, #0f8e83);">...</strong> já está liberada para explorar a Ilha Lua com segurança.
+          A conta de <strong id="success-child-name" style="color: var(--animal-primary-dark, #0f8e83);">...</strong> foi liberada.
         </p>
         <button type="button" id="btn-open-dashboard" class="portal-btn portal-btn-primary" style="margin: 20px auto 0;">
-          <span>Acessar Painel de Controle dos Pais</span>
+          <span>Abrir Painel</span>
           <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
       </div>
@@ -262,19 +256,24 @@
     <!-- SEÇÃO 2: LOGIN DO RESPONSÁVEL -->
     <main id="section-parent-login" class="portal-card" style="display: none; max-width: 480px; margin: 0 auto;">
       <div class="portal-ribbon"><span>Acesso do Responsável</span></div>
-      <h2 class="portal-step-title" style="text-align: center;">Entrar no Painel dos Pais</h2>
-      <p class="portal-step-desc" style="text-align: center;">Acompanhe a evolução educativa do seu filho(a) e configure o tempo de uso diário.</p>
+      <div class="portal-card-tip">
+        <button type="button" class="portal-tip-btn" aria-label="Sobre o acesso do responsável">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        </button>
+        <div class="portal-tip-bubble" role="tooltip">Entre com o e-mail e a senha do responsável para acompanhar o progresso e controlar o tempo de jogo.</div>
+      </div>
+      <h2 class="portal-step-title" style="text-align: center;">Entrar no Painel</h2>
       <form id="parent-login-form" class="portal-form">
         <div class="portal-form-group">
-          <label for="login-parent-email">E-mail do Responsável</label>
+          <label for="login-parent-email">E-mail</label>
           <input type="email" id="login-parent-email" placeholder="seu-email@exemplo.com" required class="portal-input">
         </div>
         <div class="portal-form-group">
           <label for="login-parent-password">Senha</label>
-          <input type="password" id="login-parent-password" placeholder="Sua senha cadastrada" required class="portal-input">
+          <input type="password" id="login-parent-password" placeholder="Sua senha" required class="portal-input">
         </div>
         <button type="submit" id="btn-parent-login" class="portal-btn portal-btn-primary" style="width: 100%;">
-          <span>Entrar no Painel</span>
+          <span>Entrar</span>
           <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
         <a href="/" class="portal-btn portal-btn-secondary" style="width: 100%; margin-top: 10px; text-decoration: none; justify-content: center;">
@@ -282,7 +281,7 @@
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          <span>Voltar para a Página Inicial</span>
+          <span>Voltar</span>
         </a>
       </form>
     </main>
@@ -296,12 +295,17 @@
         <!-- Cartão 1: Perfil do Aventureiro -->
         <section class="portal-card">
           <div class="portal-ribbon"><span>Aventureiro</span></div>
+          <div class="portal-card-tip">
+            <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Aventureiro">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </button>
+            <div class="portal-tip-bubble" role="tooltip">Perfil do seu filho na Ilha Lua. Clique em "Visitar a Ilha" para passear pelo mapa e organizar objetos.</div>
+          </div>
           <div class="child-profile-summary">
-            <div class="child-avatar-frame" title="Aparência do avatar no jogo">
+            <div class="child-avatar-frame" title="Avatar no jogo">
               <canvas id="dash-child-avatar-canvas" class="child-avatar-canvas" width="160" height="200" aria-label="Aparência do avatar do filho no jogo"></canvas>
             </div>
             <div class="child-profile-meta">
-              <span class="child-avatar-label">Avatar no jogo</span>
               <h3 id="dash-child-avatar-name" class="child-name">Aventureiro</h3>
               <p id="dash-child-account-sub" class="child-account-sub" style="display: none;"></p>
               <p id="dash-child-email" class="child-email">aventureiro@kidslearncode.local</p>
@@ -320,15 +324,19 @@
               </svg>
               <span>Visitar a Ilha do Filho</span>
             </button>
-            <p class="child-visit-hint">Entre na ilha para interagir, passear pelas casas e organizar objetos colocados no chão.</p>
           </div>
         </section>
 
         <!-- Cartão 2: Tempo Limite Diário -->
         <section class="portal-card">
-          <div class="portal-ribbon"><span>Controle Parental de Uso</span></div>
-          <h3 class="portal-card-heading">Tempo Limite por Dia</h3>
-          <p class="portal-card-sub">O jogo salva o progresso e pausa suavemente quando o tempo é atingido.</p>
+          <div class="portal-ribbon"><span>Tempo Diário</span></div>
+          <div class="portal-card-tip">
+            <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Tempo Diário">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            </button>
+            <div class="portal-tip-bubble" role="tooltip">Define o tempo máximo de jogo por dia. Ao atingir o limite, o progresso é salvo e o jogo pausa suavemente.</div>
+          </div>
+          <h3 class="portal-card-heading">Limite por Dia</h3>
           <div class="time-limit-selector" id="time-limit-selector">
             <button type="button" class="btn-time-pill" data-minutes="30">30 min</button>
             <button type="button" class="btn-time-pill" data-minutes="60">1 hr</button>
@@ -338,7 +346,7 @@
           </div>
           <div class="today-usage-gauge">
             <div class="usage-label-row">
-              <span>Uso no dia de hoje:</span>
+              <span>Hoje:</span>
               <strong id="dash-today-usage-text">0 min jogados</strong>
             </div>
             <div class="usage-progress-bar">
@@ -346,7 +354,7 @@
             </div>
           </div>
           <button type="button" id="btn-save-time-limit" class="portal-btn portal-btn-primary" style="margin-top: 14px; width: 100%;">
-            <span>Salvar Limite de Uso</span>
+            <span>Salvar Limite</span>
           </button>
         </section>
       </div>
@@ -354,10 +362,15 @@
       <!-- Cartão 2.5: Tempo de Jogo na Semana (Gráfico em Blocos de Horas) -->
       <section class="portal-card weekly-playtime-card" style="margin-top: 20px;">
         <div class="portal-ribbon"><span>Atividade Semanal</span></div>
+        <div class="portal-card-tip">
+          <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Atividade Semanal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </button>
+          <div class="portal-tip-bubble" role="tooltip">Mostra as horas jogadas em cada dia da semana. Cada bloco vale 1 hora; passe o mouse em um dia para ver o tempo exato.</div>
+        </div>
         <div class="weekly-header-row">
           <div>
-            <h3 class="portal-card-heading">Tempo de Jogo por Dia da Semana</h3>
-            <p class="portal-card-sub">Cada bloco representa 1 hora jogada. Passe o mouse sobre um dia para ver o tempo exato.</p>
+            <h3 class="portal-card-heading">Tempo na Semana</h3>
           </div>
           <div class="weekly-total-badge" id="dash-weekly-total-badge">Total: 0 min</div>
         </div>
@@ -368,22 +381,27 @@
         <div class="weekly-chart-legend">
           <span class="weekly-legend-item">
             <span class="weekly-legend-swatch is-full"></span>
-            <span>1 bloco = 1 hora</span>
+            <span>1 bloco = 1h</span>
           </span>
           <span class="weekly-legend-item">
             <span class="weekly-legend-swatch is-today"></span>
-            <span>Dia de hoje</span>
+            <span>Hoje</span>
           </span>
         </div>
       </section>
 
       <!-- Cartão 3: Progresso Pedagógico -->
       <section class="portal-card" style="margin-top: 20px;">
-        <div class="portal-ribbon"><span>Evolução Pedagógica</span></div>
+        <div class="portal-ribbon"><span>Evolução</span></div>
+        <div class="portal-card-tip">
+          <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Evolução">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </button>
+          <div class="portal-tip-bubble" role="tooltip">Acompanha os conceitos de lógica e programação dominados na Ilha Lua e os itens desbloqueados nas lições.</div>
+        </div>
         <div class="learning-header-row">
           <div>
-            <h3 class="portal-card-heading">Desafios de Código e Computação</h3>
-            <p class="portal-card-sub">Conceitos de lógica de programação assimilados na Ilha Lua</p>
+            <h3 class="portal-card-heading">Desafios de Código</h3>
           </div>
           <div class="learning-counter-badge">
             <span id="dash-lessons-completed-count">0</span> de <span id="dash-lessons-total-count">25</span> lições
@@ -393,27 +411,36 @@
           <div id="dash-learning-progress-fill" class="learning-progress-fill" style="width: 0%;"></div>
         </div>
         <div class="concepts-grid" id="dash-concepts-container"></div>
-        <h4 class="portal-section-subheading">Itens & Receitas Desbloqueados pelo Aprendizado</h4>
+        <h4 class="portal-section-subheading">Itens Desbloqueados</h4>
         <div class="unlocked-assets-grid" id="dash-unlocked-assets"></div>
       </section>
 
       <!-- Cartão 4: Dragões -->
       <section class="portal-card" style="margin-top: 20px;">
-        <div class="portal-ribbon"><span>Bolsa de Dragões</span></div>
-        <h3 class="portal-card-heading">Dragões Companheiros Recrutados</h3>
-        <p class="portal-card-sub">Monstros companheiros que o aventureiro treinou e evoluiu pelo mapa</p>
+        <div class="portal-ribbon"><span>Dragões</span></div>
+        <div class="portal-card-tip">
+          <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Dragões">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </button>
+          <div class="portal-tip-bubble" role="tooltip">Lista os dragões companheiros que seu filho recrutou e evoluiu durante a aventura.</div>
+        </div>
+        <h3 class="portal-card-heading">Companheiros Recrutados</h3>
         <div class="dragons-portal-grid" id="dash-dragons-container"></div>
       </section>
 
       <!-- Cartão 5: Gerenciar E-mails dos Filhos -->
       <section class="portal-card" id="card-manage-child-emails" style="margin-top: 20px;">
-        <div class="portal-ribbon"><span>Contas da Família</span></div>
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+        <div class="portal-ribbon"><span>Família</span></div>
+        <div class="portal-card-tip">
+          <button type="button" class="portal-tip-btn" aria-label="Sobre o cartão Família">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          </button>
+          <div class="portal-tip-bubble" role="tooltip">Vincule até 4 e-mails de filhos ao seu painel. Contas existentes ou novas com esses e-mails aparecem aqui automaticamente.</div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-right: 36px;">
           <div>
-            <h3 class="portal-card-heading">Gerenciar E-mails dos Filhos</h3>
-            <p class="portal-card-sub" id="parent-children-plan-hint">
-              Adicione até 4 e-mails de filhos para vincular ao seu painel. Se a conta já existir, ela aparece aqui automaticamente; caso contrário, fica pronta para quando o filho se cadastrar.
-            </p>
+            <h3 class="portal-card-heading">E-mails dos Filhos</h3>
+            <p class="portal-card-sub" id="parent-children-plan-hint" style="margin-bottom: 0;">Até 4 contas vinculadas.</p>
           </div>
           <span id="parent-children-slots-badge" class="pill-badge badge-teal">0 / 4 vagas</span>
         </div>
@@ -432,7 +459,7 @@
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            <span>Adicionar Filho</span>
+            <span>Adicionar</span>
           </button>
         </form>
 
@@ -441,10 +468,10 @@
     </main>
 
     <footer style="margin-top: 28px; padding: 14px 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; font-size: 0.86rem; font-weight: 700; color: #8a7b66;">
-      <a href="privacidade.html" style="color: #0f8e83; text-decoration: none;">Política de Privacidade (LGPD)</a>
-      <a href="termos.html" style="color: #0f8e83; text-decoration: none;">Termos de Uso</a>
-      <a href="reembolso.html" style="color: #0f8e83; text-decoration: none;">Política de Reembolso</a>
-      <a href="mailto:kidslearncodesupport@gmail.com" style="color: #794f27; text-decoration: none;">Suporte &amp; Exclusão de Dados</a>
+      <a href="privacidade.html" style="color: #0f8e83; text-decoration: none;">Privacidade</a>
+      <a href="termos.html" style="color: #0f8e83; text-decoration: none;">Termos</a>
+      <a href="reembolso.html" style="color: #0f8e83; text-decoration: none;">Reembolso</a>
+      <a href="mailto:kidslearncodesupport@gmail.com" style="color: #794f27; text-decoration: none;">Suporte</a>
     </footer>
   </div>
 

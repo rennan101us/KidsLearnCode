@@ -99,35 +99,35 @@ function buildAnimalIslandWrapper({ pageTitle, headerSubtitle, heading, bodyHtml
   <title>${escapeHtml(pageTitle)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #794f27;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 36px 12px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f8f8f0; padding: 28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #fdfbf7; border: 3.5px solid #7a583e; border-radius: 28px; overflow: hidden; box-shadow: 0 14px 35px rgba(80, 50, 20, 0.14);">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 500px; background-color: #fdfbf7; border: 3px solid #7a583e; border-radius: 24px; overflow: hidden;">
           <tr>
-            <td align="center" style="background-color: #19c8b9; background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 24px 20px; border-bottom: 3.5px solid #7a583e;">
-              <h1 style="margin: 0; font-size: 26px; font-weight: 800; color: #ffffff; letter-spacing: 0.8px; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);">
+            <td align="center" style="background-color: #19c8b9; background: linear-gradient(180deg, #19c8b9 0%, #0f8e83 100%); padding: 18px 20px; border-bottom: 3px solid #7a583e;">
+              <h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 0.6px;">
                 Takuna
-              </h1>
-              <p style="margin: 4px 0 0 0; font-size: 14px; font-weight: 700; color: #e6f9f6; letter-spacing: 0.4px;">
+              </h1>${headerSubtitle ? `
+              <p style="margin: 3px 0 0 0; font-size: 13px; font-weight: 700; color: #e6f9f6;">
                 ${escapeHtml(headerSubtitle)}
-              </p>
+              </p>` : ''}
             </td>
           </tr>
           <tr>
-            <td style="padding: 32px 28px;">
-              <h2 style="margin: 0 0 16px 0; font-size: 20px; font-weight: 800; color: #794f27;">
+            <td style="padding: 26px 24px; text-align: center;">
+              <h2 style="margin: 0 0 12px 0; font-size: 19px; font-weight: 800; color: #794f27;">
                 ${escapeHtml(heading)}
               </h2>
               ${bodyHtml}
-              <p style="margin: 24px 0 0 0; font-size: 12px; color: #8a7b66; line-height: 1.5;">
-                ${escapeHtml(footerNote || 'Se você não solicitou esta ação no Takuna, pode desconsiderar esta mensagem com segurança.')}
+              <p style="margin: 20px 0 0 0; font-size: 12px; color: #8a7b66; line-height: 1.45;">
+                ${escapeHtml(footerNote || 'Se você não solicitou isso, ignore este e-mail.')}
               </p>
             </td>
           </tr>
           <tr>
-            <td align="center" style="background-color: #f7f3df; padding: 16px 20px; border-top: 2px solid #c4b89e;">
+            <td align="center" style="background-color: #f7f3df; padding: 12px 16px; border-top: 2px solid #c4b89e;">
               <p style="margin: 0; font-size: 12px; font-weight: 700; color: #725d42;">
-                Takuna &bull; Plataforma Educacional de Programação em Jogos 2D
+                Takuna &bull; Ilha Lua
               </p>
             </td>
           </tr>
@@ -151,106 +151,65 @@ function buildEmailTemplate(type, payload = {}) {
 
     if (isMinor) {
       return {
-        subject: `Autorização de Acesso — ${payload.childName || 'Menor de Idade'} no Takuna (ECA)`,
+        subject: `Autorizar acesso de ${payload.childName || 'seu filho(a)'} — Takuna`,
         html: buildAnimalIslandWrapper({
-          pageTitle: 'Takuna - Autorização do Responsável Legal',
-          headerSubtitle: 'Autorização de Acesso de Menor de Idade',
-          heading: 'Olá, Pai, Mãe ou Responsável Legal!',
+          pageTitle: 'Autorizar Acesso — Takuna',
+          headerSubtitle: 'Portal dos Pais',
+          heading: 'Autorizar acesso',
           bodyHtml: `
-            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-              Um cadastro foi iniciado para <strong>${childName}</strong> (${childEmail}) jogar o <strong>Takuna</strong>, uma plataforma lúdica e segura desenvolvida para ensinar lógica e programação de computadores através de aventuras na <strong>Ilha Lua</strong>.
+            <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+              <strong>${childName}</strong> (${childEmail}) pediu cadastro no Takuna. Confirme abaixo para liberar o acesso.
             </p>
-            <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
-              Em cumprimento ao <strong>Estatuto da Criança e do Adolescente (ECA - Lei Federal 8.069/90)</strong> e à <strong>LGPD</strong>, clique no botão abaixo para confirmar seu e-mail e realizar a verificação segura de responsável (conferência privada de documento + reconhecimento facial):
-            </p>
-            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
+            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 18px;">
               <tr>
                 <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
-                  <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px; letter-spacing: 0.4px;">
-                    Autorizar e Verificar Identidade
+                  <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 13px 32px; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                    Autorizar e Verificar
                   </a>
                 </td>
               </tr>
             </table>
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin-top: 20px;">
-              <tr>
-                <td style="padding: 14px 18px;">
-                  <p style="margin: 0 0 8px 0; font-size: 13px; line-height: 1.5; color: #794f27; font-weight: 700;">
-                    <strong>Privacidade Garantida:</strong> A foto do documento e o reconhecimento facial acontecem 100% no seu navegador e nunca são armazenados em nossos servidores.
-                  </p>
-                  <p style="margin: 0; font-size: 13px;">
-                    <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 800; text-decoration: underline;">Ir direto para o Portal dos Pais</a>
-                  </p>
-                </td>
-              </tr>
-            </table>
-            <p style="margin: 18px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
-              Este link é válido por 24 horas. Caso o botão não funcione, copie e cole no navegador:<br />
-              ${verifyUrl}
+            <p style="margin: 0; font-size: 12px; color: #8a7b66;">
+              Válido por 24h &bull; <a href="${verifyUrl}" target="_blank" style="color: #0f8e83; font-weight: 700;">Abrir link</a> &bull; <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 700;">Portal dos Pais</a>
             </p>
           `
         }),
         text: [
-          'Takuna — Ilha Lua',
-          'Autorização de Acesso de Menor de Idade (ECA - Lei 8.069/90)',
-          '',
-          'Olá, Pai, Mãe ou Responsável Legal!',
-          `Um cadastro foi iniciado para ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) na plataforma educacional Takuna (Ilha Lua).`,
-          '',
-          'Para confirmar seu e-mail e concluir a verificação parental (documento + reconhecimento facial), abra o link abaixo (válido por 24 horas):',
-          payload.verifyUrl || appOrigin,
-          '',
-          'Portal dos Pais:',
-          payload.portalUrl || `${appOrigin}/parent-portal.html`,
-          '',
-          'Se você não solicitou este cadastro, pode ignorar este e-mail.'
+          `Autorizar acesso — Takuna`,
+          `${payload.childName || 'Seu filho(a)'} (${payload.childEmail || ''}) pediu cadastro no Takuna.`,
+          `Autorizar (válido por 24h): ${payload.verifyUrl || appOrigin}`,
+          `Portal dos Pais: ${payload.portalUrl || `${appOrigin}/parent-portal.html`}`
         ].join('\n')
       };
     }
 
     return {
-      subject: 'Ative seu Passaporte da Ilha Lua — Takuna',
+      subject: 'Confirme seu e-mail — Takuna',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Takuna - Confirmação de E-mail',
-        headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
-        heading: 'Bem-vindo(a) à Ilha, Aventureiro(a)!',
+        pageTitle: 'Confirmar E-mail — Takuna',
+        headerSubtitle: '',
+        heading: 'Confirme seu e-mail',
         bodyHtml: `
-          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Seu cadastro no jogo <strong>Takuna</strong> foi recebido com sucesso! Para validar o seu passaporte de morador e liberar seu acesso à <strong>Ilha Lua</strong>, confirme o seu endereço de e-mail clicando no botão abaixo:
+          <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+            Clique abaixo para ativar seu acesso à <strong>Ilha Lua</strong>.
           </p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 28px auto;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 18px;">
             <tr>
               <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
-                <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px; letter-spacing: 0.4px;">
-                  Confirmar e Entrar no Jogo
+                <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 13px 32px; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                  Confirmar E-mail
                 </a>
               </td>
             </tr>
           </table>
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin-top: 20px;">
-            <tr>
-              <td style="padding: 14px 18px;">
-                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #794f27; font-weight: 700;">
-                  <strong>Dica da Ilha:</strong> Assim que você confirmar, volte à aba do jogo e toque em "Já confirmei meu e-mail" para começar sua aventura com seus itens, companheiro dragão e missões de código!
-                </p>
-              </td>
-            </tr>
-          </table>
-          <p style="margin: 18px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
-            Este link é válido por 24 horas. Caso o botão não funcione, copie e cole no navegador:<br />
-            ${verifyUrl}
+          <p style="margin: 0; font-size: 12px; color: #8a7b66;">
+            Válido por 24h &bull; <a href="${verifyUrl}" target="_blank" style="color: #0f8e83; font-weight: 700;">Abrir link</a>
           </p>
         `
       }),
       text: [
-        'Takuna — Ilha Lua',
-        'Ative seu Passaporte da Ilha Lua',
-        '',
-        'Bem-vindo(a) à Ilha, Aventureiro(a)!',
-        'Seu cadastro no Takuna foi recebido com sucesso. Para confirmar seu e-mail e ativar sua conta, acesse o link abaixo (válido por 24 horas):',
-        payload.verifyUrl || appOrigin,
-        '',
-        'Se você não solicitou a criação desta conta, pode desconsiderar esta mensagem.'
+        'Confirme seu e-mail — Takuna',
+        `Ative seu acesso à Ilha Lua (válido por 24h): ${payload.verifyUrl || appOrigin}`
       ].join('\n')
     };
   }
@@ -260,36 +219,33 @@ function buildEmailTemplate(type, payload = {}) {
     const childEmail = escapeHtml(payload.childEmail || '');
     const portalUrl = escapeHtml(payload.portalUrl || `${appOrigin}/parent-portal.html`);
     return {
-      subject: `Portal dos Pais — Acesso de ${payload.childName || 'seu filho(a)'} na Ilha Lua`,
+      subject: `Portal dos Pais — ${payload.childName || 'seu filho(a)'} no Takuna`,
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Takuna - Portal dos Pais',
-        headerSubtitle: 'Portal dos Pais • ECA (Lei 8.069/90)',
-        heading: 'Autorização Parental Necessária',
+        pageTitle: 'Portal dos Pais — Takuna',
+        headerSubtitle: 'Portal dos Pais',
+        heading: 'Autorizar acesso',
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Olá! <strong>${childName}</strong> (${childEmail}) criou uma conta na plataforma educativa <strong>Takuna (Ilha Lua)</strong> e informou seu e-mail como responsável legal.
+          <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+            <strong>${childName}</strong> (${childEmail}) vinculou você como responsável no Takuna.
           </p>
-          <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Conforme o ECA (Lei 8.069/90), acesse o Portal dos Pais abaixo para concluir a aprovação (documento com foto e reconhecimento facial), acompanhar o progresso pedagógico e configurar o limite diário de uso:
-          </p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 18px;">
             <tr>
               <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
-                <a href="${portalUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
-                  Acessar Portal dos Pais
+                <a href="${portalUrl}" target="_blank" style="display: inline-block; padding: 13px 32px; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                  Abrir Portal dos Pais
                 </a>
               </td>
             </tr>
           </table>
-          <p style="margin: 16px 0 0 0; font-size: 12px; color: #8a7b66; word-break: break-all;">
-            Ou copie e cole o link no navegador:<br />${portalUrl}
+          <p style="margin: 0; font-size: 12px; color: #8a7b66;">
+            <a href="${portalUrl}" target="_blank" style="color: #0f8e83; font-weight: 700;">Abrir link direto</a>
           </p>
         `
       }),
       text: [
-        'Takuna — Portal dos Pais',
-        `Olá! ${payload.childName || 'seu filho(a)'} (${payload.childEmail || ''}) informou seu e-mail como responsável legal.`,
-        `Acesse o Portal dos Pais: ${payload.portalUrl || `${appOrigin}/parent-portal.html`}`
+        'Portal dos Pais — Takuna',
+        `${payload.childName || 'Seu filho(a)'} (${payload.childEmail || ''}) vinculou você como responsável.`,
+        `Acessar: ${payload.portalUrl || `${appOrigin}/parent-portal.html`}`
       ].join('\n')
     };
   }
@@ -299,49 +255,46 @@ function buildEmailTemplate(type, payload = {}) {
     const childEmail = escapeHtml(payload.childEmail || '');
     const billingId = escapeHtml(payload.billingId || 'PIX');
     return {
-      subject: 'Recibo de Pagamento — Takuna (Ilha Lua)',
+      subject: 'Pagamento confirmado — Takuna',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Takuna - Recibo de Pagamento',
-        headerSubtitle: 'Ilha Lua • Confirmação de Pagamento',
-        heading: 'Pagamento Confirmado!',
+        pageTitle: 'Pagamento Confirmado — Takuna',
+        headerSubtitle: '',
+        heading: 'Pagamento confirmado!',
         bodyHtml: `
-          <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Recebemos a confirmação do seu pagamento via <strong>Pix (AbacatePay)</strong>.
+          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+            Acesso completo liberado na Ilha Lua.
           </p>
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 16px; margin: 18px 0;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f7f3df; border: 2px solid #c4b89e; border-radius: 14px; text-align: left;">
             <tr>
-              <td style="padding: 16px 18px; font-size: 14px; color: #794f27; line-height: 1.6;">
-                <p style="margin: 4px 0;"><strong>Conta liberada:</strong> ${childEmail}</p>
-                <p style="margin: 4px 0;"><strong>Valor pago:</strong> ${amountFormatted}</p>
-                <p style="margin: 4px 0;"><strong>Referência:</strong> ${billingId}</p>
+              <td style="padding: 14px 16px; font-size: 14px; color: #794f27; line-height: 1.6;">
+                <p style="margin: 2px 0;"><strong>Conta:</strong> ${childEmail}</p>
+                <p style="margin: 2px 0;"><strong>Valor:</strong> ${amountFormatted}</p>
+                <p style="margin: 2px 0;"><strong>Ref.:</strong> ${billingId}</p>
               </td>
             </tr>
           </table>
-          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            O acesso completo à Ilha Lua já está ativo!
-          </p>
         `
       }),
-      text: `Pagamento confirmado no Takuna.\nConta: ${payload.childEmail || ''}\nValor: ${payload.amountFormatted || 'R$ 29,90'}\nReferência: ${payload.billingId || 'PIX'}`
+      text: `Pagamento confirmado — Takuna\nConta: ${payload.childEmail || ''}\nValor: ${payload.amountFormatted || 'R$ 29,90'}\nRef.: ${payload.billingId || 'PIX'}`
     };
   }
 
   if (type === 'child_authorized') {
     const gameUrl = escapeHtml(payload.gameUrl || appOrigin);
     return {
-      subject: 'Seu Passaporte da Ilha Lua foi Autorizado!',
+      subject: 'Acesso liberado — Takuna',
       html: buildAnimalIslandWrapper({
-        pageTitle: 'Takuna - Passaporte Autorizado',
-        headerSubtitle: 'Ilha Lua • Aventura, Construção e Programação',
+        pageTitle: 'Acesso Liberado — Takuna',
+        headerSubtitle: '',
         heading: `Tudo pronto, ${payload.childName || 'Aventureiro'}!`,
         bodyHtml: `
-          <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #725d42; font-weight: 600;">
-            Sua conta na <strong>Ilha Lua (Takuna)</strong> foi autorizada e ativada! Agora você já pode entrar na ilha, explorar e completar os desafios de programação.
+          <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+            Sua conta na Ilha Lua foi liberada.
           </p>
-          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 26px auto;">
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto;">
             <tr>
               <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
-                <a href="${gameUrl}" target="_blank" style="display: inline-block; padding: 14px 34px; font-size: 16px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                <a href="${gameUrl}" target="_blank" style="display: inline-block; padding: 13px 32px; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
                   Entrar na Ilha Lua
                 </a>
               </td>
@@ -349,7 +302,7 @@ function buildEmailTemplate(type, payload = {}) {
           </table>
         `
       }),
-      text: `Tudo pronto, ${payload.childName || 'Aventureiro'}! Sua conta no Takuna foi autorizada. Acesse: ${payload.gameUrl || appOrigin}`
+      text: `Tudo pronto, ${payload.childName || 'Aventureiro'}! Sua conta na Ilha Lua foi liberada: ${payload.gameUrl || appOrigin}`
     };
   }
 

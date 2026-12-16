@@ -39,44 +39,29 @@ export class Mailer {
       : `${rootUrl}/api/auth/confirm-email?token=${encodeURIComponent(token)}`;
     const targetEmail = isMinor && parentEmail ? parentEmail : email;
 
-    const subject = isMinor 
-      ? `[Ilha Lua] Autorização e Verificação Parental para o Aventureiro ${nickname}` 
-      : `[Ilha Lua] Confirme seu cadastro no Takuna!`;
+    const subject = isMinor
+      ? `Autorizar acesso de ${nickname} — Takuna`
+      : `Confirme seu e-mail — Takuna`;
 
     const html = `
-      <div style="font-family: 'Nunito', Arial, sans-serif; background-color: #f8f8f0; padding: 30px; color: #794f27;">
-        <div style="max-width: 540px; margin: 0 auto; background: #fdfbf7; border: 2px solid #7a583e; border-radius: 20px; padding: 24px; box-shadow: 0 6px 0 #5c3c26;">
-          <h2 style="color: #794f27; margin-top: 0; text-align: center; font-size: 24px;">
-            ${isMinor ? 'Portal da Família — Ilha Lua' : 'Bem-vindo à Ilha Lua!'}
+      <div style="font-family: 'Nunito', Arial, sans-serif; background-color: #f8f8f0; padding: 28px 12px; color: #794f27;">
+        <div style="max-width: 500px; margin: 0 auto; background: #fdfbf7; border: 3px solid #7a583e; border-radius: 22px; padding: 26px 24px; text-align: center;">
+          <h2 style="color: #794f27; margin: 0 0 12px; font-size: 21px;">
+            ${isMinor ? 'Autorizar acesso' : 'Confirme seu e-mail'}
           </h2>
-          <p style="font-size: 16px; line-height: 1.6;">
-            ${isMinor 
-              ? `Olá! O aventureiro(a) <strong>${nickname}</strong> solicitou cadastro na plataforma educativa <strong>Takuna (Ilha Lua)</strong>.`
-              : `Olá, <strong>${nickname}</strong>!`
+          <p style="font-size: 15px; line-height: 1.5; color: #725d42; margin: 0 0 22px;">
+            ${isMinor
+              ? `<strong>${nickname}</strong> pediu cadastro no Takuna. Confirme abaixo para liberar o acesso.`
+              : `Olá, <strong>${nickname}</strong>! Clique abaixo para ativar seu acesso à Ilha Lua.`
             }
           </p>
-          ${isMinor ? `
-            <div style="background: #e6f9f6; border-left: 4px solid #19c8b9; padding: 14px; border-radius: 8px; margin: 16px 0;">
-              <p style="margin: 0; font-size: 14px; color: #0f8e83; line-height: 1.5;">
-                <strong>Segurança e Privacidade em Primeiro Lugar:</strong> Em conformidade com o Estatuto da Criança e do Adolescente (ECA) e a LGPD, o acesso de menores exige autorização do responsável legal.
-                A conferência do documento é feita de forma 100% privada diretamente no seu aparelho, sem armazenar fotos em servidores.
-              </p>
-            </div>
-            <p style="font-size: 15px; line-height: 1.6;">
-              Clique no botão abaixo para concluir a autorização do seu filho(a) e definir o limite de uso diário no seu Painel de Pais:
-            </p>
-          ` : `
-            <p style="font-size: 15px; line-height: 1.6;">
-              Clique no botão abaixo para ativar a sua jornada e salvar seus mapas, construções e dragões no mundo:
-            </p>
-          `}
-          <div style="text-align: center; margin: 28px 0;">
-            <a href="${confirmationLink}" style="background-color: #19c8b9; color: #ffffff; text-decoration: none; padding: 14px 32px; font-size: 16px; font-weight: bold; border-radius: 50px; display: inline-block; box-shadow: 0 4px 0 #0f8e83;">
-              ${isMinor ? 'Autorizar e Acessar Painel dos Pais' : 'Ativar Minha Conta'}
+          <div style="margin: 0 0 18px;">
+            <a href="${confirmationLink}" style="background-color: #19c8b9; color: #ffffff; text-decoration: none; padding: 13px 32px; font-size: 15px; font-weight: bold; border-radius: 50px; display: inline-block; box-shadow: 0 4px 0 #0f8e83;">
+              ${isMinor ? 'Autorizar e Verificar' : 'Confirmar E-mail'}
             </a>
           </div>
-          <p style="font-size: 12px; color: #8a7b66; text-align: center;">
-            Ou copie o link no navegador: <br><a href="${confirmationLink}" style="color: #0f8e83;">${confirmationLink}</a>
+          <p style="font-size: 12px; color: #8a7b66; margin: 0;">
+            <a href="${confirmationLink}" style="color: #0f8e83; font-weight: 700;">Abrir link</a>
           </p>
         </div>
       </div>
@@ -88,8 +73,8 @@ export class Mailer {
   async sendPasswordResetEmail({ email, token, nickname = 'Aventureiro', publicUrl = null }) {
     const rootUrl = publicUrl || this.publicUrl || 'http://localhost:8080';
     const resetLink = `${rootUrl.replace(/\/$/, '')}/api/auth/reset-password?token=${encodeURIComponent(token)}`;
-    const subject = `[Ilha Lua] Recuperação de Senha - Takuna`;
-    const text = `Ola, ${nickname}!\n\nRecebemos um pedido para redefinir a senha da sua conta na Ilha Lua.\nPara cadastrar uma nova senha, acesse o link abaixo (valido por 1 hora):\n\n${resetLink}\n\nSe voce nao solicitou isso, desconsidere este e-mail.`;
+    const subject = `Redefinir senha — Takuna`;
+    const text = `Olá, ${nickname}! Redefina sua senha (válido por 1 hora): ${resetLink}`;
 
     const html = `
       <!DOCTYPE html>
@@ -99,33 +84,27 @@ export class Mailer {
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
       </head>
       <body style="margin: 0; padding: 0; background-color: #f8f8f0; font-family: 'Nunito', Arial, sans-serif;">
-        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8f8f0; padding: 30px 10px;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8f8f0; padding: 28px 12px;">
           <tr>
             <td align="center">
-              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 540px; background-color: #fdfbf7; border: 2px solid #7a583e; border-radius: 20px; box-shadow: 0 6px 0 #5c3c26; padding: 28px 24px;">
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 500px; background-color: #fdfbf7; border: 3px solid #7a583e; border-radius: 22px; padding: 26px 24px; text-align: center;">
                 <tr>
-                  <td align="center" style="padding-bottom: 15px;">
-                    <h2 style="color: #794f27; margin: 0; font-size: 24px; font-weight: 800;">Recuperação de Senha</h2>
+                  <td style="padding-bottom: 12px;">
+                    <h2 style="color: #794f27; margin: 0; font-size: 21px; font-weight: 800;">Redefinir senha</h2>
                   </td>
                 </tr>
                 <tr>
-                  <td style="color: #794f27; font-size: 16px; line-height: 1.6; padding-bottom: 12px;">
-                    Olá, <strong>${nickname}</strong>!
+                  <td style="color: #725d42; font-size: 15px; line-height: 1.5; padding-bottom: 22px;">
+                    Olá, <strong>${nickname}</strong>! Clique abaixo para criar uma nova senha.
                   </td>
                 </tr>
                 <tr>
-                  <td style="color: #794f27; font-size: 15px; line-height: 1.6; padding-bottom: 24px;">
-                    Recebemos um pedido para redefinir a senha da sua conta na <strong>Ilha Lua</strong>. Se foi você, clique no botão abaixo para cadastrar uma nova senha:
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="padding: 10px 0 26px 0;">
-                    <!-- Botao Bulletproof compativel com todos os clientes de email -->
+                  <td align="center" style="padding: 0 0 18px 0;">
                     <table role="presentation" border="0" cellspacing="0" cellpadding="0">
                       <tr>
                         <td align="center" bgcolor="#ea580c" style="border-radius: 50px; box-shadow: 0 4px 0 #9a3412;">
-                          <a href="${resetLink}" target="_blank" rel="noopener noreferrer" style="font-size: 16px; font-family: 'Nunito', Arial, sans-serif; font-weight: bold; color: #ffffff; text-decoration: none; padding: 14px 34px; border-radius: 50px; display: inline-block; border: 1px solid #ea580c;">
-                            Redefinir Minha Senha
+                          <a href="${resetLink}" target="_blank" rel="noopener noreferrer" style="font-size: 15px; font-family: 'Nunito', Arial, sans-serif; font-weight: bold; color: #ffffff; text-decoration: none; padding: 13px 32px; border-radius: 50px; display: inline-block; border: 1px solid #ea580c;">
+                            Redefinir Senha
                           </a>
                         </td>
                       </tr>
@@ -133,14 +112,8 @@ export class Mailer {
                   </td>
                 </tr>
                 <tr>
-                  <td style="color: #725d42; font-size: 13px; line-height: 1.5; padding-bottom: 16px;">
-                    Este link é válido por <strong>1 hora</strong>. Se você não pediu a redefinição, apenas desconsidere esta mensagem.
-                  </td>
-                </tr>
-                <tr>
-                  <td align="center" style="border-top: 1px dashed #c4b89e; padding-top: 16px; font-size: 12px; color: #8a7b66;">
-                    Se o botão não abrir, clique diretamente no link abaixo:<br>
-                    <a href="${resetLink}" target="_blank" rel="noopener noreferrer" style="color: #ea580c; word-break: break-all; font-weight: 600;">${resetLink}</a>
+                  <td style="color: #8a7b66; font-size: 12px; line-height: 1.45;">
+                    Válido por 1 hora &bull; <a href="${resetLink}" target="_blank" rel="noopener noreferrer" style="color: #ea580c; font-weight: 700;">Abrir link</a>
                   </td>
                 </tr>
               </table>

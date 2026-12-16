@@ -81,8 +81,8 @@ export class LuaGrimoireModal {
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             </div>
             <div>
-              <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:#794f27;">Grimório Lua de Maestria</h2>
-              <div style="font-size:0.82rem;font-weight:800;color:#0f8e83;">Título Atual: ${report.rank}</div>
+              <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:#794f27;">Grimório Lua</h2>
+              <div style="font-size:0.82rem;font-weight:800;color:#0f8e83;">${report.rank}</div>
             </div>
           </div>
           <button id="btn-close-lua-grimoire" type="button" aria-label="Fechar" style="width:36px;height:36px;border-radius:50px;border:none;background:#ea580c;color:#fdfbf7;cursor:pointer;box-shadow:0 3px 0 #9a3412;display:flex;align-items:center;justify-content:center;">
@@ -109,8 +109,8 @@ export class LuaGrimoireModal {
           ${pillarsHtml}
         </div>
 
-        <div style="margin-top:14px;text-align:center;font-size:0.78rem;font-weight:700;color:#8a7b66;">
-          Dica: Pressione [G] a qualquer momento no mapa para abrir ou fechar seu Grimório Lua.
+        <div style="margin-top:12px;text-align:center;font-size:0.76rem;font-weight:700;color:#8a7b66;">
+          Atalho: [G]
         </div>
       </div>
     `;
