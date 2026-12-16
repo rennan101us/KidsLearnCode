@@ -27,8 +27,8 @@ const ISLAND_DOCK_DROP_OFFS = {
 const ASTRA_SOFT_WORLD_BOUNDS = {
   minTx: -125,
   maxTx: 192,
-  minTy: -86,
-  maxTy: 130
+  minTy: -92,
+  maxTy: 136
 };
 
 export class OceanWhaleGuardian {
@@ -149,12 +149,12 @@ export class OceanWhaleGuardian {
 
   _isAtOuterOceanLimit(tx, ty) {
     // Bordas externas do arquipélago ou cantos de mar aberto sem ilhas
-    if (ringDistance(tx + .5, ty + .5, 1) <= 1.65) return false;
+    if (ringDistance(tx + 0.5, ty + 0.5, 1) <= 2.4) return false;
     // Corredor seguro ao norte da Ilha Lua até a Arena de Kreka
     const inKrekaNorthCorridor =
-      Math.abs((tx + 0.5) - ring.x) <= ring.rx + 4 &&
-      (ty + 0.5) >= (ring.y - ring.ry - 3.5) &&
-      ty <= -44;
+      Math.abs((tx + 0.5) - ring.x) <= ring.rx + 8 &&
+      (ty + 0.5) >= (ring.y - ring.ry - 10) &&
+      ty <= -40;
     if (inKrekaNorthCorridor) return false;
     if (ty <= -52 || ty >= 120 || tx <= -114 || tx >= 181) return true;
     if (ty >= 36 && (tx <= -14 || tx >= 78)) return true;
@@ -403,8 +403,9 @@ export class OceanWhaleGuardian {
       }
     }
 
-    // Não interfere em interiores, viagens oficiais, batalhas ou puzzles Lua
+    // Não interfere em interiores, viagens oficiais, batalhas (inclusive Kreka) ou puzzles Lua
     if (
+      game.krekaActive ||
       game.indoorSceneManager?.isInIndoorScene?.() ||
       game.ferryVoyage?.active ||
       game.battleArena?.isActive?.() ||

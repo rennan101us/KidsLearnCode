@@ -8376,13 +8376,24 @@ class RPGApplication {
   }
 
   applyWorldGlobeWrap() {
-    if (!this.player || !this.tileMap || this.indoorSceneManager?.isInIndoorScene()) return;
+    if (
+      !this.player ||
+      !this.tileMap ||
+      this.krekaActive ||
+      this.battleArena?.isActive?.() ||
+      this.ferryVoyage?.active ||
+      this.indoorSceneManager?.isInIndoorScene()
+    ) return;
     const ts = this.tileMap.tileSize || 64;
-    // Limites toroidais do globo oceânico ao redor das 4 ilhas (-108..177, -40..115) com ~20 tiles de mar aberto
-    const minX = -128 * ts;
-    const maxX = 198 * ts;
-    const minY = -60 * ts;
-    const maxY = 136 * ts;
+    // Nunca teletransportar perto dos pilares/arena do Kreka ao norte
+    if (ringDistance(this.player.x + 32, this.player.y + 32, ts) <= 3.0) return;
+
+    // Limites toroidais do globo oceânico ao redor das 4 ilhas e da Arena de Kreka (y = -66.5, borda norte ~-71.6).
+    // Mantidos estritamente fora de ASTRA_SOFT_WORLD_BOUNDS (-125..192, -92..136) para nunca causar teleporte inesperado.
+    const minX = -138 * ts;
+    const maxX = 208 * ts;
+    const minY = -104 * ts;
+    const maxY = 148 * ts;
     const spanX = maxX - minX;
     const spanY = maxY - minY;
 
