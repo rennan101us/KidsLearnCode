@@ -20,7 +20,10 @@ import {
   where,
   getDocs,
   doc,
+  getDoc,
+  setDoc,
   updateDoc,
+  increment,
   serverTimestamp
 } from '../config/firebase.js';
 import { ParentFaceScanner } from './ParentFaceScanner.js';
@@ -57,6 +60,9 @@ export class ParentPortal {
     this.livenessPassed = false;
 
     this.currentParentUser = null;
+    this._parentLoginTrackedUid = null;
+    this.managedChildEmails = [];
+    this.hasFamilyPlan = false;
     this.dashboardView = new ParentDashboardView(this);
     this.docVerifier = new ParentDocumentVerifier();
 
@@ -144,6 +150,10 @@ export class ParentPortal {
         return;
       }
       window.location.href = `/play.html?parentVisit=${encodeURIComponent(childId)}`;
+    });
+
+    document.getElementById('parent-add-child-email-form')?.addEventListener('submit', (e) => {
+      this.handleAddChildEmail(e);
     });
   }
 
@@ -494,6 +504,47 @@ export class ParentPortal {
       return this.showLoginView();
     }
 
+    // Verifica se a conta do responsável está desativada e registra acesso em parent_profiles/{uid}
+    try {
+      const profileRef = doc(firestoreDb, 'parent_profiles', parentUser.uid);
+      const profileSnap = await getDoc(profileRef).catch(() => null);
+      const profileData = profileSnap?.exists() ? profileSnap.data() : null;
+      if (profileData?.banned === true) {
+        await fbSignOut(firebaseAuth).catch(() => {});
+        this.showLoginView();
+        this.showAlert('Sua conta de responsável foi desativada pelo administrador. Entre em contato com o suporte.', 'error');
+        return;
+      }
+
+      const parentEmailLower = (parentUser.email || '').toLowerCase().trim();
+      const shouldBumpLogin = this._parentLoginTrackedUid !== parentUser.uid;
+      if (shouldBumpLogin) this._parentLoginTrackedUid = parentUser.uid;
+
+      if (profileData) {
+        const patch = {
+          email: parentEmailLower,
+          lastOnline: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        };
+        if (shouldBumpLogin) {
+          patch.lastLoginAt = serverTimestamp();
+          patch.loginCount = increment(1);
+        }
+        await updateDoc(profileRef, patch).catch(() => {});
+      } else {
+        await setDoc(profileRef, {
+          email: parentEmailLower,
+          displayName: parentUser.displayName || '',
+          loginCount: 1,
+          lastLoginAt: serverTimestamp(),
+          lastOnline: serverTimestamp(),
+          managedChildEmails: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
+    } catch (_) {}
+
     this.showSection('dashboard');
     this.renderHeaderUser();
     if (this.alertBox) this.alertBox.style.display = 'none';
@@ -503,8 +554,12 @@ export class ParentPortal {
       const q = query(collection(firestoreDb, 'users'), where('parentEmail', '==', parentEmail));
       const snap = await getDocs(q);
 
+      await this.loadManagedChildEmails(parentUser);
+
       if (snap.empty) {
-        this.showAlert(`Nenhuma conta de criança vinculada ao e-mail responsável ${parentEmail} foi encontrada ainda.`, 'info');
+        this.childrenList = [];
+        this.renderChildrenSwitcher([], null);
+        this.showAlert(`Nenhuma conta de criança vinculada ao e-mail responsável ${parentEmail} foi encontrada ainda. Você pode adicionar o e-mail do seu filho(a) abaixo em "Gerenciar E-mails dos Filhos".`, 'info');
         return;
       }
 
@@ -542,6 +597,196 @@ export class ParentPortal {
     } catch (err) {
       console.error('[ParentPortal] Erro Firestore:', err);
       this.showAlert('Erro ao carregar dados do painel parental no Firebase.', 'error');
+    }
+  }
+
+  async loadManagedChildEmails(parentUser) {
+    if (!parentUser) return;
+    let loaded = false;
+    try {
+      const idToken = await parentUser.getIdToken();
+      const res = await fetch('/api/parent-children', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        this.managedChildEmails = Array.isArray(data?.managedChildEmails) ? data.managedChildEmails : [];
+        this.hasFamilyPlan = Boolean(data?.hasFamilyPlan);
+        loaded = true;
+      }
+    } catch (_) {}
+
+    if (!loaded) {
+      try {
+        const snap = await getDoc(doc(firestoreDb, 'parent_profiles', parentUser.uid));
+        const data = snap.exists() ? snap.data() : null;
+        this.managedChildEmails = Array.isArray(data?.managedChildEmails) ? data.managedChildEmails : [];
+        const planStr = String(data?.subscription?.plan || '').toLowerCase();
+        this.hasFamilyPlan = data?.subscription?.status === 'active' && (planStr.includes('family') || planStr.includes('familia'));
+      } catch (_) {
+        this.managedChildEmails = [];
+      }
+    }
+
+    this.renderManagedChildEmails();
+  }
+
+  renderManagedChildEmails() {
+    const listEl = document.getElementById('parent-managed-emails-list');
+    const badgeEl = document.getElementById('parent-children-slots-badge');
+    const hintEl = document.getElementById('parent-children-plan-hint');
+    const emails = Array.isArray(this.managedChildEmails) ? this.managedChildEmails : [];
+
+    if (badgeEl) {
+      badgeEl.textContent = `${emails.length} / 4 vagas`;
+    }
+    if (hintEl) {
+      hintEl.textContent = this.hasFamilyPlan
+        ? 'Seu Pacote Família está ativo: os e-mails adicionados abaixo recebem acesso liberado automaticamente (até 4 filhos).'
+        : 'Adicione até 4 e-mails de filhos para vincular ao seu painel. Quando a conta do filho existir ou for criada com esse e-mail, ela ficará vinculada a você.';
+    }
+    if (!listEl) return;
+
+    if (emails.length === 0) {
+      listEl.innerHTML = '<p style="margin: 6px 0 0; font-size: 0.85rem; color: #8a7b66; font-weight: 700;">Nenhum e-mail de filho cadastrado manualmente ainda.</p>';
+      return;
+    }
+
+    const linkedSet = new Set((this.childrenList || []).map((c) => String(c.email || '').toLowerCase()));
+    listEl.innerHTML = emails.map((em) => {
+      const clean = String(em || '').toLowerCase();
+      const isLinked = linkedSet.has(clean);
+      const statusText = isLinked ? 'Conta vinculada' : 'Aguardando cadastro do filho';
+      const statusStyle = isLinked
+        ? 'background: #e6f9f6; color: #0f8e83; border: 1.5px solid #19c8b9;'
+        : 'background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b;';
+      const safeEmail = clean.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      return `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px; background: #fdfbf7; border: 1.5px solid #d9cbb3;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <strong style="color: #794f27; font-size: 0.9rem;">${safeEmail}</strong>
+            <span style="font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 50px; ${statusStyle}">${statusText}</span>
+          </div>
+          <button type="button" class="portal-btn portal-btn-wood btn-remove-managed-child" data-email="${safeEmail}" style="padding: 6px 14px; font-size: 0.78rem;">
+            Remover
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.btn-remove-managed-child').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetEmail = btn.dataset.email;
+        if (targetEmail) this.handleRemoveChildEmail(targetEmail);
+      });
+    });
+  }
+
+  async handleAddChildEmail(e) {
+    e.preventDefault();
+    const parentUser = firebaseAuth.currentUser;
+    if (!parentUser) return;
+
+    const input = document.getElementById('parent-child-email-input');
+    const submitBtn = document.getElementById('btn-parent-add-child-email');
+    const email = String(input?.value || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.showAlert('Informe um e-mail válido para o filho(a).', 'error');
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      let ok = false;
+      let resultMsg = '';
+      try {
+        const idToken = await parentUser.getIdToken();
+        const res = await fetch('/api/parent-children', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.error || 'Não foi possível adicionar este e-mail.');
+        }
+        this.managedChildEmails = Array.isArray(data?.managedChildEmails) ? data.managedChildEmails : this.managedChildEmails;
+        this.hasFamilyPlan = Boolean(data?.hasFamilyPlan);
+        resultMsg = data?.linkedExistingAccount
+          ? `E-mail ${email} vinculado à conta existente do filho(a) com sucesso!`
+          : `E-mail ${email} adicionado! Assim que o filho(a) se cadastrar com esse e-mail, a conta aparecerá aqui.`;
+        ok = true;
+      } catch (apiErr) {
+        if (apiErr?.message && !String(apiErr.message).includes('Failed to fetch')) {
+          throw apiErr;
+        }
+        // Fallback local direto no Firestore
+        const next = Array.from(new Set([...(this.managedChildEmails || []), email]));
+        if (next.length > 4) throw new Error('Limite máximo de 4 e-mails de filhos atingido.');
+        await setDoc(doc(firestoreDb, 'parent_profiles', parentUser.uid), {
+          email: (parentUser.email || '').toLowerCase().trim(),
+          managedChildEmails: next,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        this.managedChildEmails = next;
+        resultMsg = `E-mail ${email} salvo na sua lista de filhos.`;
+        ok = true;
+      }
+
+      if (ok) {
+        if (input) input.value = '';
+        this.showAlert(resultMsg, 'success');
+        await this.loadDashboard();
+      }
+    } catch (err) {
+      this.showAlert(err?.message || 'Erro ao adicionar e-mail do filho(a).', 'error');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  async handleRemoveChildEmail(email) {
+    const parentUser = firebaseAuth.currentUser;
+    if (!parentUser || !email) return;
+    if (!confirm(`Remover o e-mail ${email} da sua lista de filhos?`)) return;
+
+    try {
+      let ok = false;
+      try {
+        const idToken = await parentUser.getIdToken();
+        const res = await fetch('/api/parent-children', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error || 'Erro ao remover e-mail.');
+        this.managedChildEmails = Array.isArray(data?.managedChildEmails) ? data.managedChildEmails : [];
+        ok = true;
+      } catch (apiErr) {
+        if (apiErr?.message && !String(apiErr.message).includes('Failed to fetch')) throw apiErr;
+        const next = (this.managedChildEmails || []).filter((x) => x !== email);
+        await updateDoc(doc(firestoreDb, 'parent_profiles', parentUser.uid), {
+          managedChildEmails: next,
+          updatedAt: serverTimestamp()
+        });
+        this.managedChildEmails = next;
+        ok = true;
+      }
+
+      if (ok) {
+        this.renderManagedChildEmails();
+        this.showAlert(`E-mail ${email} removido da lista.`, 'info');
+      }
+    } catch (err) {
+      this.showAlert(err?.message || 'Erro ao remover e-mail do filho(a).', 'error');
     }
   }
 

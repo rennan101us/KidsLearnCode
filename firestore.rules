@@ -19,8 +19,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && userDoc(request.auth.uid).data.role == 'admin';
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in ['rennancr93@gmail.com', 'breno25@gmail.com'];
     }
 
     function isVerifiedParentOf(childData) {
@@ -47,8 +47,15 @@ service cloud.firestore {
     // =========================================================================
     // Validadores de Domínio (usados em create e update)
     // =========================================================================
+    function isValidTimestampValue(val) {
+      return val == null
+        || val is timestamp
+        || val is int
+        || (val is string && val.size() <= 64);
+    }
+
     function isValidParentProfile(data) {
-      return data.keys().size() <= 20
+      return data.keys().size() <= 30
         && (!('customAvatar' in data)
             || data.customAvatar == null
             || (data.customAvatar is map && data.customAvatar.size() <= 64))
@@ -57,7 +64,22 @@ service cloud.firestore {
         && (!('nickname' in data)
             || (data.nickname is string && data.nickname.size() <= 64))
         && (!('displayName' in data)
-            || (data.displayName is string && data.displayName.size() <= 100));
+            || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('email' in data)
+            || data.email == null
+            || (data.email is string && data.email.size() <= 200))
+        && (!('lastOnline' in data)
+            || isValidTimestampValue(data.lastOnline))
+        && (!('lastLoginAt' in data)
+            || isValidTimestampValue(data.lastLoginAt))
+        && (!('loginCount' in data)
+            || (data.loginCount is int && data.loginCount >= 0))
+        && (!('managedChildEmails' in data)
+            || (data.managedChildEmails is list && data.managedChildEmails.size() <= 8))
+        && (!('updatedAt' in data)
+            || isValidTimestampValue(data.updatedAt))
+        && (!('createdAt' in data)
+            || isValidTimestampValue(data.createdAt));
     }
 
     function isValidIslandVisit(data) {
@@ -125,9 +147,16 @@ service cloud.firestore {
           'customAvatar',
           'lastOnline',
           'isOnline',
+          'loginCount',
+          'lastLoginAt',
           'activeSession',
           'updatedAt'
         ])
+        && (!('loginCount' in request.resource.data)
+            || (request.resource.data.loginCount is int
+                && request.resource.data.loginCount >= 0))
+        && (!('lastLoginAt' in request.resource.data)
+            || isValidTimestampValue(request.resource.data.lastLoginAt))
         && (!('playtimeByDay' in request.resource.data)
             || (request.resource.data.playtimeByDay is map
                 && request.resource.data.playtimeByDay.size() <= 3660))
@@ -306,8 +335,17 @@ service cloud.firestore {
     // =========================================================================
     match /parent_profiles/{parentUid} {
       allow read: if isOwner(parentUid) || isAdmin();
-      allow create, update: if (isOwner(parentUid) && isValidParentProfile(request.resource.data))
-        || isAdmin();
+      allow create: if (
+        isOwner(parentUid)
+        && isValidParentProfile(request.resource.data)
+        && !('banned' in request.resource.data)
+        && !('subscription' in request.resource.data)
+      ) || isAdmin();
+      allow update: if (
+        isOwner(parentUid)
+        && isValidParentProfile(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['banned', 'subscription'])
+      ) || isAdmin();
       allow delete: if isAdmin();
     }
 

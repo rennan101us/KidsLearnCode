@@ -3813,9 +3813,8 @@ class RPGApplication {
   }
 
   isAdminUser() {
-    if (this.supabaseClient?.user?.role === 'admin') return true;
     const email = this.supabaseClient?.user?.email?.toLowerCase().trim();
-    const adminEmails = ['rennancr93@gmail.com', 'breno25@gmail.com', 'rennan@gmail.com', 'eduardasa@gmail.com', 'duda@gmail.com', 'eduardasa@proton.me'];
+    const adminEmails = ['rennancr93@gmail.com', 'breno25@gmail.com'];
     return Boolean(email && adminEmails.includes(email));
   }
 
@@ -12314,7 +12313,15 @@ class RPGApplication {
       }
 
       const userId = user.id || '';
-      const explicitlyReset = this.player?.onboardingCompleted === false;
+      let forcePrologueReplay = false;
+      try {
+        if (sessionStorage.getItem('kidslearn_force_prologue_replay') === '1') {
+          forcePrologueReplay = true;
+          sessionStorage.removeItem('kidslearn_force_prologue_replay');
+          this.storyManager?.seenStoryBeats?.delete?.('prologue_eclipse');
+        }
+      } catch (_) {}
+      const explicitlyReset = this.player?.onboardingCompleted === false || forcePrologueReplay;
       const localDone = userId ? localStorage.getItem(`kidslearn_onboarding_done_${userId}`) === 'true' : false;
       const needsOnboarding = forceNewAccount || explicitlyReset || (!localDone && this.player?.onboardingCompleted !== true);
 

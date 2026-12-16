@@ -52,11 +52,10 @@ export const AUTHORIZED_APP_ORIGINS = [
 // Limite rígido de jogadores por ilha no Multiplayer P2P (Host + até 3 amigos = 4 players)
 export const MAX_PLAYERS_PER_ISLAND = 4;
 
-// Contas administrativas iniciais (bootstrap de segurança - o role oficial fica no Firestore)
+// Contas administrativas autorizadas (exclusivamente estes e-mails possuem acesso Admin)
 export const BOOTSTRAP_ADMIN_EMAILS = [
   'rennancr93@gmail.com',
-  'breno25@gmail.com',
-  'eduardasa@gmail.com'
+  'breno25@gmail.com'
 ];
 
 // Configuração ICE base para WebRTC P2P (STUN públicos — TURN é resolvido dinamicamente via /api/turn-credentials)

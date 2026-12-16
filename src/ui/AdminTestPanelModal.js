@@ -3,6 +3,13 @@ import { DRAGON_CATALOG } from '../engine/DragonManager.js';
 import { LUA_LESSONS } from '../engine/BlocklyLuaSystem.js';
 import { soundFX } from '../engine/SoundFX.js';
 import { getCoinIconHtml } from './CoinIcon.js';
+import {
+  firestoreDb,
+  doc,
+  setDoc,
+  updateDoc,
+  serverTimestamp
+} from '../config/firebase.js';
 
 const CHAPTER_PRESETS = [
   {
@@ -343,7 +350,7 @@ export class AdminTestPanelModal {
 
   async resetProgressToFirstTime() {
     if (!this.game?.isAdminUser?.()) return;
-    if (!window.confirm('Resetar todo o progresso local desta conta Admin e reiniciar o jogo do zero (como se fosse a primeira vez entrando)?')) {
+    if (!window.confirm('Resetar TODO o progresso (local e nuvem) desta conta Admin e reiniciar o jogo do zero voltando para o vídeo de introdução?')) {
       return;
     }
 
@@ -353,23 +360,32 @@ export class AdminTestPanelModal {
     const dm = this.game.dragonManager;
     const sp = this.game.tileMap?.spawnPoint || { x: 1792, y: 0 };
     const uid = this.game.supabaseClient?.user?.id || this.game.supabaseClient?.user?.uid || null;
+    const resetNonce = Date.now();
 
-    // 1. Limpa flags de onboarding e tutorial no localStorage
+    // 1. Limpa todas as flags de onboarding, tutorial, avatar, puzzles e save no localStorage
     try {
-      if (uid) localStorage.removeItem(`kidslearn_onboarding_done_${uid}`);
+      if (uid) {
+        localStorage.removeItem(`kidslearn_onboarding_done_${uid}`);
+        localStorage.removeItem(`kidslearn_reset_nonce_${uid}`);
+      }
       localStorage.removeItem('kidslearncode_tutorial_completed');
       localStorage.removeItem('kidslearncode_coding_tour_done');
       localStorage.removeItem('kidslearn_active_hero');
+      localStorage.removeItem('kidslearn_custom_avatar');
+      localStorage.removeItem('kidslearn_rpg_active_save');
+      localStorage.removeItem('kidslearncode_solved_lua_puzzles_v1');
+      localStorage.removeItem('kidslearncode_lua_puzzle_stars_v1');
+      sessionStorage.setItem('kidslearn_force_prologue_replay', '1');
     } catch {
       // ignore storage errors
     }
 
     // 2. Zera todo o estado em memória
     if (sm) {
-      sm.collectedCrystals.clear();
-      sm.insertedCrystals.clear();
+      sm.collectedCrystals?.clear?.();
+      sm.insertedCrystals?.clear?.();
       sm.completedSideQuests?.clear?.();
-      sm.seenStoryBeats.clear();
+      sm.seenStoryBeats?.clear?.();
       sm.astraAwakened = false;
       sm.krekaDefeated = false;
       sm.takunaEclipseActive = false;
@@ -377,8 +393,16 @@ export class AdminTestPanelModal {
       sm.compassOwnerFound = false;
       sm.lanternReceived = false;
     }
+    this.game.storyProgressionManager?.fromJSON?.({});
     bs?.completedLessons?.clear?.();
     this.game.featureUnlockManager?.unlocked?.clear?.();
+    if (this.game.luaDragonPuzzleManager) {
+      this.game.luaDragonPuzzleManager.solvedIds?.clear?.();
+      this.game.luaDragonPuzzleManager.efficiencyStars?.clear?.();
+    }
+    if (this.game.tutorialManager) {
+      this.game.tutorialManager.completed = false;
+    }
     if (inv) {
       if (Array.isArray(inv.slots)) inv.slots.fill(null);
       if (Array.isArray(inv.questItems)) inv.questItems.length = 0;
@@ -396,21 +420,26 @@ export class AdminTestPanelModal {
       this.game.player.level = 1;
       this.game.player.xp = 0;
       this.game.player.onboardingCompleted = false;
+      this.game.player.tutorialCompleted = false;
+      this.game.player.clothingState = 'naked';
       this.game.player.customAvatarConfig = null;
     }
     this.game.isFullLightActive = false;
 
-    // 3. Salva um save local limpo com timestamp novo (para vencer o save da nuvem no reload)
+    // 3. Monta save limpo com resetNonce novo
     const freshSave = {
       userId: uid,
-      savedAt: Date.now(),
+      resetNonce,
+      savedAt: resetNonce,
       player: {
         x: sp.x,
         y: sp.y,
         level: 1,
         xp: 0,
         gold: 0,
-        onboardingCompleted: false
+        onboardingCompleted: false,
+        tutorialCompleted: false,
+        clothingState: 'naked'
       },
       inventory: { slots: Array(20).fill(null), questItems: [], eggs: [], gold: 0 },
       dragons: { party: [], storage: [], activeDragonId: null },
@@ -424,6 +453,7 @@ export class AdminTestPanelModal {
       activeHero: 'custom_avatar'
     };
 
+    // 4. Salva localmente (IndexedDB / localStorage)
     try {
       if (this.game.storageManager?.saveGame) {
         await this.game.storageManager.saveGame(freshSave);
@@ -432,6 +462,27 @@ export class AdminTestPanelModal {
       }
     } catch (err) {
       console.warn('Admin reset local save warning:', err);
+    }
+
+    // 5. Zera também o save na nuvem (Firestore game_saves + stats de progresso em users)
+    if (uid && firestoreDb) {
+      try {
+        await setDoc(doc(firestoreDb, 'game_saves', uid), {
+          ...freshSave,
+          updatedAt: serverTimestamp()
+        });
+        await updateDoc(doc(firestoreDb, 'users', uid), {
+          level: 1,
+          xp: 0,
+          gold: 0,
+          dragonsCount: 0,
+          challengesCompleted: 0,
+          customAvatar: null,
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      } catch (cloudErr) {
+        console.warn('Admin reset cloud save warning:', cloudErr);
+      }
     }
 
     soundFX.playPop?.(0.95);

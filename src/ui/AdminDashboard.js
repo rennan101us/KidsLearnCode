@@ -1,13 +1,15 @@
 /**
  * AdminDashboard.js — Controlador do Painel Administrativo (Google Firebase)
- * - Protegido por Firebase Auth + role === 'admin' no Firestore
- * - KPIs gerais + KPI de Ganhos no Mês (receita mensal em centavos -> BRL)
- * - Lista pesquisável de todos os players + modal de detalhes, histórico de pagamentos e moderação
+ * - Acesso restrito exclusivamente aos admins autorizados (rennancr93@gmail.com e breno25@gmail.com)
+ * - Visualização unificada de contas de Filhos/Jogadores e Pais/Responsáveis
+ * - Estatísticas, progresso, logins, status de pagamento, plano (Individual / Família)
+ * - Ativação/Desativação independente por conta + liberação manual de pagamento (com propagação no Plano Família)
  */
 
 import {
   firebaseAuth,
   firestoreDb,
+  BOOTSTRAP_ADMIN_EMAILS,
   signInWithEmailAndPassword,
   fbSignOut,
   onAuthStateChanged,
@@ -25,6 +27,10 @@ import {
   increment,
   Timestamp
 } from '../config/firebase.js';
+
+const AUTHORIZED_ADMIN_EMAILS = new Set(
+  (BOOTSTRAP_ADMIN_EMAILS || ['rennancr93@gmail.com', 'breno25@gmail.com']).map((e) => String(e).toLowerCase().trim())
+);
 
 function getCurrentMonthKey() {
   const now = new Date();
@@ -66,10 +72,42 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function isFamilyPlanName(plan) {
+  const s = String(plan || '').toLowerCase();
+  return s.includes('family') || s.includes('familia') || s.includes('família');
+}
+
+function normalizePlanKind(plan) {
+  if (!plan) return 'none';
+  if (isFamilyPlanName(plan)) return 'family';
+  const s = String(plan).toLowerCase();
+  if (s === 'free' || s === 'pending' || s === 'none') return 'none';
+  return 'individual';
+}
+
+function formatPlanLabel(planKind, isPaid, isAdmin) {
+  if (isAdmin) return 'Admin (Livre)';
+  if (!isPaid) return 'Não Pago';
+  if (planKind === 'family') return 'Família';
+  return 'Individual';
+}
+
+async function hashEmailSha256(email) {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean || typeof crypto === 'undefined' || !crypto.subtle) return '';
+  const bytes = new TextEncoder().encode(clean);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 class AdminDashboard {
   constructor() {
     this.players = [];
-    this.selectedPlayer = null;
+    this.accounts = [];
+    this.paymentsById = new Map();
+    this.familyGrantsByEmail = new Map();
+    this.familyGrantsByBuyer = new Map();
+    this.selectedAccount = null;
     this.selectedMonthKey = getCurrentMonthKey();
 
     this.loginSection = document.getElementById('admin-login-section');
@@ -109,6 +147,9 @@ class AdminDashboard {
       const submitBtn = document.getElementById('btn-admin-login-submit');
       if (submitBtn) submitBtn.disabled = true;
       try {
+        if (!AUTHORIZED_ADMIN_EMAILS.has(email)) {
+          throw new Error('Acesso negado: apenas contas de administrador autorizadas podem entrar neste painel.');
+        }
         await signInWithEmailAndPassword(firebaseAuth, email, password);
       } catch (err) {
         this.showAlert(err?.message || 'E-mail ou senha inválidos.', true);
@@ -128,19 +169,22 @@ class AdminDashboard {
       this.loadMonthlyRevenue();
     });
 
-    this.searchInput?.addEventListener('input', () => this.renderPlayersTable());
-    this.roleFilter?.addEventListener('change', () => this.renderPlayersTable());
+    this.searchInput?.addEventListener('input', () => this.renderAccountsTable());
+    this.roleFilter?.addEventListener('change', () => this.renderAccountsTable());
 
     document.getElementById('btn-close-detail-modal')?.addEventListener('click', () => {
       if (this.detailModal) this.detailModal.style.display = 'none';
-      this.selectedPlayer = null;
+      this.selectedAccount = null;
     });
 
     document.getElementById('form-register-payment')?.addEventListener('submit', (e) => this.handleRegisterPayment(e));
+    document.getElementById('btn-mark-paid')?.addEventListener('click', () => this.handleSetPaymentStatus(true));
+    document.getElementById('btn-mark-unpaid')?.addEventListener('click', () => this.handleSetPaymentStatus(false));
     document.getElementById('btn-save-detail-limit')?.addEventListener('click', () => this.handleSaveDailyLimit());
-    document.getElementById('btn-toggle-role')?.addEventListener('click', () => this.handleToggleRole());
     document.getElementById('btn-reset-save')?.addEventListener('click', () => this.handleResetSave());
-    document.getElementById('btn-toggle-ban')?.addEventListener('click', () => this.handleToggleBan());
+    document.getElementById('btn-toggle-ban')?.addEventListener('click', () => {
+      if (this.selectedAccount) this.handleToggleAccountActive(this.selectedAccount);
+    });
   }
 
   initAuth() {
@@ -150,14 +194,20 @@ class AdminDashboard {
         return;
       }
 
+      const emailLower = String(user.email || '').trim().toLowerCase();
+      if (!AUTHORIZED_ADMIN_EMAILS.has(emailLower)) {
+        await fbSignOut(firebaseAuth).catch(() => {});
+        this.setAuthenticatedView(false);
+        this.showAlert('Acesso negado: esta conta não possui permissão de administrador.', true);
+        return;
+      }
+
       try {
-        const snap = await getDoc(doc(firestoreDb, 'users', user.uid));
-        const profile = snap.exists() ? snap.data() : null;
-        if (!profile || profile.role !== 'admin') {
-          await fbSignOut(firebaseAuth);
-          this.setAuthenticatedView(false);
-          this.showAlert('Acesso negado: esta conta não possui permissão de administrador.', true);
-          return;
+        // Garante que o perfil do admin autorizado reflita role='admin' quando existir
+        const userRef = doc(firestoreDb, 'users', user.uid);
+        const snap = await getDoc(userRef).catch(() => null);
+        if (snap?.exists() && snap.data()?.role !== 'admin') {
+          await updateDoc(userRef, { role: 'admin', updatedAt: serverTimestamp() }).catch(() => {});
         }
 
         this.hideAlert();
@@ -183,7 +233,7 @@ class AdminDashboard {
 
     try {
       await Promise.all([
-        this.loadPlayers(),
+        this.loadAccounts(),
         this.loadMonthlyRevenue()
       ]);
       if (syncLabel) {
@@ -194,22 +244,198 @@ class AdminDashboard {
     }
   }
 
-  async loadPlayers() {
-    const snap = await getDocs(collection(firestoreDb, 'users'));
-    this.players = [];
-    snap.forEach((d) => {
-      this.players.push({ id: d.id, ...d.data() });
+  async loadAccounts() {
+    const [usersSnap, parentsSnap, paymentsSnap, grantsSnap] = await Promise.all([
+      getDocs(collection(firestoreDb, 'users')),
+      getDocs(collection(firestoreDb, 'parent_profiles')).catch(() => null),
+      getDocs(collection(firestoreDb, 'payments')).catch(() => null),
+      getDocs(collection(firestoreDb, 'family_grants')).catch(() => null)
+    ]);
+
+    this.paymentsById = new Map();
+    if (paymentsSnap) {
+      paymentsSnap.forEach((d) => {
+        const data = { id: d.id, ...d.data() };
+        this.paymentsById.set(d.id, data);
+      });
+    }
+
+    this.familyGrantsByEmail = new Map();
+    this.familyGrantsByBuyer = new Map();
+    if (grantsSnap) {
+      grantsSnap.forEach((d) => {
+        const g = { id: d.id, ...d.data() };
+        const em = String(g.email || '').trim().toLowerCase();
+        if (em) this.familyGrantsByEmail.set(em, g);
+        const buyerEmail = String(g.buyerEmail || '').trim().toLowerCase();
+        if (buyerEmail) {
+          if (!this.familyGrantsByBuyer.has(buyerEmail)) this.familyGrantsByBuyer.set(buyerEmail, []);
+          this.familyGrantsByBuyer.get(buyerEmail).push(g);
+        }
+      });
+    }
+
+    // 1. Carrega todas as contas de jogadores / filhos (/users)
+    const rawPlayers = [];
+    const childrenByParentEmail = new Map();
+    const userByEmail = new Map();
+
+    usersSnap.forEach((d) => {
+      const data = { id: d.id, ...d.data() };
+      rawPlayers.push(data);
+      const emailLower = String(data.email || '').trim().toLowerCase();
+      if (emailLower) userByEmail.set(emailLower, data);
+      const pEmail = String(data.parentEmail || '').trim().toLowerCase();
+      if (pEmail) {
+        if (!childrenByParentEmail.has(pEmail)) childrenByParentEmail.set(pEmail, []);
+        childrenByParentEmail.get(pEmail).push(data);
+      }
     });
 
-    // Ordena por último acesso (mais recente primeiro)
-    this.players.sort((a, b) => {
-      const da = toJsDate(a.lastOnline)?.getTime() || 0;
-      const db = toJsDate(b.lastOnline)?.getTime() || 0;
+    this.players = rawPlayers.map((p) => {
+      const emailLower = String(p.email || '').trim().toLowerCase();
+      const isAdmin = AUTHORIZED_ADMIN_EMAILS.has(emailLower);
+      const payDoc = this.paymentsById.get(p.id);
+      const grantDoc = emailLower ? this.familyGrantsByEmail.get(emailLower) : null;
+
+      const payActive = payDoc?.status === 'active' || payDoc?.status === 'paid';
+      const subActive = p.subscription?.status === 'active';
+      const grantActive = grantDoc?.status === 'active';
+      const isPaid = Boolean(payActive || subActive || grantActive);
+
+      let planKind = 'none';
+      if (grantActive || isFamilyPlanName(payDoc?.plan) || isFamilyPlanName(p.subscription?.plan)) {
+        planKind = 'family';
+      } else if (isPaid) {
+        planKind = normalizePlanKind(payDoc?.plan || p.subscription?.plan || 'individual');
+        if (planKind === 'none') planKind = 'individual';
+      }
+
+      const isChild = Boolean(p.isMinor || p.parentEmail);
+      return {
+        ...p,
+        collection: 'users',
+        accountType: isAdmin ? 'admin' : (isChild ? 'child' : 'player'),
+        isAdmin,
+        isPaid,
+        planKind,
+        planLabel: formatPlanLabel(planKind, isPaid, isAdmin),
+        loginCount: Number(p.loginCount || (p.lastOnline ? 1 : 0)),
+        lastLoginTs: p.lastLoginAt || p.lastOnline || null,
+        linkedParentEmail: p.parentEmail ? String(p.parentEmail).trim().toLowerCase() : '',
+        linkedChildren: []
+      };
+    });
+
+    // 2. Carrega todas as contas de pais (/parent_profiles) + pais inferidos via parentEmail / family_grants
+    const parentAccounts = [];
+    const seenParentEmails = new Set();
+
+    if (parentsSnap) {
+      parentsSnap.forEach((d) => {
+        const data = { id: d.id, ...d.data() };
+        const emailLower = String(data.email || '').trim().toLowerCase();
+        if (emailLower) seenParentEmails.add(emailLower);
+
+        const linkedChildren = emailLower ? (childrenByParentEmail.get(emailLower) || []) : [];
+        const managedEmails = Array.isArray(data.managedChildEmails) ? data.managedChildEmails : [];
+        const grantsForBuyer = emailLower ? (this.familyGrantsByBuyer.get(emailLower) || []) : [];
+
+        const payDoc = this.paymentsById.get(d.id);
+        const payActive = payDoc?.status === 'active' || payDoc?.status === 'paid';
+        const subActive = data.subscription?.status === 'active';
+        const hasActiveFamilyGrant = grantsForBuyer.some((g) => g.status === 'active');
+        const isPaid = Boolean(payActive || subActive || hasActiveFamilyGrant);
+
+        let planKind = 'none';
+        if (hasActiveFamilyGrant || isFamilyPlanName(payDoc?.plan) || isFamilyPlanName(data.subscription?.plan)) {
+          planKind = 'family';
+        } else if (isPaid) {
+          planKind = 'individual';
+        }
+
+        const totalChildMinutes = linkedChildren.reduce((acc, c) => acc + Number(c.totalPlaytimeMinutes || 0), 0);
+        const totalChildChallenges = linkedChildren.reduce((acc, c) => acc + Number(c.challengesCompleted || 0), 0);
+
+        parentAccounts.push({
+          ...data,
+          id: d.id,
+          collection: 'parent_profiles',
+          accountType: 'parent',
+          isAdmin: false,
+          nickname: data.displayName || data.nickname || (emailLower ? emailLower.split('@')[0] : 'Responsável'),
+          email: emailLower,
+          banned: Boolean(data.banned),
+          isPaid,
+          planKind,
+          planLabel: formatPlanLabel(planKind, isPaid, false),
+          loginCount: Number(data.loginCount || (data.lastOnline ? 1 : 0)),
+          lastLoginTs: data.lastLoginAt || data.lastOnline || data.updatedAt || null,
+          totalPlaytimeMinutes: totalChildMinutes,
+          playtimeTodayMinutes: linkedChildren.reduce((acc, c) => acc + Number(c.playtimeTodayMinutes || 0), 0),
+          challengesCompleted: totalChildChallenges,
+          linkedChildren,
+          managedChildEmails: managedEmails
+        });
+      });
+    }
+
+    // Pais referenciados em filhos ou family_grants que ainda não têm doc em parent_profiles
+    const inferredParentEmails = new Set([
+      ...childrenByParentEmail.keys(),
+      ...this.familyGrantsByBuyer.keys()
+    ]);
+
+    for (const pEmail of inferredParentEmails) {
+      if (!pEmail || seenParentEmails.has(pEmail)) continue;
+      // Se o e-mail já existe em users como conta de jogador, não duplica se não quiser; ainda assim mostra como vínculo parental
+      const linkedChildren = childrenByParentEmail.get(pEmail) || [];
+      const grantsForBuyer = this.familyGrantsByBuyer.get(pEmail) || [];
+      const hasActiveFamilyGrant = grantsForBuyer.some((g) => g.status === 'active');
+      const existingUser = userByEmail.get(pEmail);
+      const inferredUid = grantsForBuyer.find((g) => g.buyerUid)?.buyerUid || existingUser?.id || null;
+      const payDoc = inferredUid ? this.paymentsById.get(inferredUid) : null;
+      const isPaid = Boolean(hasActiveFamilyGrant || payDoc?.status === 'active' || payDoc?.status === 'paid');
+      const planKind = (hasActiveFamilyGrant || isFamilyPlanName(payDoc?.plan)) ? 'family' : (isPaid ? 'individual' : 'none');
+
+      parentAccounts.push({
+        id: inferredUid || `parent_email:${pEmail}`,
+        hasDoc: Boolean(inferredUid),
+        inferredParent: !inferredUid,
+        collection: 'parent_profiles',
+        accountType: 'parent',
+        isAdmin: false,
+        nickname: pEmail.split('@')[0],
+        email: pEmail,
+        banned: false,
+        isPaid,
+        planKind,
+        planLabel: formatPlanLabel(planKind, isPaid, false),
+        loginCount: 0,
+        lastLoginTs: null,
+        totalPlaytimeMinutes: linkedChildren.reduce((acc, c) => acc + Number(c.totalPlaytimeMinutes || 0), 0),
+        playtimeTodayMinutes: linkedChildren.reduce((acc, c) => acc + Number(c.playtimeTodayMinutes || 0), 0),
+        challengesCompleted: linkedChildren.reduce((acc, c) => acc + Number(c.challengesCompleted || 0), 0),
+        linkedChildren,
+        managedChildEmails: grantsForBuyer.map((g) => g.email).filter(Boolean)
+      });
+    }
+
+    this.accounts = [...this.players, ...parentAccounts];
+    this.accounts.sort((a, b) => {
+      const da = toJsDate(a.lastLoginTs)?.getTime() || 0;
+      const db = toJsDate(b.lastLoginTs)?.getTime() || 0;
       return db - da;
     });
 
     this.computePlayerKPIs();
-    this.renderPlayersTable();
+    this.renderAccountsTable();
+
+    // Atualiza modal aberto se houver uma conta selecionada
+    if (this.selectedAccount) {
+      const refreshed = this.accounts.find((x) => x.id === this.selectedAccount.id && x.collection === this.selectedAccount.collection);
+      if (refreshed) this.openAccountDetail(refreshed);
+    }
   }
 
   async loadMonthlyRevenue() {
@@ -218,7 +444,6 @@ class AdminDashboard {
     let paidCount = 0;
 
     try {
-      // Consulta direta de pagamentos aprovados do mês para máxima precisão
       const q = query(
         collection(firestoreDb, 'payments'),
         where('monthKey', '==', monthKey),
@@ -231,7 +456,6 @@ class AdminDashboard {
         paidCount++;
       });
     } catch (err) {
-      // Fallback para documento agregador mensal se índice ainda estiver construindo
       try {
         const aggSnap = await getDoc(doc(firestoreDb, 'analytics_monthly', monthKey));
         if (aggSnap.exists()) {
@@ -261,21 +485,22 @@ class AdminDashboard {
     let paidSubscribers = 0;
 
     for (const p of this.players) {
-      const lastMs = toJsDate(p.lastOnline)?.getTime() || 0;
+      const lastMs = toJsDate(p.lastOnline || p.lastLoginAt)?.getTime() || 0;
       if (lastMs >= oneDayAgo) activeToday++;
       if (lastMs >= sevenDaysAgo) activeWeek++;
       if (p.isOnline && lastMs >= sixMinAgo) onlineNow++;
       totalMinutes += Number(p.totalPlaytimeMinutes || 0);
       totalChallenges += Number(p.challengesCompleted || 0);
-      if (p.subscription?.status === 'active') paidSubscribers++;
+      if (p.isPaid) paidSubscribers++;
     }
 
+    const parentsCount = this.accounts.filter((a) => a.accountType === 'parent').length;
     const total = this.players.length;
     const avgMin = total > 0 ? Math.round(totalMinutes / total) : 0;
     const totalHours = (totalMinutes / 60).toFixed(1);
 
-    document.getElementById('kpi-total-players').textContent = String(total);
-    document.getElementById('kpi-paid-subscribers').textContent = `${paidSubscribers} assinante${paidSubscribers === 1 ? '' : 's'} ativo${paidSubscribers === 1 ? '' : 's'}`;
+    document.getElementById('kpi-total-players').textContent = `${total} (+${parentsCount} pais)`;
+    document.getElementById('kpi-paid-subscribers').textContent = `${paidSubscribers} jogador${paidSubscribers === 1 ? '' : 'es'} pago${paidSubscribers === 1 ? '' : 's'}`;
     document.getElementById('kpi-active-today-week').textContent = `${activeToday} / ${activeWeek}`;
     document.getElementById('kpi-online-now').textContent = String(onlineNow);
     document.getElementById('kpi-total-playtime').textContent = `${totalHours}h`;
@@ -283,57 +508,96 @@ class AdminDashboard {
     document.getElementById('kpi-challenges-total').textContent = String(totalChallenges);
   }
 
-  renderPlayersTable() {
+  renderAccountsTable() {
     if (!this.tbody) return;
     const term = (this.searchInput?.value || '').trim().toLowerCase();
     const filter = this.roleFilter?.value || 'all';
 
-    const filtered = this.players.filter((p) => {
-      if (filter === 'admin' && p.role !== 'admin') return false;
-      if (filter === 'player' && p.role === 'admin') return false;
-      if (filter === 'banned' && !p.banned) return false;
-      if (filter === 'paid' && p.subscription?.status !== 'active') return false;
+    const filtered = this.accounts.filter((acc) => {
+      if (filter === 'child' && acc.accountType !== 'child' && acc.accountType !== 'player') return false;
+      if (filter === 'parent' && acc.accountType !== 'parent') return false;
+      if (filter === 'admin' && !acc.isAdmin) return false;
+      if (filter === 'banned' && !acc.banned) return false;
+      if (filter === 'paid' && !acc.isPaid) return false;
+      if (filter === 'unpaid' && (acc.isPaid || acc.isAdmin)) return false;
+      if (filter === 'individual' && acc.planKind !== 'individual') return false;
+      if (filter === 'family' && acc.planKind !== 'family') return false;
 
       if (!term) return true;
-      const hay = `${p.nickname || ''} ${p.email || ''} ${p.subscription?.plan || ''} ${p.parentEmail || ''}`.toLowerCase();
+      const childrenText = (acc.linkedChildren || []).map((c) => `${c.nickname || ''} ${c.email || ''}`).join(' ');
+      const hay = `${acc.nickname || ''} ${acc.email || ''} ${acc.planLabel || ''} ${acc.linkedParentEmail || ''} ${childrenText}`.toLowerCase();
       return hay.includes(term);
     });
 
     if (filtered.length === 0) {
-      this.tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">Nenhum jogador encontrado com este filtro.</td></tr>';
+      this.tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">Nenhuma conta encontrada com este filtro.</td></tr>';
       return;
     }
 
-    this.tbody.innerHTML = filtered.map((p) => {
-      const roleBadge = p.role === 'admin'
-        ? '<span class="badge badge-gold">Admin</span>'
-        : '<span class="badge badge-soft">Player</span>';
-      const banBadge = p.banned ? ' <span class="badge badge-orange">Suspenso</span>' : '';
-      const subBadge = p.subscription?.status === 'active'
-        ? `<span class="badge badge-mint">${escapeHtml(p.subscription.plan || 'Pago')}</span>`
-        : '<span class="badge badge-soft">Gratuito</span>';
-      const parentalText = p.dailyLimitMinutes > 0
-        ? `Limite: ${p.dailyLimitMinutes}m/dia`
-        : (p.isMinor ? 'Menor (sem limite)' : 'Adulto');
+    this.tbody.innerHTML = filtered.map((acc) => {
+      let typeBadge = '<span class="badge badge-soft">Jogador</span>';
+      if (acc.isAdmin) typeBadge = '<span class="badge badge-gold">Admin</span>';
+      else if (acc.accountType === 'parent') typeBadge = '<span class="badge badge-wood" style="background:#efe6d4;color:#794f27;">Pai / Responsável</span>';
+      else if (acc.accountType === 'child') typeBadge = '<span class="badge badge-mint">Filho</span>';
+
+      const linkLine = acc.accountType === 'parent'
+        ? `${(acc.linkedChildren || []).length} filho(s) vinculado(s)${acc.managedChildEmails?.length ? ` • ${acc.managedChildEmails.length} e-mail(s) na lista` : ''}`
+        : (acc.linkedParentEmail ? `Responsável: ${acc.linkedParentEmail}` : (acc.dailyLimitMinutes > 0 ? `Limite: ${acc.dailyLimitMinutes}m/dia` : 'Conta independente'));
+
+      const progressHtml = acc.accountType === 'parent'
+        ? `<div class="mono" style="font-size:0.8rem;">${(acc.linkedChildren || []).length} filho(s) • ${acc.challengesCompleted || 0} desafios</div>`
+        : `<div class="mono" style="font-size:0.8rem;">Nv.${acc.level || 1} • ${acc.xp || 0} XP • ${acc.gold || 0}g</div>
+           <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">${acc.dragonsCount || 0} dragões • ${acc.challengesCompleted || 0} desafios</div>`;
+
+      const payBadge = acc.isAdmin
+        ? '<span class="badge badge-gold">Admin (Livre)</span>'
+        : (acc.isPaid
+            ? `<span class="badge badge-mint">Pago • ${escapeHtml(acc.planLabel)}</span>`
+            : '<span class="badge badge-orange">Não Pago</span>');
+
+      const statusBadge = acc.banned
+        ? '<span class="badge badge-orange">Desativada</span>'
+        : '<span class="badge badge-mint">Ativa</span>';
+
+      const toggleBtnLabel = acc.banned ? 'Ativar' : 'Desativar';
+      const toggleBtnClass = acc.banned ? 'btn-mint' : 'btn-orange';
+      const disableToggle = acc.isAdmin || acc.inferredParent;
 
       return `
         <tr>
           <td>
-            <div style="font-weight:800;">${escapeHtml(p.nickname || 'Aventureiro')} ${roleBadge}${banBadge}</div>
-            <div class="mono" style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(p.email || '')}</div>
+            <div style="font-weight:800;">${escapeHtml(acc.nickname || 'Conta')} ${typeBadge}</div>
+            <div class="mono" style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(acc.email || 'Sem e-mail')}</div>
+            <div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(linkLine)}</div>
           </td>
-          <td class="mono">Nv.${p.level || 1} • ${p.xp || 0} XP • ${p.gold || 0}g</td>
-          <td class="mono">${p.dragonsCount || 0} dragões • ${p.challengesCompleted || 0} desafios</td>
-          <td class="mono">${p.playtimeTodayMinutes || 0}m hoje / ${p.totalPlaytimeMinutes || 0}m total</td>
-          <td class="mono" style="font-size:0.78rem;">${formatDateTime(p.lastOnline)}</td>
+          <td>${progressHtml}</td>
           <td>
-            ${subBadge}
-            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:3px;">${escapeHtml(parentalText)}</div>
+            <div class="mono" style="font-size:0.8rem;">${acc.loginCount || 0} login${acc.loginCount === 1 ? '' : 's'}</div>
+            <div class="mono" style="font-size:0.74rem;color:var(--text-muted);">Último: ${formatDateTime(acc.lastLoginTs)}</div>
+            <div class="mono" style="font-size:0.73rem;color:var(--text-muted);">${acc.playtimeTodayMinutes || 0}m hoje / ${acc.totalPlaytimeMinutes || 0}m total</div>
           </td>
+          <td>${payBadge}</td>
+          <td>${statusBadge}</td>
           <td>
-            <button type="button" class="pill-btn btn-wood btn-open-player-detail" data-uid="${escapeHtml(p.id)}" style="padding:6px 14px;font-size:0.78rem;">
-              Gerenciar
-            </button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button
+                type="button"
+                class="pill-btn ${toggleBtnClass} btn-quick-toggle-ban"
+                data-key="${escapeHtml(acc.collection)}::${escapeHtml(acc.id)}"
+                style="padding:5px 11px;font-size:0.74rem;"
+                ${disableToggle ? 'disabled title="Conta sem perfil próprio ou Admin"' : ''}
+              >
+                ${toggleBtnLabel}
+              </button>
+              <button
+                type="button"
+                class="pill-btn btn-wood btn-open-player-detail"
+                data-key="${escapeHtml(acc.collection)}::${escapeHtml(acc.id)}"
+                style="padding:5px 12px;font-size:0.74rem;"
+              >
+                Gerenciar
+              </button>
+            </div>
           </td>
         </tr>
       `;
@@ -341,34 +605,88 @@ class AdminDashboard {
 
     this.tbody.querySelectorAll('.btn-open-player-detail').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const uid = btn.dataset.uid;
-        const player = this.players.find((x) => x.id === uid);
-        if (player) this.openPlayerDetail(player);
+        const [col, id] = (btn.dataset.key || '').split('::');
+        const account = this.accounts.find((x) => x.collection === col && x.id === id);
+        if (account) this.openAccountDetail(account);
+      });
+    });
+
+    this.tbody.querySelectorAll('.btn-quick-toggle-ban').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [col, id] = (btn.dataset.key || '').split('::');
+        const account = this.accounts.find((x) => x.collection === col && x.id === id);
+        if (account) this.handleToggleAccountActive(account);
       });
     });
   }
 
-  async openPlayerDetail(player) {
-    this.selectedPlayer = player;
+  async openAccountDetail(account) {
+    this.selectedAccount = account;
     if (this.detailModal) this.detailModal.style.display = 'flex';
 
-    document.getElementById('detail-player-title').textContent = `${player.nickname || 'Aventureiro'} (${player.role === 'admin' ? 'Admin' : 'Player'})`;
-    document.getElementById('detail-player-email').textContent = `${player.email || ''} • UID: ${player.id}`;
-    document.getElementById('detail-stat-level').textContent = `Nv.${player.level || 1} (${player.xp || 0} XP)`;
-    document.getElementById('detail-stat-gold').textContent = `${player.gold || 0}`;
-    document.getElementById('detail-stat-dragons').textContent = `${player.dragonsCount || 0}`;
-    document.getElementById('detail-stat-challenges').textContent = `${player.challengesCompleted || 0}`;
+    const typeLabel = account.isAdmin
+      ? 'Admin'
+      : (account.accountType === 'parent' ? 'Pai / Responsável' : (account.accountType === 'child' ? 'Filho' : 'Jogador'));
+
+    document.getElementById('detail-player-title').textContent = `${account.nickname || 'Conta'} (${typeLabel})`;
+    document.getElementById('detail-player-email').textContent = `${account.email || 'Sem e-mail'} • ID: ${account.id}`;
+    document.getElementById('detail-stat-level').textContent = account.accountType === 'parent'
+      ? `${(account.linkedChildren || []).length} filho(s)`
+      : `Nv.${account.level || 1} (${account.xp || 0} XP)`;
+    document.getElementById('detail-stat-gold').textContent = account.accountType === 'parent' ? '-' : `${account.gold || 0}`;
+    document.getElementById('detail-stat-dragons').textContent = account.accountType === 'parent' ? '-' : `${account.dragonsCount || 0}`;
+    document.getElementById('detail-stat-challenges').textContent = `${account.challengesCompleted || 0}`;
+    document.getElementById('detail-stat-logins').textContent = `${account.loginCount || 0} • ${formatDateTime(account.lastLoginTs)}`;
+    document.getElementById('detail-stat-plan').textContent = account.isAdmin
+      ? 'Admin (Livre)'
+      : `${account.isPaid ? 'Pago' : 'Não Pago'} (${account.planLabel})`;
+
+    // Vínculos familiares
+    const linksBox = document.getElementById('detail-family-links-box');
+    const linksContent = document.getElementById('detail-family-links-content');
+    if (linksBox && linksContent) {
+      if (account.accountType === 'parent') {
+        const childrenHtml = (account.linkedChildren || []).length > 0
+          ? account.linkedChildren.map((c) => `<li><strong>${escapeHtml(c.nickname || 'Filho')}</strong> (${escapeHtml(c.email || '')}) — Nv.${c.level || 1}, ${c.totalPlaytimeMinutes || 0}m jogados</li>`).join('')
+          : '<li>Nenhum filho cadastrado com este e-mail de responsável ainda.</li>';
+        const managedHtml = (account.managedChildEmails || []).length > 0
+          ? `<div style="margin-top:8px;"><strong>E-mails na lista do Plano Família:</strong> ${account.managedChildEmails.map(escapeHtml).join(', ')}</div>`
+          : '';
+        linksContent.innerHTML = `<ul style="margin:0;padding-left:18px;">${childrenHtml}</ul>${managedHtml}`;
+        linksBox.style.display = 'block';
+      } else if (account.linkedParentEmail) {
+        linksContent.innerHTML = `Responsável vinculado: <strong class="mono">${escapeHtml(account.linkedParentEmail)}</strong>`;
+        linksBox.style.display = 'block';
+      } else {
+        linksBox.style.display = 'none';
+      }
+    }
+
+    const planSelect = document.getElementById('detail-plan-select');
+    if (planSelect) {
+      planSelect.value = account.planKind === 'family' || account.accountType === 'parent' ? 'family_pack' : 'individual';
+    }
+
+    const limitRow = document.getElementById('detail-limit-row');
+    const resetBtn = document.getElementById('btn-reset-save');
+    if (limitRow) limitRow.style.display = account.accountType === 'parent' ? 'none' : 'flex';
+    if (resetBtn) resetBtn.style.display = account.accountType === 'parent' ? 'none' : 'inline-flex';
 
     const limitInput = document.getElementById('detail-daily-limit');
-    if (limitInput) limitInput.value = Number(player.dailyLimitMinutes || 0);
-
-    const btnRole = document.getElementById('btn-toggle-role');
-    if (btnRole) btnRole.textContent = player.role === 'admin' ? 'Rebaixar para Player' : 'Promover para Admin';
+    if (limitInput) limitInput.value = Number(account.dailyLimitMinutes || 0);
 
     const btnBan = document.getElementById('btn-toggle-ban');
-    if (btnBan) btnBan.textContent = player.banned ? 'Reativar Conta' : 'Suspender Conta';
+    if (btnBan) {
+      btnBan.textContent = account.banned ? 'Ativar Conta' : 'Desativar Conta';
+      btnBan.disabled = Boolean(account.isAdmin || account.inferredParent);
+    }
 
-    await this.loadPlayerPayments(player.id);
+    if (!account.inferredParent) {
+      await this.loadPlayerPayments(account.id);
+    } else {
+      const listEl = document.getElementById('detail-payments-list');
+      if (listEl) listEl.innerHTML = '<span style="color:var(--text-muted);">Esta conta de responsável ainda não fez login no Portal dos Pais (vínculo apenas por e-mail).</span>';
+    }
   }
 
   async loadPlayerPayments(uid) {
@@ -383,66 +701,214 @@ class AdminDashboard {
         orderBy('paidAt', 'desc')
       );
       const snap = await getDocs(q);
-      if (snap.empty) {
+      const items = [];
+      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+
+      const directDoc = this.paymentsById.get(uid);
+      if (directDoc && !items.some((x) => x.id === uid)) {
+        items.unshift(directDoc);
+      }
+
+      if (items.length === 0) {
         listEl.innerHTML = '<span style="color:var(--text-muted);">Nenhum pagamento registrado para este usuário.</span>';
         return;
       }
 
-      const items = [];
-      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
       listEl.innerHTML = items.map((pay) => {
-        const statusClass = pay.status === 'paid' ? 'badge-mint' : (pay.status === 'pending' ? 'badge-gold' : 'badge-orange');
-        const statusLabel = pay.status === 'paid' ? 'Pago' : (pay.status === 'pending' ? 'Pendente' : 'Estornado');
+        const isPaid = pay.status === 'paid' || pay.status === 'active';
+        const statusClass = isPaid ? 'badge-mint' : (pay.status === 'pending' ? 'badge-gold' : 'badge-orange');
+        const statusLabel = isPaid ? 'Pago' : (pay.status === 'pending' ? 'Pendente' : 'Inativo/Estornado');
+        const planText = isFamilyPlanName(pay.plan) ? 'Família' : 'Individual';
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #e7decb;gap:10px;flex-wrap:wrap;">
             <div>
               <strong class="mono">${formatBRL(pay.amountCents)}</strong>
-              <span style="color:var(--text-muted);font-size:0.78rem;"> • Plano ${escapeHtml(pay.plan || 'mensal')} (${escapeHtml(pay.method || 'pix')})</span>
+              <span style="color:var(--text-muted);font-size:0.78rem;"> • Plano ${planText} (${escapeHtml(pay.method || pay.billingId || 'manual')})</span>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
-              <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">${formatDateTime(pay.paidAt)}</span>
+              <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">${formatDateTime(pay.paidAt || pay.activatedAt)}</span>
               <span class="badge ${statusClass}">${statusLabel}</span>
             </div>
           </div>
         `;
       }).join('');
     } catch (err) {
-      // Fallback sem orderBy caso o índice composto ainda esteja sendo criado
       const qFallback = query(collection(firestoreDb, 'payments'), where('userId', '==', uid));
       const snap = await getDocs(qFallback);
-      if (snap.empty) {
+      const items = [];
+      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
+      const directDoc = this.paymentsById.get(uid);
+      if (directDoc && !items.some((x) => x.id === uid)) items.unshift(directDoc);
+
+      if (items.length === 0) {
         listEl.innerHTML = '<span style="color:var(--text-muted);">Nenhum pagamento registrado para este usuário.</span>';
         return;
       }
-      const items = [];
-      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
       listEl.innerHTML = items.map((pay) => `
         <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e7decb;">
           <strong class="mono">${formatBRL(pay.amountCents)}</strong>
-          <span>${escapeHtml(pay.plan || 'mensal')} • ${escapeHtml(pay.status || 'paid')}</span>
+          <span>${isFamilyPlanName(pay.plan) ? 'Família' : 'Individual'} • ${escapeHtml(pay.status || 'paid')}</span>
         </div>
       `).join('');
     }
   }
 
+  async handleSetPaymentStatus(markAsPaid) {
+    const acc = this.selectedAccount;
+    if (!acc) return;
+
+    const selectedPlan = document.getElementById('detail-plan-select')?.value || 'individual';
+    const isFamily = isFamilyPlanName(selectedPlan);
+    const planLabel = isFamily ? 'Família' : 'Individual';
+    const actionText = markAsPaid
+      ? `MARCAR COMO PAGO (${planLabel}) e liberar acesso`
+      : 'MARCAR COMO NÃO PAGO (pendente)';
+
+    if (!confirm(`Confirmar ${actionText} para ${acc.nickname || acc.email}?`)) return;
+
+    try {
+      const nowIso = new Date().toISOString();
+      const targetCol = acc.collection === 'parent_profiles' ? 'parent_profiles' : 'users';
+
+      if (markAsPaid) {
+        const subPayload = {
+          status: 'active',
+          plan: isFamily ? 'family_pack' : 'individual',
+          activatedByAdmin: true,
+          activatedAt: nowIso
+        };
+
+        if (!acc.inferredParent) {
+          await setDoc(doc(firestoreDb, 'payments', acc.id), {
+            uid: acc.id,
+            userId: acc.id,
+            userEmail: acc.email || '',
+            userNickname: acc.nickname || 'Conta',
+            status: 'active',
+            plan: isFamily ? 'family_pack' : 'individual',
+            method: 'admin_manual',
+            billingId: 'admin_override',
+            amountCents: isFamily ? 8990 : 2990,
+            activatedAt: nowIso,
+            paidAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+
+          await setDoc(doc(firestoreDb, targetCol, acc.id), {
+            subscription: subPayload,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+
+        // Se for conta de Pai no Plano Família, libera automaticamente todos os filhos vinculados e e-mails gerenciados
+        if (acc.accountType === 'parent' && isFamily) {
+          const childEmails = new Set([
+            ...(acc.linkedChildren || []).map((c) => String(c.email || '').trim().toLowerCase()),
+            ...(acc.managedChildEmails || []).map((em) => String(em || '').trim().toLowerCase())
+          ].filter(Boolean));
+
+          for (const child of (acc.linkedChildren || [])) {
+            await setDoc(doc(firestoreDb, 'payments', child.id), {
+              uid: child.id,
+              userId: child.id,
+              userEmail: child.email || '',
+              userNickname: child.nickname || 'Aventureiro',
+              status: 'active',
+              plan: 'family_pack',
+              method: 'admin_family_parent',
+              billingId: 'admin_family_override',
+              amountCents: 0,
+              activatedAt: nowIso,
+              paidAt: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+
+            await updateDoc(doc(firestoreDb, 'users', child.id), {
+              subscription: subPayload,
+              updatedAt: serverTimestamp()
+            }).catch(() => {});
+          }
+
+          for (const em of childEmails) {
+            const emailHash = await hashEmailSha256(em);
+            if (!emailHash) continue;
+            await setDoc(doc(firestoreDb, 'family_grants', emailHash), {
+              email: em,
+              emailHash,
+              status: 'active',
+              plan: 'family_pack',
+              buyerUid: acc.inferredParent ? '' : acc.id,
+              buyerEmail: acc.email || '',
+              billingId: 'admin_family_override',
+              activatedAt: nowIso,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+          }
+        }
+
+        this.showAlert(
+          acc.accountType === 'parent' && isFamily
+            ? `Pagamento (${planLabel}) liberado para ${acc.email} e todos os filhos vinculados!`
+            : `Pagamento (${planLabel}) marcado como PAGO para ${acc.nickname || acc.email}. Acesso liberado!`
+        );
+      } else {
+        const pendingSub = {
+          status: 'pending',
+          plan: 'free',
+          currentPeriodEnd: null
+        };
+
+        if (!acc.inferredParent) {
+          await setDoc(doc(firestoreDb, targetCol, acc.id), {
+            subscription: pendingSub,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+
+          await setDoc(doc(firestoreDb, 'payments', acc.id), {
+            status: 'inactive',
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+
+        if (acc.email) {
+          const emailHash = await hashEmailSha256(acc.email);
+          if (emailHash && this.familyGrantsByEmail.has(acc.email)) {
+            await setDoc(doc(firestoreDb, 'family_grants', emailHash), {
+              status: 'inactive',
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+          }
+        }
+
+        this.showAlert(`Conta ${acc.nickname || acc.email} marcada como NÃO PAGA (pendente).`);
+      }
+
+      await this.loadAllData();
+    } catch (err) {
+      this.showAlert(`Erro ao atualizar status de pagamento: ${err?.message || err}`, true);
+    }
+  }
+
   async handleRegisterPayment(e) {
     e.preventDefault();
-    if (!this.selectedPlayer) return;
+    const acc = this.selectedAccount;
+    if (!acc || acc.inferredParent) return;
 
     const amountBrl = Number(document.getElementById('pay-amount-brl')?.value || 0);
     const amountCents = Math.round(amountBrl * 100);
-    const plan = document.getElementById('pay-plan')?.value || 'mensal';
+    const plan = document.getElementById('pay-plan')?.value || 'individual';
     const method = document.getElementById('pay-method')?.value || 'pix';
     const status = document.getElementById('pay-status')?.value || 'paid';
 
     if (amountCents <= 0) return;
 
     const monthKey = getCurrentMonthKey();
+    const isFamily = isFamilyPlanName(plan);
     try {
       await addDoc(collection(firestoreDb, 'payments'), {
-        userId: this.selectedPlayer.id,
-        userEmail: this.selectedPlayer.email || '',
-        userNickname: this.selectedPlayer.nickname || 'Aventureiro',
+        userId: acc.id,
+        userEmail: acc.email || '',
+        userNickname: acc.nickname || 'Aventureiro',
         amountCents,
         currency: 'BRL',
         plan,
@@ -454,16 +920,30 @@ class AdminDashboard {
       });
 
       if (status === 'paid') {
-        const periodDays = plan === 'anual' ? 365 : 30;
-        const periodEnd = Timestamp.fromMillis(Date.now() + periodDays * 24 * 60 * 60 * 1000);
-        await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {
+        const nowIso = new Date().toISOString();
+        const targetCol = acc.collection === 'parent_profiles' ? 'parent_profiles' : 'users';
+        await setDoc(doc(firestoreDb, 'payments', acc.id), {
+          uid: acc.id,
+          userId: acc.id,
+          userEmail: acc.email || '',
+          userNickname: acc.nickname || 'Aventureiro',
+          status: 'active',
+          plan: isFamily ? 'family_pack' : 'individual',
+          method,
+          amountCents,
+          activatedAt: nowIso,
+          paidAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        await setDoc(doc(firestoreDb, targetCol, acc.id), {
           subscription: {
             status: 'active',
-            plan,
-            currentPeriodEnd: periodEnd
+            plan: isFamily ? 'family_pack' : 'individual',
+            currentPeriodEnd: Timestamp.fromMillis(Date.now() + 365 * 24 * 60 * 60 * 1000)
           },
           updatedAt: serverTimestamp()
-        });
+        }, { merge: true });
 
         await setDoc(doc(firestoreDb, 'analytics_monthly', monthKey), {
           monthKey,
@@ -476,7 +956,7 @@ class AdminDashboard {
       document.getElementById('pay-amount-brl').value = '';
       this.showAlert('Pagamento registrado com sucesso!');
       await Promise.all([
-        this.loadPlayerPayments(this.selectedPlayer.id),
+        this.loadPlayerPayments(acc.id),
         this.loadAllData()
       ]);
     } catch (err) {
@@ -485,58 +965,40 @@ class AdminDashboard {
   }
 
   async handleSaveDailyLimit() {
-    if (!this.selectedPlayer) return;
+    if (!this.selectedAccount || this.selectedAccount.accountType === 'parent') return;
     const dailyLimitMinutes = Math.max(0, Number(document.getElementById('detail-daily-limit')?.value || 0));
     try {
-      await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {
+      await updateDoc(doc(firestoreDb, 'users', this.selectedAccount.id), {
         dailyLimitMinutes,
         updatedAt: serverTimestamp()
       });
-      this.selectedPlayer.dailyLimitMinutes = dailyLimitMinutes;
-      this.showAlert(`Limite diário de ${this.selectedPlayer.nickname} atualizado para ${dailyLimitMinutes || 'Ilimitado'} min.`);
-      await this.loadPlayers();
+      this.selectedAccount.dailyLimitMinutes = dailyLimitMinutes;
+      this.showAlert(`Limite diário de ${this.selectedAccount.nickname} atualizado para ${dailyLimitMinutes || 'Ilimitado'} min.`);
+      await this.loadAccounts();
     } catch (err) {
       this.showAlert(`Erro ao atualizar limite: ${err?.message || err}`, true);
     }
   }
 
-  async handleToggleRole() {
-    if (!this.selectedPlayer) return;
-    const nextRole = this.selectedPlayer.role === 'admin' ? 'player' : 'admin';
-    if (!confirm(`Confirmar alteração de permissão de ${this.selectedPlayer.nickname} para "${nextRole}"?`)) return;
-    try {
-      await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {
-        role: nextRole,
-        updatedAt: serverTimestamp()
-      });
-      this.selectedPlayer.role = nextRole;
-      this.showAlert(`Permissão atualizada para ${nextRole}.`);
-      await this.loadPlayers();
-      this.openPlayerDetail(this.selectedPlayer);
-    } catch (err) {
-      this.showAlert(`Erro ao alterar permissão: ${err?.message || err}`, true);
-    }
-  }
-
   async handleResetSave() {
-    if (!this.selectedPlayer) return;
-    if (!confirm(`ATENÇÃO: Isso vai zerar o progresso, nível, moedas e inventário de ${this.selectedPlayer.nickname}. Deseja continuar?`)) return;
+    if (!this.selectedAccount || this.selectedAccount.accountType === 'parent') return;
+    if (!confirm(`ATENÇÃO: Isso vai zerar todo o progresso, nível, moedas e inventário de ${this.selectedAccount.nickname}. Deseja continuar?`)) return;
     try {
       const resetNonce = Date.now();
-      await setDoc(doc(firestoreDb, 'game_saves', this.selectedPlayer.id), {
-        userId: this.selectedPlayer.id,
+      await setDoc(doc(firestoreDb, 'game_saves', this.selectedAccount.id), {
+        userId: this.selectedAccount.id,
         resetNonce,
         savedAt: resetNonce,
         player: {
           level: 1,
           xp: 0,
-          gold: 100,
+          gold: 0,
           onboardingCompleted: false,
           tutorialCompleted: false,
           clothingState: 'naked'
         },
-        inventory: { items: [], eggs: [] },
-        dragons: { party: [], formation: [], activeDragonId: null },
+        inventory: { slots: Array(20).fill(null), questItems: [], eggs: [], gold: 0 },
+        dragons: { party: [], storage: [], activeDragonId: null },
         codingProgress: { completedLessons: [], unlockedAssets: [] },
         ownedOutfits: [],
         placedObjects: [],
@@ -546,35 +1008,36 @@ class AdminDashboard {
         customAvatar: null,
         updatedAt: serverTimestamp()
       });
-      await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {
+      await updateDoc(doc(firestoreDb, 'users', this.selectedAccount.id), {
         level: 1,
         xp: 0,
-        gold: 100,
+        gold: 0,
         dragonsCount: 0,
         challengesCompleted: 0,
+        customAvatar: null,
         updatedAt: serverTimestamp()
       });
-      this.showAlert(`Progresso de ${this.selectedPlayer.nickname} resetado com sucesso.`);
-      await this.loadPlayers();
+      this.showAlert(`Progresso de ${this.selectedAccount.nickname} resetado com sucesso.`);
+      await this.loadAccounts();
     } catch (err) {
       this.showAlert(`Erro ao resetar progresso: ${err?.message || err}`, true);
     }
   }
 
-  async handleToggleBan() {
-    if (!this.selectedPlayer) return;
-    const nextBanned = !this.selectedPlayer.banned;
-    const label = nextBanned ? 'SUSPENDER' : 'REATIVAR';
-    if (!confirm(`Deseja ${label} a conta de ${this.selectedPlayer.nickname}?`)) return;
+  async handleToggleAccountActive(account) {
+    if (!account || account.isAdmin || account.inferredParent) return;
+    const nextBanned = !account.banned;
+    const label = nextBanned ? 'DESATIVAR' : 'ATIVAR';
+    if (!confirm(`Deseja ${label} a conta de ${account.nickname || account.email}? (Esta ação é independente do pagamento.)`)) return;
     try {
-      await updateDoc(doc(firestoreDb, 'users', this.selectedPlayer.id), {
+      const targetCol = account.collection === 'parent_profiles' ? 'parent_profiles' : 'users';
+      await setDoc(doc(firestoreDb, targetCol, account.id), {
         banned: nextBanned,
         updatedAt: serverTimestamp()
-      });
-      this.selectedPlayer.banned = nextBanned;
-      this.showAlert(`Conta ${nextBanned ? 'suspensa' : 'reativada'} com sucesso.`);
-      await this.loadPlayers();
-      this.openPlayerDetail(this.selectedPlayer);
+      }, { merge: true });
+      account.banned = nextBanned;
+      this.showAlert(`Conta ${nextBanned ? 'desativada' : 'ativada'} com sucesso.`);
+      await this.loadAccounts();
     } catch (err) {
       this.showAlert(`Erro ao atualizar status da conta: ${err?.message || err}`, true);
     }

@@ -41,7 +41,16 @@
           <p class="parent-subtitle">Takuna</p>
         </div>
       </div>
-      <div id="parent-auth-header-actions" class="parent-header-actions"></div>
+      <div class="parent-header-right" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <a href="/" id="btn-parent-back-home" class="portal-btn portal-btn-secondary" style="padding: 8px 18px; font-size: 0.82rem; text-decoration: none;">
+          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Voltar à Home</span>
+        </a>
+        <div id="parent-auth-header-actions" class="parent-header-actions"></div>
+      </div>
     </header>
 
     <div id="portal-status-alert" class="portal-alert" style="display: none;"></div>
@@ -268,6 +277,13 @@
           <span>Entrar no Painel</span>
           <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
+        <a href="/" class="portal-btn portal-btn-secondary" style="width: 100%; margin-top: 10px; text-decoration: none; justify-content: center;">
+          <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Voltar para a Página Inicial</span>
+        </a>
       </form>
     </main>
 
@@ -387,6 +403,40 @@
         <h3 class="portal-card-heading">Dragões Companheiros Recrutados</h3>
         <p class="portal-card-sub">Monstros companheiros que o aventureiro treinou e evoluiu pelo mapa</p>
         <div class="dragons-portal-grid" id="dash-dragons-container"></div>
+      </section>
+
+      <!-- Cartão 5: Gerenciar E-mails dos Filhos -->
+      <section class="portal-card" id="card-manage-child-emails" style="margin-top: 20px;">
+        <div class="portal-ribbon"><span>Contas da Família</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <h3 class="portal-card-heading">Gerenciar E-mails dos Filhos</h3>
+            <p class="portal-card-sub" id="parent-children-plan-hint">
+              Adicione até 4 e-mails de filhos para vincular ao seu painel. Se a conta já existir, ela aparece aqui automaticamente; caso contrário, fica pronta para quando o filho se cadastrar.
+            </p>
+          </div>
+          <span id="parent-children-slots-badge" class="pill-badge badge-teal">0 / 4 vagas</span>
+        </div>
+
+        <form id="parent-add-child-email-form" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+          <input
+            type="email"
+            id="parent-child-email-input"
+            class="portal-input"
+            placeholder="email-do-filho@exemplo.com"
+            required
+            style="flex: 1; min-width: 220px;"
+          >
+          <button type="submit" id="btn-parent-add-child-email" class="portal-btn portal-btn-primary" style="white-space: nowrap;">
+            <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Adicionar Filho</span>
+          </button>
+        </form>
+
+        <div id="parent-managed-emails-list" style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"></div>
       </section>
     </main>
 

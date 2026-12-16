@@ -388,6 +388,13 @@ export class FirebaseClient {
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
       await this.claimActiveSession(fbUser.uid);
+      updateDoc(doc(this.db, 'users', fbUser.uid), {
+        loginCount: increment(1),
+        lastLoginAt: serverTimestamp(),
+        lastOnline: serverTimestamp(),
+        isOnline: true,
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
       const playtimeStatus = await this.fetchPlaytimeStatus();
       this.notifyAuthChange('SIGNED_IN', {
         user: this.user,
@@ -625,6 +632,8 @@ export class FirebaseClient {
         currentPeriodEnd: null
       },
       isOnline: true,
+      loginCount: 1,
+      lastLoginAt: serverTimestamp(),
       lastOnline: serverTimestamp(),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp()
@@ -650,12 +659,13 @@ export class FirebaseClient {
 
   isAdminUser(fbUser, profile) {
     const emailLower = String(fbUser?.email || profile?.email || '').toLowerCase().trim();
-    return profile?.role === 'admin' || BOOTSTRAP_ADMIN_EMAILS.includes(emailLower);
+    return Boolean(emailLower && BOOTSTRAP_ADMIN_EMAILS.includes(emailLower));
   }
 
   needsPaymentActivation(fbUser, profile) {
     if (this.isAdminUser(fbUser, profile)) return false;
-    return profile?.subscription?.status === 'pending';
+    const status = String(profile?.subscription?.status || '').toLowerCase();
+    return status === 'pending' || status === 'inactive';
   }
 
   async _checkFirestoreEmailVerification(uid, isMinor = false, profile = null) {
@@ -915,6 +925,13 @@ export class FirebaseClient {
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
       await this.claimActiveSession(fbUser.uid);
+      updateDoc(doc(this.db, 'users', fbUser.uid), {
+        loginCount: increment(1),
+        lastLoginAt: serverTimestamp(),
+        lastOnline: serverTimestamp(),
+        isOnline: true,
+        updatedAt: serverTimestamp()
+      }).catch(() => {});
       const playtimeStatus = await this.fetchPlaytimeStatus();
       this.notifyAuthChange('SIGNED_IN', {
         user: this.user,
