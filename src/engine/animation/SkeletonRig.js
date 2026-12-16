@@ -99,18 +99,22 @@ export class SkeletonRig {
           pose.head.bobY = -bob * 0.7;
           pose.head.rot = 0;
 
-          // Elevação e descida alternada estrita dos pés (passo para cima e para baixo)
+          // Projeção da passada em profundidade: além de levantar o pé, cada
+          // perna avança e recua um pouco para o ciclo não parecer um pulo.
           const stepLiftL = Math.max(0, -sinPhase);
           const stepLiftR = Math.max(0, sinPhase);
 
-          pose.hip_l.rot = 0;
-          pose.hip_r.rot = 0;
-          pose.leg_l.rot = 0;
-          pose.leg_r.rot = 0;
+          const stride = sinPhase * (state === 'run' ? 0.48 : 0.34);
+          pose.hip_l.rot = -stride;
+          pose.hip_r.rot = stride;
+          // Flexiona a perna que está levantando para separar melhor os passos.
+          pose.leg_l.rot = stepLiftL * (state === 'run' ? 0.24 : 0.18);
+          pose.leg_r.rot = stepLiftR * (state === 'run' ? 0.24 : 0.18);
 
-          // Translação vertical pura da perna/pé subindo e descendo
-          pose.hip_l.y = 6 - (stepLiftL * 9);
-          pose.hip_r.y = 6 - (stepLiftR * 9);
+          // Elevação moderada acompanha a passada, sem deslocar a perna inteira
+          // tanto quanto antes.
+          pose.hip_l.y = 6 - (stepLiftL * (state === 'run' ? 8 : 6));
+          pose.hip_r.y = 6 - (stepLiftR * (state === 'run' ? 8 : 6));
 
           // Braços oscilam suavemente na vertical/frontal
           pose.arm_l.rot = -sinPhase * (armAmp * 0.5);

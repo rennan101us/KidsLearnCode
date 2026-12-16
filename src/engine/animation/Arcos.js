@@ -2048,19 +2048,19 @@ function draw(config, dir, state, t = 0, { isolated = false } = {}) {
     const x = side ? 0 : 14 * i
     // A perna em balanço avança enquanto o pé de apoio recua em relação ao corpo.
     const stride = side ? -i * s : i * s
-    const lift = walk ? Math.max(0, stride) * (side ? 16 : 11) : 0
+    const lift = walk ? Math.max(0, stride) * 16 : 0
     const footX = ride
       ? side
         ? 19
         : i * 36
-      : x + (side && walk ? i * c * 24 : 0)
+      : x + (side && walk ? i * c * 24 : walk ? i * s * 9 : 0)
     const footY = ride ? 224 : 230 - lift
     const kneeX = ride
       ? side
         ? 27
         : i * 35
-      : (x + footX) / 2 + (side ? lift * 0.85 : 0)
-    const kneeY = ride ? 192 : 207 + dy - lift * 0.6
+      : (x + footX) / 2 + (side ? lift * 0.85 : walk ? i * s * 3 : 0)
+    const kneeY = ride ? 192 : 207 + dy - lift * (side ? 0.6 : 0.82)
     const color = side && i < 0 ? shade : skin
     const limb =
       line(`M${x} 184L${kneeX} ${kneeY}L${footX} ${footY}`, color, 18) +
