@@ -284,13 +284,16 @@ a, button, summary, [role="tab"] {
   contain: layout style paint;
   overflow: hidden;
   background: #151332;
-  padding: 39vw 0 max(60px, 5vw);
+  min-height: calc(100svh - var(--home-header-height, 77px));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(72px, 12vh, 140px) 0 clamp(118px, 16vh, 185px);
 }
 
 .hero-bg-media {
   position: absolute;
-  inset: 0 0 auto;
-  aspect-ratio: 16 / 9;
+  inset: 0;
   z-index: 1;
 }
 
@@ -298,6 +301,7 @@ a, button, summary, [role="tab"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 42%;
   display: block;
   transform: translateZ(0);
   backface-visibility: hidden;
@@ -307,10 +311,10 @@ a, button, summary, [role="tab"] {
   position: absolute;
   inset: 0;
   z-index: 2;
-  /* Keep the cast clear above the copy and fade into the section on mobile. */
+  /* Keep the cast clear above the copy and ensure crisp contrast behind the bottom-left block. */
   background:
-    linear-gradient(180deg, transparent 40vw, #151332 56vw),
-    radial-gradient(ellipse 75% 17vw at 23% 46vw, #151332ee, transparent);
+    linear-gradient(180deg, transparent 42%, rgba(21, 19, 50, 0.55) 72%, rgba(21, 19, 50, 0.92) 100%),
+    radial-gradient(ellipse 68% 42% at 24% 76%, rgba(21, 19, 50, 0.82), transparent 72%);
   pointer-events: none;
 }
 
@@ -465,7 +469,7 @@ a, button, summary, [role="tab"] {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
 }
 
 /* Crystal of Atlan inspired Play Reticle CTA in Animal Island style */
@@ -2351,11 +2355,33 @@ a, button, summary, [role="tab"] {
 }
 
 @media (max-width: 640px) {
+  .hero-bg-media {
+    inset: 0 0 auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+  .hero-bg-video {
+    object-position: center;
+  }
   .hero-bg-scrim {
-    background: linear-gradient(180deg, transparent 42vw, #151332 56vw);
+    background: linear-gradient(180deg, transparent 38vw, #151332 56vw);
   }
   .home-hero-cinema {
-    padding: 52vw 0 88px;
+    min-height: calc(100svh - var(--home-header-height, 63px));
+    justify-content: flex-start;
+    padding: 49vw 0 84px;
+  }
+  .hero-cinema-title {
+    font-size: clamp(1.75rem, 7.2vw, 2.15rem);
+    margin-bottom: 12px;
+  }
+  .hero-cinema-desc {
+    font-size: 0.96rem;
+    line-height: 1.5;
+    margin-bottom: 18px;
+  }
+  .hero-cinema-actions {
+    gap: 10px;
   }
   .gameplay-horizon-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));

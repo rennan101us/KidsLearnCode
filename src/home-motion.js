@@ -856,6 +856,7 @@ function initHomeHeader() {
 
   function updateOffset() {
     const height = Math.ceil(header.getBoundingClientRect().height);
+    document.body.style.setProperty('--home-header-height', `${height}px`);
     document.body.style.setProperty('--home-header-offset', `${height + 12}px`);
   }
 
