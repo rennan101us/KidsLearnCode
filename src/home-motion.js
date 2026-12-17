@@ -994,7 +994,7 @@ function initHeroMusicController() {
   }
 
   async function startMusic() {
-    if (isPlaying || document.hidden) return;
+    if (isPlaying || document.hidden) return false;
 
     // Tenta Web Audio API primeiro para loop 100% sem gap/clique
     if (AudioCtx) {
@@ -1002,7 +1002,7 @@ function initHeroMusicController() {
         const buffer = await ensureWebAudioBuffer();
         if (buffer && audioCtx) {
           if (audioCtx.state === 'suspended') {
-            await audioCtx.resume();
+            await Promise.race([audioCtx.resume(), new Promise((r) => setTimeout(r, 400))]);
           }
           if (audioCtx.state !== 'running') {
             return false;
@@ -1074,7 +1074,9 @@ function initHeroMusicController() {
   }
 
   toggleBtn.addEventListener('click', () => {
-    if (desiredPlaying || isPlaying) {
+    if (!isPlaying && desiredPlaying && !userManuallyMuted) {
+      startMusic();
+    } else if (desiredPlaying || isPlaying) {
       userManuallyMuted = true;
       stopMusic(false);
     } else {
@@ -1087,28 +1089,22 @@ function initHeroMusicController() {
 
   // Inicia sempre visualmente ativada e tenta tocar imediatamente; se o navegador bloquear autoplay, destrava na primeira interação
   syncButtonState(true);
-  startMusic().then((started) => {
-    if (started || userManuallyMuted || !desiredPlaying) return;
-    const unlockEvents = ['pointerdown', 'keydown', 'touchstart', 'click'];
-    function handleFirstGesture(event) {
-      if (userManuallyMuted || !desiredPlaying || isPlaying) {
-        cleanup();
-        return;
-      }
-      const target = event.target;
-      if (target instanceof Element && (target.closest('#btn-hero-music-toggle') || target.closest('#btn-open-explainer'))) {
-        cleanup();
-        return;
-      }
-      startMusic().then((ok) => {
-        if (ok) cleanup();
-      });
+  const unlockEvents = ['pointerdown', 'keydown', 'touchstart', 'click', 'wheel'];
+  function cleanupUnlock() {
+    unlockEvents.forEach((ev) => document.removeEventListener(ev, handleFirstGesture, true));
+  }
+  function handleFirstGesture(event) {
+    if (userManuallyMuted || isPlaying) { cleanupUnlock(); return; }
+    const target = event.target;
+    if (target instanceof Element && (target.closest('#btn-hero-music-toggle') || target.closest('#btn-open-explainer'))) {
+      cleanupUnlock();
+      return;
     }
-    function cleanup() {
-      unlockEvents.forEach((ev) => document.removeEventListener(ev, handleFirstGesture, true));
-    }
-    unlockEvents.forEach((ev) => document.addEventListener(ev, handleFirstGesture, { capture: true, passive: true }));
-  });
+    desiredPlaying = true;
+    startMusic().then((ok) => { if (ok) cleanupUnlock(); });
+  }
+  unlockEvents.forEach((ev) => document.addEventListener(ev, handleFirstGesture, { capture: true, passive: true }));
+  startMusic().then((ok) => { if (ok) cleanupUnlock(); });
 
   // Para a música se o usuário trocar de aba ou sair da página
   document.addEventListener('visibilitychange', () => {
