@@ -1713,6 +1713,37 @@ a, button, summary, [role="tab"] {
   color: var(--animal-text-body, #725d42);
 }
 
+.home-faq-topics {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--animal-text-body, #725d42);
+}
+
+.home-faq-topics li::marker {
+  color: var(--animal-primary-dark, #0f8e83);
+}
+
+.home-faq-topics strong {
+  color: var(--animal-text, #794f27);
+  font-weight: 800;
+}
+
+.home-faq-topics code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.84em;
+  font-weight: 700;
+  color: var(--animal-primary-dark, #0f8e83);
+  background: var(--animal-bg-content, #f7f3df);
+  border: 1.5px solid var(--animal-border, #c4b89e);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+
 /* ============================================================
    FOOTER
    ============================================================ */
