@@ -39,9 +39,9 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
         const page = await context.newPage();
         await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
         const video = page.locator('#explainer-video');
-        await expect(video).not.toHaveAttribute('src', /\.mp4$/);
+        await expect(video).not.toHaveAttribute('src', /\.mp4(?:\?.*)?$/);
         await page.locator('#btn-open-explainer').click();
-        await expect(video).toHaveAttribute('src', new RegExp(`takuna-trailer-${expected}\\.mp4$`));
+        await expect(video).toHaveAttribute('src', `assets/videos/takuna-trailer-${expected}.mp4?v=6`);
         await expect.poll(() => video.evaluate(el => el.readyState)).toBeGreaterThan(0);
         const modal = page.locator('#explainer-modal');
 
@@ -49,15 +49,15 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
           await expect(modal).toHaveClass(/is-portrait-video/);
           await video.evaluate(el => { el.pause(); el.currentTime = 12; });
           await page.setViewportSize({ width: 844, height: 390 });
-          await expect(video).toHaveAttribute('src', /takuna-trailer-horizontal\.mp4$/);
+          await expect(video).toHaveAttribute('src', 'assets/videos/takuna-trailer-horizontal.mp4?v=6');
           await expect(modal).not.toHaveClass(/is-portrait-video/);
           await expect.poll(() => video.evaluate(el => el.currentTime)).toBeCloseTo(12, 0);
           await page.setViewportSize({ width: 390, height: 844 });
-          await expect(video).toHaveAttribute('src', /takuna-trailer-vertical\.mp4$/);
+          await expect(video).toHaveAttribute('src', 'assets/videos/takuna-trailer-vertical.mp4?v=6');
           await expect(modal).toHaveClass(/is-portrait-video/);
         } else {
           await page.setViewportSize({ width: 600, height: 900 });
-          await expect(video).toHaveAttribute('src', /takuna-trailer-horizontal\.mp4$/);
+          await expect(video).toHaveAttribute('src', 'assets/videos/takuna-trailer-horizontal.mp4?v=6');
         }
 
         await page.locator('#btn-close-explainer').click();

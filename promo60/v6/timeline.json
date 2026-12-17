@@ -1,0 +1,252 @@
+{
+  "frames": 2064,
+  "shots": [
+    {
+      "id": "koda",
+      "fromFrame": 0,
+      "frames": 144,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.36
+    },
+    {
+      "id": "avatar",
+      "fromFrame": 144,
+      "frames": 114,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.16
+    },
+    {
+      "id": "caminho",
+      "fromFrame": 258,
+      "frames": 84,
+      "sourceStart": 0.35,
+      "rate": 1,
+      "focus": 0.46
+    },
+    {
+      "id": "conversa",
+      "fromFrame": 342,
+      "frames": 75,
+      "sourceStart": 0.35,
+      "rate": 1,
+      "focus": 0.5
+    },
+    {
+      "id": "gelo",
+      "fromFrame": 417,
+      "frames": 108,
+      "sourceStart": 0.3,
+      "rate": 1,
+      "focus": 0.43
+    },
+    {
+      "id": "duelo",
+      "fromFrame": 525,
+      "frames": 195,
+      "sourceStart": 0.4,
+      "rate": 1,
+      "focus": 0.45
+    },
+    {
+      "id": "blocos",
+      "fromFrame": 720,
+      "frames": 124,
+      "sourceStart": 0,
+      "rate": 0.6774193548387095,
+      "focus": 0.5
+    },
+    {
+      "id": "blocos",
+      "fromFrame": 844,
+      "frames": 78,
+      "sourceStart": 2.8,
+      "rate": 0.876923076923077,
+      "focus": 0.5
+    },
+    {
+      "id": "blocos",
+      "fromFrame": 922,
+      "frames": 114,
+      "sourceStart": 5.08,
+      "rate": 0.7421052631578948,
+      "focus": 0.5
+    },
+    {
+      "id": "blocos",
+      "fromFrame": 1036,
+      "frames": 94,
+      "sourceStart": 7.9,
+      "rate": 0.9893617021276595,
+      "focus": 0.5
+    },
+    {
+      "id": "lava",
+      "fromFrame": 1130,
+      "frames": 120,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.34
+    },
+    {
+      "id": "puzzle",
+      "fromFrame": 1250,
+      "frames": 264,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.34
+    },
+    {
+      "id": "familia",
+      "fromFrame": 1514,
+      "frames": 84,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.5,
+      "panel": [
+        0,
+        30
+      ]
+    },
+    {
+      "id": "licoes",
+      "fromFrame": 1598,
+      "frames": 90,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.5,
+      "panel": [
+        1590,
+        2220
+      ]
+    },
+    {
+      "id": "tempo",
+      "fromFrame": 1688,
+      "frames": 90,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.5,
+      "panel": [
+        755,
+        910
+      ]
+    },
+    {
+      "id": "limite",
+      "fromFrame": 1778,
+      "frames": 90,
+      "sourceStart": 0,
+      "rate": 1,
+      "focus": 0.5,
+      "panel": [
+        130,
+        170
+      ]
+    },
+    {
+      "id": "final",
+      "fromFrame": 1868,
+      "frames": 196,
+      "sourceStart": 0.4,
+      "rate": 0.8571428571428571,
+      "focus": 0.62
+    }
+  ],
+  "captions": [
+    {
+      "text": "Já imaginou sobrevoar uma ilha\nnas costas de um dragão?",
+      "startMs": 160,
+      "endMs": 3347
+    },
+    {
+      "text": "Em Takuna, cada aventura\ntem a sua cara!",
+      "startMs": 4960,
+      "endMs": 7759
+    },
+    {
+      "text": "Explore a ilha!",
+      "startMs": 8760,
+      "endMs": 9816
+    },
+    {
+      "text": "Faça amizades!",
+      "startMs": 11560,
+      "endMs": 12690
+    },
+    {
+      "text": "Olha só o poder do gelo!",
+      "startMs": 14060,
+      "endMs": 15771
+    },
+    {
+      "text": "É hora do duelo!\nAgora é a sua vez! Capricha no ataque!",
+      "startMs": 17660,
+      "endMs": 21863
+    },
+    {
+      "text": "E pra fazer uma cadeira?\nBora usar a programação!",
+      "startMs": 24160,
+      "endMs": 27888
+    },
+    {
+      "text": "Encaixe os blocos!",
+      "startMs": 28293,
+      "endMs": 29693
+    },
+    {
+      "text": "Olha só! O código em Lua tá pronto!",
+      "startMs": 30893,
+      "endMs": 33898
+    },
+    {
+      "text": "E pronto! Sua criação ganhou vida!",
+      "startMs": 34693,
+      "endMs": 37412
+    },
+    {
+      "text": "Com código, seu dragão atravessa a lava!",
+      "startMs": 37827,
+      "endMs": 40748
+    },
+    {
+      "text": "No gelo, você comanda o seu dragão!",
+      "startMs": 41917,
+      "endMs": 44369
+    },
+    {
+      "text": "E tem diversão pra família toda!",
+      "startMs": 50627,
+      "endMs": 52846
+    },
+    {
+      "text": "Os pais acompanham as lições.",
+      "startMs": 53427,
+      "endMs": 55225
+    },
+    {
+      "text": "Conferem o tempo de jogo.",
+      "startMs": 56427,
+      "endMs": 58231
+    },
+    {
+      "text": "Escolhem um limite diário.",
+      "startMs": 59427,
+      "endMs": 61039
+    },
+    {
+      "text": "Vem para Takuna! Jogue agora!",
+      "startMs": 62647,
+      "endMs": 65122
+    },
+    {
+      "text": "Acesse: takuna.com.br",
+      "startMs": 65182,
+      "endMs": 68772
+    }
+  ],
+  "outroFrame": 1868,
+  "logoFrame": 1879,
+  "siteFrame": 1955
+}
