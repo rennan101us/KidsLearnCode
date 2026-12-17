@@ -288,7 +288,7 @@ a, button, summary, [role="tab"] {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: clamp(72px, 12vh, 140px) 0 clamp(118px, 16vh, 185px);
+  padding: clamp(72px, 12vh, 140px) 0 calc(clamp(118px, 16vh, 185px) - 5px);
 }
 
 .hero-bg-media {
@@ -522,9 +522,9 @@ a, button, summary, [role="tab"] {
 .hero-logo-stage {
   position: absolute;
   z-index: 5;
-  top: 0.7vw;
-  right: 2.8%;
-  width: 23.5%;
+  top: 1.9vw;
+  right: 3%;
+  width: 21.5%;
   min-width: 0;
   pointer-events: none;
 }
@@ -2370,7 +2370,7 @@ a, button, summary, [role="tab"] {
   .home-hero-cinema {
     min-height: calc(100svh - var(--home-header-height, 63px));
     justify-content: flex-start;
-    padding: 49vw 0 84px;
+    padding: calc(49vw + 5px) 0 79px;
   }
   .hero-cinema-title {
     font-size: clamp(1.75rem, 7.2vw, 2.15rem);
