@@ -1134,10 +1134,53 @@ function initHomeWhatsAppFab() {
   window.addEventListener('resize', updateVisibility, { passive: true });
 }
 
+function initHomeMobileMenu() {
+  const header = document.querySelector('.home-header');
+  const toggleBtn = document.getElementById('btn-home-menu-toggle');
+  const menu = document.getElementById('home-header-menu');
+  if (!header || !toggleBtn || !menu) return;
+
+  const setOpen = (open) => {
+    header.classList.toggle('is-menu-open', open);
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-label', open ? 'Fechar menu de navegação' : 'Abrir menu de navegação');
+  };
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(!header.classList.contains('is-menu-open'));
+  });
+
+  menu.querySelectorAll('a, button').forEach((item) => {
+    item.addEventListener('click', () => setOpen(false));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!header.classList.contains('is-menu-open')) return;
+    if (!header.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && header.classList.contains('is-menu-open')) {
+      setOpen(false);
+      toggleBtn.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 768 && header.classList.contains('is-menu-open')) {
+      setOpen(false);
+    }
+  }, { passive: true });
+}
+
 function bootHomePage() {
   const controller = new HomePageController();
   controller.init();
   initHomeWhatsAppFab();
+  initHomeMobileMenu();
 }
 
 if (document.readyState === 'loading') {
