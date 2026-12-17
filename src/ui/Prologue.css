@@ -23,7 +23,13 @@ dialog.takuna-intro {
   filter:drop-shadow(0 3px 10px rgba(0,0,0,.75));
   white-space:pre-line;text-wrap:balance;
 }
-.intro-tools {position:absolute;top:max(14px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:10px}
+.intro-tools {
+  position:absolute;top:max(14px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));
+  display:flex;gap:10px;
+  opacity:0;pointer-events:none;
+  transition:opacity .35s ease;
+}
+.intro-tools.is-visible {opacity:1;pointer-events:auto}
 .takuna-intro button {
   position:relative;overflow:hidden;border:1px solid #ffeabc70;
   background:#090f21bf;color:#fff6e3;min-height:44px;padding:9px 15px;

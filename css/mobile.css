@@ -73,6 +73,10 @@ body.is-mobile-device #btn-toggle-drawer,
 body.is-mobile-device #play-hint,
 body.is-mobile-device #dragon-skill-bar,
 body.is-mobile-device #dragon-quick-hud,
+body.is-mobile-device #quick-actions-hud,
+body.is-mobile-device #flight-altitude-hud,
+body.is-mobile-device #btn-flight-descend,
+body.is-mobile-device #btn-flight-ascend,
 body.is-mobile-device #flight-controls-hud,
 body.is-mobile-device #btn-quick-mount,
 body.is-mobile-device footer.status-bar {
@@ -844,6 +848,15 @@ body.is-mobile-device #backpack-modal.state-expanded {
   z-index: 3000 !important;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)) !important;
   box-sizing: border-box !important;
+}
+
+/* Onboarding (Passaporte e Criador de Personagem) precisa ficar acima da cortina preta (#onboarding-blackout-curtain z-index: 9990) */
+body.is-mobile-device #first-time-name-modal,
+body.is-mobile-device .klc-passport-overlay,
+body.is-mobile-device #character-creator-modal,
+body.is-mobile-device .cc-modal-overlay,
+body.is-mobile-device .character-creator-overlay {
+  z-index: 10050 !important;
 }
 
 /* Modais críticos de confirmação/sessão ficam acima dos demais modais */

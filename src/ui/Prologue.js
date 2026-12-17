@@ -39,6 +39,7 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
   const video = overlay.querySelector('video');
   const captionsBox = overlay.querySelector('.intro-captions');
   const captionsText = overlay.querySelector('.intro-caption-text');
+  const tools = overlay.querySelector('.intro-tools');
   const skip = overlay.querySelector('.intro-skip');
   const play = overlay.querySelector('.intro-play');
   const status = overlay.querySelector('.intro-status');
@@ -50,13 +51,27 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
   }
   const events = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: events.signal, capture: true });
-  let timeout, hold, holding, done = false, needsGesture = false;
+  let timeout, hold, skipHideTimer, holding, done = false, needsGesture = false;
   const buses = [music, effects];
   const muted = buses.every(bus => bus.isMuted || bus.volume === 0);
+  function scheduleSkipHide(delayMs = 3500) {
+    clearTimeout(skipHideTimer);
+    if (done || holding) return;
+    skipHideTimer = setTimeout(() => {
+      if (!holding && !done) tools?.classList.remove('is-visible');
+    }, delayMs);
+  }
+  function revealSkip(delayMs = 3500) {
+    if (done) return;
+    tools?.classList.add('is-visible');
+    scheduleSkipHide(delayMs);
+  }
   function cancelHold() {
     clearTimeout(hold);
+    const wasHolding = Boolean(holding);
     holding = null;
     skip.classList.remove('holding');
+    if (wasHolding && !done) scheduleSkipHide(3500);
   }
   try {
     document.body.append(overlay);
@@ -93,6 +108,8 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
         done = true;
         cancelHold();
         clearTimeout(timeout);
+        clearTimeout(skipHideTimer);
+        tools?.classList.remove('is-visible');
         video.pause();
         try {
           beforeReveal?.();
@@ -104,6 +121,8 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       }
       function startHold(source) {
         if (done || holding || document.hidden) return;
+        clearTimeout(skipHideTimer);
+        tools?.classList.add('is-visible');
         holding = source;
         skip.classList.add('holding');
         hold = setTimeout(finish, 1200);
@@ -131,8 +150,13 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       }
       on(overlay, 'cancel', e => e.preventDefault());
       on(play, 'click', resume);
+      on(overlay, 'pointerdown', e => {
+        if (e.target === play || play.contains(e.target)) return;
+        revealSkip();
+      });
       on(skip, 'pointerdown', e => {
         if (e.button !== 0 || !e.isPrimary) return;
+        revealSkip();
         skip.setPointerCapture(e.pointerId);
         startHold(e.pointerId);
       });
@@ -143,6 +167,7 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       for (const name of ['keydown','keyup']) {
         on(window, name, e => {
           e.stopImmediatePropagation();
+          if (name === 'keydown') revealSkip();
           if (e.code !== 'Space' && e.key !== ' ') return;
           e.preventDefault();
           if (name === 'keydown' && !e.repeat) startHold('space');
@@ -174,6 +199,7 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
     events.abort();
     cancelHold();
     clearTimeout(timeout);
+    clearTimeout(skipHideTimer);
     video.removeAttribute('src');
     video.load();
     overlay.close();
