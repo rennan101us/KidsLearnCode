@@ -4182,4 +4182,151 @@ export class TileMap {
 
     ctx.restore();
   }
+
+  /**
+   * Compara duas células de tile rapidamente (evita JSON.stringify nos milhares de tiles inalterados).
+   */
+  static areCellsEqual(a, b) {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    if (
+      a.tileId !== b.tileId ||
+      Boolean(a.isRoot !== false) !== Boolean(b.isRoot !== false) ||
+      (a.rootX ?? null) !== (b.rootX ?? null) ||
+      (a.rootY ?? null) !== (b.rootY ?? null) ||
+      (Number(a.rotation) || 0) !== (Number(b.rotation) || 0) ||
+      Boolean(a.flipX) !== Boolean(b.flipX) ||
+      (a.depthOffset ?? null) !== (b.depthOffset ?? null)
+    ) {
+      return false;
+    }
+    const aCol = a.collider || null;
+    const bCol = b.collider || null;
+    if (aCol !== bCol) {
+      if (!aCol || !bCol || JSON.stringify(aCol) !== JSON.stringify(bCol)) return false;
+    }
+    const aExtra = a.extraProps || null;
+    const bExtra = b.extraProps || null;
+    if (aExtra !== bExtra) {
+      if (!aExtra || !bExtra || JSON.stringify(aExtra) !== JSON.stringify(bExtra)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Calcula um diff compacto (delta) entre o mapa atual e o mapa canônico (defaultWorldMap.json).
+   * Reduz o tamanho salvo no IndexedDB de ~8.6 MB para poucos KB preservando 100% das alterações.
+   */
+  static computeMapDiff(currentMapData, baseMapData) {
+    if (!currentMapData?.layers || !baseMapData?.layers) return null;
+    const layerNames = ['ground', 'decor', 'solid', 'characters', 'overhead', 'colliders'];
+    const addedOrModified = {};
+    const removed = {};
+
+    for (const layerName of layerNames) {
+      const curLayer = currentMapData.layers[layerName] || {};
+      const baseLayer = baseMapData.layers[layerName] || {};
+      let layerAdded = null;
+      let layerRemoved = null;
+
+      for (const key in curLayer) {
+        if (!Object.prototype.hasOwnProperty.call(curLayer, key)) continue;
+        const curCell = curLayer[key];
+        if (!curCell) continue;
+        const baseCell = baseLayer[key];
+        if (!baseCell || !TileMap.areCellsEqual(curCell, baseCell)) {
+          if (!layerAdded) layerAdded = {};
+          layerAdded[key] = curCell;
+        }
+      }
+
+      for (const key in baseLayer) {
+        if (!Object.prototype.hasOwnProperty.call(baseLayer, key)) continue;
+        if (!baseLayer[key]) continue;
+        if (!curLayer[key]) {
+          if (!layerRemoved) layerRemoved = [];
+          layerRemoved.push(key);
+        }
+      }
+
+      if (layerAdded) addedOrModified[layerName] = layerAdded;
+      if (layerRemoved) removed[layerName] = layerRemoved;
+    }
+
+    const diff = {
+      format: 'map_diff_v1',
+      baseWorldVersion: Number(baseMapData.worldVersion || 1),
+      worldVersion: Number(currentMapData.worldVersion || baseMapData.worldVersion || 1),
+      addedOrModified,
+      removed
+    };
+
+    const metaFields = ['spawnPoint', 'playCameraZoom', 'tiltShiftBlur', 'layerOrder', 'waterConfig', 'magmaConfig'];
+    for (const field of metaFields) {
+      if (currentMapData[field] !== undefined && JSON.stringify(currentMapData[field]) !== JSON.stringify(baseMapData[field])) {
+        diff[field] = currentMapData[field];
+      }
+    }
+
+    if (Array.isArray(currentMapData.groundItems) && currentMapData.groundItems.length > 0) {
+      diff.groundItems = currentMapData.groundItems;
+    } else if (Array.isArray(baseMapData.groundItems) && baseMapData.groundItems.length > 0) {
+      diff.groundItems = [];
+    }
+
+    return diff;
+  }
+
+  /**
+   * Reconstrói o mapa completo aplicando o diff salvo sobre o mapa canônico (defaultWorldMap.json),
+   * sem mutar o objeto baseMapData.
+   */
+  static applyMapDiff(baseMapData, mapDiff, { preservePlayerPlacedOnly = false } = {}) {
+    if (!baseMapData?.layers) return null;
+    const layerNames = ['ground', 'decor', 'solid', 'characters', 'overhead', 'colliders'];
+    const mergedLayers = {};
+
+    for (const layerName of layerNames) {
+      const baseLayer = baseMapData.layers[layerName] || {};
+      const copy = { ...baseLayer };
+
+      if (mapDiff && !preservePlayerPlacedOnly) {
+        const remList = mapDiff.removed?.[layerName];
+        if (Array.isArray(remList)) {
+          for (const key of remList) {
+            delete copy[key];
+          }
+        }
+      }
+
+      const addMap = mapDiff?.addedOrModified?.[layerName];
+      if (addMap && typeof addMap === 'object') {
+        for (const [key, cell] of Object.entries(addMap)) {
+          if (!cell) continue;
+          if (preservePlayerPlacedOnly && cell.extraProps?.placedByPlayer !== true) continue;
+          copy[key] = cell;
+        }
+      }
+
+      mergedLayers[layerName] = copy;
+    }
+
+    const merged = {
+      ...baseMapData,
+      layers: mergedLayers
+    };
+
+    if (mapDiff && !preservePlayerPlacedOnly) {
+      if (mapDiff.worldVersion !== undefined) merged.worldVersion = mapDiff.worldVersion;
+      if (mapDiff.spawnPoint !== undefined) merged.spawnPoint = mapDiff.spawnPoint;
+      if (mapDiff.playCameraZoom !== undefined) merged.playCameraZoom = mapDiff.playCameraZoom;
+      if (mapDiff.tiltShiftBlur !== undefined) merged.tiltShiftBlur = mapDiff.tiltShiftBlur;
+      if (mapDiff.layerOrder !== undefined) merged.layerOrder = mapDiff.layerOrder;
+      if (mapDiff.waterConfig !== undefined) merged.waterConfig = mapDiff.waterConfig;
+      if (mapDiff.magmaConfig !== undefined) merged.magmaConfig = mapDiff.magmaConfig;
+      if (mapDiff.groundItems !== undefined) merged.groundItems = mapDiff.groundItems;
+    }
+
+    return merged;
+  }
 }

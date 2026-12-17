@@ -130,12 +130,19 @@ export class MusicManager {
     } catch (_) {}
   }
 
+  _isLoadingScreenVisible() {
+    if (typeof document === 'undefined') return false;
+    const loadingScreen = document.getElementById('loading-screen');
+    return Boolean(loadingScreen && loadingScreen.style.display !== 'none');
+  }
+
   _bindAutoplayUnlock() {
     if (typeof window === 'undefined') return;
     const unlock = () => {
       const ctx = this._ensureContext();
       if (!ctx) return;
       const resumeAndPlay = () => {
+        if (this._isLoadingScreenVisible()) return;
         if (this.inBattle) {
           if (!this.battleNode && this.battleTrackKey) {
             if (this.battleTrackKey.startsWith('battle_wild:')) {
@@ -243,7 +250,7 @@ export class MusicManager {
     const normalizedId = MUSIC_MANIFEST.islands[islandId] ? islandId : 'ilha_lua';
     const isSameIsland = this.islandTrackId === normalizedId;
     this.currentIslandId = normalizedId;
-    if (this.inBattle) return;
+    if (this.inBattle || this._isLoadingScreenVisible()) return;
 
     // Se já está tocando a mesma ilha, mantém sem reiniciar
     if (isSameIsland && this.islandNode) return;
@@ -252,8 +259,8 @@ export class MusicManager {
     const reqSeq = ++this._islandRequestSeq;
     const buffer = await this._loadBuffer(url);
 
-    // Abortou ou entrou em batalha ou mudou de ilha enquanto carregava
-    if (!buffer || reqSeq !== this._islandRequestSeq || this.inBattle) return;
+    // Abortou ou entrou em batalha ou tela de carregamento ainda visível ou mudou de ilha enquanto carregava
+    if (!buffer || reqSeq !== this._islandRequestSeq || this.inBattle || this._isLoadingScreenVisible()) return;
 
     const ctx = this._ensureContext();
     if (!ctx) return;

@@ -1,16 +1,21 @@
 /**
  * StorageManager - Motor de Persistência Assíncrona com IndexedDB Nativo
- * Garante armazenamento ilimitado em disco, salvamento em background sem travar os 60 FPS
- * e migração automática de dados legados do localStorage.
+ * Usa o banco compacto KidsLearnCode_RPG_DB_v2 (sem map_backups),
+ * migra e apaga automaticamente o banco legado KidsLearnCode_RPG_DB via deleteDatabase()
+ * para liberar GBs acumulados no SQLite do Safari, e evita reescritas idênticas (WAL bloat).
  */
+
+const LEGACY_DB_NAME = 'KidsLearnCode_RPG_DB';
+const LEGACY_PURGED_FLAG = 'kidslearn_legacy_idb_purged_v2';
 
 export class StorageManager {
   constructor() {
-    this.dbName = 'KidsLearnCode_RPG_DB';
+    this.dbName = 'KidsLearnCode_RPG_DB_v2';
     this.dbVersion = 1;
     this.db = null;
     this.isIndexedDBSupported = typeof window !== 'undefined' && 'indexedDB' in window;
     this.useFallback = !this.isIndexedDBSupported;
+    this._lastSavedFingerprint = null;
   }
 
   async init() {
@@ -20,14 +25,14 @@ export class StorageManager {
       return false;
     }
 
-    return new Promise((resolve) => {
+    const opened = await new Promise((resolve) => {
       try {
         const request = window.indexedDB.open(this.dbName, this.dbVersion);
 
         request.onupgradeneeded = (event) => {
           const db = event.target.result;
 
-          // Object Store 1: Salva o estado completo do jogo (mapa, player, inventário, dragões, lições)
+          // Object Store 1: Estado do jogo (com mapDiff compacto em vez do mapa inteiro de 8.6 MB)
           if (!db.objectStoreNames.contains('game_save')) {
             db.createObjectStore('game_save', { keyPath: 'id' });
           }
@@ -36,18 +41,11 @@ export class StorageManager {
           if (!db.objectStoreNames.contains('asset_overrides')) {
             db.createObjectStore('asset_overrides', { keyPath: 'id' });
           }
-
-          // Object Store 3: Snapshots e backups históricos
-          if (!db.objectStoreNames.contains('map_backups')) {
-            db.createObjectStore('map_backups', { keyPath: 'timestamp' });
-          }
         };
 
         request.onsuccess = (event) => {
           this.db = event.target.result;
           this.useFallback = false;
-          // Limpa backups antigos acumulados em map_backups para liberar espaço em disco (evita crescimento de GBs)
-          this.purgeLegacyBackups().catch(() => {});
           resolve(true);
         };
 
@@ -62,20 +60,141 @@ export class StorageManager {
         resolve(false);
       }
     });
+
+    if (opened && this.db) {
+      // Migra dados do banco legado (se existir) e executa deleteDatabase() para liberar espaço em disco no Safari
+      await this.migrateAndDeleteLegacyDatabase().catch((err) => {
+        console.warn('[StorageManager] Aviso ao migrar/limpar banco legado:', err);
+      });
+    }
+
+    return opened;
   }
 
-  async purgeLegacyBackups() {
-    if (!this.db || !this.db.objectStoreNames.contains('map_backups')) return;
+  async _getRecord(db, storeName, key) {
+    if (!db || !db.objectStoreNames.contains(storeName)) return null;
     return new Promise((resolve) => {
       try {
-        const tx = this.db.transaction(['map_backups'], 'readwrite');
-        tx.objectStore('map_backups').clear();
+        const tx = db.transaction([storeName], 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async _putRecord(db, storeName, record) {
+    if (!db || !db.objectStoreNames.contains(storeName)) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction([storeName], 'readwrite');
+        tx.objectStore(storeName).put(record);
         tx.oncomplete = () => resolve(true);
         tx.onerror = () => resolve(false);
       } catch (_) {
         resolve(false);
       }
     });
+  }
+
+  async _deleteDatabaseByName(name) {
+    return new Promise((resolve) => {
+      try {
+        const req = window.indexedDB.deleteDatabase(name);
+        req.onsuccess = () => resolve({ deleted: true });
+        req.onerror = () => resolve({ deleted: false, reason: 'error' });
+        req.onblocked = () => resolve({ deleted: false, reason: 'blocked' });
+      } catch (_) {
+        resolve({ deleted: false, reason: 'exception' });
+      }
+    });
+  }
+
+  /**
+   * Migra active_save e asset_overrides do banco legado (KidsLearnCode_RPG_DB) para o banco v2
+   * e apaga o banco legado via deleteDatabase() para que o Safari libere o arquivo .sqlite3 do disco.
+   */
+  async migrateAndDeleteLegacyDatabase() {
+    if (!this.db || !this.isIndexedDBSupported) return;
+    try {
+      if (localStorage.getItem(LEGACY_PURGED_FLAG) === '1') return;
+    } catch (_) {}
+
+    // Verifica via indexedDB.databases() (suportado no Safari 14+, Chrome, Edge) se o banco legado existe
+    if (typeof window.indexedDB.databases === 'function') {
+      try {
+        const dbs = await window.indexedDB.databases();
+        const hasLegacy = Array.isArray(dbs) && dbs.some((d) => d && d.name === LEGACY_DB_NAME);
+        if (!hasLegacy) {
+          try { localStorage.setItem(LEGACY_PURGED_FLAG, '1'); } catch (_) {}
+          return;
+        }
+      } catch (_) {
+        // Segue para abertura segura abaixo
+      }
+    }
+
+    // Abre o banco legado sem criá-lo se não existir (aborta onupgradeneeded quando oldVersion === 0)
+    const legacyDb = await new Promise((resolve) => {
+      try {
+        let createdEmpty = false;
+        const req = window.indexedDB.open(LEGACY_DB_NAME);
+        req.onupgradeneeded = (event) => {
+          if (event.oldVersion === 0) {
+            createdEmpty = true;
+            try { event.target.transaction.abort(); } catch (_) {}
+          }
+        };
+        req.onsuccess = (event) => {
+          if (createdEmpty) {
+            try { event.target.result.close(); } catch (_) {}
+            resolve(null);
+          } else {
+            resolve(event.target.result);
+          }
+        };
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+
+    if (legacyDb) {
+      try {
+        // 1. Migra active_save somente se o banco v2 ainda não tiver um save
+        const existingV2Save = await this._getRecord(this.db, 'game_save', 'active_save');
+        if (!existingV2Save) {
+          const legacySave = await this._getRecord(legacyDb, 'game_save', 'active_save');
+          if (legacySave) {
+            await this._putRecord(this.db, 'game_save', legacySave);
+          }
+        }
+
+        // 2. Migra asset_overrides (depth, scale, collider)
+        for (const overrideKey of ['depth', 'scale', 'collider']) {
+          const existingOverride = await this._getRecord(this.db, 'asset_overrides', overrideKey);
+          if (!existingOverride) {
+            const legacyOverride = await this._getRecord(legacyDb, 'asset_overrides', overrideKey);
+            if (legacyOverride) {
+              await this._putRecord(this.db, 'asset_overrides', legacyOverride);
+            }
+          }
+        }
+      } finally {
+        try { legacyDb.close(); } catch (_) {}
+      }
+    }
+
+    // 3. Deleta o banco legado para forçar o Safari/WebKit a remover o arquivo .sqlite3 de GBs do disco
+    const delRes = await this._deleteDatabaseByName(LEGACY_DB_NAME);
+    if (delRes.deleted) {
+      try { localStorage.setItem(LEGACY_PURGED_FLAG, '1'); } catch (_) {}
+      console.log('[StorageManager] Banco legado KidsLearnCode_RPG_DB migrado e removido do disco com sucesso.');
+    } else {
+      console.warn('[StorageManager] Remoção do banco legado adiada:', delRes.reason);
+    }
   }
 
   // ==========================================
@@ -86,7 +205,8 @@ export class StorageManager {
     const saveData = {
       id: 'active_save',
       userId: payload.userId || null,
-      map: payload.map || {},
+      map: payload.map || null,
+      mapDiff: payload.mapDiff || null,
       player: payload.player || {},
       inventory: payload.inventory || null,
       dragons: payload.dragons || null,
@@ -102,9 +222,22 @@ export class StorageManager {
       savedAt: payload.savedAt || Date.now()
     };
 
+    // Evita gravações idênticas repetidas no IndexedDB (previne crescimento de WAL no SQLite do Safari)
+    let fingerprint = null;
+    if (!payload._forceWrite && !saveData.map) {
+      try {
+        const { savedAt: _ignoredSavedAt, ...comparable } = saveData;
+        fingerprint = JSON.stringify(comparable);
+        if (fingerprint === this._lastSavedFingerprint) {
+          return { success: true, storage: this.useFallback ? 'localStorage' : 'IndexedDB', skipped: 'unchanged' };
+        }
+      } catch (_) {}
+    }
+
     if (this.useFallback || !this.db) {
       try {
         localStorage.setItem('kidslearn_rpg_active_save', JSON.stringify(saveData));
+        if (fingerprint) this._lastSavedFingerprint = fingerprint;
         return { success: true, storage: 'localStorage' };
       } catch (e) {
         return { success: false, error: e.message };
@@ -119,15 +252,19 @@ export class StorageManager {
         store.put(saveData);
 
         tx.oncomplete = () => {
+          if (fingerprint) this._lastSavedFingerprint = fingerprint;
+          else this._lastSavedFingerprint = null;
           resolve({ success: true, storage: 'IndexedDB' });
         };
 
         tx.onerror = (event) => {
           console.warn('[StorageManager] Falha ao salvar no IndexedDB:', event.target.error);
-          // Fallback de emergência no localStorage
-          try {
-            localStorage.setItem('kidslearn_rpg_active_save', JSON.stringify(saveData));
-          } catch (_) {}
+          // Fallback de emergência no localStorage (somente quando compacto, sem mapa completo de 8.6 MB)
+          if (!saveData.map) {
+            try {
+              localStorage.setItem('kidslearn_rpg_active_save', JSON.stringify(saveData));
+            } catch (_) {}
+          }
           resolve({ success: false, error: event.target.error });
         };
       } catch (err) {

@@ -104,7 +104,6 @@ class RPGApplication {
       }
     });
     this.musicManager = musicManager;
-    musicManager.playIslandTheme('ilha_lua');
     this.indoorSceneManager = new IndoorSceneManager();
     this.featureUnlockManager = new FeatureUnlockManager({
       onUnlock: (_id, meta) => {
@@ -506,6 +505,8 @@ class RPGApplication {
       clearTimeout(forceHideTimer);
       const loadingScreen = document.getElementById('loading-screen');
       if (loadingScreen) loadingScreen.style.display = 'none';
+      // Inicia a trilha da ilha somente após a tela de carregamento desaparecer
+      this.musicManager?.playIslandTheme(this.musicManager.currentIslandId || 'ilha_lua', 650);
     };
 
     const updateLoadingProgress = (pct, statusText = null) => {
