@@ -306,6 +306,38 @@ function buildEmailTemplate(type, payload = {}) {
     };
   }
 
+  if (type === 'password_reset') {
+    const resetUrl = escapeHtml(payload.resetUrl || appOrigin);
+    return {
+      subject: 'Redefinir sua senha — Takuna',
+      html: buildAnimalIslandWrapper({
+        pageTitle: 'Redefinir Senha — Takuna',
+        headerSubtitle: 'Recuperação de Acesso',
+        heading: 'Redefinir sua senha',
+        bodyHtml: `
+          <p style="margin: 0 0 22px 0; font-size: 15px; line-height: 1.5; color: #725d42; font-weight: 600;">
+            Recebemos um pedido para criar uma nova senha para sua conta na Ilha Lua. Clique no botão abaixo para continuar:
+          </p>
+          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto;">
+            <tr>
+              <td align="center" style="border-radius: 50px; background-color: #19c8b9; box-shadow: 0 4px 0 0 #0f8e83;">
+                <a href="${resetUrl}" target="_blank" style="display: inline-block; padding: 13px 32px; font-size: 15px; font-weight: 800; color: #ffffff; text-decoration: none; border-radius: 50px;">
+                  Criar Nova Senha
+                </a>
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 18px 0 0 0; font-size: 12px; color: #8a7b66; line-height: 1.5; word-break: break-all;">
+            Se o botão não abrir, copie e cole este link no navegador:<br>
+            <a href="${resetUrl}" target="_blank" style="color: #0f8e83;">${resetUrl}</a>
+          </p>
+        `,
+        footerNote: 'Se você não pediu para redefinir sua senha, ignore este e-mail. Sua senha atual continuará segura.'
+      }),
+      text: `Recebemos um pedido para redefinir sua senha no Takuna (Ilha Lua).\n\nAcesse o link abaixo para criar uma nova senha:\n${payload.resetUrl || appOrigin}\n\nSe você não solicitou isso, ignore este e-mail.`
+    };
+  }
+
   return null;
 }
 

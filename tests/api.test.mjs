@@ -31,6 +31,9 @@ import verifyCaptchaHandler, {
   isRateLimited,
   resetRateLimitStore,
 } from '../api/verify-captcha.js';
+import resetPasswordHandler, {
+  processPasswordResetRequest,
+} from '../api/reset-password.js';
 
 function createMockRes() {
   const headers = {};
@@ -679,4 +682,53 @@ test('/api/verify-captcha validates tokens, hostnames, actions, and fails closed
   }
   assert.equal(limited, true);
   resetRateLimitStore();
+});
+
+test('/api/reset-password enforces POST, validates email, preserves anti-enumeration, and sends Takuna email via Resend', async () => {
+  const resGet = createMockRes();
+  await resetPasswordHandler({ method: 'GET', headers: {} }, resGet);
+  assert.equal(resGet.statusCode, 405);
+
+  // Invalid email -> 400
+  const invalid = await processPasswordResetRequest({ email: 'not-an-email' });
+  assert.equal(invalid.ok, false);
+  assert.equal(invalid.status, 400);
+
+  // Non-existent email (no oobLink) -> generic 200 without sending email
+  let emailSentCount = 0;
+  const unknown = await processPasswordResetRequest(
+    { email: 'unknown@example.com', origin: 'https://takuna.com.br' },
+    {
+      generateLinkImpl: async () => ({ oobLink: null }),
+      sendEmailImpl: async () => {
+        emailSentCount += 1;
+        return { ok: true };
+      },
+    }
+  );
+  assert.equal(unknown.ok, true);
+  assert.equal(unknown.sent, false);
+  assert.equal(emailSentCount, 0);
+
+  // Existing email -> sends password_reset via Resend with oobLink
+  let capturedSend = null;
+  const known = await processPasswordResetRequest(
+    { email: 'Player@Example.com', origin: 'https://takuna.com.br' },
+    {
+      generateLinkImpl: async (email, opts) => {
+        assert.equal(email, 'player@example.com');
+        assert.equal(opts.continueUrl, 'https://takuna.com.br/');
+        return { oobLink: 'https://kidslearncode-f3a53.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=abc123' };
+      },
+      sendEmailImpl: async (args) => {
+        capturedSend = args;
+        return { ok: true, provider: 'resend' };
+      },
+    }
+  );
+  assert.equal(known.ok, true);
+  assert.equal(known.sent, true);
+  assert.equal(capturedSend.to, 'player@example.com');
+  assert.equal(capturedSend.type, 'password_reset');
+  assert.match(capturedSend.payload.resetUrl, /mode=resetPassword&oobCode=abc123/);
 });

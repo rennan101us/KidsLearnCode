@@ -1178,10 +1178,35 @@ export class FirebaseClient {
   async resetPassword(email) {
     try {
       const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return { success: false, error: 'Informe um e-mail válido.' };
+      }
+
+      const res = await fetch('/api/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail })
+      });
+      const contentType = String(res.headers.get('content-type') || '');
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        if (!res.ok || !data?.success) {
+          return {
+            success: false,
+            error: data?.error || 'Não foi possível enviar o link de recuperação de senha.'
+          };
+        }
+        return {
+          success: true,
+          message: data.message || `Enviamos um link de recuperação de senha para ${cleanEmail}. Verifique sua caixa de entrada.`
+        };
+      }
+
+      // Fallback apenas para servidor estático local sem /api
       await sendPasswordResetEmail(this.auth, cleanEmail);
       return {
         success: true,
-        message: `Enviamos um link de recuperação de senha para ${cleanEmail}. Verifique sua caixa de entrada e spam.`
+        message: `Enviamos um link de recuperação de senha para ${cleanEmail}. Verifique sua caixa de entrada.`
       };
     } catch (err) {
       return {

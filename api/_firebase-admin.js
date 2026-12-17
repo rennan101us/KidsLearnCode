@@ -22,9 +22,13 @@ const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_X509_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 const FIRESTORE_SCOPE = 'https://www.googleapis.com/auth/datastore';
+const IDENTITY_TOOLKIT_SCOPE = 'https://www.googleapis.com/auth/identitytoolkit';
 
 let cachedAccessToken = null;
 let cachedAccessTokenExpMs = 0;
+
+let cachedAuthAccessToken = null;
+let cachedAuthAccessTokenExpMs = 0;
 
 let cachedCerts = null;
 let cachedCertsExpMs = 0;
@@ -153,6 +157,103 @@ export async function getFirestoreAdminAccessToken() {
   cachedAccessToken = tokenData.access_token;
   cachedAccessTokenExpMs = now + expiresInSec * 1000;
   return cachedAccessToken;
+}
+
+/**
+ * Obtém um OAuth2 Access Token com escopo identitytoolkit para operações Admin do Firebase Auth.
+ */
+export async function getFirebaseAuthAdminAccessToken() {
+  const now = Date.now();
+  if (cachedAuthAccessToken && now < cachedAuthAccessTokenExpMs - 60_000) {
+    return cachedAuthAccessToken;
+  }
+
+  const creds = loadServiceAccountCredentials();
+  const iat = Math.floor(now / 1000);
+  const exp = iat + 3600;
+
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claimSet = base64UrlEncode(
+    JSON.stringify({
+      iss: creds.clientEmail,
+      scope: IDENTITY_TOOLKIT_SCOPE,
+      aud: GOOGLE_TOKEN_URL,
+      iat,
+      exp
+    })
+  );
+
+  const signingInput = `${header}.${claimSet}`;
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(signingInput);
+  signer.end();
+  const signature = base64UrlEncode(signer.sign(creds.privateKey));
+  const assertion = `${signingInput}.${signature}`;
+
+  const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion
+    })
+  });
+
+  const tokenData = await tokenRes.json().catch(() => ({}));
+  if (!tokenRes.ok || !tokenData?.access_token) {
+    throw new Error(
+      `Falha ao obter token OAuth2 do Firebase Auth Admin (${tokenRes.status}): ${tokenData?.error_description || tokenData?.error || 'erro desconhecido'}`
+    );
+  }
+
+  const expiresInSec = Number(tokenData.expires_in || 3600);
+  cachedAuthAccessToken = tokenData.access_token;
+  cachedAuthAccessTokenExpMs = now + expiresInSec * 1000;
+  return cachedAuthAccessToken;
+}
+
+/**
+ * Gera um link oficial de redefinição de senha via Identity Toolkit Admin API sem disparar o e-mail padrão do Firebase.
+ * Retorna { oobLink } (pode ser null quando o e-mail não existe e a proteção contra enumeração está ativa).
+ */
+export async function generateFirebasePasswordResetLink(email, { continueUrl = '' } = {}) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('E-mail inválido para redefinição de senha.');
+  }
+
+  const accessToken = await getFirebaseAuthAdminAccessToken();
+  const body = {
+    requestType: 'PASSWORD_RESET',
+    email: cleanEmail,
+    returnOobLink: true
+  };
+  if (continueUrl) {
+    body.continueUrl = continueUrl;
+  }
+
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/accounts:sendOobCode`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    }
+  );
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = String(data?.error?.message || '');
+    if (code === 'EMAIL_NOT_FOUND') {
+      return { oobLink: null };
+    }
+    throw new Error(`Falha ao gerar link de redefinição (${res.status}): ${code || 'erro desconhecido'}`);
+  }
+
+  return { oobLink: typeof data?.oobLink === 'string' && data.oobLink ? data.oobLink : null };
 }
 
 /**

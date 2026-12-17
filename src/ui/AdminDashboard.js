@@ -243,8 +243,22 @@ class AdminDashboard {
       const btn = document.getElementById('btn-admin-forgot-password');
       if (btn) btn.disabled = true;
       try {
-        await sendPasswordResetEmail(firebaseAuth, email);
-        this.showAlert(`Link de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada e spam.`);
+        const res = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const contentType = String(res.headers.get('content-type') || '');
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (!res.ok || !data?.success) {
+            throw new Error(data?.error || 'Não foi possível enviar o e-mail de redefinição.');
+          }
+          this.showAlert(data.message || `Link de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada.`);
+        } else {
+          await sendPasswordResetEmail(firebaseAuth, email);
+          this.showAlert(`Link de redefinição de senha enviado para ${email}! Verifique sua caixa de entrada.`);
+        }
       } catch (err) {
         this.showAlert(err?.message || 'Não foi possível enviar o e-mail de redefinição.', true);
       } finally {
