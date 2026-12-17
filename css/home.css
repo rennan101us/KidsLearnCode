@@ -155,7 +155,7 @@ a, button, summary, [role="tab"] {
   max-width: 1360px;
   padding-top: 8px;
   padding-bottom: 8px;
-  padding-right: 76px;
+  padding-right: 96px;
 }
 
 .home-header-spacer {
@@ -250,7 +250,7 @@ a, button, summary, [role="tab"] {
 
 .hero-music-toggle {
   position: absolute;
-  right: 8px;
+  right: 24px;
   top: 50%;
   translate: 0 -50%;
   z-index: 95;
@@ -451,9 +451,9 @@ a, button, summary, [role="tab"] {
 .hero-logo-stage {
   position: absolute;
   z-index: 5;
-  top: 14px;
-  right: 3vw;
-  width: min(20vw, 365px);
+  top: 1vw;
+  right: 8vw;
+  width: min(23vw, 410px);
   min-width: 0;
 }
 
@@ -464,12 +464,20 @@ a, button, summary, [role="tab"] {
   filter: drop-shadow(0 12px 24px rgba(15, 18, 40, 0.35));
 }
 
+.gameplay-passport-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 8;
+}
+
 .hero-passport {
   position: absolute;
-  z-index: 5;
-  top: 28px;
-  right: 3vw;
-  width: min(20vw, 365px);
+  z-index: 8;
+  top: 16px;
+  right: 11vw;
+  width: min(20vw, 350px);
   min-width: 0;
   pointer-events: auto;
 }
