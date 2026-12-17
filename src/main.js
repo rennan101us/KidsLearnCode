@@ -139,7 +139,8 @@ class RPGApplication {
         if (this.mode !== 'play') return;
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         if (e.key === 'g' || e.key === 'G') {
-          if (this.player?.isDialogueActive || this.battleArena?.isActive?.() || this.luaPuzzleManager?.isActive?.()) return;
+          if (this.battleArena?.isActive?.() || this.luaPuzzleManager?.isActive?.()) return;
+          if (!this.luaGrimoireModal?.isOpen && this.isAnyModalOpen()) return;
           this.luaGrimoireModal?.toggle();
         }
       });
@@ -483,6 +484,7 @@ class RPGApplication {
       if (this.activeDialogueNPC?.entityRef) {
         this.activeDialogueNPC.entityRef.state = 'idle';
         this.activeDialogueNPC.entityRef.talkingMouth = null;
+        this.activeDialogueNPC.entityRef.isMouthOpen = false;
         this.activeDialogueNPC.entityRef.pauseAfterDialogueTimer = 2.0;
         this.activeDialogueNPC.entityRef.stateTimer = 2.5 + Math.random() * 3.0;
       } else if (this.activeDialogueNPC?.id) {
@@ -6130,6 +6132,7 @@ class RPGApplication {
     });
 
     triggerBtn?.addEventListener('click', () => {
+      if (this.isAnyModalOpen()) return;
       this.openAuthModal('login');
     });
 
@@ -6937,8 +6940,14 @@ class RPGApplication {
       this.chestOpeningFX?.update(dtSec, activeBounds);
 
       // Move player with collision checking against tile colliders, live wandering NPCs & remote players (4-way)
-      // Pausa brevemente o movimento durante o balanço e explosão inicial do baú (~0.88s) ou durante puzzles Lua
-      if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive() && !this.krekaBattle?.isMovementLocked()) {
+      // Pausa o movimento durante diálogos, modais/telas abertas, balanço do baú (~0.88s) ou puzzles Lua
+      if (this.isAnyModalOpen()) {
+        if (this.player) {
+          this.player.isMoving = false;
+          this.player.moveStack = [];
+          this.player.analogDir = null;
+        }
+      } else if (!this.isPlaytimeLocked && !this.chestOpeningFX?.hasMovementLock() && !this.ferryVoyage?.active && !this.luaPuzzleManager?.isActive() && !this.oceanWhaleGuardian?.isActive() && !this.krekaBattle?.isMovementLocked()) {
         this.player.update(deltaTime, this.tileMap, this.assetLoader, this.npcManager, this.multiplayerClient);
         this.checkAutoEnterHouseOrTent?.();
         this.updateVolcanicBoulderPush(deltaTime);
@@ -10817,6 +10826,7 @@ class RPGApplication {
         document.body.appendChild(pill);
       }
       pill.addEventListener('click', () => {
+        if (this.isAnyModalOpen()) return;
         soundFX.playPop(1.15);
         this.openHouseExpansionModal();
       });
@@ -11663,6 +11673,7 @@ class RPGApplication {
             <span class="dragon-hud-level-badge">Nv.${drag.level || 1}</span>
           `;
           slotBtn.addEventListener('click', () => {
+            if (this.isAnyModalOpen()) return;
             soundFX.playPop(1.1 + i * 0.1);
             const res = this.dragonManager.switchActiveDragonFromSlot(i);
             if (res.success) {
@@ -11679,6 +11690,7 @@ class RPGApplication {
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px; opacity: 0.35;"><path d="M12 5v14M5 12h14"></path></svg>
           `;
           slotBtn.addEventListener('click', () => {
+            if (this.isAnyModalOpen()) return;
             this.showToast(`Slot ${i + 1} está vazio. Abra a mochila para adicionar dragões à formação.`);
           });
         }
@@ -11704,6 +11716,7 @@ class RPGApplication {
           <span class="dragon-hud-level-badge">Nv.${astraDragon.level || 1}</span>
         `;
         astraBtn.addEventListener('click', () => {
+          if (this.isAnyModalOpen()) return;
           soundFX.playPop(1.45);
           const res = this.dragonManager.switchActiveDragonFromSlot(4);
           if (res.success) {
@@ -12091,6 +12104,7 @@ class RPGApplication {
     };
 
     this.openPlayerProfileModal = () => {
+      if (this.isAnyModalOpen()) return;
       if (this.isParentVisitorMode) {
         this.openCharacterCreator(this.player.customAvatarConfig || { ...DEFAULT_AVATAR_CONFIG, name: 'Responsável' }, {
           ownedClothes: this.parentVisitChildOwnedOutfits
@@ -12098,7 +12112,6 @@ class RPGApplication {
         return;
       }
       if (!profileModal) return;
-      if (this.isAnyModalOpen()) return;
       const cfg = this.player.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
       const user = this.supabaseClient?.user;
       const userName = cfg.name || ((user && !user.isGuest && user.nickname) ? user.nickname : 'Aventureiro');
@@ -13522,6 +13535,7 @@ class RPGApplication {
       slotEl.addEventListener('pointerdown', (downEvent) => {
         if (downEvent.pointerType === 'mouse' && downEvent.button !== 0) return;
         if (this.mode !== 'play') return;
+        if (this.isAnyModalOpen()) return;
         const pointerId = downEvent.pointerId;
         const isTouch = downEvent.pointerType !== 'mouse';
         const startX = downEvent.clientX;
@@ -13717,6 +13731,7 @@ class RPGApplication {
 
     // Seta para trocar a aba diretamente na barra compacta (Itens -> Ferram. -> Ovos)
     btnCycleTab?.addEventListener('click', () => {
+      if (this.isAnyModalOpen()) return;
       const idx = compactTabs.findIndex(t => t.id === currentTab);
       const next = compactTabs[(idx + 1) % compactTabs.length];
       currentTab = next.id;
@@ -13753,8 +13768,11 @@ class RPGApplication {
       const targetState = validStates.includes(newState) ? newState : 'collapsed';
       const prevState = modal.dataset.dockState || 'collapsed';
       const isMountedOnDragon = Boolean(this.player?.isMounted || this.dragonManager?.isMounted());
-      if (isMountedOnDragon && targetState !== 'collapsed') return;
-      if (targetState === 'expanded' && prevState !== 'expanded' && this.isAnyModalOpen()) return;
+      const inBattleBag = Boolean(this.battleArena?.isActive?.() && modal.classList.contains('battle-bag-open'));
+      if (isMountedOnDragon && targetState !== 'collapsed' && !inBattleBag) return;
+      const stateRank = { collapsed: 0, compact: 1, expanded: 2 };
+      const isOpeningDock = stateRank[targetState] > stateRank[prevState];
+      if (isOpeningDock && !inBattleBag && this.isAnyModalOpen()) return;
 
       hideDockTooltip();
       modal.classList.remove('state-collapsed', 'state-compact', 'state-expanded');
@@ -14370,6 +14388,7 @@ class RPGApplication {
         if (isVisible) {
           modal.style.display = 'none';
         } else {
+          if (this.isAnyModalOpen()) return;
           this.openCodingChallengeModal();
         }
       }
@@ -14438,6 +14457,7 @@ class RPGApplication {
     this.toggleQuickMount = () => {
       if (this.isParentVisitorMode) return;
       if (this.mode !== 'play') return;
+      if (this.isAnyModalOpen()) return;
       const res = this.dragonManager.toggleMount(this.player, this.tileMap, this.assetLoader);
       if (res.success) {
         const isMounted = res.mounted;
@@ -14471,6 +14491,7 @@ class RPGApplication {
     const btnAscend = document.getElementById('btn-flight-ascend');
     if (btnAscend) {
       btnAscend.addEventListener('click', () => {
+        if (this.isAnyModalOpen()) return;
         if (this.dragonManager && this.dragonManager.isMounted() && this.dragonManager.canActiveDragonFly()) {
           this.dragonManager.ascendFlight(25);
         }
@@ -14480,6 +14501,7 @@ class RPGApplication {
     const btnDescend = document.getElementById('btn-flight-descend');
     if (btnDescend) {
       btnDescend.addEventListener('click', () => {
+        if (this.isAnyModalOpen()) return;
         if (this.dragonManager && this.dragonManager.isMounted() && this.dragonManager.canActiveDragonFly()) {
           this.dragonManager.descendFlight(25);
         }
@@ -14674,27 +14696,94 @@ class RPGApplication {
     closeBtn?.addEventListener('click', handleClose);
   }
 
-  isAnyModalOpen() {
-    const craftingModal = document.getElementById('crafting-modal');
-    const backpackModal = document.getElementById('backpack-modal');
-    const profileModal = document.getElementById('player-profile-modal');
-    const chatBar = document.getElementById('game-chat-bar');
-    const codingModal = document.getElementById('coding-modal') || document.getElementById('coding-studio-modal');
-    const characterCreatorModal = document.getElementById('character-creator-modal');
-    const p2pModal = document.getElementById('p2p-friends-modal');
-
-    const isCraftingOpen = Boolean(craftingModal && (craftingModal.style.display === 'flex' || craftingModal.style.display === 'block'));
-    const isBackpackOpen = Boolean(backpackModal && backpackModal.dataset.dockState === 'expanded');
-    const isProfileOpen = Boolean(profileModal && (profileModal.style.display === 'flex' || profileModal.style.display === 'block'));
-    const isChatOpen = Boolean(chatBar && chatBar.style.display !== 'none' && chatBar.style.display !== '');
-    const isCodingOpen = Boolean(codingModal && (codingModal.style.display === 'flex' || codingModal.style.display === 'block'));
-    const isP2POpen = Boolean(p2pModal && (p2pModal.style.display === 'flex' || p2pModal.style.display === 'block'));
-    const isCreatorOpen = Boolean(
-      (this.characterCreator && this.characterCreator.isOpen) ||
-      (characterCreatorModal && (characterCreatorModal.style.display === 'flex' || characterCreatorModal.style.display === 'block'))
+  isDialogueOpen() {
+    const acDialogue = document.getElementById('ac-dialogue-modal');
+    const acVisible = Boolean(
+      acDialogue &&
+      acDialogue.style.display !== 'none' &&
+      acDialogue.style.display !== ''
     );
+    const kwIntro = document.getElementById('kw-intro-dialogue');
+    const kwVisible = Boolean(kwIntro && kwIntro.style.display !== 'none');
 
-    return isCraftingOpen || isBackpackOpen || isProfileOpen || isChatOpen || isCodingOpen || isP2POpen || isCreatorOpen;
+    return Boolean(
+      this.player?.isDialogueActive ||
+      this.dialogueSystem?.isDialogueOpen ||
+      this.dialogueSystem?.activeDialogue ||
+      this.dialogueSystem?.activeNpc ||
+      this.activeDialogueNPC ||
+      this.activeDialogueNpc ||
+      acVisible ||
+      kwVisible
+    );
+  }
+
+  isAnyModalOpen() {
+    if (this.isDialogueOpen()) return true;
+    if (this.astraAwakening?.isInputLocked?.()) return true;
+    if (this.firstTimeOnboarding?.isOpen) return true;
+    if (this.characterCreator?.isOpen) return true;
+    if (this.minimap?.isExpanded) return true;
+    if (this.luaGrimoireModal?.isOpen) return true;
+    if (this.farmLuaAutomationUI?.isOpen) return true;
+    if (this.luaPuzzleManager?.isActive?.()) return true;
+    if (document.querySelector('dialog.takuna-intro[open]')) return true;
+
+    const isVisibleById = (id) => {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      const d = el.style.display;
+      if (d === 'none') return false;
+      if (d === 'flex' || d === 'block' || d === 'grid') return true;
+      return window.getComputedStyle(el).display !== 'none';
+    };
+
+    const backpackModal = document.getElementById('backpack-modal');
+    if (backpackModal && backpackModal.dataset.dockState === 'expanded') return true;
+
+    const chatBar = document.getElementById('game-chat-bar');
+    if (chatBar && chatBar.style.display !== 'none' && chatBar.style.display !== '') return true;
+
+    const expandedMapModal = document.getElementById('expanded-map-modal');
+    if (expandedMapModal && expandedMapModal.classList.contains('open')) return true;
+
+    const blockingModalIds = [
+      'crafting-modal',
+      'player-profile-modal',
+      'coding-modal',
+      'coding-studio-modal',
+      'character-creator-modal',
+      'p2p-friends-modal',
+      'p2p-travel-overlay',
+      'cromos-shop-modal',
+      'lua-grimoire-modal',
+      'farm-lua-automation-panel',
+      'lua-dragon-puzzle-panel',
+      'house-expansion-modal',
+      'dragon-party-modal',
+      'dragon-hatch-modal',
+      'hero-selection-modal',
+      'auth-modal',
+      'new-item-modal',
+      'settings-performance-modal',
+      'logout-confirm-modal',
+      'parent-visit-tutorial-modal',
+      'modal-playtime-limit',
+      'session-conflict-modal',
+      'session-kicked-modal',
+      'disconnection-overlay',
+      'modal-vfx-settings',
+      'modal-water-settings',
+      'admin-test-panel-modal',
+      'admin-npc-editor-modal',
+      'first-time-name-modal'
+    ];
+
+    for (const id of blockingModalIds) {
+      if (isVisibleById(id)) return true;
+    }
+
+    return false;
   }
 
   setupP2PFriendCodeUI() {
@@ -14851,6 +14940,7 @@ class RPGApplication {
     }
 
     btnOpen?.addEventListener('click', () => {
+      if (this.isAnyModalOpen()) return;
       if (!this.firebaseClient?.user) {
         this.showToast('Faça login primeiro para jogar com amigos!');
         return;

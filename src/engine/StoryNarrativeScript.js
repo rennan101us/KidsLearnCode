@@ -31,7 +31,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         'Olha o que eu achei no meio dos destroços do barco: esta bússola. Deve ser de alguém da tripulação — fica com ela pra se achar por aqui e devolve se cruzar com o dono.',
         'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha, e depois você conhece o Mestre Casco.'
       ],
-      buttonLabel: 'Começar minha jornada!'
+      buttonLabel: 'Entendido!'
     },
 
     kreka_epilogue_arrival: {

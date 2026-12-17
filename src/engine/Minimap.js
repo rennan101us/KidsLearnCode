@@ -270,6 +270,9 @@ export class Minimap {
     if (expanded && typeof this.isUnlocked === 'function' && !this.isUnlocked()) {
       return;
     }
+    if (expanded && typeof window !== 'undefined' && window.app?.isAnyModalOpen?.()) {
+      return;
+    }
     this.isExpanded = expanded;
     document.body?.classList.toggle('expanded-map-open', Boolean(this.isExpanded));
     const skillBar = document.getElementById('dragon-skill-bar');
