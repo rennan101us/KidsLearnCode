@@ -320,6 +320,26 @@
               </div>
             </div>
           </div>
+
+          <!-- Status da Assinatura (30 dias) e Renovação via Pix -->
+          <div id="dash-child-subscription-box" style="margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: #fdfbf7; border: 2px solid #d9cbb3; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 7px;">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#794f27" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span style="font-size: 0.82rem; font-weight: 800; color: #794f27;">Assinatura</span>
+              </div>
+              <span id="dash-child-sub-badge" style="font-size: 0.8rem; font-weight: 900; padding: 4px 12px; border-radius: 50px; background: #fef2f2; color: #dc2626; border: 1.5px solid #fecaca;">Carregando...</span>
+            </div>
+            <p id="dash-child-sub-detail" style="margin: 0; font-size: 0.78rem; font-weight: 700; color: #725d42; line-height: 1.4;"></p>
+            <button type="button" id="btn-renew-child-subscription" class="portal-btn portal-btn-secondary" style="display: none; width: 100%; justify-content: center; gap: 8px;">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 12l10 10 10-10L12 2z"></path></svg>
+              <span id="label-renew-child-subscription">Renovar Assinatura via Pix</span>
+            </button>
+          </div>
+
           <div class="child-visit-action-row">
             <button type="button" id="btn-visit-child-island" class="portal-btn portal-btn-primary" style="width: 100%;">
               <svg viewBox="0 0 24 24" class="ui-icon" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">

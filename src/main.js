@@ -5955,9 +5955,74 @@ class RPGApplication {
       if (resetContainer) resetContainer.style.display = 'none';
       if (newPasswordContainer) newPasswordContainer.style.display = 'none';
       if (confirmationNotice) confirmationNotice.style.display = 'none';
+
+      const subInfo = this.supabaseClient?.getSubscriptionInfo?.();
+      const isMinor = this.supabaseClient?.isMinorUser?.() === true;
+      const isExpired = Boolean(subInfo?.expired);
+      const parentEmail = String(this.supabaseClient?.profile?.parentEmail || '').trim().toLowerCase();
+
+      const payTitleEl = document.getElementById('auth-payment-title');
+      const payDescEl = document.getElementById('auth-payment-desc');
+      const minorNoticeEl = document.getElementById('auth-payment-minor-notice');
+      const minorTextEl = document.getElementById('auth-payment-minor-text');
+      const priceBoxEl = document.getElementById('auth-payment-price-box');
+      const payBtnEl = document.getElementById('btn-pay-pix');
+      const payLabelEl = document.getElementById('label-pay-pix');
+      const verifyLabelEl = document.getElementById('label-verify-pix');
+
+      if (isExpired) {
+        if (payTitleEl) payTitleEl.innerText = 'Sua assinatura de 30 dias expirou';
+        if (isMinor) {
+          if (payDescEl) {
+            payDescEl.innerText = 'Seu progresso, dragões e ilha estão salvos com segurança! Para continuar jogando, peça ao seu responsável para renovar a assinatura.';
+          }
+          if (minorNoticeEl) minorNoticeEl.style.display = 'flex';
+          if (minorTextEl) {
+            minorTextEl.innerText = parentEmail
+              ? `O responsável (${parentEmail}) pode renovar a assinatura em segundos pelo Portal dos Pais.`
+              : 'Seu responsável pode renovar a assinatura em poucos segundos pelo Portal dos Pais.';
+          }
+          if (priceBoxEl) priceBoxEl.style.display = 'none';
+          if (payBtnEl) payBtnEl.style.display = 'none';
+          if (verifyLabelEl) verifyLabelEl.innerText = 'Já foi renovada — Verificar acesso';
+        } else {
+          if (payDescEl) {
+            payDescEl.innerText = 'Seu progresso, dragões e ilha estão salvos com segurança! Renove sua assinatura mensal via Pix para continuar sua aventura.';
+          }
+          if (minorNoticeEl) minorNoticeEl.style.display = 'none';
+          if (priceBoxEl) priceBoxEl.style.display = 'flex';
+          if (payBtnEl) payBtnEl.style.display = 'flex';
+          if (payLabelEl) payLabelEl.innerText = 'Renovar Assinatura via Pix (R$ 15,90)';
+          if (verifyLabelEl) verifyLabelEl.innerText = 'Já paguei — Verificar acesso';
+        }
+      } else {
+        if (payTitleEl) payTitleEl.innerText = 'Ativar Assinatura Individual';
+        if (payDescEl) {
+          payDescEl.innerText = 'Assine via Pix para liberar o acesso mensal completo. Se tiver cupom de desconto, aplique direto na tela do Pix.';
+        }
+        if (minorNoticeEl) minorNoticeEl.style.display = 'none';
+        if (priceBoxEl) priceBoxEl.style.display = 'flex';
+        if (payBtnEl) payBtnEl.style.display = 'flex';
+        if (payLabelEl) payLabelEl.innerText = 'Pagar com Pix';
+        if (verifyLabelEl) verifyLabelEl.innerText = 'Já paguei — Verificar acesso';
+      }
+
       if (paymentContainer) paymentContainer.style.display = 'flex';
       if (modal) modal.style.display = 'flex';
     };
+
+    // Verificação periódica silenciosa durante a sessão: se os 30 dias expirarem enquanto joga, salva e solicita renovação
+    if (!this._subscriptionExpiryInterval) {
+      this._subscriptionExpiryInterval = window.setInterval(() => {
+        if (!this.supabaseClient?.user || this.supabaseClient.user.isGuest) return;
+        const subInfo = this.supabaseClient.getSubscriptionInfo?.();
+        if (subInfo?.expired && modal && modal.style.display !== 'flex') {
+          this.saveGameToStorage?.().catch?.(() => {});
+          showPaymentView();
+          this.showToast('Sua assinatura de 30 dias expirou. Seu progresso foi salvo com segurança!', 6000);
+        }
+      }, 5 * 60 * 1000);
+    }
 
     this.openAuthModal = (targetMode = 'login') => {
       if (confirmationNotice) confirmationNotice.style.display = 'none';
@@ -12220,6 +12285,21 @@ class RPGApplication {
       if (modalLevel) modalLevel.innerText = `Nv. ${playerLevel}`;
       if (modalXpFill) modalXpFill.style.width = `${xpPercent}%`;
       if (modalXpText) modalXpText.innerText = `${currentLevelXP}/${xpPerLevel} XP`;
+
+      const subDaysWrap = document.getElementById('profile-modal-subscription-days');
+      const subDaysText = document.getElementById('profile-modal-subscription-days-text');
+      if (subDaysWrap && subDaysText) {
+        const isMinor = this.supabaseClient?.isMinorUser?.() === true;
+        const subInfo = this.supabaseClient?.getSubscriptionInfo?.();
+        if (user && !user.isGuest && !isMinor && subInfo && !subInfo.unlimited && subInfo.daysRemaining > 0) {
+          subDaysText.innerText = subInfo.daysRemaining === 1
+            ? '1 dia restante'
+            : `${subInfo.daysRemaining} dias restantes`;
+          subDaysWrap.style.display = 'flex';
+        } else {
+          subDaysWrap.style.display = 'none';
+        }
+      }
 
       profileModal.style.display = 'flex';
     };

@@ -8,6 +8,7 @@ import { firestoreDb, doc, updateDoc, serverTimestamp } from '../config/firebase
 import { ModularAvatarRenderer } from '../engine/animation/ModularAvatarRenderer.js';
 import { DEFAULT_AVATAR_CONFIG } from '../engine/animation/AvatarConfig.js';
 import { PLAYABLE_HEROES } from '../engine/CharacterRegistry.js';
+import { formatDaysRemainingLabel } from '../utils/subscriptionStatus.js';
 
 const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const WEEKDAY_FULL = [
@@ -76,10 +77,100 @@ export class ParentDashboardView {
     if (goldEl) goldEl.innerText = `${child.gold || 0} Moedas`;
 
     this.renderAvatarPreview(child);
+    this.renderSubscriptionStatus(child);
     this.renderTimeLimit(child);
     this.renderWeeklyPlaytimeChart(child);
     this.renderLearning(child);
     this.renderDragons(child.dragons || []);
+  }
+
+  renderSubscriptionStatus(child) {
+    const boxEl = document.getElementById('dash-child-subscription-box');
+    const badgeEl = document.getElementById('dash-child-sub-badge');
+    const detailEl = document.getElementById('dash-child-sub-detail');
+    const renewBtn = document.getElementById('btn-renew-child-subscription');
+    const renewLabel = document.getElementById('label-renew-child-subscription');
+    if (!boxEl || !badgeEl) return;
+
+    const info = this.portal?.getChildSubscriptionInfo?.(child);
+    const isFamily = Boolean(
+      this.portal?.hasFamilyPlan ||
+      this.portal?.hadFamilyPlan ||
+      info?.planType === 'family'
+    );
+
+    if (!info) {
+      badgeEl.textContent = 'Verificando...';
+      badgeEl.style.background = '#f7f3df';
+      badgeEl.style.color = '#794f27';
+      badgeEl.style.borderColor = '#c4b89e';
+      if (detailEl) detailEl.textContent = '';
+      if (renewBtn) renewBtn.style.display = 'none';
+      return;
+    }
+
+    if (info.unlimited) {
+      badgeEl.textContent = 'Acesso ativo';
+      badgeEl.style.background = '#e6f9f6';
+      badgeEl.style.color = '#0f8e83';
+      badgeEl.style.borderColor = '#19c8b9';
+      if (detailEl) detailEl.textContent = 'Acesso promocional ativo sem expiração.';
+      if (renewBtn) renewBtn.style.display = 'none';
+      return;
+    }
+
+    const formatBrDate = (iso) => {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('pt-BR');
+    };
+
+    if (info.active && info.daysRemaining > 0) {
+      const label = formatDaysRemainingLabel(info.daysRemaining);
+      const isUrgent = info.daysRemaining <= 7;
+      badgeEl.textContent = label;
+      badgeEl.style.background = isUrgent ? '#fef2f2' : '#e6f9f6';
+      badgeEl.style.color = isUrgent ? '#dc2626' : '#0f8e83';
+      badgeEl.style.borderColor = isUrgent ? '#fecaca' : '#19c8b9';
+      const expStr = formatBrDate(info.expiresAt);
+      if (detailEl) {
+        detailEl.textContent = expStr
+          ? `Válida até ${expStr}. Ao renovar antes de vencer, +30 dias são somados ao prazo atual.`
+          : 'Assinatura mensal ativa (30 dias).';
+      }
+      if (renewBtn) {
+        renewBtn.style.display = 'flex';
+        renewBtn.className = isUrgent ? 'portal-btn portal-btn-primary' : 'portal-btn portal-btn-secondary';
+      }
+      if (renewLabel) {
+        renewLabel.textContent = isFamily
+          ? 'Renovar Assinatura Família (R$ 49,90 via Pix)'
+          : 'Renovar Assinatura Individual (R$ 15,90 via Pix)';
+      }
+      return;
+    }
+
+    // Expirada ou ainda não ativada
+    badgeEl.textContent = info.expired ? 'Assinatura expirada' : 'Assinatura pendente';
+    badgeEl.style.background = '#fef2f2';
+    badgeEl.style.color = '#dc2626';
+    badgeEl.style.borderColor = '#fecaca';
+    const expStr = formatBrDate(info.expiresAt);
+    if (detailEl) {
+      detailEl.textContent = info.expired
+        ? `O período de 30 dias encerrou${expStr ? ` em ${expStr}` : ''}. O progresso do filho está salvo — renove para liberar +30 dias.`
+        : 'Ative a assinatura mensal via Pix para liberar o acesso completo por 30 dias.';
+    }
+    if (renewBtn) {
+      renewBtn.style.display = 'flex';
+      renewBtn.className = 'portal-btn portal-btn-primary';
+    }
+    if (renewLabel) {
+      renewLabel.textContent = isFamily
+        ? 'Renovar Assinatura Família (R$ 49,90 via Pix)'
+        : 'Renovar Assinatura Individual (R$ 15,90 via Pix)';
+    }
   }
 
   resolveChildAvatarConfig(child) {

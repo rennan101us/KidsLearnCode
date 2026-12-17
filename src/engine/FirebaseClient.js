@@ -30,6 +30,7 @@ import {
   increment,
   writeBatch
 } from '../config/firebase.js';
+import { evaluateSubscriptionStatus } from '../utils/subscriptionStatus.js';
 
 const MAP_CHUNK_SIZE = 750_000; // 750 KB por chunk (abaixo do limite de 1 MB do Firestore; ~4x menos writes/reads)
 const PLAYTIME_FLUSH_MINUTES = 2;
@@ -363,8 +364,12 @@ export class FirebaseClient {
       const isMinor = Boolean(profile?.isMinor);
       const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
       const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
-      if (paymentRec?.active && profile) {
-        profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      if (paymentRec?.data && profile) {
+        profile.subscription = {
+          ...(profile.subscription || {}),
+          ...paymentRec.data,
+          status: paymentRec.active ? 'active' : (paymentRec.expired ? 'expired' : (paymentRec.data.status || 'inactive'))
+        };
       }
       const isAdmin = this.isAdminUser(fbUser, profile);
       const emailVerified = Boolean((!isMinor && fbUser.emailVerified) || fsVerify.fullyVerified || isAdmin);
@@ -503,8 +508,12 @@ export class FirebaseClient {
 
             const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, Boolean(profile?.isMinor), profile);
             const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
-            if (paymentRec?.active && profile) {
-              profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+            if (paymentRec?.data && profile) {
+              profile.subscription = {
+                ...(profile.subscription || {}),
+                ...paymentRec.data,
+                status: paymentRec.active ? 'active' : (paymentRec.expired ? 'expired' : (paymentRec.data.status || 'inactive'))
+              };
             }
             this.profile = profile;
             this.user = {
@@ -662,10 +671,23 @@ export class FirebaseClient {
     return Boolean(emailLower && BOOTSTRAP_ADMIN_EMAILS.includes(emailLower));
   }
 
+  isMinorUser(profile = this.profile) {
+    if (!profile || typeof profile !== 'object') return false;
+    if (profile.isMinor === true) return true;
+    if (profile.parentEmail && String(profile.parentEmail).trim()) return true;
+    const ageNum = Number(profile.age);
+    if (Number.isFinite(ageNum) && ageNum > 0 && ageNum < 18) return true;
+    return false;
+  }
+
+  getSubscriptionInfo(fbUser = this.auth?.currentUser, profile = this.profile) {
+    const isAdmin = this.isAdminUser(fbUser, profile);
+    return evaluateSubscriptionStatus(profile?.subscription || null, { isAdmin });
+  }
+
   needsPaymentActivation(fbUser, profile) {
-    if (this.isAdminUser(fbUser, profile)) return false;
-    const status = String(profile?.subscription?.status || '').toLowerCase();
-    return status !== 'active';
+    const info = this.getSubscriptionInfo(fbUser, profile);
+    return !info.active;
   }
 
   async _checkFirestoreEmailVerification(uid, isMinor = false, profile = null) {
@@ -683,12 +705,21 @@ export class FirebaseClient {
   }
 
   async _checkFirestorePaymentActive(uid, email = '') {
-    if (!this.db) return { active: false, data: null };
+    if (!this.db) return { active: false, expired: false, data: null };
     try {
+      let bestExpired = null;
+
       if (uid) {
         const snap = await getDoc(doc(this.db, 'payments', uid));
-        if (snap.exists() && snap.data()?.status === 'active') {
-          return { active: true, data: snap.data() };
+        if (snap.exists()) {
+          const data = snap.data();
+          const info = evaluateSubscriptionStatus(data);
+          if (info.active) {
+            return { active: true, expired: false, data };
+          }
+          if (info.expired) {
+            bestExpired = data;
+          }
         }
       }
       const resolvedEmail = String(email || this.auth?.currentUser?.email || this.user?.email || '').trim().toLowerCase();
@@ -696,14 +727,24 @@ export class FirebaseClient {
         const emailHash = await hashEmailSha256(resolvedEmail);
         if (emailHash) {
           const grantSnap = await getDoc(doc(this.db, 'family_grants', emailHash));
-          if (grantSnap.exists() && grantSnap.data()?.status === 'active') {
-            return { active: true, data: grantSnap.data() };
+          if (grantSnap.exists()) {
+            const data = grantSnap.data();
+            const info = evaluateSubscriptionStatus(data);
+            if (info.active) {
+              return { active: true, expired: false, data };
+            }
+            if (info.expired && !bestExpired) {
+              bestExpired = data;
+            }
           }
         }
       }
-      return { active: false, data: null };
+      if (bestExpired) {
+        return { active: false, expired: true, data: bestExpired };
+      }
+      return { active: false, expired: false, data: null };
     } catch {
-      return { active: false, data: null };
+      return { active: false, expired: false, data: null };
     }
   }
 
@@ -901,8 +942,12 @@ export class FirebaseClient {
       const isMinor = Boolean(profile?.isMinor);
       const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
       const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
-      if (paymentRec?.active && profile) {
-        profile.subscription = { ...(profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      if (paymentRec?.data && profile) {
+        profile.subscription = {
+          ...(profile.subscription || {}),
+          ...paymentRec.data,
+          status: paymentRec.active ? 'active' : (paymentRec.expired ? 'expired' : (paymentRec.data.status || 'inactive'))
+        };
       }
       const isAdmin = this.isAdminUser(fbUser, profile);
       const emailVerified = Boolean((!isMinor && fbUser.emailVerified) || fsVerify.fullyVerified || isAdmin);
@@ -1008,8 +1053,12 @@ export class FirebaseClient {
       const isMinor = Boolean(this.profile?.isMinor);
       const fsVerify = await this._checkFirestoreEmailVerification(current.uid, isMinor, this.profile);
       const paymentRec = await this._checkFirestorePaymentActive(current.uid, current.email);
-      if (paymentRec?.active && this.profile) {
-        this.profile.subscription = { ...(this.profile.subscription || {}), ...paymentRec.data, status: 'active' };
+      if (paymentRec?.data && this.profile) {
+        this.profile.subscription = {
+          ...(this.profile.subscription || {}),
+          ...paymentRec.data,
+          status: paymentRec.active ? 'active' : (paymentRec.expired ? 'expired' : (paymentRec.data.status || 'inactive'))
+        };
       }
       const verified = Boolean((!isMinor && current.emailVerified) || fsVerify.fullyVerified) || this.isAdminUser(current, this.profile);
       if (this.user) this.user.emailVerified = verified;

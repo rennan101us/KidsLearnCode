@@ -6,7 +6,7 @@
  */
 
 import { evaluateCouponAsync, getBasePriceCents } from './validate-coupon.js';
-import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
+import { verifyFirebaseIdToken, checkRateLimit, firestoreAdminGet } from './_firebase-admin.js';
 import {
   recordActivePaymentInFirestore,
   recordFamilyPackInFirestore,
@@ -49,14 +49,30 @@ export default async function handler(req, res) {
     couponCode = '',
     planType = 'individual',
     familyEmails = [],
+    targetChildUid = '',
     returnUrl: rawReturnUrl = 'https://takuna.com.br/play',
     completionUrl: rawCompletionUrl = 'https://takuna.com.br/play?payment=success'
   } = req.body || {};
 
-  const uid = auth.uid;
-  const email = auth.email || String(bodyEmail || '').trim().toLowerCase();
+  let uid = auth.uid;
+  let email = auth.email || String(bodyEmail || '').trim().toLowerCase();
+  let effectiveParentEmail = parentEmail ? String(parentEmail).trim().toLowerCase() : null;
   const returnUrl = sanitizeRedirectUrl(rawReturnUrl, 'https://takuna.com.br/play');
   const completionUrl = sanitizeRedirectUrl(rawCompletionUrl, 'https://takuna.com.br/play?payment=success');
+
+  const cleanTargetChildUid = String(targetChildUid || '').trim();
+  if (cleanTargetChildUid && cleanTargetChildUid !== auth.uid) {
+    const childDoc = await firestoreAdminGet(`users/${encodeURIComponent(cleanTargetChildUid)}`).catch(() => null);
+    const childParentEmail = String(childDoc?.fields?.parentEmail?.stringValue || '').trim().toLowerCase();
+    const authEmailLower = String(auth.email || '').trim().toLowerCase();
+    if (!childDoc || !authEmailLower || childParentEmail !== authEmailLower) {
+      res.status(403).json({ success: false, error: 'Você não tem permissão para renovar a assinatura desta conta.' });
+      return;
+    }
+    uid = cleanTargetChildUid;
+    email = String(childDoc?.fields?.email?.stringValue || bodyEmail || '').trim().toLowerCase() || authEmailLower;
+    effectiveParentEmail = authEmailLower;
+  }
 
   if (!uid || !email) {
     res.status(400).json({ success: false, error: 'Dados da conta (uid e email) são obrigatórios.' });
@@ -165,7 +181,7 @@ export default async function handler(req, res) {
     metadata: {
       uid,
       email: String(email).trim().toLowerCase(),
-      parentEmail: parentEmail ? String(parentEmail).trim().toLowerCase() : '',
+      parentEmail: effectiveParentEmail ? String(effectiveParentEmail).trim().toLowerCase() : '',
       name: String(name).trim().slice(0, 60),
       couponCode: appliedCoupon || '',
       planType: normalizedPlan,

@@ -526,7 +526,7 @@ function initExplainerModal() {
     const filename = vertical ? 'takuna-trailer-vertical.mp4' : 'takuna-trailer-horizontal.mp4';
     modal.classList.toggle('is-portrait-video', vertical);
 
-    const source = `assets/videos/${filename}?v=7`;
+    const source = `assets/videos/${filename}?v=8`;
     if (source === activeSource) {
       if (reset) video.currentTime = 0;
       if (reset) video.play().catch(() => {});

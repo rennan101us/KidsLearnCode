@@ -13,6 +13,8 @@ import validateCouponHandler, {
 import {
   normalizeFamilyEmails,
   hashEmailForGrant,
+  computeNextExpiresAtIso,
+  evaluateSubscriptionStatus,
 } from '../api/_payment-store.js';
 import {
   FIREBASE_PROJECT_ID,
@@ -890,4 +892,52 @@ test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API
   assert.equal(asyncRes.discountPercent, 10);
   assert.equal(asyncRes.finalPriceCents, 4491);
   clearAbacatePayCouponCache();
+});
+
+test('subscriptionStatus: enforces 30-day window, stacking renewals, legacy activatedAt, and unlimited admin/coupons', () => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const baseNow = Date.parse('2026-12-01T12:00:00.000Z');
+
+  // Admin is always active and unlimited
+  const adminInfo = evaluateSubscriptionStatus(null, { isAdmin: true, nowMs: baseNow });
+  assert.equal(adminInfo.active, true);
+  assert.equal(adminInfo.unlimited, true);
+
+  // 100% free coupon never expires
+  const couponInfo = evaluateSubscriptionStatus(
+    { status: 'active', plan: 'coupon', billingId: 'COUPON_FREE100', couponCode: 'FREE100', amountCents: 0, activatedAt: '2025-01-01T00:00:00.000Z' },
+    { nowMs: baseNow }
+  );
+  assert.equal(couponInfo.active, true);
+  assert.equal(couponInfo.unlimited, true);
+
+  // Legacy Pix account without expiresAt counts 30 days from activatedAt
+  const legacyActive = evaluateSubscriptionStatus(
+    { status: 'active', plan: 'pix_abacatepay', activatedAt: new Date(baseNow - 10 * dayMs).toISOString() },
+    { nowMs: baseNow }
+  );
+  assert.equal(legacyActive.active, true);
+  assert.equal(legacyActive.expired, false);
+  assert.equal(legacyActive.daysRemaining, 20);
+
+  const legacyExpired = evaluateSubscriptionStatus(
+    { status: 'active', plan: 'pix_abacatepay', activatedAt: new Date(baseNow - 31 * dayMs).toISOString() },
+    { nowMs: baseNow }
+  );
+  assert.equal(legacyExpired.active, false);
+  assert.equal(legacyExpired.expired, true);
+  assert.equal(legacyExpired.daysRemaining, 0);
+
+  // Renewing 5 days before expiry stacks +30 days on top of current expiresAt (total 35 days)
+  const existingExp = new Date(baseNow + 5 * dayMs).toISOString();
+  const stackedExp = computeNextExpiresAtIso(
+    { fields: { status: { stringValue: 'active' }, plan: { stringValue: 'pix_abacatepay' }, expiresAt: { stringValue: existingExp } } },
+    { nowMs: baseNow, plan: 'pix_abacatepay', amountCents: 1590 }
+  );
+  const stackedInfo = evaluateSubscriptionStatus(
+    { status: 'active', plan: 'pix_abacatepay', expiresAt: stackedExp },
+    { nowMs: baseNow }
+  );
+  assert.equal(stackedInfo.active, true);
+  assert.equal(stackedInfo.daysRemaining, 35);
 });

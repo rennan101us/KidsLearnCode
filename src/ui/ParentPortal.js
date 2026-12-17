@@ -64,6 +64,9 @@ export class ParentPortal {
     this._parentLoginTrackedUid = null;
     this.managedChildEmails = [];
     this.hasFamilyPlan = false;
+    this.hadFamilyPlan = false;
+    this.parentSubscription = null;
+    this.childrenSubscriptions = {};
     this.dashboardView = new ParentDashboardView(this);
     this.docVerifier = new ParentDocumentVerifier();
 
@@ -153,6 +156,10 @@ export class ParentPortal {
       window.location.href = `/play.html?parentVisit=${encodeURIComponent(childId)}`;
     });
 
+    document.getElementById('btn-renew-child-subscription')?.addEventListener('click', () => {
+      this.handleRenewSubscription();
+    });
+
     document.getElementById('parent-add-child-email-form')?.addEventListener('submit', (e) => {
       this.handleAddChildEmail(e);
     });
@@ -172,7 +179,7 @@ export class ParentPortal {
 
     const isVerifyAction = params.get('action') === 'verify';
     const isTokenVerificationFlow = isVerifyAction && Boolean(this.childUidParam || this.verifyTokenParam);
-    this.pendingFamilyPaymentReturn = params.get('payment') === 'family_success';
+    this.pendingFamilyPaymentReturn = params.get('payment') === 'family_success' || params.get('payment') === 'success';
     this.pendingBillingIdParam = params.get('billingId') || '';
 
     if (isVerifyAction) {
@@ -653,6 +660,11 @@ export class ParentPortal {
         const data = await res.json().catch(() => ({}));
         this.managedChildEmails = Array.isArray(data?.managedChildEmails) ? data.managedChildEmails : [];
         this.hasFamilyPlan = Boolean(data?.hasFamilyPlan);
+        this.hadFamilyPlan = Boolean(data?.hadFamilyPlan);
+        this.parentSubscription = data?.parentSubscription || null;
+        this.childrenSubscriptions = data?.childrenSubscriptions && typeof data.childrenSubscriptions === 'object'
+          ? data.childrenSubscriptions
+          : {};
         loaded = true;
       }
     } catch (_) {}
@@ -670,6 +682,95 @@ export class ParentPortal {
     }
 
     this.renderManagedChildEmails();
+    const activeChild = (this.childrenList || []).find((c) => c.id === this.dashboardView?.activeChildId) || this.childrenList?.[0];
+    if (activeChild) {
+      this.dashboardView.renderSubscriptionStatus(activeChild);
+    }
+  }
+
+  getChildSubscriptionInfo(child) {
+    if (!child) return null;
+    const emailKey = String(child.email || '').trim().toLowerCase();
+    if (emailKey && this.childrenSubscriptions?.[emailKey]) {
+      return this.childrenSubscriptions[emailKey];
+    }
+    if (this.parentSubscription && (this.hasFamilyPlan || this.hadFamilyPlan)) {
+      return this.parentSubscription;
+    }
+    return null;
+  }
+
+  async handleRenewSubscription() {
+    const parentUser = this.currentParentUser || firebaseAuth.currentUser;
+    if (!parentUser) {
+      this.showAlert('Faça login no Portal dos Pais para renovar a assinatura.', 'error');
+      return;
+    }
+
+    const activeChild = (this.childrenList || []).find((c) => c.id === this.dashboardView?.activeChildId) || this.childrenList?.[0];
+    const childSub = this.getChildSubscriptionInfo(activeChild);
+    const isFamily = Boolean(this.hasFamilyPlan || this.hadFamilyPlan || childSub?.planType === 'family');
+
+    const renewBtn = document.getElementById('btn-renew-child-subscription');
+    const renewLabel = document.getElementById('label-renew-child-subscription');
+    const prevLabel = renewLabel?.textContent || 'Renovar Assinatura via Pix';
+
+    if (renewBtn) renewBtn.disabled = true;
+    if (renewLabel) renewLabel.textContent = 'Abrindo Pix AbacatePay...';
+
+    try {
+      const idToken = await parentUser.getIdToken();
+      const origin = window.location.origin;
+      const bodyPayload = {
+        email: parentUser.email,
+        name: parentUser.displayName || 'Responsável',
+        returnUrl: `${origin}/parent-portal.html`,
+        completionUrl: `${origin}/parent-portal.html?payment=${isFamily ? 'family_success' : 'success'}`
+      };
+
+      if (isFamily) {
+        const allEmails = Array.from(new Set([
+          ...(this.managedChildEmails || []),
+          ...((this.childrenList || []).map((c) => String(c.email || '').trim().toLowerCase()).filter(Boolean))
+        ])).slice(0, 4);
+
+        if (allEmails.length === 0) {
+          throw new Error('Adicione pelo menos 1 e-mail de filho antes de renovar a Assinatura Família.');
+        }
+        bodyPayload.planType = 'family';
+        bodyPayload.familyEmails = allEmails;
+      } else {
+        bodyPayload.planType = 'individual';
+        if (activeChild?.id) {
+          bodyPayload.targetChildUid = activeChild.id;
+          bodyPayload.email = activeChild.email || parentUser.email;
+        }
+      }
+
+      const res = await fetch('/api/abacatepay-checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data?.url) {
+        throw new Error(data?.error || 'Não foi possível iniciar a renovação via Pix.');
+      }
+
+      if (data.billingId && typeof sessionStorage !== 'undefined') {
+        try {
+          sessionStorage.setItem('klc_pending_billing_id', String(data.billingId));
+        } catch {}
+      }
+      window.location.href = data.url;
+    } catch (err) {
+      this.showAlert(err?.message || 'Erro ao iniciar renovação via Pix.', 'error');
+      if (renewBtn) renewBtn.disabled = false;
+      if (renewLabel) renewLabel.textContent = prevLabel;
+    }
   }
 
   renderManagedChildEmails() {
@@ -683,7 +784,7 @@ export class ParentPortal {
     }
     if (hintEl) {
       hintEl.textContent = this.hasFamilyPlan
-        ? 'Pacote Família ativo (até 4 filhos).'
+        ? 'Assinatura Família ativa (até 4 filhos).'
         : 'Até 4 contas vinculadas.';
     }
     if (!listEl) return;

@@ -499,6 +499,54 @@ class HomePageController {
     if (this.resetContainer) this.resetContainer.style.display = 'none';
     if (this.newPasswordContainer) this.newPasswordContainer.style.display = 'none';
     if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
+
+    const subInfo = this.firebaseClient?.getSubscriptionInfo?.();
+    const isMinor = this.firebaseClient?.isMinorUser?.() === true;
+    const isExpired = Boolean(subInfo?.expired);
+    const parentEmail = String(this.firebaseClient?.profile?.parentEmail || '').trim().toLowerCase();
+
+    const payTitleEl = document.getElementById('auth-payment-title');
+    const payDescEl = document.getElementById('auth-payment-desc');
+    const minorNoticeEl = document.getElementById('auth-payment-minor-notice');
+    const minorTextEl = document.getElementById('auth-payment-minor-text');
+    const priceBoxEl = document.getElementById('auth-payment-price-box');
+    const payBtnEl = document.getElementById('btn-pay-pix');
+    const payLabelEl = document.getElementById('label-pay-pix');
+
+    if (isExpired) {
+      if (payTitleEl) payTitleEl.innerText = 'Sua assinatura de 30 dias expirou';
+      if (isMinor) {
+        if (payDescEl) {
+          payDescEl.innerText = 'Seu progresso, dragões e ilha estão salvos com segurança! Para continuar jogando, peça ao seu responsável para renovar a assinatura.';
+        }
+        if (minorNoticeEl) minorNoticeEl.style.display = 'flex';
+        if (minorTextEl) {
+          minorTextEl.innerText = parentEmail
+            ? `O responsável (${parentEmail}) pode renovar a assinatura em segundos pelo Portal dos Pais.`
+            : 'Seu responsável pode renovar a assinatura em poucos segundos pelo Portal dos Pais.';
+        }
+        if (priceBoxEl) priceBoxEl.style.display = 'none';
+        if (payBtnEl) payBtnEl.style.display = 'none';
+      } else {
+        if (payDescEl) {
+          payDescEl.innerText = 'Seu progresso, dragões e ilha estão salvos com segurança! Renove sua assinatura mensal via Pix para continuar sua aventura.';
+        }
+        if (minorNoticeEl) minorNoticeEl.style.display = 'none';
+        if (priceBoxEl) priceBoxEl.style.display = 'flex';
+        if (payBtnEl) payBtnEl.style.display = 'flex';
+        if (payLabelEl) payLabelEl.innerText = 'Renovar Assinatura via Pix (R$ 15,90)';
+      }
+    } else {
+      if (payTitleEl) payTitleEl.innerText = 'Ativar Assinatura Individual';
+      if (payDescEl) {
+        payDescEl.innerText = 'Conclua a assinatura mensal via Pix (AbacatePay) para liberar o acesso completo. Se tiver cupom de desconto, aplique direto na tela do Pix.';
+      }
+      if (minorNoticeEl) minorNoticeEl.style.display = 'none';
+      if (priceBoxEl) priceBoxEl.style.display = 'flex';
+      if (payBtnEl) payBtnEl.style.display = 'flex';
+      if (payLabelEl) payLabelEl.innerText = 'Pagar com Pix (AbacatePay)';
+    }
+
     if (this.paymentContainer) this.paymentContainer.style.display = 'flex';
     this.showAuthDialog();
   }
