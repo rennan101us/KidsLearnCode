@@ -661,17 +661,17 @@ a, button, summary, [role="tab"] {
   inset: 26.8% auto auto 3.7%;
   width: 27.3%;
   height: 53.8%;
-  display: grid;
-  place-items: center;
+  display: block;
+  overflow: hidden;
   border-radius: 18% / 14%;
   background: #fcf0cb;
 }
 
 .passport-art .passport-photo {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 14% / 11%;
 }
 
 .passport-title {
@@ -905,7 +905,7 @@ a, button, summary, [role="tab"] {
   display: block;
   position: relative;
   width: 44px;
-  height: var(--rope-length, 120px);
+  height: var(--rope-length, 195px);
   transform-origin: top center;
   transform: rotate(var(--star-angle, 0rad));
 }
@@ -945,10 +945,10 @@ a, button, summary, [role="tab"] {
     50% 83%, 20% 96%, 23% 62%, 1% 37%, 34% 29%);
 }
 
-.gameplay-star-anchor:nth-child(3) { --star-x: 14%; --star-wave-y: 30.3px; --rope-length: 62px; --star-size: 22px; --star-delay: 130ms; }
-.gameplay-star-anchor:nth-child(4) { --star-x: 80%; --star-wave-y: 40.5px; --rope-length: 41px; --star-size: 21px; --star-delay: 240ms; }
-.gameplay-star-anchor:nth-child(5) { --star-x: 89%; --star-wave-y: 30.9px; --rope-length: 98px; --star-size: 34px; --star-delay: 80ms; }
-.gameplay-star-anchor:nth-child(6) { --star-x: 94%; --star-wave-y: 25.4px; --rope-length: 157px; --star-size: 26px; --star-delay: 310ms; }
+.gameplay-star-anchor:nth-child(3) { --star-x: 14%; --star-wave-y: 30.3px; --rope-length: 135px; --star-size: 22px; --star-delay: 130ms; }
+.gameplay-star-anchor:nth-child(4) { --star-x: 80%; --star-wave-y: 40.5px; --rope-length: 118px; --star-size: 21px; --star-delay: 240ms; }
+.gameplay-star-anchor:nth-child(5) { --star-x: 89%; --star-wave-y: 30.9px; --rope-length: 175px; --star-size: 34px; --star-delay: 80ms; }
+.gameplay-star-anchor:nth-child(6) { --star-x: 94%; --star-wave-y: 25.4px; --rope-length: 235px; --star-size: 26px; --star-delay: 310ms; }
 
 @keyframes gameplay-star-drop {
   0% { transform: translateY(calc(-100% - 24px)); }
