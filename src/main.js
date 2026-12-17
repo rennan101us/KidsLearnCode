@@ -408,6 +408,7 @@ class RPGApplication {
 
     // Active NPC dialogue tracking & camera zoom
     this.activeDialogueNPC = null;
+    this.isOnboardingRevealLocked = false;
     this.dialogueSystem.setCameraRef?.(this.camera);
     this.dialogueSystem.onDialogueOpen = (npc) => {
       const npcId = npc?.id || '';
@@ -12465,7 +12466,18 @@ class RPGApplication {
         this.spawnPlayerAtLuaDock();
         this.saveGameToStorage(true);
         const startTut = () => {
-          this.showToast(`Bem-vindo(a) à Ilha Lua, ${cleanName}! Siga as instruções para começar sua aventura!`, 5000);
+          this.isOnboardingRevealLocked = false;
+          if (this.player) {
+            this.player.isDialogueActive = false;
+            this.player.setCelebrating?.(false);
+            this.player.resetKeys?.();
+          }
+          this.activeDialogueNPC = null;
+          this.activeDialogueNpc = null;
+          if (this.dialogueSystem) {
+            this.dialogueSystem.activeDialogue = null;
+            this.dialogueSystem.activeNpc = null;
+          }
           try {
             this.tutorialManager?.startTutorial(true);
           } catch (tutErr) {
@@ -12486,7 +12498,9 @@ class RPGApplication {
               this.triggerAutoSave?.();
             }
             if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
-              this.tutorialManager.playCompassRevealAnimation(startTut);
+              this.isOnboardingRevealLocked = true;
+              this.player?.resetKeys?.();
+              this.tutorialManager.playCompassRevealAnimation(startTut, { postLandPauseMs: 1200 });
             } else {
               startTut();
             }
@@ -14704,7 +14718,7 @@ class RPGApplication {
       acDialogue.style.display !== ''
     );
     const kwIntro = document.getElementById('kw-intro-dialogue');
-    const kwVisible = Boolean(kwIntro && kwIntro.style.display !== 'none');
+    const kwVisible = Boolean(kwIntro && kwIntro.classList.contains('is-visible'));
 
     return Boolean(
       this.player?.isDialogueActive ||
@@ -14719,6 +14733,7 @@ class RPGApplication {
   }
 
   isAnyModalOpen() {
+    if (this.isOnboardingRevealLocked) return true;
     if (this.isDialogueOpen()) return true;
     if (this.astraAwakening?.isInputLocked?.()) return true;
     if (this.firstTimeOnboarding?.isOpen) return true;
@@ -14731,11 +14746,14 @@ class RPGApplication {
 
     const isVisibleById = (id) => {
       const el = document.getElementById(id);
-      if (!el) return false;
+      if (!el || el.hidden) return false;
       const d = el.style.display;
       if (d === 'none') return false;
-      if (d === 'flex' || d === 'block' || d === 'grid') return true;
-      return window.getComputedStyle(el).display !== 'none';
+      const computed = window.getComputedStyle(el);
+      if (computed.display === 'none' || computed.visibility === 'hidden' || parseFloat(computed.opacity) === 0) {
+        return false;
+      }
+      return el.getClientRects().length > 0;
     };
 
     const backpackModal = document.getElementById('backpack-modal');
