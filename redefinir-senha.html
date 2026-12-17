@@ -524,12 +524,6 @@
   </div>
 
   <script type="module">
-    import {
-      firebaseAuth,
-      verifyPasswordResetCode,
-      confirmPasswordReset
-    } from './src/config/firebase.js';
-
     const stateLoading = document.getElementById('state-loading');
     const stateForm = document.getElementById('state-form');
     const stateSuccess = document.getElementById('state-success');
@@ -564,29 +558,6 @@
       formAlertText.textContent = '';
     }
 
-    function translateResetError(err) {
-      const code = String(err?.code || '');
-      if (code === 'auth/expired-action-code') {
-        return 'Este link de redefinição já expirou. Solicite um novo link abaixo.';
-      }
-      if (code === 'auth/invalid-action-code') {
-        return 'Este link já foi usado ou é inválido. Solicite um novo link abaixo.';
-      }
-      if (code === 'auth/weak-password') {
-        return 'A senha escolhida é muito fraca. Use pelo menos 6 caracteres.';
-      }
-      if (code === 'auth/user-disabled') {
-        return 'Esta conta está desativada. Entre em contato com o suporte.';
-      }
-      if (code === 'auth/user-not-found') {
-        return 'Conta não encontrada para este link de redefinição.';
-      }
-      if (code === 'auth/network-request-failed') {
-        return 'Falha de conexão. Verifique sua internet e tente novamente.';
-      }
-      return 'Não foi possível concluir a redefinição agora. Tente novamente ou solicite um novo link.';
-    }
-
     document.querySelectorAll('.reset-toggle-eye').forEach((btn) => {
       btn.addEventListener('click', () => {
         const targetId = btn.getAttribute('data-target');
@@ -595,6 +566,16 @@
         input.type = input.type === 'password' ? 'text' : 'password';
       });
     });
+
+    async function callResetApi(payload) {
+      const res = await fetch('/api/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok && Boolean(data?.success), status: res.status, data };
+    }
 
     const params = new URLSearchParams(window.location.search);
     const oobCode = (params.get('oobCode') || '').trim();
@@ -607,12 +588,18 @@
       }
 
       try {
-        const email = await verifyPasswordResetCode(firebaseAuth, oobCode);
-        accountEmailText.textContent = email;
+        const result = await callResetApi({ action: 'verify', oobCode });
+        if (!result.ok) {
+          invalidReasonText.textContent =
+            result.data?.error || 'Este link de redefinição é inválido ou já expirou. Solicite um novo link abaixo.';
+          showState(stateInvalid);
+          return;
+        }
+        accountEmailText.textContent = result.data?.email || 'Sua conta Takuna';
         showState(stateForm);
         newPasswordInput.focus();
-      } catch (err) {
-        invalidReasonText.textContent = translateResetError(err);
+      } catch (_) {
+        invalidReasonText.textContent = 'Falha de conexão ao verificar seu link. Recarregue a página ou solicite um novo link.';
         showState(stateInvalid);
       }
     }
@@ -640,16 +627,24 @@
       btnSubmitReset.textContent = 'Salvando...';
 
       try {
-        await confirmPasswordReset(firebaseAuth, oobCode, nextPassword);
-        showState(stateSuccess);
-      } catch (err) {
-        const code = String(err?.code || '');
-        if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
-          invalidReasonText.textContent = translateResetError(err);
-          showState(stateInvalid);
+        const result = await callResetApi({
+          action: 'confirm',
+          oobCode,
+          newPassword: nextPassword
+        });
+        if (!result.ok) {
+          const code = String(result.data?.code || '');
+          if (code === 'EXPIRED_OOB_CODE' || code === 'INVALID_OOB_CODE') {
+            invalidReasonText.textContent = result.data?.error || 'Este link expirou. Solicite um novo link abaixo.';
+            showState(stateInvalid);
+            return;
+          }
+          showFormError(result.data?.error || 'Não foi possível atualizar sua senha agora. Tente novamente.');
           return;
         }
-        showFormError(translateResetError(err));
+        showState(stateSuccess);
+      } catch (_) {
+        showFormError('Falha de conexão. Verifique sua internet e tente novamente.');
       } finally {
         btnSubmitReset.disabled = false;
         btnSubmitReset.innerHTML = originalLabel;
@@ -671,18 +666,14 @@
       btnResendLink.textContent = 'Enviando...';
 
       try {
-        const res = await fetch('/api/reset-password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data?.success) {
+        const result = await callResetApi({ email });
+        if (!result.ok) {
           resendAlert.classList.add('reset-alert-error', 'is-visible');
-          resendAlertText.textContent = data?.error || 'Não foi possível enviar o link agora. Tente novamente.';
+          resendAlertText.textContent = result.data?.error || 'Não foi possível enviar o link agora. Tente novamente.';
         } else {
           resendAlert.classList.add('reset-alert-success', 'is-visible');
-          resendAlertText.textContent = data.message || 'Enviamos um novo link de redefinição. Verifique sua caixa de entrada.';
+          resendAlertText.textContent =
+            result.data?.message || 'Enviamos um novo link de redefinição. Verifique sua caixa de entrada.';
         }
       } catch (_) {
         resendAlert.classList.add('reset-alert-error', 'is-visible');

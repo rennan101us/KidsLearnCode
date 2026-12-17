@@ -96,6 +96,108 @@ export async function processPasswordResetRequest(
   };
 }
 
+function translateIdentityToolkitError(code = '') {
+  const clean = String(code || '').toUpperCase();
+  if (clean.includes('EXPIRED_OOB_CODE')) {
+    return { status: 400, code: 'EXPIRED_OOB_CODE', error: 'Este link de redefinição já expirou. Solicite um novo link abaixo.' };
+  }
+  if (clean.includes('INVALID_OOB_CODE')) {
+    return { status: 400, code: 'INVALID_OOB_CODE', error: 'Este link já foi usado ou é inválido. Solicite um novo link abaixo.' };
+  }
+  if (clean.includes('WEAK_PASSWORD')) {
+    return { status: 400, code: 'WEAK_PASSWORD', error: 'A senha escolhida é muito fraca. Use pelo menos 6 caracteres.' };
+  }
+  if (clean.includes('USER_DISABLED')) {
+    return { status: 403, code: 'USER_DISABLED', error: 'Esta conta está desativada. Entre em contato com o suporte.' };
+  }
+  if (clean.includes('EMAIL_NOT_FOUND')) {
+    return { status: 404, code: 'EMAIL_NOT_FOUND', error: 'Conta não encontrada para este link de redefinição.' };
+  }
+  return { status: 500, code: clean || 'UNKNOWN', error: 'Não foi possível concluir a redefinição agora. Tente novamente ou solicite um novo link.' };
+}
+
+/**
+ * Valida (`action: 'verify'`) ou confirma (`action: 'confirm'`) o código oobCode no backend,
+ * enviando o Referer autorizado (https://takuna.com.br/) para evitar 403 em navegadores/VPNs
+ * que omitem Referer ou acessam via domínios alternativos.
+ */
+export async function processPasswordResetAction(
+  { action, oobCode, newPassword = '', origin = '' },
+  {
+    apiKey = (process.env.FIREBASE_API_KEY || '').trim(),
+    fetchImpl = fetch
+  } = {}
+) {
+  const cleanAction = String(action || '').trim().toLowerCase();
+  const cleanCode = String(oobCode || '').trim();
+  if (!cleanCode) {
+    return {
+      ok: false,
+      status: 400,
+      code: 'INVALID_OOB_CODE',
+      error: 'Nenhum código de redefinição foi informado. Solicite um novo link.'
+    };
+  }
+
+  if (cleanAction === 'confirm') {
+    const pwd = String(newPassword || '');
+    if (pwd.length < 6) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'WEAK_PASSWORD',
+        error: 'A nova senha precisa ter pelo menos 6 caracteres.'
+      };
+    }
+  } else if (cleanAction !== 'verify') {
+    return { ok: false, status: 400, code: 'INVALID_ACTION', error: 'Ação inválida.' };
+  }
+
+  if (!apiKey) {
+    return {
+      ok: false,
+      status: 500,
+      code: 'CONFIG_ERROR',
+      error: 'Configuração de autenticação indisponível no servidor.'
+    };
+  }
+
+  const appOrigin = String(origin || process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
+  const payload = cleanAction === 'confirm'
+    ? { oobCode: cleanCode, newPassword: String(newPassword) }
+    : { oobCode: cleanCode };
+
+  const resp = await fetchImpl(
+    `https://identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Referer: `${appOrigin}/`
+      },
+      body: JSON.stringify(payload)
+    }
+  );
+
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const rawCode = data?.error?.message || '';
+    const translated = translateIdentityToolkitError(rawCode);
+    return {
+      ok: false,
+      status: translated.status,
+      code: translated.code,
+      error: translated.error
+    };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    email: String(data?.email || '')
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'no-store');
@@ -106,7 +208,7 @@ export default async function handler(req, res) {
   }
 
   const clientIp = getClientIp(req);
-  const ipRl = checkRateLimit(`reset-password:ip:${clientIp}`, { max: 10, windowMs: 10 * 60_000 });
+  const ipRl = checkRateLimit(`reset-password:ip:${clientIp}`, { max: 15, windowMs: 10 * 60_000 });
   if (!ipRl.allowed) {
     res.status(429).json({
       success: false,
@@ -116,6 +218,38 @@ export default async function handler(req, res) {
   }
 
   const body = normalizeBody(req);
+  const action = String(body.action || '').trim().toLowerCase();
+  const appOrigin = process.env.APP_URL || 'https://takuna.com.br';
+
+  if (action === 'verify' || action === 'confirm') {
+    try {
+      const result = await processPasswordResetAction({
+        action,
+        oobCode: body.oobCode,
+        newPassword: body.newPassword,
+        origin: appOrigin
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({
+          success: false,
+          code: result.code,
+          error: result.error
+        });
+        return;
+      }
+      res.status(200).json({
+        success: true,
+        email: result.email
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        error: err?.message || 'Erro interno ao processar redefinição de senha.'
+      });
+    }
+    return;
+  }
+
   const cleanEmail = String(body.email || '').trim().toLowerCase();
   if (cleanEmail) {
     const emailRl = checkRateLimit(`reset-password:email:${cleanEmail}`, { max: 3, windowMs: 10 * 60_000 });
@@ -131,7 +265,7 @@ export default async function handler(req, res) {
   try {
     const result = await processPasswordResetRequest({
       email: cleanEmail,
-      origin: process.env.APP_URL || 'https://takuna.com.br'
+      origin: appOrigin
     });
 
     if (!result.ok) {

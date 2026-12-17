@@ -36,6 +36,7 @@ import verifyCaptchaHandler, {
 } from '../api/verify-captcha.js';
 import resetPasswordHandler, {
   processPasswordResetRequest,
+  processPasswordResetAction,
 } from '../api/reset-password.js';
 
 function createMockRes() {
@@ -774,6 +775,49 @@ test('/api/reset-password enforces POST, validates email, preserves anti-enumera
   assert.equal(capturedSend.to, 'player@example.com');
   assert.equal(capturedSend.type, 'password_reset');
   assert.equal(capturedSend.payload.resetUrl, 'https://takuna.com.br/redefinir-senha?oobCode=abc123');
+
+  // Server-side verify & confirm pass authorized Referer and handle errors
+  let capturedReq = null;
+  const verified = await processPasswordResetAction(
+    { action: 'verify', oobCode: 'abc123', origin: 'https://takuna.com.br' },
+    {
+      apiKey: 'AIzaTestKey',
+      fetchImpl: async (url, init) => {
+        capturedReq = { url, init };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ email: 'player@example.com' })
+        };
+      }
+    }
+  );
+  assert.equal(verified.ok, true);
+  assert.equal(verified.email, 'player@example.com');
+  assert.equal(capturedReq.init.headers.Referer, 'https://takuna.com.br/');
+
+  const weakPwd = await processPasswordResetAction(
+    { action: 'confirm', oobCode: 'abc123', newPassword: '123' },
+    { apiKey: 'AIzaTestKey' }
+  );
+  assert.equal(weakPwd.ok, false);
+  assert.equal(weakPwd.status, 400);
+  assert.equal(weakPwd.code, 'WEAK_PASSWORD');
+
+  const expired = await processPasswordResetAction(
+    { action: 'confirm', oobCode: 'old', newPassword: 'newpassword123' },
+    {
+      apiKey: 'AIzaTestKey',
+      fetchImpl: async () => ({
+        ok: false,
+        status: 400,
+        json: async () => ({ error: { message: 'EXPIRED_OOB_CODE' } })
+      })
+    }
+  );
+  assert.equal(expired.ok, false);
+  assert.equal(expired.status, 400);
+  assert.equal(expired.code, 'EXPIRED_OOB_CODE');
 });
 
 test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API and rejects inactive/exhausted', async () => {
