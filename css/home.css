@@ -288,7 +288,7 @@ a, button, summary, [role="tab"] {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: clamp(72px, 12vh, 140px) 0 calc(clamp(118px, 16vh, 185px) - 5px);
+  padding: clamp(72px, 12vh, 140px) 0 max(calc(clamp(118px, 16vh, 185px) - 5px), calc(56.25vw + var(--home-wave-height, 64px) * 0.6 - (100svh - var(--home-header-height, 77px)) + 36px));
 }
 
 .hero-bg-media {
