@@ -4,7 +4,7 @@ export function playPrologue(options) {
     ...options,
     title: 'Prólogo de Takuna',
     file: 'takuna-v19',
-    captions: 'takuna-v19-pt-BR.vtt?rev=2',
+    captions: 'takuna-v19-pt-BR.vtt?rev=3',
     loading: 'Carregando aventura…',
     resumeLabel: 'Continuar introdução'
   });
@@ -15,8 +15,8 @@ export function playKrekaEpilogue(options) {
     ...options,
     title: 'Epílogo de Takuna',
     file: 'takuna-epilogue',
-    revision: '?rev=45',
-    captions: 'takuna-epilogue-pt-BR.vtt?rev=45',
+    revision: '?rev=46',
+    captions: 'takuna-epilogue-pt-BR.vtt?rev=46',
     loading: 'Carregando o epílogo…',
     resumeLabel: 'Continuar epílogo'
   });
