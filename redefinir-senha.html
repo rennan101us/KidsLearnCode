@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redefinir Senha — Takuna | Ilha Lua</title>
+  <meta name="description" content="Crie uma nova senha para sua conta Takuna (Ilha Lua)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --animal-font: 'Nunito', 'Outfit', sans-serif;
+      --animal-primary: #19c8b9;
+      --animal-primary-hover: #3dd4c6;
+      --animal-primary-dark: #0f8e83;
+      --animal-primary-bg: #e6f9f6;
+      --animal-accent-yellow: #ffcc00;
+      --animal-accent-wood: #7a583e;
+      --animal-accent-wood-dark: #5c3c26;
+      --animal-accent-orange: #ea580c;
+      --animal-text: #794f27;
+      --animal-text-body: #725d42;
+      --animal-text-muted: #8a7b66;
+      --animal-bg: #f8f8f0;
+      --animal-bg-card: #fdfbf7;
+      --animal-bg-content: #f7f3df;
+      --animal-border: #c4b89e;
+      --animal-border-wood: #7a583e;
+      --animal-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--animal-font);
+      color: var(--animal-text-body);
+      background-color: var(--animal-bg);
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(25, 200, 185, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 84%, rgba(245, 158, 11, 0.12), transparent 45%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .reset-shell {
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .reset-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--animal-text);
+      font-weight: 900;
+      font-size: 1.1rem;
+      margin-bottom: 18px;
+      padding: 8px 16px 8px 10px;
+      border-radius: 50px;
+      background: var(--animal-bg-card);
+      border: 2px solid var(--animal-border);
+      box-shadow: 0 3px 0 0 #d9cfb8;
+      transition: transform 0.18s var(--animal-ease);
+    }
+
+    .reset-brand:hover {
+      transform: translateY(-1px);
+    }
+
+    .reset-brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--animal-primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 0 var(--animal-primary-dark);
+    }
+
+    .reset-card {
+      background: var(--animal-bg-card);
+      border: 3px solid var(--animal-border-wood);
+      border-radius: 24px;
+      box-shadow: 0 10px 0 0 rgba(122, 88, 62, 0.14), 0 18px 36px rgba(80, 55, 30, 0.14);
+      overflow: hidden;
+    }
+
+    .reset-banner {
+      background: var(--animal-primary-bg);
+      border-bottom: 2px solid #bdece6;
+      padding: 24px 26px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .reset-banner-icon {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--animal-primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 0 var(--animal-primary-dark);
+    }
+
+    .reset-banner h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--animal-text);
+      line-height: 1.2;
+    }
+
+    .reset-banner p {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--animal-text-muted);
+    }
+
+    .reset-body {
+      padding: 24px 26px 28px;
+    }
+
+    .reset-account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--animal-bg-content);
+      border: 2px solid var(--animal-border);
+      border-radius: 50px;
+      padding: 7px 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--animal-text);
+      margin-bottom: 18px;
+      max-width: 100%;
+      word-break: break-all;
+    }
+
+    .reset-field {
+      margin-bottom: 16px;
+    }
+
+    .reset-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--animal-text);
+      margin-bottom: 6px;
+    }
+
+    .reset-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .reset-input {
+      width: 100%;
+      font-family: var(--animal-font);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--animal-text);
+      background: #ffffff;
+      border: 2px solid var(--animal-border);
+      border-radius: 50px;
+      padding: 12px 46px 12px 18px;
+      outline: none;
+      transition: border-color 0.2s var(--animal-ease), box-shadow 0.2s var(--animal-ease);
+    }
+
+    .reset-input:focus {
+      border-color: var(--animal-accent-yellow);
+      box-shadow: 0 0 0 4px rgba(255, 204, 0, 0.28);
+    }
+
+    .reset-toggle-eye {
+      position: absolute;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--animal-text-muted);
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s var(--animal-ease), background-color 0.15s var(--animal-ease);
+    }
+
+    .reset-toggle-eye:hover {
+      color: var(--animal-text);
+      background: var(--animal-bg-content);
+    }
+
+    .reset-hint {
+      margin: 6px 0 0;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--animal-text-muted);
+    }
+
+    .reset-btn {
+      width: 100%;
+      font-family: var(--animal-font);
+      font-size: 1rem;
+      font-weight: 900;
+      border: none;
+      border-radius: 50px;
+      padding: 13px 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: transform 0.15s var(--animal-ease), box-shadow 0.15s var(--animal-ease), background-color 0.15s var(--animal-ease);
+    }
+
+    .reset-btn-primary {
+      background: var(--animal-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 0 0 var(--animal-primary-dark);
+    }
+
+    .reset-btn-primary:hover:not(:disabled) {
+      background: var(--animal-primary-hover);
+    }
+
+    .reset-btn-primary:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 var(--animal-primary-dark);
+    }
+
+    .reset-btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .reset-btn-wood {
+      background: var(--animal-accent-wood);
+      color: #ffffff;
+      box-shadow: 0 4px 0 0 var(--animal-accent-wood-dark);
+    }
+
+    .reset-btn-wood:hover:not(:disabled) {
+      background: #8c6649;
+    }
+
+    .reset-btn-wood:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 var(--animal-accent-wood-dark);
+    }
+
+    .reset-alert {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .reset-alert.is-visible {
+      display: flex;
+    }
+
+    .reset-alert-error {
+      background: #fff1ed;
+      border: 2px solid #f5b4a2;
+      color: #b43417;
+    }
+
+    .reset-alert-success {
+      background: var(--animal-primary-bg);
+      border: 2px solid #7fe0d6;
+      color: #0b6e66;
+    }
+
+    .reset-state {
+      display: none;
+    }
+
+    .reset-state.is-active {
+      display: block;
+    }
+
+    .reset-loading {
+      text-align: center;
+      padding: 20px 8px;
+      color: var(--animal-text-muted);
+      font-weight: 800;
+    }
+
+    .reset-spinner {
+      width: 36px;
+      height: 36px;
+      margin: 0 auto 12px;
+      border: 4px solid #e5dec9;
+      border-top-color: var(--animal-primary);
+      border-radius: 50%;
+      animation: resetSpin 0.8s linear infinite;
+    }
+
+    @keyframes resetSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .reset-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .reset-footer-link {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      color: var(--animal-text-muted);
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .reset-footer-link:hover {
+      color: var(--animal-text);
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="reset-shell">
+    <a href="/" class="reset-brand">
+      <span class="reset-brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+      </span>
+      <span>Takuna — Ilha Lua</span>
+    </a>
+
+    <main class="reset-card">
+      <div class="reset-banner">
+        <div class="reset-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Redefinir Senha</h1>
+          <p>Crie uma nova senha segura para voltar a jogar</p>
+        </div>
+      </div>
+
+      <div class="reset-body">
+        <!-- Estado 1: Validando link -->
+        <section id="state-loading" class="reset-state is-active">
+          <div class="reset-loading">
+            <div class="reset-spinner" aria-hidden="true"></div>
+            <div>Verificando seu link de redefinição...</div>
+          </div>
+        </section>
+
+        <!-- Estado 2: Formulário de nova senha -->
+        <section id="state-form" class="reset-state">
+          <div id="form-alert" class="reset-alert reset-alert-error" role="alert">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span id="form-alert-text"></span>
+          </div>
+
+          <div class="reset-account-pill" id="account-email-pill">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span id="account-email-text"></span>
+          </div>
+
+          <form id="reset-password-form" novalidate>
+            <div class="reset-field">
+              <label for="new-password" class="reset-label">Nova senha</label>
+              <div class="reset-input-wrap">
+                <input
+                  id="new-password"
+                  type="password"
+                  class="reset-input"
+                  placeholder="Digite sua nova senha"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button type="button" class="reset-toggle-eye" data-target="new-password" aria-label="Mostrar ou ocultar nova senha">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+              <p class="reset-hint">Use pelo menos 6 caracteres.</p>
+            </div>
+
+            <div class="reset-field">
+              <label for="confirm-password" class="reset-label">Confirmar nova senha</label>
+              <div class="reset-input-wrap">
+                <input
+                  id="confirm-password"
+                  type="password"
+                  class="reset-input"
+                  placeholder="Repita sua nova senha"
+                  autocomplete="new-password"
+                  minlength="6"
+                  required
+                />
+                <button type="button" class="reset-toggle-eye" data-target="confirm-password" aria-label="Mostrar ou ocultar confirmação de senha">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-submit-reset" class="reset-btn reset-btn-primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Salvar Nova Senha</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- Estado 3: Sucesso -->
+        <section id="state-success" class="reset-state">
+          <div class="reset-alert reset-alert-success is-visible" role="status">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <div>
+              <strong>Senha atualizada com sucesso!</strong><br />
+              Você já pode entrar na Ilha Lua usando sua nova senha.
+            </div>
+          </div>
+
+          <div class="reset-actions-stack">
+            <a href="/play.html" class="reset-btn reset-btn-primary">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Entrar no Jogo</span>
+            </a>
+            <a href="/parent-portal.html" class="reset-btn reset-btn-wood">
+              <span>Ir para o Portal dos Pais</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Estado 4: Link inválido ou expirado (+ reenvio) -->
+        <section id="state-invalid" class="reset-state">
+          <div class="reset-alert reset-alert-error is-visible" role="alert">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <div id="invalid-reason-text">
+              Este link de redefinição é inválido ou já expirou. Solicite um novo link abaixo.
+            </div>
+          </div>
+
+          <div id="resend-alert" class="reset-alert reset-alert-success" role="status">
+            <span id="resend-alert-text"></span>
+          </div>
+
+          <form id="resend-link-form" novalidate>
+            <div class="reset-field">
+              <label for="resend-email" class="reset-label">Seu e-mail cadastrado</label>
+              <input
+                id="resend-email"
+                type="email"
+                class="reset-input"
+                placeholder="nome@exemplo.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+            <button type="submit" id="btn-resend-link" class="reset-btn reset-btn-primary">
+              <span>Enviar Novo Link de Redefinição</span>
+            </button>
+          </form>
+
+          <a href="/play.html" class="reset-footer-link">Voltar para a tela de login</a>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import {
+      firebaseAuth,
+      verifyPasswordResetCode,
+      confirmPasswordReset
+    } from './src/config/firebase.js';
+
+    const stateLoading = document.getElementById('state-loading');
+    const stateForm = document.getElementById('state-form');
+    const stateSuccess = document.getElementById('state-success');
+    const stateInvalid = document.getElementById('state-invalid');
+    const accountEmailText = document.getElementById('account-email-text');
+    const formAlert = document.getElementById('form-alert');
+    const formAlertText = document.getElementById('form-alert-text');
+    const invalidReasonText = document.getElementById('invalid-reason-text');
+    const resetForm = document.getElementById('reset-password-form');
+    const newPasswordInput = document.getElementById('new-password');
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const btnSubmitReset = document.getElementById('btn-submit-reset');
+    const resendForm = document.getElementById('resend-link-form');
+    const resendEmailInput = document.getElementById('resend-email');
+    const btnResendLink = document.getElementById('btn-resend-link');
+    const resendAlert = document.getElementById('resend-alert');
+    const resendAlertText = document.getElementById('resend-alert-text');
+
+    function showState(target) {
+      [stateLoading, stateForm, stateSuccess, stateInvalid].forEach((el) => {
+        el.classList.toggle('is-active', el === target);
+      });
+    }
+
+    function showFormError(msg) {
+      formAlertText.textContent = msg;
+      formAlert.classList.add('is-visible');
+    }
+
+    function clearFormError() {
+      formAlert.classList.remove('is-visible');
+      formAlertText.textContent = '';
+    }
+
+    function translateResetError(err) {
+      const code = String(err?.code || '');
+      if (code === 'auth/expired-action-code') {
+        return 'Este link de redefinição já expirou. Solicite um novo link abaixo.';
+      }
+      if (code === 'auth/invalid-action-code') {
+        return 'Este link já foi usado ou é inválido. Solicite um novo link abaixo.';
+      }
+      if (code === 'auth/weak-password') {
+        return 'A senha escolhida é muito fraca. Use pelo menos 6 caracteres.';
+      }
+      if (code === 'auth/user-disabled') {
+        return 'Esta conta está desativada. Entre em contato com o suporte.';
+      }
+      if (code === 'auth/user-not-found') {
+        return 'Conta não encontrada para este link de redefinição.';
+      }
+      if (code === 'auth/network-request-failed') {
+        return 'Falha de conexão. Verifique sua internet e tente novamente.';
+      }
+      return 'Não foi possível concluir a redefinição agora. Tente novamente ou solicite um novo link.';
+    }
+
+    document.querySelectorAll('.reset-toggle-eye').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-target');
+        const input = document.getElementById(targetId);
+        if (!input) return;
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const oobCode = (params.get('oobCode') || '').trim();
+
+    async function init() {
+      if (!oobCode) {
+        invalidReasonText.textContent = 'Nenhum código de redefinição foi encontrado na URL. Solicite um novo link abaixo.';
+        showState(stateInvalid);
+        return;
+      }
+
+      try {
+        const email = await verifyPasswordResetCode(firebaseAuth, oobCode);
+        accountEmailText.textContent = email;
+        showState(stateForm);
+        newPasswordInput.focus();
+      } catch (err) {
+        invalidReasonText.textContent = translateResetError(err);
+        showState(stateInvalid);
+      }
+    }
+
+    resetForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      clearFormError();
+
+      const nextPassword = newPasswordInput.value || '';
+      const confirmPassword = confirmPasswordInput.value || '';
+
+      if (nextPassword.length < 6) {
+        showFormError('A nova senha precisa ter pelo menos 6 caracteres.');
+        newPasswordInput.focus();
+        return;
+      }
+      if (nextPassword !== confirmPassword) {
+        showFormError('As duas senhas não conferem. Digite novamente.');
+        confirmPasswordInput.focus();
+        return;
+      }
+
+      btnSubmitReset.disabled = true;
+      const originalLabel = btnSubmitReset.innerHTML;
+      btnSubmitReset.textContent = 'Salvando...';
+
+      try {
+        await confirmPasswordReset(firebaseAuth, oobCode, nextPassword);
+        showState(stateSuccess);
+      } catch (err) {
+        const code = String(err?.code || '');
+        if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+          invalidReasonText.textContent = translateResetError(err);
+          showState(stateInvalid);
+          return;
+        }
+        showFormError(translateResetError(err));
+      } finally {
+        btnSubmitReset.disabled = false;
+        btnSubmitReset.innerHTML = originalLabel;
+      }
+    });
+
+    resendForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const email = String(resendEmailInput.value || '').trim().toLowerCase();
+      resendAlert.classList.remove('is-visible', 'reset-alert-error', 'reset-alert-success');
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        resendAlert.classList.add('reset-alert-error', 'is-visible');
+        resendAlertText.textContent = 'Informe um e-mail válido.';
+        return;
+      }
+
+      btnResendLink.disabled = true;
+      btnResendLink.textContent = 'Enviando...';
+
+      try {
+        const res = await fetch('/api/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success) {
+          resendAlert.classList.add('reset-alert-error', 'is-visible');
+          resendAlertText.textContent = data?.error || 'Não foi possível enviar o link agora. Tente novamente.';
+        } else {
+          resendAlert.classList.add('reset-alert-success', 'is-visible');
+          resendAlertText.textContent = data.message || 'Enviamos um novo link de redefinição. Verifique sua caixa de entrada.';
+        }
+      } catch (_) {
+        resendAlert.classList.add('reset-alert-error', 'is-visible');
+        resendAlertText.textContent = 'Falha de conexão. Tente novamente em instantes.';
+      } finally {
+        btnResendLink.disabled = false;
+        btnResendLink.textContent = 'Enviar Novo Link de Redefinição';
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

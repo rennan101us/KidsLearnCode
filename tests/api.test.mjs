@@ -753,7 +753,7 @@ test('/api/reset-password enforces POST, validates email, preserves anti-enumera
   assert.equal(unknown.sent, false);
   assert.equal(emailSentCount, 0);
 
-  // Existing email -> sends password_reset via Resend with oobLink
+  // Existing email -> sends password_reset via Resend with branded /redefinir-senha?oobCode=... URL
   let capturedSend = null;
   const known = await processPasswordResetRequest(
     { email: 'Player@Example.com', origin: 'https://takuna.com.br' },
@@ -773,7 +773,7 @@ test('/api/reset-password enforces POST, validates email, preserves anti-enumera
   assert.equal(known.sent, true);
   assert.equal(capturedSend.to, 'player@example.com');
   assert.equal(capturedSend.type, 'password_reset');
-  assert.match(capturedSend.payload.resetUrl, /mode=resetPassword&oobCode=abc123/);
+  assert.equal(capturedSend.payload.resetUrl, 'https://takuna.com.br/redefinir-senha?oobCode=abc123');
 });
 
 test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API and rejects inactive/exhausted', async () => {

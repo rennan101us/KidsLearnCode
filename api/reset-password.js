@@ -58,11 +58,23 @@ export async function processPasswordResetRequest(
     };
   }
 
+  // Redireciona o fluxo para a página própria do Takuna (/redefinir-senha?oobCode=...)
+  // para evitar o erro 403 PERMISSION_DENIED em kidslearncode-f3a53.firebaseapp.com/__/auth/action
+  // causado pela restrição de HTTP Referrer da API Key do Firebase.
+  let resetUrl = oobLink;
+  try {
+    const parsedOob = new URL(oobLink);
+    const oobCode = parsedOob.searchParams.get('oobCode');
+    if (oobCode) {
+      resetUrl = `${appOrigin}/redefinir-senha?oobCode=${encodeURIComponent(oobCode)}`;
+    }
+  } catch (_) {}
+
   const sendRes = await sendEmailImpl({
     to: cleanEmail,
     type: 'password_reset',
     payload: {
-      resetUrl: oobLink,
+      resetUrl,
       origin: appOrigin
     }
   });

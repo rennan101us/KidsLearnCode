@@ -30,6 +30,8 @@
     { "source": "/play/", "destination": "/play.html" },
     { "source": "/privacidade", "destination": "/privacidade.html" },
     { "source": "/termos", "destination": "/termos.html" },
-    { "source": "/reembolso", "destination": "/reembolso.html" }
+    { "source": "/reembolso", "destination": "/reembolso.html" },
+    { "source": "/redefinir-senha", "destination": "/redefinir-senha.html" },
+    { "source": "/redefinir-senha/", "destination": "/redefinir-senha.html" }
   ]
 }
