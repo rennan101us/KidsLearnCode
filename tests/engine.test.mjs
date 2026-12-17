@@ -447,7 +447,7 @@ test('StoryNarrativeScript: all campaign beats, reactive greetings, side quest s
   assert.equal(getReactiveMasterGreeting('npc_monkey_builder', story), null);
   story.grantCrystal('crystal_code_ice');
   const midGreeting = getReactiveMasterGreeting('npc_monkey_builder', story);
-  assert.ok(midGreeting && midGreeting.includes('1/4'));
+  assert.ok(midGreeting && midGreeting.includes('outras ilhas'));
 
   story.grantCrystal('crystal_code_magma');
   story.grantCrystal('crystal_code_thunder');

@@ -3211,6 +3211,7 @@ class RPGApplication {
           playerXP: this.blocklySystem.playerXP,
           playerGold: this.blocklySystem.playerGold
         },
+        luaPuzzles: this.luaPuzzleManager ? this.luaPuzzleManager.exportState() : null,
         indoorMaps: this.indoorSceneManager ? this.indoorSceneManager.exportSavedIndoors() : {},
         placedObjects: this.extractPlayerPlacedObjects ? this.extractPlayerPlacedObjects(mapData) : [],
         unlockedFeatures: this.featureUnlockManager ? this.featureUnlockManager.exportState() : [],
@@ -3398,11 +3399,12 @@ class RPGApplication {
 
   async loadGameFromStorage() {
     try {
+      const LOAD_TIMEOUT = Symbol('LOAD_TIMEOUT');
       const withLoadTimeout = (promise, ms, label) => Promise.race([
         promise,
         new Promise((resolve) => setTimeout(() => {
           console.warn(`[WorldSync] ${label} excedeu ${ms}ms — usando fallback local.`);
-          resolve(null);
+          resolve(LOAD_TIMEOUT);
         }, ms))
       ]);
       const urlParams = new URLSearchParams(window.location.search);
@@ -3410,7 +3412,11 @@ class RPGApplication {
       if (forceUrlReset) {
         try {
           const uidForReset = this.supabaseClient?.user?.id || '';
-          if (uidForReset) localStorage.removeItem(`kidslearn_onboarding_done_${uidForReset}`);
+          if (uidForReset) {
+            localStorage.removeItem(`kidslearn_onboarding_done_${uidForReset}`);
+            localStorage.removeItem(`kidslearncode_solved_lua_puzzles_v1_${uidForReset}`);
+            localStorage.removeItem(`kidslearncode_lua_puzzle_stars_v1_${uidForReset}`);
+          }
           localStorage.removeItem('kidslearncode_tutorial_completed');
           localStorage.removeItem('kidslearncode_coding_tour_done');
           localStorage.removeItem('kidslearn_custom_avatar');
@@ -3423,9 +3429,10 @@ class RPGApplication {
         } catch (_) {}
       }
 
-      let data = forceUrlReset
+      const rawLocalData = forceUrlReset
         ? null
         : await withLoadTimeout(this.storageManager.loadGame().catch(() => null), 4000, 'storageManager.loadGame');
+      let data = rawLocalData === LOAD_TIMEOUT ? null : rawLocalData;
 
       // Busca o mapa oficial empacotado via Vercel CDN (reaproveitando cache HTTP) em paralelo com o save do jogador
       let defaultMap = null;
@@ -3444,12 +3451,15 @@ class RPGApplication {
           defaultMapPromise
         ]);
 
-        const cloudLoadOk = cloudDataResult.status === 'fulfilled';
+        const cloudTimedOut = cloudDataResult.status === 'fulfilled' && cloudDataResult.value === LOAD_TIMEOUT;
+        const cloudLoadOk = cloudDataResult.status === 'fulfilled' && !cloudTimedOut;
         const cloudData = cloudLoadOk ? cloudDataResult.value : null;
         defaultMap = defaultMapResult.status === 'fulfilled' ? defaultMapResult.value : null;
 
         if (isUserLoggedIn && cloudLoadOk) {
           this._cloudSaveLoadedForUid = currentUid;
+        } else if (cloudTimedOut) {
+          console.warn('[WorldSync] Timeout ao carregar nuvem — bloqueando sobrescrita automática do Firestore nesta sessão.');
         }
 
         if (cloudData) {
@@ -3499,13 +3509,12 @@ class RPGApplication {
                 data.mapDiff = null;
                 data.placedObjects = [];
                 data.indoorMaps = {};
-                if (this.tutorialManager) this.tutorialManager.completed = false;
-                if (this.luaDragonPuzzleManager) {
-                  this.luaDragonPuzzleManager.solvedIds?.clear?.();
-                  this.luaDragonPuzzleManager.efficiencyStars?.clear?.();
+                if (this.tutorialManager) this.tutorialManager.isCompleted = false;
+                if (this.luaPuzzleManager) {
+                  this.luaPuzzleManager.importState({ solvedIds: [], efficiencyStars: [] });
                 }
-                if (this.storyProgressionManager) {
-                  this.storyProgressionManager.fromJSON?.({});
+                if (this.storyManager) {
+                  this.storyManager.importState?.({});
                 }
               }
             } else {
@@ -3523,6 +3532,7 @@ class RPGApplication {
               if (Array.isArray(cloudData.placedObjects)) data.placedObjects = cloudData.placedObjects;
               if (cloudData.indoorMaps && typeof cloudData.indoorMaps === 'object') data.indoorMaps = cloudData.indoorMaps;
               if (cloudData.storyProgress && typeof cloudData.storyProgress === 'object') data.storyProgress = cloudData.storyProgress;
+              if (cloudData.luaPuzzles && typeof cloudData.luaPuzzles === 'object') data.luaPuzzles = cloudData.luaPuzzles;
             }
           } else if (localSameUser && localTime > cloudTime) {
             // Progresso local no IndexedDB é mais recente que a nuvem: mantém o local e sinaliza pendência no botão Salvar
@@ -3570,7 +3580,7 @@ class RPGApplication {
             gold: 100,
             onboardingCompleted: false,
             tutorialCompleted: false,
-            clothingState: 'naked'
+            clothingState: 'intact'
           },
           inventory: { items: [], eggs: [] },
           dragons: { party: [], formation: [], activeDragonId: null },
@@ -3582,10 +3592,9 @@ class RPGApplication {
           savedAt: Date.now()
         };
         if (forceUrlReset) {
-          if (this.tutorialManager) this.tutorialManager.completed = false;
-          this.luaDragonPuzzleManager?.solvedIds?.clear?.();
-          this.luaDragonPuzzleManager?.efficiencyStars?.clear?.();
-          this.storyProgressionManager?.fromJSON?.({});
+          if (this.tutorialManager) this.tutorialManager.isCompleted = false;
+          this.luaPuzzleManager?.importState?.({ solvedIds: [], efficiencyStars: [] });
+          this.storyManager?.importState?.({});
         }
         shouldPersistCompact = true;
       } else if (data && defaultMap) {
@@ -3806,7 +3815,14 @@ class RPGApplication {
           }
         }
 
-        // 5b. Restaurar Interiores (Casa do Jogador)
+        // 5b. Restaurar Interiores (Casa do Jogador) e Puzzles Lua
+        if (this.luaPuzzleManager) {
+          if (data.luaPuzzles && typeof data.luaPuzzles === 'object') {
+            this.luaPuzzleManager.importState(data.luaPuzzles);
+          } else {
+            this.luaPuzzleManager.importState(null);
+          }
+        }
         if (data.indoorMaps && this.indoorSceneManager) {
           this.indoorSceneManager.importSavedIndoors(data.indoorMaps);
         }
@@ -5748,17 +5764,21 @@ class RPGApplication {
         const emailEl = document.getElementById('auth-email');
         if (parsed && typeof parsed.email === 'string') {
           if (emailEl) emailEl.value = parsed.email;
-          if (passwordInput && typeof parsed.password === 'string') passwordInput.value = parsed.password;
           if (rememberCheckbox) rememberCheckbox.checked = true;
+          // Migra registros antigos removendo senha do localStorage
+          if (parsed.password) {
+            const sanitized = btoa(unescape(encodeURIComponent(JSON.stringify({ email: parsed.email }))));
+            localStorage.setItem('kidslearncode_saved_login', sanitized);
+          }
         }
       } catch {
         if (rememberCheckbox) rememberCheckbox.checked = false;
       }
     };
-    const persistSavedLogin = (emailVal, passVal) => {
+    const persistSavedLogin = (emailVal) => {
       try {
-        if (rememberCheckbox?.checked) {
-          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email: emailVal, password: passVal }))));
+        if (rememberCheckbox?.checked && emailVal) {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email: emailVal }))));
           localStorage.setItem('kidslearncode_saved_login', encoded);
         } else {
           localStorage.removeItem('kidslearncode_saved_login');
@@ -5876,6 +5896,8 @@ class RPGApplication {
     const paymentPriceEl = document.getElementById('auth-payment-price');
     const btnPayPix = document.getElementById('btn-pay-pix');
     const labelPayPix = document.getElementById('label-pay-pix');
+    const btnVerifyPix = document.getElementById('btn-verify-pix');
+    const labelVerifyPix = document.getElementById('label-verify-pix');
     const btnPaymentSignout = document.getElementById('btn-payment-signout');
 
     let appliedCouponState = null;
@@ -6092,12 +6114,16 @@ class RPGApplication {
         if (typeof window !== 'undefined' && window.location.search.includes('payment=success')) {
           const urlParams = new URLSearchParams(window.location.search);
           const billingId = urlParams.get('billingId') || '';
-          const payCheck = await this.supabaseClient.markPaymentCompletedFromReturn(billingId);
+          let payCheck = await this.supabaseClient.markPaymentCompletedFromReturn(billingId);
+          if (!payCheck?.paid) {
+            await new Promise((r) => setTimeout(r, 2500));
+            payCheck = await this.supabaseClient.markPaymentCompletedFromReturn(billingId);
+          }
           window.history.replaceState({}, '', window.location.pathname);
           if (payCheck?.paid) {
             this.showToast('Pagamento confirmado! Bem-vindo à Ilha Lua!', 6000);
           } else {
-            this.showToast(payCheck?.error || 'Pagamento Pix em processamento. Assim que compensar, seu acesso será liberado.', 6000);
+            this.showToast(payCheck?.error || 'Pagamento Pix em processamento. Clique em "Já paguei — Verificar acesso" em alguns segundos.', 7000);
           }
         }
 
@@ -6636,6 +6662,31 @@ class RPGApplication {
           labelPayPix.innerText = appliedCouponState?.isFree ? 'Ativar Acesso Gratuito' : 'Pagar com Pix (AbacatePay)';
         }
         this.showToast(res.error || 'Não foi possível iniciar o pagamento Pix.');
+      }
+    });
+
+    btnVerifyPix?.addEventListener('click', async () => {
+      btnVerifyPix.disabled = true;
+      if (labelVerifyPix) labelVerifyPix.innerText = 'Verificando pagamento...';
+      try {
+        const payCheck = await this.supabaseClient.markPaymentCompletedFromReturn('');
+        if (payCheck?.paid) {
+          soundFX?.playPop(1.4);
+          this.showToast('Pagamento confirmado! Bem-vindo à Ilha Lua!', 6000);
+          if (paymentContainer) paymentContainer.style.display = 'none';
+          if (modal) modal.style.display = 'none';
+          this.mobileEnv?.updateLayoutState?.();
+          refreshAuthUI();
+          await this.loadGameFromStorage();
+          this.initPlaytimeController();
+          this.checkAndRunOnboardingOrTutorial(Boolean(this._justSignedUp));
+          this._justSignedUp = false;
+        } else {
+          this.showToast(payCheck?.error || 'Ainda não identificamos a compensação do Pix. Aguarde alguns segundos e tente novamente.', 5000);
+        }
+      } finally {
+        btnVerifyPix.disabled = false;
+        if (labelVerifyPix) labelVerifyPix.innerText = 'Já paguei — Verificar acesso';
       }
     });
 
@@ -9877,7 +9928,7 @@ class RPGApplication {
           soundFX.playPop(1.35);
           const info = CRYSTAL_SLOTS.find(s => s.id === cid);
           this.showToast(`${info?.name || 'Cristal'} encaixado no Altar da Lua!`, 3500);
-          this.saveProgress?.();
+          this.triggerAutoSave?.();
           renderCard();
           this.openBackpackModal?.('quests');
         }
@@ -10162,7 +10213,7 @@ class RPGApplication {
     if (dest.fare > 0) {
       this.blocklySystem.playerGold -= dest.fare;
       this.updateGlobalWalletPills?.();
-      this.saveProgress?.();
+      this.triggerAutoSave?.();
     }
     this.ferryVoyage = {
       active: true, boarding: true, elapsed: 0, dest, dock,
@@ -10936,7 +10987,7 @@ class RPGApplication {
             soundFX.playPop(1.3);
             this.showToast(res.message, 4000);
             this.updateGlobalWalletPills?.();
-            this.saveProgress?.();
+            this.triggerAutoSave?.();
             this.updateHouseExpansionHUD();
             renderBody();
           } else if (res?.reason) {
@@ -10977,7 +11028,7 @@ class RPGApplication {
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.updateHouseExpansionHUD?.();
           this.updateInventoryUI?.();
-          this.saveProgress?.();
+          this.triggerAutoSave?.();
         });
       }
       return;
@@ -12729,7 +12780,7 @@ class RPGApplication {
         }
         this.player.onboardingCompleted = false;
         this.player.tutorialCompleted = false;
-        if (this.tutorialManager) this.tutorialManager.completed = false;
+        if (this.tutorialManager) this.tutorialManager.isCompleted = false;
         this.tutorialManager?.hideTutorial?.();
 
         // Mantém a tela 100% escura (#000) durante o vídeo, escolha de nome, personalização e passaporte

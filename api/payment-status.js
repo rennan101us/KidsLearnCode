@@ -70,17 +70,18 @@ export default async function handler(req, res) {
         const getData = await getRes.json().catch(() => ({}));
         const candidate = getData?.data || getData;
         const candidateStatus = String(candidate?.status || '').toUpperCase();
-        const ownsCheckout =
-          !candidate?.metadata?.uid ||
-          candidate.metadata.uid === uid ||
-          (userEmail && String(candidate?.metadata?.email || '').toLowerCase() === userEmail);
+        const ownsCheckout = Boolean(
+          (candidate?.metadata?.uid && candidate.metadata.uid === uid) ||
+          (userEmail && String(candidate?.metadata?.email || '').toLowerCase() === userEmail) ||
+          (userEmail && String(candidate?.customer?.email || '').toLowerCase() === userEmail)
+        );
         if (candidateStatus === 'PAID' && ownsCheckout) {
           matched = candidate;
         }
       }
     }
 
-    // 2. Fallback: lista os últimos checkouts pagos na API v2
+    // 2. Fallback: lista os últimos checkouts pagos na API v2 (sempre exigindo propriedade do usuário autenticado)
     if (!matched) {
       const listRes = await fetch(
         'https://api.abacatepay.com/v2/checkouts/list?status=PAID&limit=50',
@@ -94,11 +95,14 @@ export default async function handler(req, res) {
       matched = checkouts.find((c) => {
         const status = String(c?.status || '').toUpperCase();
         if (status !== 'PAID') return false;
+        const owns = Boolean(
+          (c?.metadata?.uid && c.metadata.uid === uid) ||
+          (userEmail && String(c?.metadata?.email || '').toLowerCase() === userEmail) ||
+          (userEmail && String(c?.customer?.email || '').toLowerCase() === userEmail)
+        );
+        if (!owns) return false;
         if (cleanBillingId && c?.id === cleanBillingId) return true;
-        if (c?.metadata?.uid === uid) return true;
-        if (userEmail && String(c?.metadata?.email || '').toLowerCase() === userEmail) return true;
-        if (userEmail && String(c?.customer?.email || '').toLowerCase() === userEmail) return true;
-        return false;
+        return true;
       }) || null;
     }
 

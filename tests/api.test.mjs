@@ -328,10 +328,10 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
         headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
       });
     }
-    if (String(url).includes('api.abacatepay.com/v1/billing/create')) {
+    if (String(url).includes('api.abacatepay.com/v2/checkouts/create')) {
       capturedAbacateBody = JSON.parse(init.body);
       return new Response(
-        JSON.stringify({ data: { id: 'bill_123', url: 'https://abacatepay.com/pay/bill_123' } }),
+        JSON.stringify({ data: { id: 'chk_123', url: 'https://abacatepay.com/pay/chk_123' } }),
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
@@ -353,11 +353,13 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
     );
     assert.equal(resFamilyErr.statusCode, 400);
 
-    // Valid individual checkout with 50% coupon and malicious returnUrl
+    // Valid individual checkout with 50% coupon and malicious returnUrl (AbacatePay v2)
     await withEnv(
       {
         PROMO_COUPONS: '{"KIDS50":50}',
         ABACATEPAY_API_KEY: 'test_api_key',
+        ABACATEPAY_PRODUCT_ID_INDIVIDUAL: 'prod_ind_123',
+        ABACATEPAY_CHECKOUT_COUPONS: '',
         ABACATEPAY_PRICE_CENTS: '2990',
       },
       async () => {
@@ -377,10 +379,11 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
         );
         assert.equal(resOk.statusCode, 200);
         assert.equal(resOk.body.success, true);
-        assert.equal(resOk.body.billingId, 'bill_123');
+        assert.equal(resOk.body.billingId, 'chk_123');
         assert.equal(resOk.body.amountCents, 1495);
         assert.equal(capturedAbacateBody.returnUrl, 'https://takuna.com.br/play');
-        assert.equal(capturedAbacateBody.products[0].price, 1495);
+        assert.equal(capturedAbacateBody.items[0].id, 'prod_ind_123');
+        assert.deepEqual(capturedAbacateBody.coupons, ['KIDS50']);
       }
     );
   } finally {
@@ -444,17 +447,41 @@ test('payment-status: enforces method, auth, and returns PENDING when unpaid', a
         headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
       });
     }
-    if (String(url).includes('api.abacatepay.com/v1/billing/list')) {
-      return new Response(JSON.stringify({ data: [{ id: 'bill_pending', status: 'PENDING' }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      });
+    if (String(url).includes('api.abacatepay.com/v2/checkouts/get')) {
+      const idParam = new URL(String(url)).searchParams.get('id');
+      if (idParam === 'bill_other_user') {
+        return new Response(
+          JSON.stringify({
+            data: {
+              id: 'bill_other_user',
+              status: 'PAID',
+              metadata: { uid: 'victim_uid', email: 'victim@example.com' }
+            }
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({ data: { id: 'bill_pending', status: 'PENDING', metadata: { uid: 'uid_status_1' } } }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
+    }
+    if (String(url).includes('api.abacatepay.com/v2/checkouts/list')) {
+      return new Response(
+        JSON.stringify({
+          data: [
+            { id: 'bill_other_user', status: 'PAID', metadata: { uid: 'victim_uid', email: 'victim@example.com' } },
+            { id: 'bill_pending', status: 'PENDING', metadata: { uid: 'uid_status_1' } }
+          ]
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } }
+      );
     }
     throw new Error(`Unexpected fetch: ${url}`);
   };
 
   try {
-    const token = signTestFirebaseJwt({ sub: 'uid_status_1' });
+    const token = signTestFirebaseJwt({ sub: 'uid_status_1', email: 'attacker@example.com' });
     await withEnv({ ABACATEPAY_API_KEY: 'test_api_key' }, async () => {
       const resPending = createMockRes();
       await paymentStatusHandler(
@@ -468,6 +495,19 @@ test('payment-status: enforces method, auth, and returns PENDING when unpaid', a
       assert.equal(resPending.statusCode, 200);
       assert.equal(resPending.body.paid, false);
       assert.equal(resPending.body.status, 'PENDING');
+
+      // Security regression (IDOR): another user's PAID billingId MUST NOT grant access
+      const resIdor = createMockRes();
+      await paymentStatusHandler(
+        {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}` },
+          body: { billingId: 'bill_other_user' },
+        },
+        resIdor
+      );
+      assert.equal(resIdor.statusCode, 200);
+      assert.equal(resIdor.body.paid, false);
     });
   } finally {
     globalThis.fetch = origFetch;

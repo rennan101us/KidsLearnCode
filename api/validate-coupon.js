@@ -8,6 +8,8 @@
  * Nunca expõe a lista de cupons nem chaves de API ao frontend.
  */
 
+import { checkRateLimit, getClientIp } from './_firebase-admin.js';
+
 const ABACATEPAY_COUPONS_BASE = 'https://api.abacatepay.com/v2/coupons';
 const COUPON_CACHE_TTL_MS = 60_000;
 const couponCache = new Map();
@@ -248,6 +250,14 @@ export async function evaluateCouponAsync(
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  const clientIp = getClientIp(req);
+  const rl = checkRateLimit(`validate-coupon:${clientIp}`, { max: 25, windowMs: 60_000 });
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ success: false, error: 'Muitas tentativas de cupom. Aguarde um minuto.' });
     return;
   }
 

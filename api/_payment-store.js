@@ -127,6 +127,22 @@ export async function recordFamilyPackInFirestore({
     grants.push({ email, emailHash, status: 'active' });
   }
 
+  // Sincroniza managedChildEmails em parent_profiles/{buyerUid} para o Portal dos Pais refletir as 4 vagas corretamente
+  if (buyerUid && cleanEmails.length > 0) {
+    await firestoreAdminPatch(`parent_profiles/${encodeURIComponent(buyerUid)}`, {
+      email: { stringValue: String(buyerEmail || '').trim().toLowerCase() },
+      managedChildEmails: {
+        arrayValue: {
+          values: cleanEmails.map((em) => ({ stringValue: em }))
+        }
+      },
+      familyPackBillingId: { stringValue: String(billingId || '') },
+      updatedAt: { stringValue: activatedAt }
+    }).catch((err) => {
+      console.warn('[payment-store] Falha ao sincronizar parent_profiles.managedChildEmails:', err?.message || err);
+    });
+  }
+
   return {
     status: 'active',
     plan: 'family_pack',

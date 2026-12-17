@@ -172,7 +172,7 @@ export default async function handler(req, res) {
     }
   };
 
-  const defaultCheckoutCoupons = String(process.env.ABACATEPAY_CHECKOUT_COUPONS || 'TAKUNA10')
+  const defaultCheckoutCoupons = String(process.env.ABACATEPAY_CHECKOUT_COUPONS || '')
     .split(',')
     .map((c) => c.trim().toUpperCase())
     .filter(Boolean);

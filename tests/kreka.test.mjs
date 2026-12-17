@@ -107,7 +107,8 @@ test('Os oito pilares ficam no mar ao norte do altar, dentro do limite de voo', 
   }
   assert.ok(ringDistance(39.5, -44, 1) > 1);
   assert.equal(guardian._isAtOuterOceanLimit(0, -52), true);
-  assert.equal(guardian._isAtOuterOceanLimit(39, -63), true);
+  assert.equal(guardian._isAtOuterOceanLimit(39, -63), false);
+  assert.equal(guardian._isAtOuterOceanLimit(39, -100), true);
 });
 
 test('Todos os destinos principais da campanha e Luna existem no mapa oficial', () => {

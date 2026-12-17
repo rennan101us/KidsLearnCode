@@ -582,28 +582,49 @@ export class ParentPortal {
         return;
       }
 
-      const children = snap.docs.map((docSnap) => {
+      const children = await Promise.all(snap.docs.map(async (docSnap) => {
         const data = docSnap.data();
+        let saveData = null;
+        try {
+          const saveSnap = await getDoc(doc(firestoreDb, 'game_saves', docSnap.id));
+          if (saveSnap.exists()) saveData = saveSnap.data();
+        } catch (saveErr) {
+          console.warn('[ParentPortal] Não foi possível ler game_saves do filho:', saveErr?.message || saveErr);
+        }
+
+        const savedCoding = saveData?.codingProgress && typeof saveData.codingProgress === 'object'
+          ? saveData.codingProgress
+          : null;
+        const completedLessons = Array.isArray(savedCoding?.completedLessons)
+          ? savedCoding.completedLessons
+          : Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`);
+        const unlockedAssets = Array.isArray(savedCoding?.unlockedAssets)
+          ? savedCoding.unlockedAssets
+          : [];
+        const savedDragons = Array.isArray(saveData?.dragons?.party)
+          ? saveData.dragons.party
+          : (Array.isArray(saveData?.dragons) ? saveData.dragons : []);
+
         return {
           id: docSnap.id,
           nickname: data.nickname || 'Aventureiro',
           email: data.email || '',
-          heroId: data.heroId || 'char_wolf_hunter_m',
-          customAvatar: data.customAvatar || null,
+          heroId: saveData?.activeHero || data.heroId || 'char_wolf_hunter_m',
+          customAvatar: saveData?.customAvatar || data.customAvatar || null,
           level: data.level || 1,
-          xp: data.xp || 0,
-          gold: data.gold || 0,
+          xp: savedCoding?.playerXP ?? data.xp ?? 0,
+          gold: savedCoding?.playerGold ?? data.gold ?? 0,
           dailyTimeLimitMinutes: data.dailyLimitMinutes ? Number(data.dailyLimitMinutes) : null,
           minutesPlayedToday: Number(data.playtimeTodayMinutes || 0),
           playtimeDateKey: data.playtimeDateKey || null,
           playtimeByDay: data.playtimeByDay && typeof data.playtimeByDay === 'object' ? data.playtimeByDay : {},
           codingProgress: {
-            completedLessons: Array.from({ length: Number(data.challengesCompleted || 0) }, (_, i) => `lesson_${i}`),
-            unlockedAssets: []
+            completedLessons,
+            unlockedAssets
           },
-          dragons: []
+          dragons: savedDragons
         };
-      });
+      }));
 
       this.childrenList = children;
       const selectedId = this.dashboardView.activeChildId && children.some((c) => c.id === this.dashboardView.activeChildId)

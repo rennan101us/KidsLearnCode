@@ -57,10 +57,11 @@ test('firestore.rules: forbids wide-open allow rules (if true)', () => {
 test('firestore.rules: /users/{uid} prevents role/ban/subscription forgery on create and update', () => {
   const block = extractMatchBlock(RULES_CLEAN, 'match /users/{uid}');
 
-  // Create must enforce role == player, banned == false, and non-active subscription
+  // Create must enforce role == player, banned == false, and only pending (or omitted) subscription
   assert.match(block, /allow\s+create:[\s\S]*request\.resource\.data\.role\s*==\s*'player'/);
   assert.match(block, /allow\s+create:[\s\S]*request\.resource\.data\.banned\s*==\s*false/);
-  assert.match(block, /subscription\.status\s+in\s+\['free',\s*'trial',\s*'pending'\]/);
+  assert.match(block, /request\.resource\.data\.subscription\.status\s*==\s*'pending'/);
+  assert.doesNotMatch(block, /subscription\.status\s+in\s+\[[^\]]*['"](?:free|trial|active)['"]/);
 
   // Update allowlist for player must never include sensitive fields
   const hasOnlyMatch = block.match(/isOwner\(uid\)[\s\S]*?affectedKeys\(\)\.hasOnly\(\[([\s\S]*?)\]\)/);
@@ -102,6 +103,16 @@ test('firestore.rules: /world_maps/{mapId} and chunks allow read for signed-in u
   const block = extractMatchBlock(RULES_CLEAN, 'match /world_maps/{mapId}');
   assert.match(block, /allow\s+read:\s*if\s+isSignedIn\(\)\s*;/);
   assert.match(block, /allow\s+write:\s*if\s+isAdmin\(\)\s*;/);
+});
+
+test('firestore.rules: isVerifiedParentOf requires verified email token', () => {
+  const fnMatch = RULES_CLEAN.match(/function\s+isVerifiedParentOf\s*\([^)]*\)\s*\{([\s\S]*?)\}/);
+  assert.ok(fnMatch, 'Expected function isVerifiedParentOf(...) in firestore.rules');
+  assert.match(
+    fnMatch[1],
+    /request\.auth\.token\.email_verified\s*==\s*true/,
+    'isVerifiedParentOf must require request.auth.token.email_verified == true'
+  );
 });
 
 test('firestore.rules: /p2p_rooms/{roomCode} enforces max 4 players limit', () => {

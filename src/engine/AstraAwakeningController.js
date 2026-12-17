@@ -88,18 +88,45 @@ export class AstraAwakeningController {
     }
     if (this.altarAnchor) return this.altarAnchor;
 
-    // Fallback to player neighborhood if map had altar already stripped externally
-    const p = this.game?.player;
-    if (p) {
-      this.altarAnchor = {
-        rootX: Math.floor(p.x / 64),
-        rootY: Math.floor((p.y - 128) / 64),
-        x: p.x + 32,
-        y: p.y - 96,
-        moonX: p.x + 32,
-        moonY: p.y - 124
-      };
+    // Fallback 1: procura a coordenada canônica no mapa oficial (quando o altar já foi removido do TileMap ativo)
+    const canonical = this.game?._canonicalWorldMap;
+    if (canonical?.layers) {
+      const ts = tileMap?.tileSize || 64;
+      for (const layerName of ['solid', 'decor', 'overhead']) {
+        const layer = canonical.layers[layerName];
+        if (!layer) continue;
+        const entries = layer instanceof Map ? layer.entries() : Object.entries(layer);
+        for (const [key, cell] of entries) {
+          if (cell && cell.isRoot === false) continue;
+          const id = (typeof cell === 'object' && cell !== null) ? cell.tileId : cell;
+          if (id === 'struct_lunar_altar') {
+            const [tx, ty] = key.split(',').map(Number);
+            this.altarAnchor = {
+              rootX: tx,
+              rootY: ty,
+              x: tx * ts + ts * 1.5,
+              y: ty * ts + ts * 1.5,
+              moonX: tx * ts + 96,
+              moonY: ty * ts + 62
+            };
+            return this.altarAnchor;
+          }
+        }
+      }
     }
+
+    // Fallback 2: coordenada canônica do Altar da Lua no Monte Lunar (39, -45)
+    const ts = tileMap?.tileSize || 64;
+    const defaultTx = 39;
+    const defaultTy = -45;
+    this.altarAnchor = {
+      rootX: defaultTx,
+      rootY: defaultTy,
+      x: defaultTx * ts + ts * 1.5,
+      y: defaultTy * ts + ts * 1.5,
+      moonX: defaultTx * ts + 96,
+      moonY: defaultTy * ts + 62
+    };
     return this.altarAnchor;
   }
 

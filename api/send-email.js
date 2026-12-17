@@ -19,7 +19,8 @@ import {
   verifyFirebaseIdToken,
   checkRateLimit,
   getClientIp,
-  getRequiredSecret
+  getRequiredSecret,
+  firestoreAdminGet
 } from './_firebase-admin.js';
 
 export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24 horas
@@ -470,7 +471,10 @@ async function sendViaSmtp({ to, subject, html, text }) {
 }
 
 export async function sendResendEmail({ to, type, payload }) {
-  const appOrigin = String(payload?.origin || process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
+  const configuredOrigin = String(process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
+  const appOrigin = /^https?:\/\/(takuna\.com\.br|www\.takuna\.com\.br|localhost(:\d+)?|127\.0\.0\.1(:\d+)?)$/i.test(configuredOrigin)
+    ? configuredOrigin
+    : 'https://takuna.com.br';
   const enrichedPayload = { ...(payload || {}), origin: appOrigin };
 
   let effectiveTo = String(to || '').trim().toLowerCase();
@@ -583,16 +587,38 @@ export default async function handler(req, res) {
   }
 
   const safePayload = { ...(payload && typeof payload === 'object' ? payload : {}) };
+  delete safePayload.origin;
+  let targetTo = String(to).trim().toLowerCase();
+
   if (type === 'verify_email') {
     safePayload.uid = auth.uid;
-    if (!safePayload.childEmail && auth.email) {
-      safePayload.childEmail = auth.email;
+    if (auth.email) {
+      safePayload.childEmail = String(auth.email).trim().toLowerCase();
+    }
+    try {
+      const userDoc = await firestoreAdminGet(`users/${encodeURIComponent(auth.uid)}`);
+      const fields = userDoc?.fields || null;
+      if (fields) {
+        const storedParentEmail = String(fields.parentEmail?.stringValue || '').trim().toLowerCase();
+        const storedIsMinor = Boolean(fields.isMinor?.booleanValue === true || storedParentEmail);
+        if (storedIsMinor && storedParentEmail) {
+          safePayload.isMinor = true;
+          safePayload.parentEmail = storedParentEmail;
+          targetTo = storedParentEmail;
+        } else if (auth.email) {
+          safePayload.isMinor = false;
+          delete safePayload.parentEmail;
+          targetTo = String(auth.email).trim().toLowerCase();
+        }
+      }
+    } catch (lookupErr) {
+      console.warn('[send-email] Falha ao validar perfil no Firestore:', lookupErr?.message || lookupErr);
     }
   }
 
   try {
     const result = await sendResendEmail({
-      to: String(to).trim().toLowerCase(),
+      to: targetTo,
       type,
       payload: safePayload
     });

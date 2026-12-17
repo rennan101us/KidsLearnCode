@@ -665,7 +665,7 @@ export class FirebaseClient {
   needsPaymentActivation(fbUser, profile) {
     if (this.isAdminUser(fbUser, profile)) return false;
     const status = String(profile?.subscription?.status || '').toLowerCase();
-    return status === 'pending' || status === 'inactive';
+    return status !== 'active';
   }
 
   async _checkFirestoreEmailVerification(uid, isMinor = false, profile = null) {
@@ -674,7 +674,7 @@ export class FirebaseClient {
       const snap = await getDoc(doc(this.db, 'email_verifications', uid));
       const data = snap.exists() ? snap.data() : null;
       const emailConfirmed = Boolean(data?.verified === true);
-      const parentVerified = !isMinor || Boolean(data?.parentVerified === true || profile?.parentConsent === true);
+      const parentVerified = !isMinor || Boolean(data?.parentVerified === true);
       const fullyVerified = emailConfirmed && parentVerified;
       return { emailConfirmed, parentVerified, fullyVerified };
     } catch {

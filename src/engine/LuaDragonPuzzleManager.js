@@ -52,9 +52,19 @@ export class LuaDragonPuzzleManager {
     this._loadSolvedFromStorage();
   }
 
+  _getStorageKeys() {
+    const uid = this.game?.supabaseClient?.user?.id;
+    const suffix = uid ? `_${uid}` : '';
+    return {
+      solved: `${STORAGE_KEY_SOLVED}${suffix}`,
+      stars: `${STORAGE_KEY_STARS}${suffix}`
+    };
+  }
+
   _loadSolvedFromStorage() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_SOLVED);
+      const keys = this._getStorageKeys();
+      const raw = localStorage.getItem(keys.solved);
       if (raw) {
         const arr = JSON.parse(raw);
         if (Array.isArray(arr)) {
@@ -63,7 +73,7 @@ export class LuaDragonPuzzleManager {
           });
         }
       }
-      const rawStars = localStorage.getItem(STORAGE_KEY_STARS);
+      const rawStars = localStorage.getItem(keys.stars);
       if (rawStars) {
         const arrS = JSON.parse(rawStars);
         if (Array.isArray(arrS)) {
@@ -79,11 +89,39 @@ export class LuaDragonPuzzleManager {
 
   _saveSolvedToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY_SOLVED, JSON.stringify(Array.from(this.solvedIds)));
-      localStorage.setItem(STORAGE_KEY_STARS, JSON.stringify(Array.from(this.efficiencyStars)));
+      const keys = this._getStorageKeys();
+      localStorage.setItem(keys.solved, JSON.stringify(Array.from(this.solvedIds)));
+      localStorage.setItem(keys.stars, JSON.stringify(Array.from(this.efficiencyStars)));
     } catch (_) {
       // Ignore storage errors
     }
+  }
+
+  exportState() {
+    return {
+      solvedIds: Array.from(this.solvedIds),
+      efficiencyStars: Array.from(this.efficiencyStars)
+    };
+  }
+
+  importState(state) {
+    this.solvedIds.clear();
+    this.efficiencyStars.clear();
+    if (state && typeof state === 'object') {
+      if (Array.isArray(state.solvedIds)) {
+        state.solvedIds.forEach(id => {
+          if (typeof id === 'string' && id) this.solvedIds.add(id);
+        });
+      }
+      if (Array.isArray(state.efficiencyStars)) {
+        state.efficiencyStars.forEach(id => {
+          if (typeof id === 'string' && id) this.efficiencyStars.add(id);
+        });
+      }
+    } else {
+      this._loadSolvedFromStorage();
+    }
+    this._saveSolvedToStorage();
   }
 
   getStats() {

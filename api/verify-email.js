@@ -338,10 +338,15 @@ export default async function handler(req, res) {
 
     const { payload, sig } = check;
     const isMinor = Boolean(payload.isMinor);
-    const parentVerified = !isMinor || Boolean(body.parentVerified === true || body.parentVerified === 'true');
     const documentVerified = Boolean(body.documentVerified === true || body.documentVerified === 'true');
     const facialVerified = Boolean(body.facialVerified === true || body.facialVerified === 'true');
     const parentName = String(body.parentName || '').trim();
+    const parentVerified = !isMinor || Boolean(
+      (body.parentVerified === true || body.parentVerified === 'true') &&
+      documentVerified &&
+      facialVerified &&
+      parentName.length >= 3
+    );
     const docType = typeof body.docType === 'string' && body.docType.trim() ? body.docType.trim() : null;
     const estimatedAge = body.estimatedAge !== undefined && body.estimatedAge !== null && body.estimatedAge !== ''
       ? Number(body.estimatedAge)

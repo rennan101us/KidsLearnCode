@@ -295,20 +295,22 @@ class HomePageController {
       const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
       if (parsed && typeof parsed.email === 'string') {
         if (this.emailInput) this.emailInput.value = parsed.email;
-        if (this.passwordInput && typeof parsed.password === 'string') {
-          this.passwordInput.value = parsed.password;
-        }
         if (this.rememberCheckbox) this.rememberCheckbox.checked = true;
+        // Migra registros antigos removendo senha do localStorage
+        if (parsed.password) {
+          const sanitized = btoa(unescape(encodeURIComponent(JSON.stringify({ email: parsed.email }))));
+          localStorage.setItem('kidslearncode_saved_login', sanitized);
+        }
       }
     } catch {
       if (this.rememberCheckbox) this.rememberCheckbox.checked = false;
     }
   }
 
-  persistSavedCredentials(email, password) {
+  persistSavedCredentials(email) {
     try {
-      if (this.rememberCheckbox?.checked) {
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email, password }))));
+      if (this.rememberCheckbox?.checked && email) {
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email }))));
         localStorage.setItem('kidslearncode_saved_login', encoded);
       } else {
         localStorage.removeItem('kidslearncode_saved_login');

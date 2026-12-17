@@ -1610,9 +1610,9 @@ export class DragonManager {
       }
     }
 
-    // 2b. Hero NPC Battle Hit OR Provocation (Hero NPCs char_* only)
+    // 2b. Hero NPC Battle Hit OR Astra Trial Hit OR Provocation (Hero NPCs char_* only)
     if (this.battleArena) {
-      if (this.battleArena.isActive() && this.battleArena.opponentType === 'npc_hero') {
+      if (this.battleArena.isActive() && (this.battleArena.opponentType === 'npc_hero' || this.battleArena.opponentType === 'astra_trial')) {
         this.battleArena.onPlayerSkillCast(skill, slotIndex, affectedTiles, player, this, camera || this.camera);
       } else if (!this.battleArena.isActive() && !hitAnyWild && this.npcManager?.entities) {
         for (const npc of this.npcManager.entities.values()) {
