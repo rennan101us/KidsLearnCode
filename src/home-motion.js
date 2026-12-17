@@ -9,6 +9,8 @@
  */
 
 import { soundFX } from './engine/SoundFX.js';
+import { ModularAvatarRenderer } from './engine/animation/ModularAvatarRenderer.js';
+import { storyHeroAvatar } from './engine/StoryHeroes.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
 
 const CLIP_VER = '2026d';
@@ -676,6 +678,42 @@ function initGameplayStars() {
   }
 }
 
+function initPassportMistyPortrait() {
+  const canvas = document.getElementById('passport-misty-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const renderer = new ModularAvatarRenderer();
+  const config = storyHeroAvatar('misty');
+  let frame = 0;
+  let visible = true;
+  let t = 0;
+  let last = performance.now();
+  function draw(now) {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    t += Math.min((now - last) / 1000, 0.05);
+    last = now;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    renderer.render(ctx, canvas.width / 2, 96, 'south', 'idle', t, config, 1.12);
+    if (!REDUCED_MOTION_MQ.matches) frame = requestAnimationFrame(draw);
+  }
+  function kick() {
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(draw); }
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible) kick();
+    }).observe(canvas);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+  // Imagens do avatar carregam sob demanda: redesenha por alguns instantes mesmo em movimento reduzido
+  if (REDUCED_MOTION_MQ.matches) {
+    let n = 0;
+    const id = setInterval(() => { draw(performance.now()); if (++n > 10) clearInterval(id); }, 300);
+  } else kick();
+}
+
 function initHangingPassport() {
   const mount = document.querySelector('.hero-passport');
   if (!mount) return;
@@ -705,7 +743,7 @@ function initHangingPassport() {
     stretch = fallSpeed = angle = angularSpeed = 0;
     card.classList.remove('is-animating');
     card.style.removeProperty('transform');
-    cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40)));
+    cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40 + 220)));
     cord.setAttribute('x2', '50%');
     cord.setAttribute('y2', '0');
   }
@@ -737,7 +775,7 @@ function initHangingPassport() {
     const y = Math.cos(totalAngle) * length - distance;
 
     card.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(-totalAngle).toFixed(4)}rad)`;
-    cord.setAttribute('y1', String(-Math.ceil(distance + 20)));
+    cord.setAttribute('y1', String(-Math.ceil(distance + 20 + 220)));
     cord.setAttribute('x2', (cachedHalfWidth + x).toFixed(2));
     cord.setAttribute('y2', y.toFixed(2));
     frame = requestAnimationFrame(animate);
@@ -777,7 +815,7 @@ function initHangingPassport() {
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => {
       measureGeometry();
-      if (!frame) cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40)));
+      if (!frame) cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40 + 220)));
     }).observe(mount);
   }
 
@@ -1152,6 +1190,7 @@ function bootHomeMotion() {
   initHomeFeedback();
   initLoopingVideos();
   initHangingPassport();
+  initPassportMistyPortrait();
   initGameplayStars();
   initDragonSpriteAnimator();
   initGameplayShowcase();
