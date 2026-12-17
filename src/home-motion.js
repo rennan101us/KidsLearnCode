@@ -836,8 +836,130 @@ function initHomeHeader() {
   new ResizeObserver(updateOffset).observe(header);
 }
 
+function initHeroMusicController() {
+  const audio = document.getElementById('hero-bgm-audio');
+  const toggleBtn = document.getElementById('btn-hero-music-toggle');
+  if (!audio || !toggleBtn) return;
+
+  const TARGET_VOLUME = 0.45;
+  let fadeRaf = null;
+  let isPlaying = false;
+
+  function cancelFade() {
+    if (fadeRaf !== null) {
+      cancelAnimationFrame(fadeRaf);
+      fadeRaf = null;
+    }
+  }
+
+  function syncButtonState(playing) {
+    isPlaying = playing;
+    toggleBtn.classList.toggle('is-playing', playing);
+    toggleBtn.setAttribute('aria-pressed', String(playing));
+    toggleBtn.setAttribute('aria-label', playing ? 'Desativar música da ilha' : 'Ativar música da ilha');
+    toggleBtn.setAttribute('title', playing ? 'Desativar música de aventura' : 'Ativar música de aventura');
+  }
+
+  function fadeTo(targetVol, durationMs, onDone) {
+    cancelFade();
+    const startVol = audio.volume;
+    const startTime = performance.now();
+
+    function step(now) {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * progress));
+      if (progress < 1) {
+        fadeRaf = requestAnimationFrame(step);
+      } else {
+        fadeRaf = null;
+        if (onDone) onDone();
+      }
+    }
+
+    fadeRaf = requestAnimationFrame(step);
+  }
+
+  function startMusic() {
+    audio.volume = 0;
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          syncButtonState(true);
+          fadeTo(TARGET_VOLUME, 650);
+        })
+        .catch(() => {
+          syncButtonState(false);
+        });
+    } else {
+      syncButtonState(true);
+      fadeTo(TARGET_VOLUME, 650);
+    }
+  }
+
+  function stopMusic(immediate = false) {
+    cancelFade();
+    if (!isPlaying && audio.paused) return;
+    syncButtonState(false);
+    if (immediate) {
+      audio.pause();
+      audio.volume = 0;
+      return;
+    }
+    fadeTo(0, 260, () => {
+      audio.pause();
+    });
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    if (isPlaying) {
+      stopMusic(false);
+    } else {
+      startMusic();
+    }
+  });
+
+  // Para a música se o usuário trocar de aba ou sair da página
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && isPlaying) {
+      stopMusic(true);
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (isPlaying) stopMusic(true);
+  });
+
+  // Para a música se o usuário abrir o vídeo explicativo ou reproduzir qualquer vídeo com som
+  const explainerBtn = document.getElementById('btn-open-explainer');
+  if (explainerBtn) {
+    explainerBtn.addEventListener('click', () => {
+      if (isPlaying) stopMusic(false);
+    });
+  }
+
+  const explainerVideo = document.getElementById('explainer-video');
+  if (explainerVideo) {
+    explainerVideo.addEventListener('play', () => {
+      if (isPlaying) stopMusic(true);
+    });
+  }
+
+  document.addEventListener(
+    'play',
+    (event) => {
+      const target = event.target;
+      if (target instanceof HTMLVideoElement && !target.muted && isPlaying) {
+        stopMusic(true);
+      }
+    },
+    true
+  );
+}
+
 function bootHomeMotion() {
   initHomeHeader();
+  initHeroMusicController();
   initMediaProtection();
   initHomeFeedback();
   initLoopingVideos();

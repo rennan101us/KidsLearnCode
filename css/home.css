@@ -172,6 +172,10 @@ a, button, summary, [role="tab"] {
   object-fit: contain;
 }
 
+.home-brand-logo-footer {
+  height: 62px;
+}
+
 .home-nav {
   display: flex;
   align-items: center;
@@ -237,6 +241,100 @@ a, button, summary, [role="tab"] {
     linear-gradient(180deg, transparent 40vw, #151332 56vw),
     radial-gradient(ellipse 75% 17vw at 23% 46vw, #151332ee, transparent);
   pointer-events: none;
+}
+
+.hero-music-toggle {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 13px;
+  border-radius: 50px;
+  border: 2.5px solid var(--animal-border-wood, #7a583e);
+  background: rgba(253, 251, 247, 0.94);
+  color: var(--animal-text, #794f27);
+  box-shadow: 0 4px 0 0 #5c3c26, 0 8px 18px rgba(15, 18, 40, 0.32);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.hero-music-toggle:hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.hero-music-toggle:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 0 #5c3c26;
+}
+
+.hero-music-toggle.is-playing {
+  background: var(--animal-primary, #19c8b9);
+  color: #ffffff;
+  border-color: var(--animal-primary-dark, #0f8e83);
+  box-shadow: 0 4px 0 0 #0f8e83, 0 8px 20px rgba(15, 142, 131, 0.36);
+}
+
+.hero-music-toggle.is-playing:hover {
+  background: var(--animal-primary-hover, #3dd4c6);
+}
+
+.hero-music-toggle.is-playing:active {
+  box-shadow: 0 1px 0 0 #0f8e83;
+}
+
+.hero-music-toggle.is-playing .hero-music-slash {
+  opacity: 0;
+}
+
+.hero-music-waves {
+  display: none;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+}
+
+.hero-music-toggle.is-playing .hero-music-waves {
+  display: inline-flex;
+}
+
+.hero-music-waves span {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: heroMusicWave 0.9s ease-in-out infinite;
+}
+
+.hero-music-waves span:nth-child(2) {
+  animation-delay: 0.18s;
+  height: 11px;
+}
+
+.hero-music-waves span:nth-child(3) {
+  animation-delay: 0.36s;
+  height: 7px;
+}
+
+@keyframes heroMusicWave {
+  0%, 100% { transform: scaleY(0.45); }
+  50% { transform: scaleY(1.15); }
+}
+
+@media (max-width: 640px) {
+  .hero-music-toggle {
+    top: 12px;
+    right: 12px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+  }
 }
 
 .hero-content-grid {
