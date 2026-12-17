@@ -48,14 +48,14 @@ export default async function handler(req, res) {
     couponCode = '',
     planType = 'individual',
     familyEmails = [],
-    returnUrl: rawReturnUrl = 'https://kids-learn-code.vercel.app/play',
-    completionUrl: rawCompletionUrl = 'https://kids-learn-code.vercel.app/play?payment=success'
+    returnUrl: rawReturnUrl = 'https://takuna.com.br/play',
+    completionUrl: rawCompletionUrl = 'https://takuna.com.br/play?payment=success'
   } = req.body || {};
 
   const uid = auth.uid;
   const email = auth.email || String(bodyEmail || '').trim().toLowerCase();
-  const returnUrl = sanitizeRedirectUrl(rawReturnUrl, 'https://kids-learn-code.vercel.app/play');
-  const completionUrl = sanitizeRedirectUrl(rawCompletionUrl, 'https://kids-learn-code.vercel.app/play?payment=success');
+  const returnUrl = sanitizeRedirectUrl(rawReturnUrl, 'https://takuna.com.br/play');
+  const completionUrl = sanitizeRedirectUrl(rawCompletionUrl, 'https://takuna.com.br/play?payment=success');
 
   if (!uid || !email) {
     res.status(400).json({ success: false, error: 'Dados da conta (uid e email) são obrigatórios.' });

@@ -358,7 +358,7 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
               planType: 'individual',
               couponCode: 'kids50',
               returnUrl: 'javascript:alert(1)',
-              completionUrl: 'https://kids-learn-code.vercel.app/play?payment=success',
+              completionUrl: 'https://takuna.com.br/play?payment=success',
             },
           },
           resOk
@@ -367,7 +367,7 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
         assert.equal(resOk.body.success, true);
         assert.equal(resOk.body.billingId, 'bill_123');
         assert.equal(resOk.body.amountCents, 1495);
-        assert.equal(capturedAbacateBody.returnUrl, 'https://kids-learn-code.vercel.app/play');
+        assert.equal(capturedAbacateBody.returnUrl, 'https://takuna.com.br/play');
         assert.equal(capturedAbacateBody.products[0].price, 1495);
       }
     );

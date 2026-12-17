@@ -729,7 +729,7 @@ export class FirebaseClient {
     try {
       const origin = typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://kids-learn-code.vercel.app';
+        : 'https://takuna.com.br';
       const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail || '')}&childName=${encodeURIComponent(childName || '')}${cleanParentEmail ? `&parentEmail=${encodeURIComponent(cleanParentEmail)}` : ''}`;
       const headers = await this._getAuthHeaders();
       const res = await fetch('/api/send-email', {
@@ -761,7 +761,7 @@ export class FirebaseClient {
     try {
       const origin = typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://kids-learn-code.vercel.app';
+        : 'https://takuna.com.br';
       const portalUrl = `${origin}/parent-portal.html?childEmail=${encodeURIComponent(childEmail)}&childName=${encodeURIComponent(childName)}`;
       const headers = await this._getAuthHeaders();
       const res = await fetch('/api/send-email', {
@@ -1058,7 +1058,7 @@ export class FirebaseClient {
     try {
       const origin = typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://kids-learn-code.vercel.app';
+        : 'https://takuna.com.br';
       const defaultReturn = planType === 'family' ? `${origin}/parent-portal.html` : `${origin}/play`;
       const defaultCompletion = planType === 'family'
         ? `${origin}/parent-portal.html?payment=family_success`

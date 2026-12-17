@@ -211,7 +211,7 @@ export default async function handler(req, res) {
           type: 'child_authorized',
           payload: {
             childName,
-            gameUrl: process.env.APP_URL || 'https://kids-learn-code.vercel.app'
+            gameUrl: process.env.APP_URL || 'https://takuna.com.br'
           }
         });
       }

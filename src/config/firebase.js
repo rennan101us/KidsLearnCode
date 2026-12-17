@@ -43,6 +43,8 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 export const AUTHORIZED_APP_ORIGINS = [
+  'https://takuna.com.br',
+  'https://www.takuna.com.br',
   'https://kids-learn-code.vercel.app',
   'https://kidslearncode-f3a53.firebaseapp.com',
   'http://localhost:8000',

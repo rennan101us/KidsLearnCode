@@ -255,7 +255,7 @@ const MAIL_ICON = `<div class="icon-badge"><svg viewBox="0 0 24 24" width="30" h
 const WARN_ICON = `<div class="icon-badge warn"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg></div>`;
 
 export default async function handler(req, res) {
-  const appOrigin = String(process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+  const appOrigin = String(process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
 
   if (req.method === 'GET') {

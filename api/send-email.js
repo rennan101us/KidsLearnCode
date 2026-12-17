@@ -10,7 +10,7 @@
  *
  * Opcional:
  *  - EMAIL_VERIFY_SECRET (assinatura HMAC-SHA256; fallback automático seguro)
- *  - APP_URL (ex: https://kids-learn-code.vercel.app)
+ *  - APP_URL (ex: https://takuna.com.br)
  */
 
 import crypto from 'node:crypto';
@@ -140,7 +140,7 @@ function buildAnimalIslandWrapper({ pageTitle, headerSubtitle, heading, bodyHtml
 }
 
 function buildEmailTemplate(type, payload = {}) {
-  const appOrigin = String(payload.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+  const appOrigin = String(payload.origin || process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
 
   if (type === 'verify_email') {
     const isMinor = Boolean(payload.isMinor);
@@ -438,7 +438,7 @@ async function sendViaSmtp({ to, subject, html, text }) {
 }
 
 export async function sendResendEmail({ to, type, payload }) {
-  const appOrigin = String(payload?.origin || process.env.APP_URL || 'https://kids-learn-code.vercel.app').replace(/\/+$/, '');
+  const appOrigin = String(payload?.origin || process.env.APP_URL || 'https://takuna.com.br').replace(/\/+$/, '');
   const enrichedPayload = { ...(payload || {}), origin: appOrigin };
 
   let effectiveTo = String(to || '').trim().toLowerCase();
