@@ -575,7 +575,7 @@ function initExplainerModal() {
 }
 
 function initScrollReveal() {
-  const revealEls = document.querySelectorAll('.reveal-on-scroll, .gameplay-night-sky');
+  const revealEls = document.querySelectorAll('.reveal-on-scroll');
   if ('IntersectionObserver' in window) {
     const obs = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -619,12 +619,14 @@ function initGameplayStars() {
       const visible = Boolean(entries[0]?.isIntersecting);
       inView = visible;
       section.classList.toggle('is-in-view', visible);
+      sky.classList.toggle('is-visible', visible);
       if (visible) queueParallax();
-    }, { rootMargin: '160px 0px', threshold: 0.01 });
+    }, { rootMargin: '0px 0px', threshold: 0.08 });
     viewObs.observe(section);
   } else {
     inView = true;
     section.classList.add('is-in-view');
+    sky.classList.add('is-visible');
   }
 
   window.addEventListener('scroll', queueParallax, { passive: true });
@@ -670,7 +672,7 @@ function initGameplayStars() {
       nudge(event.clientX < bounds.left + bounds.width / 2 ? 1.4 : -1.4);
     });
     star.addEventListener('click', () => nudge(angle > 0 ? -2.1 : 2.1));
-    rope.parentElement.addEventListener('animationend', () => nudge(0.65), { once: true });
+    rope.parentElement.addEventListener('animationend', () => nudge(0.65));
   }
 }
 
@@ -678,7 +680,7 @@ function initHangingPassport() {
   const mount = document.querySelector('.hero-passport');
   if (!mount) return;
 
-  const hero = mount.closest('.home-hero-cinema');
+  const container = mount.closest('.gameplay-night') || mount.closest('.home-hero-cinema');
   const card = mount.querySelector('.passport-hanging-card');
   const cord = mount.querySelector('.passport-cord line');
   const art = mount.querySelector('.passport-art img');
@@ -692,7 +694,8 @@ function initHangingPassport() {
   let cachedHalfWidth = 180;
 
   function measureGeometry() {
-    cachedDistance = Math.max(40, mount.getBoundingClientRect().top - hero.getBoundingClientRect().top);
+    if (!container) return;
+    cachedDistance = Math.max(40, mount.getBoundingClientRect().top - container.getBoundingClientRect().top);
     cachedHalfWidth = mount.clientWidth / 2;
   }
 
@@ -749,16 +752,26 @@ function initHangingPassport() {
   }
 
   function drop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
     measureGeometry();
     if (REDUCED_MOTION_MQ.matches) {
       settle();
       return;
     }
-    stretch = -cachedDistance;
+    stretch = -cachedDistance - 260;
+    fallSpeed = 0;
+    angle = 0;
     angularSpeed = 0.42;
     card.classList.add('is-animating');
     lastTime = performance.now();
     animate(lastTime);
+  }
+
+  function resetAbove() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    card.classList.remove('is-animating');
   }
 
   if ('ResizeObserver' in window) {
@@ -776,8 +789,22 @@ function initHangingPassport() {
     start();
   });
 
-  if (art.complete) drop();
-  else art.addEventListener('load', drop, { once: true });
+  if (container && 'IntersectionObserver' in window) {
+    const dropObs = new IntersectionObserver((entries) => {
+      const visible = Boolean(entries[0]?.isIntersecting);
+      if (visible) {
+        if (art.complete) drop();
+        else art.addEventListener('load', drop, { once: true });
+      } else {
+        resetAbove();
+      }
+    }, { rootMargin: '0px 0px', threshold: 0.08 });
+    dropObs.observe(container);
+  } else if (art.complete) {
+    drop();
+  } else {
+    art.addEventListener('load', drop, { once: true });
+  }
 }
 
 function initMediaProtection() {
@@ -842,15 +869,14 @@ function initHeroMusicController() {
   if (!audio || !toggleBtn) return;
 
   const TARGET_VOLUME = 0.45;
-  let fadeRaf = null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let gainNode = null;
+  let bufferSource = null;
+  let decodedBuffer = null;
+  let loadPromise = null;
   let isPlaying = false;
-
-  function cancelFade() {
-    if (fadeRaf !== null) {
-      cancelAnimationFrame(fadeRaf);
-      fadeRaf = null;
-    }
-  }
+  let userManuallyMuted = false;
 
   function syncButtonState(playing) {
     isPlaying = playing;
@@ -860,63 +886,139 @@ function initHeroMusicController() {
     toggleBtn.setAttribute('title', playing ? 'Desativar música de aventura' : 'Ativar música de aventura');
   }
 
-  function fadeTo(targetVol, durationMs, onDone) {
-    cancelFade();
-    const startVol = audio.volume;
-    const startTime = performance.now();
+  async function ensureWebAudioBuffer() {
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0;
+      gainNode.connect(audioCtx.destination);
+    }
+    if (decodedBuffer) return decodedBuffer;
+    if (!loadPromise) {
+      loadPromise = fetch(audio.src)
+        .then((res) => res.arrayBuffer())
+        .then((arr) => audioCtx.decodeAudioData(arr))
+        .then((buf) => {
+          decodedBuffer = buf;
+          return buf;
+        })
+        .catch(() => null);
+    }
+    return loadPromise;
+  }
 
-    function step(now) {
-      const progress = Math.min(1, (now - startTime) / durationMs);
-      audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * progress));
-      if (progress < 1) {
-        fadeRaf = requestAnimationFrame(step);
-      } else {
-        fadeRaf = null;
-        if (onDone) onDone();
+  async function startMusic() {
+    if (isPlaying || document.hidden) return;
+
+    // Tenta Web Audio API primeiro para loop 100% sem gap/clique
+    if (AudioCtx) {
+      try {
+        const buffer = await ensureWebAudioBuffer();
+        if (buffer && audioCtx) {
+          if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+          }
+          if (audioCtx.state !== 'running') {
+            syncButtonState(false);
+            return false;
+          }
+          if (bufferSource) {
+            try { bufferSource.stop(); } catch (_) {}
+            bufferSource.disconnect();
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+          // Compensa o padding de priming do encoder MP3 (~26ms início / ~45ms fim) para loop contínuo
+          src.loopStart = 0.028;
+          src.loopEnd = Math.max(1, buffer.duration - 0.048);
+          src.connect(gainNode);
+
+          const now = audioCtx.currentTime;
+          gainNode.gain.cancelScheduledValues(now);
+          gainNode.gain.setValueAtTime(0.0001, now);
+          gainNode.gain.linearRampToValueAtTime(TARGET_VOLUME, now + 0.65);
+
+          src.start(0, src.loopStart);
+          bufferSource = src;
+          syncButtonState(true);
+          return true;
+        }
+      } catch (_) {
+        // Fallback para elemento <audio>
       }
     }
 
-    fadeRaf = requestAnimationFrame(step);
-  }
-
-  function startMusic() {
-    audio.volume = 0;
-    const playPromise = audio.play();
-    if (playPromise && typeof playPromise.then === 'function') {
-      playPromise
-        .then(() => {
-          syncButtonState(true);
-          fadeTo(TARGET_VOLUME, 650);
-        })
-        .catch(() => {
-          syncButtonState(false);
-        });
-    } else {
+    try {
+      audio.volume = TARGET_VOLUME;
+      await audio.play();
       syncButtonState(true);
-      fadeTo(TARGET_VOLUME, 650);
+      return true;
+    } catch (_) {
+      syncButtonState(false);
+      return false;
     }
   }
 
   function stopMusic(immediate = false) {
-    cancelFade();
-    if (!isPlaying && audio.paused) return;
+    if (!isPlaying && !bufferSource && audio.paused) return;
     syncButtonState(false);
-    if (immediate) {
-      audio.pause();
-      audio.volume = 0;
-      return;
+
+    if (bufferSource && audioCtx && gainNode) {
+      const srcToStop = bufferSource;
+      bufferSource = null;
+      const now = audioCtx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      if (immediate) {
+        gainNode.gain.setValueAtTime(0, now);
+        try { srcToStop.stop(); } catch (_) {}
+      } else {
+        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        gainNode.gain.linearRampToValueAtTime(0.0001, now + 0.24);
+        setTimeout(() => {
+          try { srcToStop.stop(); } catch (_) {}
+        }, 260);
+      }
     }
-    fadeTo(0, 260, () => {
+
+    if (!audio.paused) {
       audio.pause();
-    });
+    }
   }
 
   toggleBtn.addEventListener('click', () => {
     if (isPlaying) {
+      userManuallyMuted = true;
       stopMusic(false);
     } else {
+      userManuallyMuted = false;
       startMusic();
     }
+  });
+
+  // Toca por padrão ao carregar; se o navegador bloquear autoplay, inicia na primeira interação
+  startMusic().then((started) => {
+    if (started || userManuallyMuted) return;
+    const unlockEvents = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    function handleFirstGesture(event) {
+      if (userManuallyMuted || isPlaying) {
+        cleanup();
+        return;
+      }
+      const target = event.target;
+      if (target instanceof Element && (target.closest('#btn-hero-music-toggle') || target.closest('#btn-open-explainer'))) {
+        cleanup();
+        return;
+      }
+      startMusic().then((ok) => {
+        if (ok) cleanup();
+      });
+    }
+    function cleanup() {
+      unlockEvents.forEach((ev) => document.removeEventListener(ev, handleFirstGesture, true));
+    }
+    unlockEvents.forEach((ev) => document.addEventListener(ev, handleFirstGesture, { capture: true, passive: true }));
   });
 
   // Para a música se o usuário trocar de aba ou sair da página
