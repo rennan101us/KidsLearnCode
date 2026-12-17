@@ -1038,6 +1038,14 @@
             </svg>
             <span>Itens</span>
           </button>
+          <button class="backpack-tab" data-tab="house">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+              <path d="M9 21v-6h6v6"></path>
+            </svg>
+            <span>Casa</span>
+          </button>
           <button class="backpack-tab" data-tab="eggs">
             <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <ellipse cx="12" cy="13" rx="7" ry="9"></ellipse>
@@ -1085,6 +1093,36 @@
                   <path d="M12 5v14M5 12h14"></path>
                 </svg>
                 <span>Colocar no Chão</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Casa (Móveis exclusivos para o interior da casa) -->
+      <div class="backpack-tab-content" id="tab-content-house" style="display: none; flex: 1; flex-direction: column; min-height: 0;">
+        <div class="ac-pocket-layout">
+          <div class="ac-pocket-grid-wrapper">
+            <div class="ac-pocket-grid" id="backpack-house-grid"></div>
+          </div>
+          <div class="ac-pocket-detail-card" id="pocket-house-detail-card">
+            <div class="ac-pocket-detail-icon" id="pocket-house-icon">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                <path d="M9 21v-6h6v6"></path>
+              </svg>
+            </div>
+            <div class="ac-pocket-detail-text">
+              <h4 id="pocket-house-name">Selecione um móvel</h4>
+              <p id="pocket-house-desc">Móveis exclusivos para decorar o interior da sua casa.</p>
+            </div>
+            <div class="ac-pocket-actions" id="pocket-house-actions" style="display: none;">
+              <button class="ac-pocket-action-btn btn-place-world" id="btn-pocket-house-place">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                <span>Colocar em Casa</span>
               </button>
             </div>
           </div>

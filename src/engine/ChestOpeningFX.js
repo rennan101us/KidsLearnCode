@@ -103,7 +103,7 @@ export class ChestOpeningFX {
       tileSize,
       elapsed: 0,
       puffElapsed: 0,
-      phase: 'shake',
+      phase: config.tease ? 'tease' : 'shake',
       revealFired: false,
       poofRequested: false,
       puffSoundFired: false,
@@ -116,7 +116,7 @@ export class ChestOpeningFX {
     };
 
     this.activeChests.push(entry);
-    soundFX.playPop?.(0.85);
+    soundFX.playPop?.(config.tease ? 0.95 : 0.85);
     return entry;
   }
 
@@ -255,6 +255,24 @@ export class ChestOpeningFX {
     for (let i = this.activeChests.length - 1; i >= 0; i--) {
       const c = this.activeChests[i];
       c.elapsed += safeDt;
+
+      // Tentativa recusada (ex.: sem mochila): pulinho + tremidinha e termina sem abrir
+      if (c.phase === 'tease') {
+        const tick = Math.floor(c.elapsed / 0.12);
+        if (tick > c.lastRattleTick) {
+          c.lastRattleTick = tick;
+          soundFX.playBlop?.(0.8 + tick * 0.08);
+        }
+        if (c.elapsed >= 0.46) {
+          this.activeChests.splice(i, 1);
+          try {
+            c.onComplete?.();
+          } catch (err) {
+            console.error('Erro no callback onComplete do baú (tease):', err);
+          }
+        }
+        continue;
+      }
 
       // Failsafe absoluto: nenhum baú pode ficar preso em aberto/travado para sempre
       if (c.elapsed > 12.0 && c.phase !== 'puff' && c.phase !== 'done') {
@@ -516,13 +534,21 @@ export class ChestOpeningFX {
         let offsetY = 0;
         let alpha = 1;
 
-        if (c.phase === 'shake') {
+        if (c.phase === 'tease') {
+          const p = Math.min(1, t / 0.46);
+          const hop = Math.sin(Math.min(1, p / 0.55) * Math.PI);
+          const wobble = Math.sin(p * Math.PI * 6) * (1 - p);
+          offsetY = -hop * 9;
+          rot = wobble * 0.14;
+          scaleX = 1 + wobble * 0.05;
+          scaleY = 1 - wobble * 0.05;
+        } else if (c.phase === 'shake') {
           const p = t / 0.50;
           const wobble = Math.sin(p * Math.PI * 7.5);
           rot = wobble * (0.08 + p * 0.14);
           scaleX = 1 + Math.sin(p * Math.PI * 6) * 0.09 + p * 0.08;
           scaleY = 1 - Math.sin(p * Math.PI * 6) * 0.08 - p * 0.07;
-          offsetY = Math.abs(wobble) * -2.5;
+          offsetY = Math.abs(wobble) * -2.5 - Math.sin(Math.min(1, p / 0.5) * Math.PI) * 7;
         } else if (c.phase === 'burst' && t < 0.85) {
           const p = (t - 0.50) / 0.35;
           const jump = Math.sin(p * Math.PI);

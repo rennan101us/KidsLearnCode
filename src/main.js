@@ -2400,8 +2400,13 @@ class RPGApplication {
                 soundFX.playPlaceObject();
                 this.spawnDockSparkles?.(e.clientX, e.clientY, '#f59e0b');
               } else {
+                const placingTile = this.playModeInteraction.placingItem?.tileMeta || this.playModeInteraction.placingItem?.inventoryItem;
+                const blockedIndoorOnly = !this.indoorSceneManager?.isIndoor && this.isItemIndoorOnly(placingTile);
                 soundFX.playErrorBuzz();
                 this.cancelPlayModeInteraction();
+                if (blockedIndoorOnly) {
+                  this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
+                }
               }
             } else {
               this.playModeInteraction.isDragging = false;
@@ -4488,6 +4493,45 @@ class RPGApplication {
     return true;
   }
 
+  showPlayerSpeechDialogue(message, onComplete = null) {
+    if (!message || !this.dialogueSystem?.startNPCDialogue) return false;
+    const rawName = this.getLocalPlayerName?.() || this.player?.customAvatarConfig?.name || 'Aventureiro';
+    const cleanName = String(rawName || 'Aventureiro').trim() || 'Aventureiro';
+    const speakerLabel = cleanName.toLowerCase() === 'aventureiro'
+      ? 'Aventureiro'
+      : `${cleanName} - Aventureiro`;
+
+    const playerAnchor = {
+      id: 'local_player',
+      name: cleanName,
+      role: 'Aventureiro',
+      worldX: (this.player?.x ?? 0) + 32,
+      worldY: (this.player?.y ?? 0) + 12
+    };
+
+    this.dialogueSystem.startNPCDialogue(
+      {
+        name: speakerLabel,
+        portraitUrl: '',
+        themeColor: '#19c8b9',
+        pitch: 540
+      },
+      [message],
+      [],
+      onComplete,
+      playerAnchor
+    );
+    return true;
+  }
+
+  isItemIndoorOnly(itemOrTile) {
+    if (!itemOrTile) return false;
+    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '').toLowerCase();
+    const name = String(itemOrTile.name || '').toLowerCase();
+    const combined = `${id} ${name}`;
+    return /(^prop_bed|_bed_|_bed$|\bbed\b|cama|sofa|sofá|wardrobe|guarda-roupa|armario|armário|bookshelf|estante|round_rug|\brug\b|carpet|tapete|table_lamp|\blamp\b|abajur|\bdesk\b|escrivaninha)/i.test(combined);
+  }
+
   isItemAllowedIndoors(itemOrTile) {
     if (!itemOrTile) return false;
     const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '').toLowerCase();
@@ -4527,8 +4571,8 @@ class RPGApplication {
         if (ty >= meta.exitTy && tx >= meta.exitTx && tx < meta.exitTx + ew) return false;
       }
     } else {
-      // No chão externo da ilha: camas só podem ser posicionadas dentro da própria casa/tenda
-      if (isBedTile) return false;
+      // No chão externo da ilha: móveis exclusivos de casa só podem ser posicionados dentro da casa/tenda
+      if (this.isItemIndoorOnly(tile)) return false;
     }
 
     // 2. Não pode ser no mesmo tile exato onde o jogador está pisando
@@ -4832,6 +4876,14 @@ class RPGApplication {
   }
 
   startPlacingItemFromInventory(inventoryItem, tileId, tileMeta, fromDrag = false) {
+    const resolvedMeta = tileMeta || this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 };
+    if (!this.indoorSceneManager?.isIndoor && (this.isItemIndoorOnly(resolvedMeta) || this.isItemIndoorOnly(inventoryItem))) {
+      soundFX.playPop(0.82);
+      this.setInventoryDockState?.('collapsed', false);
+      this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
+      return false;
+    }
+
     this.playModeInteraction.activeMode = 'place_inventory';
     this.playModeInteraction.isDragging = Boolean(fromDrag);
     this.playModeInteraction.hasDragged = Boolean(fromDrag);
@@ -4843,7 +4895,7 @@ class RPGApplication {
     this.playModeInteraction.placingItem = {
       inventoryItem,
       tileId,
-      tileMeta: tileMeta || this.assetLoader?.getTileMetadata(tileId) || { id: tileId, gridW: 1, gridH: 1 }
+      tileMeta: resolvedMeta
     };
     
     // Inicializa hover no tile em frente ao herói
@@ -4899,8 +4951,13 @@ class RPGApplication {
   confirmPlayModePlacement() {
     if (!this.playModeInteraction.activeMode || !this.playModeInteraction.isValidPlacement ||
         !this.isPlacementTileValid(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy)) {
+      const placingTile = this.playModeInteraction.placingItem?.tileMeta || this.playModeInteraction.placingItem?.inventoryItem;
+      const blockedIndoorOnly = !this.indoorSceneManager?.isIndoor && this.isItemIndoorOnly(placingTile);
       // Soltou em local inválido/vermelho: cancela e retorna para onde estava
       this.cancelPlayModeInteraction();
+      if (blockedIndoorOnly) {
+        this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
+      }
       return;
     }
 
@@ -8492,6 +8549,32 @@ class RPGApplication {
           this.openedChests = this.openedChests || new Set();
           this.openingChests = this.openingChests || new Set();
           const chestKey = cell.chestId || `${chestTx},${chestTy}`;
+
+          // Sem mochila desbloqueada: o baú pula/treme e NÃO abre; o herói comenta em seguida
+          if (this.featureUnlockManager && !this.featureUnlockManager.isUnlocked('backpack')) {
+            if (this.openingChests.has(chestKey)) return true;
+            this.openingChests.add(chestKey);
+            const teaseTs = this.tileMap.tileSize || 64;
+            const teaseKey = this.tileMap.getKey(chestTx, chestTy);
+            const teaseLayer = this.tileMap.layers.solid;
+            teaseLayer.delete(teaseKey);
+            this.tileMap.invalidateSpatialCaches();
+            this.chestOpeningFX.spawn({
+              chestKey,
+              tileId: tid,
+              worldX: chestTx * teaseTs,
+              worldY: chestTy * teaseTs,
+              tileSize: teaseTs,
+              tease: true,
+              onComplete: () => {
+                teaseLayer.set(teaseKey, cell);
+                this.tileMap.invalidateSpatialCaches();
+                this.openingChests.delete(chestKey);
+                this.showPlayerSpeechDialogue('Não tenho onde guardar tudo isso, preciso de uma mochila.');
+              }
+            });
+            return true;
+          }
 
           // Trava imediatamente contra cliques/interações duplicadas
           if (this.openedChests.has(chestKey) || this.openingChests.has(chestKey)) {
@@ -12985,6 +13068,7 @@ class RPGApplication {
     const tabsContainer = document.getElementById('backpack-tabs');
 
     let selectedItem = null;
+    let selectedHouseItem = null;
     let selectedEgg = null;
     let selectedDragon = null;
     let currentTab = 'items';
@@ -13024,9 +13108,12 @@ class RPGApplication {
       this.inventorySystem.consolidateStacks?.();
       itemsGrid.innerHTML = '';
       const rawSlots = this.inventorySystem.getPocketSlots(20);
-      const slots = this.indoorSceneManager?.isIndoor
-        ? rawSlots.map(it => (it && this.isItemAllowedIndoors(it) ? it : null))
-        : rawSlots;
+      const slots = rawSlots.map((it) => {
+        if (!it) return null;
+        if (this.isItemIndoorOnly(it)) return null;
+        if (this.indoorSceneManager?.isIndoor && !this.isItemAllowedIndoors(it)) return null;
+        return it;
+      });
 
       const isBattleMode = Boolean(this.battleArena?.isActive());
       slots.forEach((item, slotIndex) => {
@@ -13106,6 +13193,105 @@ class RPGApplication {
 
       const tileMeta = this.getInventoryPlacementTile(selectedItem);
       this.startPlacingItemFromInventory(selectedItem, tileMeta.id, tileMeta, false);
+    });
+
+    // ==========================================
+    // TAB 2: CASA (Móveis exclusivos de interior)
+    // ==========================================
+    const houseGrid = document.getElementById('backpack-house-grid');
+    const houseDetailIcon = document.getElementById('pocket-house-icon');
+    const houseDetailName = document.getElementById('pocket-house-name');
+    const houseDetailDesc = document.getElementById('pocket-house-desc');
+    const houseDetailActions = document.getElementById('pocket-house-actions');
+    const btnPlaceHouseItem = document.getElementById('btn-pocket-house-place');
+
+    const updateHouseDetailPanel = (item) => {
+      if (!item) {
+        if (houseDetailName) houseDetailName.innerText = 'Selecione um móvel';
+        if (houseDetailDesc) houseDetailDesc.innerText = 'Móveis exclusivos para decorar o interior da sua casa.';
+        if (houseDetailIcon) {
+          houseDetailIcon.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path><path d="M9 21v-6h6v6"></path></svg>`;
+        }
+        if (houseDetailActions) houseDetailActions.style.display = 'none';
+        return;
+      }
+
+      const iconHtml = this.getInventoryItemVisual(item);
+      if (houseDetailIcon) houseDetailIcon.innerHTML = iconHtml;
+      if (houseDetailName) houseDetailName.innerText = `${item.name} (x${item.count})`;
+      if (houseDetailDesc) houseDetailDesc.innerText = item.desc || 'Móvel exclusivo para decorar o interior da sua casa.';
+      if (houseDetailActions) houseDetailActions.style.display = 'flex';
+    };
+
+    const renderHouseTab = () => {
+      if (!houseGrid) return;
+      this.inventorySystem.consolidateStacks?.();
+      houseGrid.innerHTML = '';
+
+      const houseItems = (this.inventorySystem.getItems?.() || []).filter((it) => it && this.isItemIndoorOnly(it));
+      const slotsCount = Math.max(20, Math.ceil(Math.max(1, houseItems.length) / 5) * 5);
+
+      if (selectedHouseItem && !houseItems.some((it) => it.id === selectedHouseItem.id)) {
+        selectedHouseItem = null;
+      }
+
+      for (let slotIndex = 0; slotIndex < slotsCount; slotIndex++) {
+        const item = houseItems[slotIndex] || null;
+        const slotEl = document.createElement('div');
+        slotEl.className = `ac-pocket-slot ${item ? 'filled' : 'empty'} ${selectedHouseItem?.id === item?.id && item ? 'selected' : ''}`;
+        slotEl.dataset.slot = slotIndex;
+
+        if (item) {
+          const iconHtml = this.getInventoryItemVisual(item);
+          slotEl.innerHTML = `
+            <div class="ac-pocket-slot-icon">${iconHtml}</div>
+            ${item.count > 1 ? `<span class="ac-pocket-slot-badge">x${item.count}</span>` : ''}
+          `;
+          slotEl.dataset.tooltip = item.name;
+          slotEl.title = `${item.name} (x${item.count}) — Apenas dentro de casa`;
+
+          slotEl.addEventListener('click', () => {
+            selectedHouseItem = item;
+            renderHouseTab();
+            updateHouseDetailPanel(item);
+          });
+          this._bindInventorySlotDrag?.(slotEl, item);
+        } else {
+          slotEl.title = `Espaço de Casa ${slotIndex + 1}`;
+          slotEl.addEventListener('click', () => {
+            selectedHouseItem = null;
+            renderHouseTab();
+            updateHouseDetailPanel(null);
+          });
+        }
+
+        slotEl.addEventListener('mouseenter', () => {
+          soundFX.playPop(0.95 + (slotIndex % 5) * 0.04);
+        });
+
+        houseGrid.appendChild(slotEl);
+      }
+
+      updateWalletBar();
+    };
+
+    btnPlaceHouseItem?.addEventListener('click', () => {
+      if (!selectedHouseItem) return;
+      if (!this.indoorSceneManager?.isIndoor) {
+        soundFX.playPop(0.82);
+        this.setInventoryDockState?.('collapsed', false);
+        this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
+        return;
+      }
+      if (!this.isInventoryItemPlaceable(selectedHouseItem)) {
+        soundFX.playErrorBuzz();
+        this.showToast(`${selectedHouseItem.name} não pode ser colocado no chão.`);
+        return;
+      }
+
+      this.setInventoryDockState?.('compact', false);
+      const tileMeta = this.getInventoryPlacementTile(selectedHouseItem);
+      this.startPlacingItemFromInventory(selectedHouseItem, tileMeta.id, tileMeta, false);
     });
 
     // ==========================================
@@ -13650,7 +13836,7 @@ class RPGApplication {
         });
       };
 
-      const contents = ['items', 'eggs', 'dragons', 'quests'];
+      const contents = ['items', 'house', 'eggs', 'dragons', 'quests'];
       contents.forEach(name => {
         const el = document.getElementById(`tab-content-${name}`);
         if (el) el.style.display = (name === tabName) ? 'flex' : 'none';
@@ -13659,6 +13845,9 @@ class RPGApplication {
       if (tabName === 'items') {
         renderItemsTab();
         updateItemDetailPanel(selectedItem);
+      } else if (tabName === 'house') {
+        renderHouseTab();
+        updateHouseDetailPanel(selectedHouseItem);
       } else if (tabName === 'eggs') {
         renderEggsTab();
         updateEggDetailPanel(selectedEgg);
@@ -13692,6 +13881,7 @@ class RPGApplication {
 
     const compactTabs = [
       { id: 'items', label: 'Itens' },
+      { id: 'house', label: 'Casa' },
       { id: 'eggs', label: 'Ovos' }
     ];
 
@@ -13805,6 +13995,14 @@ class RPGApplication {
           clearTimeout(holdTimer);
           holdTimer = null;
           hideDockTooltip();
+
+          if (!this.indoorSceneManager?.isIndoor && this.isItemIndoorOnly(item)) {
+            cleanup();
+            soundFX.playPop(0.82);
+            this.setInventoryDockState?.('collapsed', false);
+            this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
+            return;
+          }
 
           if (!this.isInventoryItemPlaceable(item)) {
             cleanup();
@@ -13980,10 +14178,19 @@ class RPGApplication {
         return;
       }
 
-      const rawDockSlots = this.inventorySystem.getPocketSlots(10);
-      const slots = this.indoorSceneManager?.isIndoor
-        ? rawDockSlots.map(it => (it && this.isItemAllowedIndoors(it) ? it : null))
-        : rawDockSlots;
+      let slots;
+      if (activeTabMeta.id === 'house') {
+        const houseItems = (this.inventorySystem.getItems?.() || []).filter((it) => it && this.isItemIndoorOnly(it));
+        slots = Array.from({ length: Math.max(10, houseItems.length) }, (_, i) => houseItems[i] || null);
+      } else {
+        const rawDockSlots = this.inventorySystem.getPocketSlots(10);
+        slots = rawDockSlots.map((it) => {
+          if (!it) return null;
+          if (this.isItemIndoorOnly(it)) return null;
+          if (this.indoorSceneManager?.isIndoor && !this.isItemAllowedIndoors(it)) return null;
+          return it;
+        });
+      }
       slots.forEach((item, slotIndex) => {
         const slotEl = document.createElement('div');
         slotEl.className = `ac-dock-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;

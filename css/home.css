@@ -293,7 +293,8 @@ a, button, summary, [role="tab"] {
 
 .hero-bg-media {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  aspect-ratio: 16 / 9;
   z-index: 1;
 }
 
@@ -301,7 +302,7 @@ a, button, summary, [role="tab"] {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
+  object-position: center top;
   display: block;
   transform: translateZ(0);
   backface-visibility: hidden;
@@ -546,8 +547,8 @@ a, button, summary, [role="tab"] {
 .hero-passport {
   position: absolute;
   z-index: 8;
-  top: 16px;
-  right: 11vw;
+  top: 86px;
+  right: 15vw;
   width: min(20vw, 350px);
   min-width: 0;
   pointer-events: auto;

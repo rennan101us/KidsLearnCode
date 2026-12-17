@@ -381,6 +381,7 @@ export class TutorialManager {
     // Movement key listeners for Step 1
     window.addEventListener('keydown', (e) => {
       if (this.currentStep === 1) {
+        if (e.repeat) return; // segurar a tecla não deve repetir efeitos/sons
         if (this.game?.isAnyModalOpen?.()) return;
         const key = e.key.toLowerCase();
         let changed = false;
@@ -492,6 +493,7 @@ export class TutorialManager {
     if (forceRestart) {
       this.isCompleted = false;
       this.currentStep = 0;
+      this._movementStepCompleting = false;
       this.movementKeysPressed = { w: false, a: false, s: false, d: false };
       localStorage.removeItem('kidslearncode_tutorial_completed');
       localStorage.removeItem('kidslearncode_coding_tour_done');
@@ -533,6 +535,8 @@ export class TutorialManager {
   checkMovementStepCompletion() {
     const { w, a, s, d } = this.movementKeysPressed;
     if (w && a && s && d) {
+      if (this._movementStepCompleting) return;
+      this._movementStepCompleting = true;
       soundFX.playSuccess();
       const keysVisualizer = document.getElementById('tutorial-movement-keys');
       if (keysVisualizer) {
