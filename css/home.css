@@ -738,13 +738,20 @@ a, button, summary, [role="tab"] {
 /* Scalloped Island Wave Bottom Divider */
 .island-wave-divider {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
   width: 100%;
   line-height: 0;
   z-index: 2;
   pointer-events: none;
-  transform: translateY(48px);
+}
+
+.island-wave-divider::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 72px;
+  background: linear-gradient(to bottom, var(--home-night-edge) 0%, transparent 100%);
 }
 
 .island-wave-divider svg {
@@ -824,6 +831,8 @@ a, button, summary, [role="tab"] {
   inset: var(--home-wave-height) 0 0;
   overflow: hidden;
   contain: strict;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 110px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 110px);
 }
 
 .gameplay-starfield::before,
@@ -880,7 +889,7 @@ a, button, summary, [role="tab"] {
 /* Anchor heights follow the SVG wave at each star's horizontal position. */
 .gameplay-star-anchor {
   position: absolute;
-  top: var(--star-wave-y, 42.6px);
+  top: calc(var(--star-wave-y, 42.6px) + 54px);
   left: calc(var(--star-x, 6%) - 22px);
   visibility: hidden;
   transform: translateY(calc(-100% - 24px));

@@ -694,7 +694,7 @@ function initPassportMistyPortrait() {
     t += Math.min((now - last) / 1000, 0.05);
     last = now;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    renderer.render(ctx, canvas.width / 2, 96, 'south', 'idle', t, config, 1.12);
+    renderer.render(ctx, canvas.width / 2, 76, 'south', 'idle', t, config, 1.38);
     if (!REDUCED_MOTION_MQ.matches) frame = requestAnimationFrame(draw);
   }
   function kick() {
@@ -743,7 +743,7 @@ function initHangingPassport() {
     stretch = fallSpeed = angle = angularSpeed = 0;
     card.classList.remove('is-animating');
     card.style.removeProperty('transform');
-    cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 40 + 220)));
+    cord.setAttribute('y1', String(-Math.ceil(cachedDistance + 46)));
     cord.setAttribute('x2', '50%');
     cord.setAttribute('y2', '0');
   }
@@ -775,7 +775,7 @@ function initHangingPassport() {
     const y = Math.cos(totalAngle) * length - distance;
 
     card.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${(-totalAngle).toFixed(4)}rad)`;
-    cord.setAttribute('y1', String(-Math.ceil(distance + 20 + 220)));
+    cord.setAttribute('y1', String(-Math.ceil(distance + 46)));
     cord.setAttribute('x2', (cachedHalfWidth + x).toFixed(2));
     cord.setAttribute('y2', y.toFixed(2));
     frame = requestAnimationFrame(animate);
