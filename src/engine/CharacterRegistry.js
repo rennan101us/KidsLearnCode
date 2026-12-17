@@ -45,7 +45,7 @@ export const PLAYABLE_HEROES = [
   },
   {
     id: "char_eagle_archer_m",
-    name: "Zephyr, o Vigia dos Ventos",
+    name: "Gael, o Vigia dos Ventos",
     role: "Sentinela Celeste & Arqueiro",
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã
@@ -54,7 +54,7 @@ export const PLAYABLE_HEROES = [
   },
   {
     id: "char_eagle_archer_f",
-    name: "Astra, a Franco-Atiradora",
+    name: "Mira, a Franco-Atiradora",
     role: "Vigia das Alturas",
     category: "archer",
     timeOfDay: "day", // Aparece de dia / manhã

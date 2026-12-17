@@ -378,10 +378,10 @@ export const MASTER_NPC_CONFIGS = {
     glassesStyle: 'none'
   },
 
-  // 14. Zephyr, o Vigia dos Ventos (Aparece de Dia / Manhã)
+  // 14. Gael, o Vigia dos Ventos (Aparece de Dia / Manhã)
   char_eagle_archer_m: {
     ...DEFAULT_AVATAR_CONFIG,
-    name: 'Zephyr',
+    name: 'Gael',
     gender: 'male',
     timeOfDay: 'day',
     skinTone: '#ffd0a8', // Clara Quente
@@ -404,10 +404,10 @@ export const MASTER_NPC_CONFIGS = {
     glassesStyle: 'none'
   },
 
-  // 15. Astra, a Franco-Atiradora (Aparece de Dia / Manhã)
+  // 15. Mira, a Franco-Atiradora (Aparece de Dia / Manhã)
   char_eagle_archer_f: {
     ...DEFAULT_AVATAR_CONFIG,
-    name: 'Astra',
+    name: 'Mira',
     gender: 'female',
     timeOfDay: 'day',
     skinTone: '#ffd0a8', // Clara Quente
@@ -515,8 +515,8 @@ const MASTER_ARCOS_FACES = {
   Lyra: { eyes: 8, nose: 5, mouth: 3, cheek: 1 },              // Rastreadora ágil e espirituosa com sardas
   Vlad: { eyes: 1, nose: 8, mouth: 6, cheek: 2 },              // Andarilho noturno aristocrático, olhar sereno e duas presas
   Carmilla: { eyes: 8, nose: 7, mouth: 6, cheek: 2 },          // Dama das sombras elegante, cílios marcantes e duas presas
-  Zephyr: { eyes: 4, nose: 3, mouth: 3, cheek: 2 },            // Vigia dos ventos perspicaz
-  Astra: { eyes: 8, nose: 7, mouth: 3, cheek: 0 },             // Franco-atiradora precisa, calma e elegante
+  Gael: { eyes: 4, nose: 3, mouth: 3, cheek: 2 },              // Vigia dos ventos perspicaz
+  Mira: { eyes: 8, nose: 7, mouth: 3, cheek: 0 },              // Franco-atiradora precisa, calma e elegante
   Merlin: { eyes: 4, nose: 4, mouth: 3, cheek: 2 },            // Arcanista contemplativo e misterioso
   Luna: { eyes: 3, nose: 2, mouth: 5, cheek: 0 },              // Mística lunar travessa, brilho de estrela e presinha
 };

@@ -72,7 +72,7 @@ export const HERO_SIDE_QUESTS = [
   {
     id: 'sq_zephyr_sky_winds',
     heroId: 'char_eagle_archer_m',
-    heroName: 'Zephyr, o Vigia dos Ventos',
+    heroName: 'Gael, o Vigia dos Ventos',
     timeOfDay: 'day',
     title: 'Asas da Tempestade',
     objectiveText: 'Tenha pelo menos 1 dragão voador em sua equipe.',
@@ -83,7 +83,7 @@ export const HERO_SIDE_QUESTS = [
   {
     id: 'sq_astra_archer_beacon',
     heroId: 'char_eagle_archer_f',
-    heroName: 'Astra, a Franco-Atiradora',
+    heroName: 'Mira, a Franco-Atiradora',
     timeOfDay: 'day',
     title: 'Sinalizador do Horizonte',
     objectiveText: 'Desbloqueie a receita do Poste de Iluminação Medieval com Kai.',

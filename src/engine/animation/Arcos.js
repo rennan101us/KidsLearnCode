@@ -120,7 +120,7 @@ const islandHairLooks = [
   ['Barnabé', 2, 13], ['Pingo', 1, 8], ['Cromos', 12, 14],
   ['Kai', 3, 12], ['Dr. Arquimedes', 7, 15], ['Mestre Casco', 0, 16],
   ['Ragnar', 6, 9], ['Lyra', 4, 10], ['Vlad', 8, 17],
-  ['Carmilla', 11, 11], ['Zephyr', 13, 12], ['Astra', 14, 18],
+  ['Carmilla', 11, 11], ['Gael', 13, 12], ['Mira', 14, 18],
   ['Merlin', 15, 19], ['Luna', 16, 14], ['Aventureiro Padrão', 17, 9],
 ]
 const islandColorStart = 8
@@ -150,8 +150,8 @@ const islandClothes = [
   ['Lyra', 'Capa de trilha', 8, '#78350f', '#fed7aa', 0, '#463b47', 6, '#66402e', { hat: 8, badge: 3 }],
   ['Vlad', 'Casaca escarlate', 15, '#3b2942', '#a34153', 2, '#0f172a', 2, '#0f172a', { neckwear: 9 }],
   ['Carmilla', 'Vestido das sombras', 4, '#704378', '#dca2d3', 5, '#4c1d95', 2, '#1e1b4b', { hat: 9, neckwear: 10 }],
-  ['Zephyr', 'Camiseta dos ventos', 2, '#1e3a8a', '#93c5fd', 2, '#172554', 1, '#1e3a8a', { neckwear: 11 }],
-  ['Astra', 'Túnica celeste', 8, '#0891b2', '#fef08a', 5, '#164e63', 6, '#164e63', { hat: 10, wrists: 2 }],
+  ['Gael', 'Camiseta dos ventos', 2, '#1e3a8a', '#93c5fd', 2, '#172554', 1, '#1e3a8a', { neckwear: 11 }],
+  ['Mira', 'Túnica celeste', 8, '#0891b2', '#fef08a', 5, '#164e63', 6, '#164e63', { hat: 10, wrists: 2 }],
   ['Merlin', 'Manto das constelações', 8, '#4c326c', '#86dcef', 2, '#1e1b4b', 2, '#0f172a', { glasses: 1, glassesHex: '#d97706', badge: 4 }],
   ['Luna', 'Vestido da lua crescente', 4, '#7c3aed', '#fbcfe8', 5, '#4c1d95', 1, '#a855f7', { hat: 11 }],
   ['Aventureiro', 'Camisa do aventureiro', 2, '#429a78', '#ffffff', 0, '#2563eb', 1, '#ea580c', { lacesHex: '#ffffff' }],

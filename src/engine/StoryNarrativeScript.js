@@ -12,7 +12,7 @@ export const HERO_POST_GAME_GREETINGS = {
   char_bat_vampire_m: 'O gelo devolveu cada estrela ao céu... Fazia eras que a noite não ficava tão silenciosa.',
   char_bat_vampire_f: 'A primeira lanterna já brilha no cais. Esta noite merece ser lembrada em verso.',
   char_eagle_archer_m: 'O primeiro voo depois da tempestade foi absurdo de limpo! Dava pra ouvir a festa lá de cima.',
-  char_eagle_archer_f: 'Vi a outra Astra cortar as últimas nuvens. Na próxima, quero cruzar esse céu aberto com você.',
+  char_eagle_archer_f: 'Vi a Astra cortar as últimas nuvens. Na próxima, quero cruzar esse céu aberto com você.',
   char_cat_mage_m: 'A constelação desaparecida voltou pro lugar exato! Já anotei seu trajeto no meu mapa estelar.',
   char_cat_witch_f: 'Pelo brilho da Lua Plena! Toda vez que o luar toca aquela bússola, meu coração dispara lembrando da sua vitória!'
 };
