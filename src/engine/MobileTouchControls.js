@@ -188,6 +188,9 @@ export class MobileTouchControls {
     }
 
     this.app?.player?.setAnalogInput?.(nextDir, nextSprint);
+    if (nextDir) {
+      this.app?.tutorialManager?.onAnalogMove?.(nextDir);
+    }
   }
 
   resetJoystick() {

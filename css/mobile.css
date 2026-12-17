@@ -531,6 +531,97 @@ body.is-mobile-device .mobile-joystick-base.sprinting {
   box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28), 0 4px 0 0 #b45309;
 }
 
+/* Passo 1 Tutorial Mobile: destaca o analógico com 4 setas pulsando/esmaecendo até andar para todos os lados */
+.mobile-joystick-tut-arrows {
+  display: none;
+}
+
+body.is-mobile-device .mobile-joystick-base.tutorial-guide-active {
+  opacity: 0.96;
+  background: rgba(253, 251, 247, 0.72);
+  border-color: #19c8b9;
+  box-shadow: 0 0 0 4px rgba(25, 200, 185, 0.28), 0 4px 0 0 #0f8e83;
+}
+
+body.is-mobile-device .mobile-joystick-base.tutorial-guide-active .mobile-joystick-tut-arrows {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+body.is-mobile-device .tut-joy-arrow {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fdfbf7;
+  border: 2px solid #7a583e;
+  color: #794f27;
+  box-shadow: 0 2px 0 0 #5c3c26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.35s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+body.is-mobile-device .tut-joy-north {
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: tutJoyPulseN 1.35s ease-in-out infinite;
+}
+
+body.is-mobile-device .tut-joy-south {
+  bottom: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: tutJoyPulseS 1.35s ease-in-out infinite;
+}
+
+body.is-mobile-device .tut-joy-west {
+  left: -34px;
+  top: 50%;
+  transform: translateY(-50%);
+  animation: tutJoyPulseW 1.35s ease-in-out infinite;
+}
+
+body.is-mobile-device .tut-joy-east {
+  right: -34px;
+  top: 50%;
+  transform: translateY(-50%);
+  animation: tutJoyPulseE 1.35s ease-in-out infinite;
+}
+
+body.is-mobile-device .tut-joy-arrow.is-done {
+  background: #19c8b9;
+  border-color: #0f8e83;
+  color: #ffffff;
+  box-shadow: 0 2px 0 0 #0f8e83;
+  animation: none;
+  opacity: 0.22;
+}
+
+@keyframes tutJoyPulseN {
+  0%, 100% { opacity: 0.32; transform: translate(-50%, 2px); }
+  50% { opacity: 1; transform: translate(-50%, -4px); }
+}
+
+@keyframes tutJoyPulseS {
+  0%, 100% { opacity: 0.32; transform: translate(-50%, -2px); }
+  50% { opacity: 1; transform: translate(-50%, 4px); }
+}
+
+@keyframes tutJoyPulseW {
+  0%, 100% { opacity: 0.32; transform: translate(2px, -50%); }
+  50% { opacity: 1; transform: translate(-4px, -50%); }
+}
+
+@keyframes tutJoyPulseE {
+  0%, 100% { opacity: 0.32; transform: translate(-2px, -50%); }
+  50% { opacity: 1; transform: translate(4px, -50%); }
+}
+
 body.is-mobile-device .mobile-joystick-dir {
   position: absolute;
   width: 7px;

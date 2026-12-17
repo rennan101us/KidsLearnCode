@@ -22,6 +22,7 @@ export class TutorialManager {
     this.isQuestTrackerOpen = false;
     this._lastQuestTrackerTitle = '';
     this._isGlidingCompass = false;
+    this._mobileHardwareKeyboardDetected = false;
     this.targetNpcId = 'npc_monkey_builder';
     this.codingCoachStep = 0;
     this.codingStudioTourStep = 0; // 0 = none, 1 = palette, 2 = workspace, 3 = code, 4 = craft
@@ -403,6 +404,10 @@ export class TutorialManager {
         }
 
         if (changed) {
+          if (document.body.classList.contains('is-mobile-device') && !this._mobileHardwareKeyboardDetected) {
+            this._mobileHardwareKeyboardDetected = true;
+            this.syncStep1InputModeUI();
+          }
           this.checkMovementStepCompletion();
         }
       }
@@ -435,6 +440,52 @@ export class TutorialManager {
     }
     const arrow = document.getElementById('tutorial-guide-arrow');
     if (arrow) arrow.style.display = 'none';
+    document.getElementById('mobile-joystick-base')?.classList.remove('tutorial-guide-active');
+  }
+
+  isMobileTouchTutorialMode() {
+    return Boolean(
+      typeof document !== 'undefined' &&
+      document.body.classList.contains('is-mobile-device') &&
+      !this._mobileHardwareKeyboardDetected
+    );
+  }
+
+  syncStep1InputModeUI() {
+    const text = document.getElementById('tutorial-text');
+    const keysVisualizer = document.getElementById('tutorial-movement-keys');
+    const joystickBase = document.getElementById('mobile-joystick-base');
+    const useTouch = this.isMobileTouchTutorialMode();
+
+    if (useTouch) {
+      if (text) text.innerText = 'Arraste o analógico no canto esquerdo para caminhar em todas as direções!';
+      if (keysVisualizer) keysVisualizer.style.display = 'none';
+      if (joystickBase) joystickBase.classList.add('tutorial-guide-active');
+      const dirMap = { north: 'w', south: 's', west: 'a', east: 'd' };
+      for (const [dir, key] of Object.entries(dirMap)) {
+        document.getElementById(`tut-joy-arrow-${dir}`)?.classList.toggle('is-done', Boolean(this.movementKeysPressed[key]));
+      }
+    } else {
+      if (text) text.innerText = 'Use as teclas [W] [A] [S] [D] ou as Setas do teclado para caminhar pela Ilha!';
+      if (keysVisualizer) {
+        keysVisualizer.style.opacity = '1';
+        keysVisualizer.style.display = 'flex';
+      }
+      if (joystickBase) joystickBase.classList.remove('tutorial-guide-active');
+    }
+    this.updateSafeOverlayPositions();
+  }
+
+  onAnalogMove(direction) {
+    if (this.currentStep !== 1 || !direction) return;
+    if (this.game?.isAnyModalOpen?.()) return;
+    const map = { north: 'w', south: 's', west: 'a', east: 'd' };
+    const key = map[direction];
+    if (!key || this.movementKeysPressed[key]) return;
+    this.movementKeysPressed[key] = true;
+    document.getElementById(`tut-key-${key}`)?.classList.add('pressed');
+    document.getElementById(`tut-joy-arrow-${direction}`)?.classList.add('is-done');
+    this.checkMovementStepCompletion();
   }
 
   startTutorial(forceRestart = false) {
@@ -446,6 +497,9 @@ export class TutorialManager {
       localStorage.removeItem('kidslearncode_coding_tour_done');
       ['w', 'a', 's', 'd'].forEach(k => {
         document.getElementById(`tut-key-${k}`)?.classList.remove('pressed');
+      });
+      ['north', 'south', 'west', 'east'].forEach(dir => {
+        document.getElementById(`tut-joy-arrow-${dir}`)?.classList.remove('is-done');
       });
     }
     if (this.isCompleted) return;
@@ -467,11 +521,7 @@ export class TutorialManager {
 
     if (card) card.style.display = 'flex';
     if (counter) counter.innerText = 'Passo 1 de 4';
-    if (text) text.innerText = 'Use as teclas [W] [A] [S] [D] ou as Setas do teclado para caminhar pela Ilha!';
-    if (keysVisualizer) {
-      keysVisualizer.style.opacity = '1';
-      keysVisualizer.style.display = 'flex';
-    }
+    this.syncStep1InputModeUI();
     const hasCompass = Boolean(this.game?.storyManager?.compassReceived || this.game?.storyManager?.hasSeenStoryBeat?.('prologue_eclipse'));
     if (arrow && !hasCompass) arrow.style.display = 'none';
     this.updateSafeOverlayPositions();
@@ -489,6 +539,7 @@ export class TutorialManager {
         keysVisualizer.style.opacity = '0';
         setTimeout(() => (keysVisualizer.style.display = 'none'), 400);
       }
+      document.getElementById('mobile-joystick-base')?.classList.remove('tutorial-guide-active');
 
       setTimeout(() => {
         this.advanceToStep2NPC();
