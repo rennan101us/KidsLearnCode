@@ -413,7 +413,7 @@ class HomePageController {
 
   openFamilyPackModal() {
     this.mode = 'family';
-    if (this.authTitle) this.authTitle.textContent = 'Pacote Família — 4 Acessos';
+    if (this.authTitle) this.authTitle.textContent = 'Assinatura Família — 4 Acessos';
     if (this.formContainer) this.formContainer.style.display = 'none';
     if (this.confirmationNotice) this.confirmationNotice.style.display = 'none';
     if (this.paymentContainer) this.paymentContainer.style.display = 'none';
@@ -426,8 +426,8 @@ class HomePageController {
     const submitLabelEl = document.getElementById('label-submit-family-pack');
     const couponFeedback = document.getElementById('family-coupon-feedback');
     const errEl = document.getElementById('family-form-error');
-    if (priceEl) priceEl.innerText = 'R$ 89,90';
-    if (submitLabelEl) submitLabelEl.innerText = 'Pagar Pacote Família (R$ 89,90 via Pix)';
+    if (priceEl) priceEl.innerText = 'R$ 49,90/mês';
+    if (submitLabelEl) submitLabelEl.innerText = 'Pagar Assinatura Família (R$ 49,90/mês via Pix)';
     if (couponFeedback) couponFeedback.style.display = 'none';
     if (errEl) errEl.style.display = 'none';
 
@@ -869,7 +869,7 @@ class HomePageController {
         }
       } else {
         this.appliedCouponState = null;
-        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 29,90';
+        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 15,90/mês';
         if (labelPayPix) labelPayPix.innerText = 'Pagar com Pix (AbacatePay)';
         if (couponFeedback) {
           couponFeedback.style.display = 'block';
@@ -903,7 +903,7 @@ class HomePageController {
       this.showToast('Você saiu da conta.');
     });
 
-    // Pacote Família: cupom e checkout dos 4 e-mails
+    // Assinatura Família: cupom e checkout dos 4 e-mails
     const btnApplyFamilyCoupon = document.getElementById('btn-apply-family-coupon');
     const familyCouponInput = document.getElementById('family-coupon-input');
     const familyCouponFeedback = document.getElementById('family-coupon-feedback');
@@ -931,12 +931,12 @@ class HomePageController {
         this.appliedFamilyCouponState = res;
         const formatted = res.isFree
           ? 'GRÁTIS (100% OFF)'
-          : `R$ ${(res.finalPriceCents / 100).toFixed(2).replace('.', ',')}`;
+          : `R$ ${(res.finalPriceCents / 100).toFixed(2).replace('.', ',')}/mês`;
         if (familyPriceEl) familyPriceEl.innerText = formatted;
         if (familySubmitLabel) {
           familySubmitLabel.innerText = res.isFree
-            ? 'Ativar Pacote Família Gratuito'
-            : `Pagar Pacote Família (${formatted} via Pix)`;
+            ? 'Ativar Assinatura Família Gratuita'
+            : `Pagar Assinatura Família (${formatted} via Pix)`;
         }
         if (familyCouponFeedback) {
           familyCouponFeedback.style.display = 'block';
@@ -944,13 +944,13 @@ class HomePageController {
           familyCouponFeedback.style.color = '#0f8e83';
           familyCouponFeedback.style.border = '1px solid #19c8b9';
           familyCouponFeedback.innerText = res.isFree
-            ? `Cupom ${res.code} aplicado! Pacote Família liberado gratuitamente.`
+            ? `Cupom ${res.code} aplicado! Assinatura Família liberada gratuitamente.`
             : `Cupom ${res.code} aplicado (${res.discountPercent}% OFF).`;
         }
       } else {
         this.appliedFamilyCouponState = null;
-        if (familyPriceEl) familyPriceEl.innerText = 'R$ 89,90';
-        if (familySubmitLabel) familySubmitLabel.innerText = 'Pagar Pacote Família (R$ 89,90 via Pix)';
+        if (familyPriceEl) familyPriceEl.innerText = 'R$ 49,90/mês';
+        if (familySubmitLabel) familySubmitLabel.innerText = 'Pagar Assinatura Família (R$ 49,90/mês via Pix)';
         if (familyCouponFeedback) {
           familyCouponFeedback.style.display = 'block';
           familyCouponFeedback.style.background = '#fee2e2';
@@ -997,7 +997,7 @@ class HomePageController {
       }
 
       if (familySubmitBtn) familySubmitBtn.disabled = true;
-      if (familySubmitLabel) familySubmitLabel.innerText = 'Preparando Pacote Família...';
+      if (familySubmitLabel) familySubmitLabel.innerText = 'Preparando Assinatura Família...';
 
       try {
         // Autentica ou cria a conta do responsável no Firebase Auth
@@ -1025,11 +1025,11 @@ class HomePageController {
         });
 
         if (!res.success) {
-          throw new Error(res.error || 'Erro ao iniciar pagamento Pix do Pacote Família.');
+          throw new Error(res.error || 'Erro ao iniciar pagamento Pix da Assinatura Família.');
         }
 
         if (res.isFree || res.paid) {
-          this.showToast(`Pacote Família ativado para ${uniqueEmails.length} conta(s)! Redirecionando para o Portal da Família...`, 4500);
+          this.showToast(`Assinatura Família ativada para ${uniqueEmails.length} conta(s)! Redirecionando para o Portal da Família...`, 4500);
           window.setTimeout(() => {
             window.location.href = '/parent-portal.html?payment=family_success';
           }, 900);
@@ -1037,12 +1037,12 @@ class HomePageController {
           window.location.href = res.checkoutUrl || res.url;
         }
       } catch (err) {
-        showFamilyErr(err?.message || 'Não foi possível concluir o Pacote Família.');
+        showFamilyErr(err?.message || 'Não foi possível concluir a Assinatura Família.');
       } finally {
         if (familySubmitBtn) familySubmitBtn.disabled = false;
         if (familySubmitLabel && !this.appliedFamilyCouponState?.isFree) {
-          const priceText = familyPriceEl?.innerText || 'R$ 89,90';
-          familySubmitLabel.innerText = `Pagar Pacote Família (${priceText} via Pix)`;
+          const priceText = familyPriceEl?.innerText || 'R$ 49,90/mês';
+          familySubmitLabel.innerText = `Pagar Assinatura Família (${priceText} via Pix)`;
         }
       }
     });

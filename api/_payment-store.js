@@ -85,7 +85,7 @@ export async function recordFamilyPackInFirestore({
   familyEmails = [],
   billingId = '',
   couponCode = '',
-  amountCents = 8990
+  amountCents = 4990
 }) {
   const cleanEmails = normalizeFamilyEmails(familyEmails);
   const activatedAt = new Date().toISOString();

@@ -6624,7 +6624,7 @@ class RPGApplication {
         }
       } else {
         appliedCouponState = null;
-        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 29,90';
+        if (paymentPriceEl) paymentPriceEl.innerText = 'R$ 15,90/mês';
         if (labelPayPix) labelPayPix.innerText = 'Pagar com Pix (AbacatePay)';
         if (couponFeedback) {
           couponFeedback.style.display = 'block';

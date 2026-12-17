@@ -48,9 +48,9 @@ export function parsePromoCoupons() {
 
 export function getBasePriceCents(planType = 'individual') {
   if (String(planType || '').toLowerCase() === 'family') {
-    return Math.max(100, Number(process.env.ABACATEPAY_FAMILY_PRICE_CENTS || 8990));
+    return Math.max(100, Number(process.env.ABACATEPAY_FAMILY_PRICE_CENTS || 4990));
   }
-  return Math.max(100, Number(process.env.ABACATEPAY_PRICE_CENTS || 2990));
+  return Math.max(100, Number(process.env.ABACATEPAY_PRICE_CENTS || 1590));
 }
 
 export function evaluateCoupon(codeInput, planType = 'individual') {

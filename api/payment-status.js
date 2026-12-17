@@ -1,7 +1,7 @@
 /**
  * Vercel Serverless Function: /api/payment-status
- * Confirma o pagamento Pix diretamente na API v2 da AbacatePay quando o usuário retorna do checkout
- * (?payment=success ou ?payment=family_success), garantindo ativação imediata no Firestore.
+ * Confirma a assinatura/pagamento Pix diretamente na API v2 da AbacatePay quando o usuário retorna
+ * do checkout (?payment=success ou ?payment=family_success), garantindo ativação imediata no Firestore.
  */
 
 import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
@@ -59,51 +59,54 @@ export default async function handler(req, res) {
 
   try {
     let matched = null;
+    const isPaidStatus = (st) => st === 'PAID' || st === 'ACTIVE';
+    const ownsCandidate = (c) => Boolean(
+      (c?.metadata?.uid && c.metadata.uid === uid) ||
+      (userEmail && String(c?.metadata?.email || '').toLowerCase() === userEmail) ||
+      (userEmail && String(c?.customer?.email || '').toLowerCase() === userEmail)
+    );
 
-    // 1. Consulta direta pelo ID do checkout (mais rápido e exato na API v2)
+    // 1. Consulta direta pelo ID da assinatura ou checkout na API v2
     if (cleanBillingId) {
-      const getRes = await fetch(
-        `https://api.abacatepay.com/v2/checkouts/get?id=${encodeURIComponent(cleanBillingId)}`,
-        { method: 'GET', headers }
-      );
-      if (getRes.ok) {
-        const getData = await getRes.json().catch(() => ({}));
-        const candidate = getData?.data || getData;
-        const candidateStatus = String(candidate?.status || '').toUpperCase();
-        const ownsCheckout = Boolean(
-          (candidate?.metadata?.uid && candidate.metadata.uid === uid) ||
-          (userEmail && String(candidate?.metadata?.email || '').toLowerCase() === userEmail) ||
-          (userEmail && String(candidate?.customer?.email || '').toLowerCase() === userEmail)
-        );
-        if (candidateStatus === 'PAID' && ownsCheckout) {
-          matched = candidate;
+      for (const getUrl of [
+        `https://api.abacatepay.com/v2/subscriptions/get?id=${encodeURIComponent(cleanBillingId)}`,
+        `https://api.abacatepay.com/v2/checkouts/get?id=${encodeURIComponent(cleanBillingId)}`
+      ]) {
+        const getRes = await fetch(getUrl, { method: 'GET', headers }).catch(() => null);
+        if (getRes?.ok) {
+          const getData = await getRes.json().catch(() => ({}));
+          const candidate = getData?.data || getData;
+          const candidateStatus = String(candidate?.status || '').toUpperCase();
+          if (isPaidStatus(candidateStatus) && ownsCandidate(candidate)) {
+            matched = candidate;
+            break;
+          }
         }
       }
     }
 
-    // 2. Fallback: lista os últimos checkouts pagos na API v2 (sempre exigindo propriedade do usuário autenticado)
+    // 2. Fallback: lista assinaturas ativas/pagas e depois checkouts pagos (exigindo propriedade)
     if (!matched) {
-      const listRes = await fetch(
-        'https://api.abacatepay.com/v2/checkouts/list?status=PAID&limit=50',
-        { method: 'GET', headers }
-      );
-      const listData = await listRes.json().catch(() => ({}));
-      const checkouts = Array.isArray(listData?.data)
-        ? listData.data
-        : (Array.isArray(listData) ? listData : []);
+      for (const listUrl of [
+        'https://api.abacatepay.com/v2/subscriptions/list?limit=50',
+        'https://api.abacatepay.com/v2/checkouts/list?status=PAID&limit=50'
+      ]) {
+        const listRes = await fetch(listUrl, { method: 'GET', headers }).catch(() => null);
+        if (!listRes?.ok) continue;
+        const listData = await listRes.json().catch(() => ({}));
+        const entries = Array.isArray(listData?.data)
+          ? listData.data
+          : (Array.isArray(listData) ? listData : []);
 
-      matched = checkouts.find((c) => {
-        const status = String(c?.status || '').toUpperCase();
-        if (status !== 'PAID') return false;
-        const owns = Boolean(
-          (c?.metadata?.uid && c.metadata.uid === uid) ||
-          (userEmail && String(c?.metadata?.email || '').toLowerCase() === userEmail) ||
-          (userEmail && String(c?.customer?.email || '').toLowerCase() === userEmail)
-        );
-        if (!owns) return false;
-        if (cleanBillingId && c?.id === cleanBillingId) return true;
-        return true;
-      }) || null;
+        matched = entries.find((c) => {
+          const status = String(c?.status || '').toUpperCase();
+          if (!isPaidStatus(status)) return false;
+          if (!ownsCandidate(c)) return false;
+          if (cleanBillingId && c?.id === cleanBillingId) return true;
+          return true;
+        }) || null;
+        if (matched) break;
+      }
     }
 
     if (!matched) {
@@ -115,7 +118,7 @@ export default async function handler(req, res) {
     const familyEmails = normalizeFamilyEmails(matched?.metadata?.familyEmails || '');
     const resolvedBillingId = matched.id || cleanBillingId || 'PIX';
     const resolvedAmountCents = Number(
-      matched.paidAmount ?? matched.amount ?? matched.total ?? (familyPack ? 8990 : 2990)
+      matched.paidAmount ?? matched.amount ?? matched.total ?? (familyPack ? 4990 : 1590)
     );
 
     const recorded = (familyPack && familyEmails.length > 0)

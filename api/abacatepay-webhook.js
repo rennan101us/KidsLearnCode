@@ -1,6 +1,7 @@
 /**
  * Vercel Serverless Function: /api/abacatepay-webhook
- * Recebe confirmação de pagamento Pix da AbacatePay (API v2 checkout.completed + compatibilidade v1),
+ * Recebe confirmação de assinatura/pagamento Pix da AbacatePay (API v2 subscription.completed /
+ * subscription.renewed / checkout.completed + compatibilidade v1),
  * valida webhookSecret + assinatura HMAC-SHA256 opcional (X-Webhook-Signature),
  * ativa o acesso no Firestore e dispara e-mails via Resend de forma idempotente.
  */
@@ -116,14 +117,17 @@ export default async function handler(req, res) {
 
   const event = String(body.event || body.type || '').trim();
   const data = body.data || body;
-  const billing = data.checkout || data.billing || data;
+  const billing = data.subscription || data.checkout || data.billing || data;
   const status = String(billing.status || data.status || '').toUpperCase();
 
   const isPaid =
+    event === 'subscription.completed' ||
+    event === 'subscription.renewed' ||
     event === 'checkout.completed' ||
     event === 'transparent.completed' ||
     event === 'billing.paid' ||
-    status === 'PAID';
+    status === 'PAID' ||
+    status === 'ACTIVE';
 
   if (!isPaid) {
     res.status(200).json({ received: true, ignored: true, event, status });
@@ -152,8 +156,8 @@ export default async function handler(req, res) {
     data.total ??
     data.amount ??
     (familyPack
-      ? Number(process.env.ABACATEPAY_FAMILY_PRICE_CENTS || 8990)
-      : Number(process.env.ABACATEPAY_PRICE_CENTS || 2990))
+      ? Number(process.env.ABACATEPAY_FAMILY_PRICE_CENTS || 4990)
+      : Number(process.env.ABACATEPAY_PRICE_CENTS || 1590))
   );
 
   // Idempotência: evita reenvio duplicado de e-mails em retries do mesmo billingId

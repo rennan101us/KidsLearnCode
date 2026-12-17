@@ -1,7 +1,8 @@
 /**
  * Vercel Serverless Function: /api/abacatepay-checkout
- * Cria uma cobrança Pix na AbacatePay usando ABACATEPAY_API_KEY (Vercel Env Var).
- * Suporta cupom de desconto (ou 100% gratuito) validado server-side via PROMO_COUPONS.
+ * Cria um checkout de assinatura mensal via Pix na AbacatePay API v2 (/v2/subscriptions/create)
+ * usando ABACATEPAY_API_KEY (Vercel Env Var).
+ * Suporta cupom de desconto (ou 100% gratuito) validado server-side via PROMO_COUPONS / AbacatePay.
  */
 
 import { evaluateCouponAsync, getBasePriceCents } from './validate-coupon.js';
@@ -68,7 +69,7 @@ export default async function handler(req, res) {
   if (normalizedPlan === 'family' && normalizedFamilyEmails.length === 0) {
     res.status(400).json({
       success: false,
-      error: 'Informe pelo menos 1 e-mail válido de filho ou amigo para o Pacote Família.'
+      error: 'Informe pelo menos 1 e-mail válido de filho ou amigo para a Assinatura Família.'
     });
     return;
   }
@@ -186,7 +187,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch('https://api.abacatepay.com/v2/checkouts/create', {
+    const response = await fetch('https://api.abacatepay.com/v2/subscriptions/create', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -200,7 +201,7 @@ export default async function handler(req, res) {
     if (!response.ok || data?.error || data?.success === false) {
       const apiErrMsg = typeof data?.error === 'string'
         ? data.error
-        : (data?.error?.message || data?.message || 'Erro ao gerar cobrança Pix na AbacatePay.');
+        : (data?.error?.message || data?.message || 'Erro ao gerar assinatura Pix na AbacatePay.');
       res.status(502).json({
         success: false,
         error: apiErrMsg

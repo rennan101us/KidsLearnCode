@@ -156,17 +156,17 @@ test('validate-coupon: evaluates discounts for individual and family plans', () 
   withEnv(
     {
       PROMO_COUPONS: '{"KIDS50":50,"FREE100":100,"MEGA99":99}',
-      ABACATEPAY_PRICE_CENTS: '2990',
-      ABACATEPAY_FAMILY_PRICE_CENTS: '8990',
+      ABACATEPAY_PRICE_CENTS: '1590',
+      ABACATEPAY_FAMILY_PRICE_CENTS: '4990',
     },
     () => {
-      assert.equal(getBasePriceCents('individual'), 2990);
-      assert.equal(getBasePriceCents('family'), 8990);
+      assert.equal(getBasePriceCents('individual'), 1590);
+      assert.equal(getBasePriceCents('family'), 4990);
 
       const half = evaluateCoupon(' kids50 ', 'individual');
       assert.equal(half.valid, true);
       assert.equal(half.code, 'KIDS50');
-      assert.equal(half.finalPriceCents, 1495);
+      assert.equal(half.finalPriceCents, 795);
       assert.equal(half.isFree, false);
 
       const freeFamily = evaluateCoupon('free100', 'family');
@@ -182,7 +182,7 @@ test('validate-coupon: evaluates discounts for individual and family plans', () 
 
       const bad = evaluateCoupon('INEXISTENTE', 'individual');
       assert.equal(bad.valid, false);
-      assert.equal(bad.finalPriceCents, 2990);
+      assert.equal(bad.finalPriceCents, 1590);
 
       const empty = evaluateCoupon('', 'individual');
       assert.equal(empty.valid, false);
@@ -191,7 +191,7 @@ test('validate-coupon: evaluates discounts for individual and family plans', () 
 });
 
 test('validate-coupon handler: enforces POST and returns proper HTTP status codes', async () => {
-  await withEnv({ PROMO_COUPONS: '{"KIDS50":50}', ABACATEPAY_PRICE_CENTS: '2990', ABACATEPAY_API_KEY: '' }, async () => {
+  await withEnv({ PROMO_COUPONS: '{"KIDS50":50}', ABACATEPAY_PRICE_CENTS: '1590', ABACATEPAY_API_KEY: '' }, async () => {
     const resGet = createMockRes();
     await validateCouponHandler({ method: 'GET' }, resGet);
     assert.equal(resGet.statusCode, 405);
@@ -205,7 +205,7 @@ test('validate-coupon handler: enforces POST and returns proper HTTP status code
     await validateCouponHandler({ method: 'POST', body: { code: 'kids50', planType: 'individual' } }, resOk);
     assert.equal(resOk.statusCode, 200);
     assert.equal(resOk.body.success, true);
-    assert.equal(resOk.body.finalPriceCents, 1495);
+    assert.equal(resOk.body.finalPriceCents, 795);
   });
 });
 
@@ -329,10 +329,10 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
         headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
       });
     }
-    if (String(url).includes('api.abacatepay.com/v2/checkouts/create')) {
+    if (String(url).includes('api.abacatepay.com/v2/subscriptions/create')) {
       capturedAbacateBody = JSON.parse(init.body);
       return new Response(
-        JSON.stringify({ data: { id: 'chk_123', url: 'https://abacatepay.com/pay/chk_123' } }),
+        JSON.stringify({ data: { id: 'sub_123', url: 'https://abacatepay.com/pay/sub_123' } }),
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
@@ -354,14 +354,14 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
     );
     assert.equal(resFamilyErr.statusCode, 400);
 
-    // Valid individual checkout with 50% coupon and malicious returnUrl (AbacatePay v2)
+    // Valid individual subscription with 50% coupon and malicious returnUrl (AbacatePay v2)
     await withEnv(
       {
         PROMO_COUPONS: '{"KIDS50":50}',
         ABACATEPAY_API_KEY: 'test_api_key',
-        ABACATEPAY_PRODUCT_ID_INDIVIDUAL: 'prod_ind_123',
+        ABACATEPAY_PRODUCT_ID_INDIVIDUAL: 'prod_kw0XrYZLBpfERDEXrxT3WqSw',
         ABACATEPAY_CHECKOUT_COUPONS: '',
-        ABACATEPAY_PRICE_CENTS: '2990',
+        ABACATEPAY_PRICE_CENTS: '1590',
       },
       async () => {
         const resOk = createMockRes();
@@ -380,10 +380,11 @@ test('abacatepay-checkout: enforces method, auth, family emails, and sanitizes r
         );
         assert.equal(resOk.statusCode, 200);
         assert.equal(resOk.body.success, true);
-        assert.equal(resOk.body.billingId, 'chk_123');
-        assert.equal(resOk.body.amountCents, 1495);
+        assert.equal(resOk.body.billingId, 'sub_123');
+        assert.equal(resOk.body.amountCents, 795);
         assert.equal(capturedAbacateBody.returnUrl, 'https://takuna.com.br/play');
-        assert.equal(capturedAbacateBody.items[0].id, 'prod_ind_123');
+        assert.equal(capturedAbacateBody.items[0].id, 'prod_kw0XrYZLBpfERDEXrxT3WqSw');
+        assert.deepEqual(capturedAbacateBody.methods, ['PIX']);
         assert.deepEqual(capturedAbacateBody.coupons, ['KIDS50']);
       }
     );
@@ -448,14 +449,17 @@ test('payment-status: enforces method, auth, and returns PENDING when unpaid', a
         headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' },
       });
     }
-    if (String(url).includes('api.abacatepay.com/v2/checkouts/get')) {
+    if (
+      String(url).includes('api.abacatepay.com/v2/subscriptions/get') ||
+      String(url).includes('api.abacatepay.com/v2/checkouts/get')
+    ) {
       const idParam = new URL(String(url)).searchParams.get('id');
       if (idParam === 'bill_other_user') {
         return new Response(
           JSON.stringify({
             data: {
               id: 'bill_other_user',
-              status: 'PAID',
+              status: 'ACTIVE',
               metadata: { uid: 'victim_uid', email: 'victim@example.com' }
             }
           }),
@@ -467,11 +471,14 @@ test('payment-status: enforces method, auth, and returns PENDING when unpaid', a
         { status: 200, headers: { 'content-type': 'application/json' } }
       );
     }
-    if (String(url).includes('api.abacatepay.com/v2/checkouts/list')) {
+    if (
+      String(url).includes('api.abacatepay.com/v2/subscriptions/list') ||
+      String(url).includes('api.abacatepay.com/v2/checkouts/list')
+    ) {
       return new Response(
         JSON.stringify({
           data: [
-            { id: 'bill_other_user', status: 'PAID', metadata: { uid: 'victim_uid', email: 'victim@example.com' } },
+            { id: 'bill_other_user', status: 'ACTIVE', metadata: { uid: 'victim_uid', email: 'victim@example.com' } },
             { id: 'bill_pending', status: 'PENDING', metadata: { uid: 'uid_status_1' } }
           ]
         }),
@@ -831,7 +838,7 @@ test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API
   assert.equal(pct.valid, true);
   assert.equal(pct.code, 'TAKUNA10');
   assert.equal(pct.discountPercent, 10);
-  assert.equal(pct.finalPriceCents, 2691);
+  assert.equal(pct.finalPriceCents, 1431);
   assert.equal(pct.isFree, false);
 
   // FIXED in AbacatePay v2 (1000 = R$ 10,00)
@@ -840,7 +847,7 @@ test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API
     'individual'
   );
   assert.equal(fixed.valid, true);
-  assert.equal(fixed.finalPriceCents, 1990);
+  assert.equal(fixed.finalPriceCents, 590);
   assert.equal(fixed.discountCents, 1000);
 
   // Disabled coupon -> rejected
@@ -881,6 +888,6 @@ test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API
   assert.equal(asyncRes.valid, true);
   assert.equal(asyncRes.source, 'abacatepay');
   assert.equal(asyncRes.discountPercent, 10);
-  assert.equal(asyncRes.finalPriceCents, 8091);
+  assert.equal(asyncRes.finalPriceCents, 4491);
   clearAbacatePayCouponCache();
 });
