@@ -514,16 +514,50 @@ function initExplainerModal() {
   const openBtn = document.getElementById('btn-open-explainer');
   const closeBtn = document.getElementById('btn-close-explainer');
   const video = document.getElementById('explainer-video');
-  if (!modal || !openBtn) return;
+  if (!modal || !openBtn || !video) return;
+
+  const mobilePortrait = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
+  const prefersVertical = () => mobilePortrait.matches;
+  let activeSource = '';
+  let pendingRestore = null;
+
+  function selectVideo({ reset = false } = {}) {
+    const vertical = prefersVertical();
+    const filename = vertical ? 'takuna-trailer-vertical.mp4' : 'takuna-trailer-horizontal.mp4';
+    modal.classList.toggle('is-portrait-video', vertical);
+
+    const source = `assets/videos/${filename}`;
+    if (source === activeSource) {
+      if (reset) video.currentTime = 0;
+      if (reset) video.play().catch(() => {});
+      return;
+    }
+
+    const restoreTime = reset ? 0 : video.currentTime;
+    const shouldPlay = reset || !video.paused || pendingRestore?.shouldPlay;
+    pendingRestore = { time: pendingRestore && !reset ? pendingRestore.time : restoreTime, shouldPlay };
+    activeSource = source;
+    video.src = source;
+    video.load();
+    if (shouldPlay) video.play().catch(() => {});
+  }
+
+  video.addEventListener('loadedmetadata', () => {
+    if (!pendingRestore) return;
+    video.currentTime = Math.min(pendingRestore.time, video.duration || 0);
+    const shouldPlay = pendingRestore.shouldPlay;
+    pendingRestore = null;
+    if (shouldPlay && modal.open) video.play().catch(() => {});
+  });
 
   function openModal() {
     modal.showModal();
-    if (video) {
-      video.currentTime = 0;
-      const p = video.play();
-      if (p && typeof p.catch === 'function') p.catch(() => {});
-    }
+    selectVideo({ reset: true });
   }
+
+  mobilePortrait.addEventListener('change', () => {
+    if (modal.open) selectVideo();
+  });
 
   function closeModal() {
     modal.close();
@@ -534,7 +568,10 @@ function initExplainerModal() {
   modal.addEventListener('click', (e) => {
     if (e.target === modal) closeModal();
   });
-  modal.addEventListener('close', () => video?.pause());
+  modal.addEventListener('close', () => {
+    pendingRestore = null;
+    video.pause();
+  });
 }
 
 function initScrollReveal() {

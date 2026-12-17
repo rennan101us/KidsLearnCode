@@ -28,6 +28,7 @@ import {
   increment,
   Timestamp
 } from '../config/firebase.js';
+import { TurnstileWidget } from './TurnstileWidget.js';
 
 const AUTHORIZED_ADMIN_EMAILS = new Set(
   (BOOTSTRAP_ADMIN_EMAILS || ['rennancr93@gmail.com', 'breno25@gmail.com']).map((e) => String(e).toLowerCase().trim())
@@ -122,6 +123,7 @@ class AdminDashboard {
     this.roleFilter = document.getElementById('admin-filter-role');
     this.tbody = document.getElementById('admin-players-tbody');
     this.detailModal = document.getElementById('player-detail-modal');
+    this.turnstile = new TurnstileWidget('admin-turnstile-container', { action: 'admin_login' });
 
     this.initMonthPickerControls();
 
@@ -197,6 +199,10 @@ class AdminDashboard {
         if (!AUTHORIZED_ADMIN_EMAILS.has(email)) {
           throw new Error('Acesso negado: apenas contas de administrador autorizadas podem entrar neste painel.');
         }
+        const captchaCheck = await this.turnstile.verify('admin_login');
+        if (!captchaCheck.success) {
+          throw new Error(captchaCheck.error || 'Confirme a verificação de segurança antes de entrar.');
+        }
         try {
           if (rememberCheckbox?.checked) {
             localStorage.setItem('kidslearn_admin_saved_email', email);
@@ -206,6 +212,7 @@ class AdminDashboard {
         } catch (_) {}
         await signInWithEmailAndPassword(firebaseAuth, email, password);
       } catch (err) {
+        this.turnstile?.reset();
         const code = err?.code || '';
         let msg = err?.message || 'E-mail ou senha inválidos.';
         if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
@@ -323,6 +330,9 @@ class AdminDashboard {
     if (this.dashSection) this.dashSection.style.display = isAdmin ? 'block' : 'none';
     if (this.btnRefresh) this.btnRefresh.style.display = isAdmin ? 'inline-flex' : 'none';
     if (this.btnLogout) this.btnLogout.style.display = isAdmin ? 'inline-flex' : 'none';
+    if (!isAdmin) {
+      this.turnstile?.setAction('admin_login');
+    }
   }
 
   async loadAllData() {

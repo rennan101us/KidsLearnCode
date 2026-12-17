@@ -26,6 +26,49 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
     await context.close();
   });
 
+  test('Trailer da homepage usa retrato apenas em dispositivo móvel na vertical', async ({ browser, baseURL }) => {
+    const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+    const mobile = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+
+    try {
+      for (const [context, expected] of [[desktop, 'horizontal'], [mobile, 'vertical']]) {
+        const page = await context.newPage();
+        await page.goto(baseURL, { waitUntil: 'domcontentloaded' });
+        const video = page.locator('#explainer-video');
+        await expect(video).not.toHaveAttribute('src', /\.mp4$/);
+        await page.locator('#btn-open-explainer').click();
+        await expect(video).toHaveAttribute('src', new RegExp(`takuna-trailer-${expected}\\.mp4$`));
+        await expect.poll(() => video.evaluate(el => el.readyState)).toBeGreaterThan(0);
+        const modal = page.locator('#explainer-modal');
+
+        if (context === mobile) {
+          await expect(modal).toHaveClass(/is-portrait-video/);
+          await video.evaluate(el => { el.pause(); el.currentTime = 12; });
+          await page.setViewportSize({ width: 844, height: 390 });
+          await expect(video).toHaveAttribute('src', /takuna-trailer-horizontal\.mp4$/);
+          await expect(modal).not.toHaveClass(/is-portrait-video/);
+          await expect.poll(() => video.evaluate(el => el.currentTime)).toBeCloseTo(12, 0);
+          await page.setViewportSize({ width: 390, height: 844 });
+          await expect(video).toHaveAttribute('src', /takuna-trailer-vertical\.mp4$/);
+          await expect(modal).toHaveClass(/is-portrait-video/);
+        } else {
+          await page.setViewportSize({ width: 600, height: 900 });
+          await expect(video).toHaveAttribute('src', /takuna-trailer-horizontal\.mp4$/);
+        }
+
+        await page.locator('#btn-close-explainer').click();
+        await expect(modal).not.toBeVisible();
+        await expect.poll(() => video.evaluate(el => el.paused)).toBe(true);
+      }
+    } finally {
+      await Promise.all([desktop.close(), mobile.close()]);
+    }
+  });
+
   test('Portal dos Pais renderiza corretamente em viewport mobile sem overflow', async ({ browser, baseURL }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },

@@ -1678,6 +1678,40 @@ a, button, summary, [role="tab"] {
   display: block;
 }
 
+.explainer-modal-backdrop.is-portrait-video {
+  padding: max(8px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+}
+
+.explainer-modal-backdrop.is-portrait-video .explainer-modal-card {
+  max-width: min(100%, calc((100dvh - 112px) * 9 / 16 + 20px));
+}
+
+.explainer-modal-backdrop.is-portrait-video .explainer-modal-header {
+  padding: 8px 10px;
+}
+
+.explainer-modal-backdrop.is-portrait-video .explainer-modal-body {
+  padding: 6px;
+}
+
+.explainer-modal-backdrop.is-portrait-video .explainer-modal-video-wrap {
+  aspect-ratio: 9 / 16;
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .explainer-modal-card {
+    max-width: min(920px, calc((100dvh - 110px) * 16 / 9 + 40px));
+  }
+
+  .explainer-modal-header {
+    padding: 6px 12px;
+  }
+
+  .explainer-modal-body {
+    padding: 6px;
+  }
+}
+
 /* ============================================================
    TOAST & AUTH MODAL OVERRIDES
    ============================================================ */

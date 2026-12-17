@@ -33,6 +33,7 @@ import { soundFX } from './engine/SoundFX.js';
 import { playPrologue, playKrekaEpilogue } from './ui/Prologue.js';
 import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
+import { TurnstileWidget } from './ui/TurnstileWidget.js';
 import { getCoinIconHtml } from './ui/CoinIcon.js';
 import { RewardBubbleSystem } from './ui/RewardBubbleSystem.js';
 import { CharacterCreator } from './ui/CharacterCreator.js';
@@ -5731,6 +5732,7 @@ class RPGApplication {
 
     const tabLogin = document.getElementById('auth-tab-login');
     const tabSignup = document.getElementById('auth-tab-signup');
+    const authTurnstile = new TurnstileWidget('auth-turnstile-container', { action: 'login' });
     const nicknameInput = document.getElementById('auth-nickname');
     const emailInput = document.getElementById('auth-email');
     const passwordInput = document.getElementById('auth-password');
@@ -5954,6 +5956,7 @@ class RPGApplication {
       calculatedDateStr = '';
       resetPasswordVisibility();
       if (modal) modal.style.display = 'flex';
+      authTurnstile.mount(targetMode === 'signup' ? 'signup' : 'login');
       refreshAuthUI();
     };
 
@@ -6370,6 +6373,7 @@ class RPGApplication {
       const forgotExtra = document.getElementById('auth-login-extras');
       if (forgotExtra) forgotExtra.style.display = 'flex';
       if (submitBtnLabel) submitBtnLabel.innerText = 'Entrar na Ilha';
+      if (modal?.style.display === 'flex') authTurnstile.setAction('login');
     });
 
     tabSignup?.addEventListener('click', () => {
@@ -6386,6 +6390,7 @@ class RPGApplication {
       if (forgotExtra) forgotExtra.style.display = 'none';
       updateAgeVisibility();
       if (submitBtnLabel) submitBtnLabel.innerText = 'Criar Conta';
+      if (modal?.style.display === 'flex') authTurnstile.setAction('signup');
     });
 
     submitBtn?.addEventListener('click', async () => {
@@ -6440,6 +6445,17 @@ class RPGApplication {
       }
 
       submitBtn.disabled = true;
+      if (submitBtnLabel) submitBtnLabel.innerText = 'Verificando...';
+
+      const captchaAction = mode === 'signup' ? 'signup' : 'login';
+      const captchaCheck = await authTurnstile.verify(captchaAction);
+      if (!captchaCheck.success) {
+        submitBtn.disabled = false;
+        if (submitBtnLabel) submitBtnLabel.innerText = mode === 'signup' ? 'Criar Conta' : 'Entrar na Ilha';
+        showAuthFormError(captchaCheck.error || 'Confirme a verificação de segurança.');
+        return;
+      }
+
       if (submitBtnLabel) submitBtnLabel.innerText = 'Conectando...';
 
       let res;
@@ -6484,6 +6500,7 @@ class RPGApplication {
         }
       } else {
         this._justSignedUp = false;
+        authTurnstile.reset();
         this.showToast(res.error || 'Falha ao autenticar.');
       }
     });

@@ -29,6 +29,7 @@ import {
 import { ParentFaceScanner } from './ParentFaceScanner.js';
 import { ParentDashboardView } from './ParentDashboardView.js';
 import { ParentDocumentVerifier } from './ParentDocumentVerifier.js';
+import { TurnstileWidget } from './TurnstileWidget.js';
 
 const CHECK_ICONS = {
   pending: `<circle cx="12" cy="12" r="9"></circle>`,
@@ -477,7 +478,19 @@ export class ParentPortal {
     const password = document.getElementById('login-parent-password')?.value.trim();
     if (!email || !password) return;
 
+    const submitBtn = document.getElementById('btn-parent-login');
+    if (submitBtn) submitBtn.disabled = true;
+
     try {
+      if (!this.turnstile) {
+        this.turnstile = new TurnstileWidget('parent-turnstile-container', { action: 'parent_login' });
+      }
+      const captchaCheck = await this.turnstile.verify('parent_login');
+      if (!captchaCheck.success) {
+        this.showAlert(captchaCheck.error || 'Confirme a verificação de segurança antes de entrar.', 'error');
+        return;
+      }
+
       await signInWithEmailAndPassword(firebaseAuth, email, password);
       await this.loadDashboard();
     } catch (err) {
@@ -489,12 +502,18 @@ export class ParentPortal {
             this.showAlert('Conta parental criada! Carregando painel...', 'info');
             await this.loadDashboard();
           } catch (createErr) {
+            this.turnstile?.reset();
             this.showAlert(createErr?.message || 'Não foi possível criar a conta parental.', 'error');
           }
+        } else {
+          this.turnstile?.reset();
         }
       } else {
+        this.turnstile?.reset();
         this.showAlert(err?.message || 'Credenciais inválidas.', 'error');
       }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
@@ -852,6 +871,10 @@ export class ParentPortal {
     this.dashboardView?.stopAvatarPreview?.();
     this.showSection('login');
     if (this.headerActions) this.headerActions.innerHTML = '';
+    if (!this.turnstile) {
+      this.turnstile = new TurnstileWidget('parent-turnstile-container', { action: 'parent_login' });
+    }
+    this.turnstile.mount('parent_login');
   }
 
   renderHeaderUser() {

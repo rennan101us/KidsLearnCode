@@ -25,6 +25,12 @@ import {
   verifyVerificationToken,
 } from '../api/send-email.js';
 import verifyEmailHandler from '../api/verify-email.js';
+import verifyCaptchaHandler, {
+  verifyTurnstileToken,
+  getAllowedHostnames,
+  isRateLimited,
+  resetRateLimitStore,
+} from '../api/verify-captcha.js';
 
 function createMockRes() {
   const headers = {};
@@ -522,4 +528,155 @@ test('send-email & verify-email: HMAC token roundtrip, tamper/expiry rejection, 
     assert.equal(resPostBad.statusCode, 400);
     assert.equal(resPostBad.body.success, false);
   });
+});
+
+test('/api/verify-captcha GET returns public siteKey only and never exposes secret', async () => {
+  await withEnv(
+    {
+      TURNSTILE_SITE_KEY: '0x4TESTSITEKEY123',
+      TURNSTILE_SECRET_KEY: '0x4SUPERSECRET999',
+    },
+    async () => {
+      const res = createMockRes();
+      await verifyCaptchaHandler({ method: 'GET', headers: {} }, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.enabled, true);
+      assert.equal(res.body.siteKey, '0x4TESTSITEKEY123');
+      assert.equal('secret' in res.body, false);
+      assert.doesNotMatch(JSON.stringify(res.body), /SUPERSECRET/);
+    }
+  );
+});
+
+test('/api/verify-captcha validates tokens, hostnames, actions, and fails closed', async () => {
+  // Missing token -> 400
+  const missing = await verifyTurnstileToken({
+    token: '',
+    action: 'login',
+    env: { TURNSTILE_SECRET_KEY: 'sec' },
+  });
+  assert.equal(missing.success, false);
+  assert.equal(missing.status, 400);
+  assert.equal(missing.code, 'missing_token');
+
+  // Invalid action -> 400
+  const badAction = await verifyTurnstileToken({
+    token: 'tok_123',
+    action: 'invalid_action',
+    env: { TURNSTILE_SECRET_KEY: 'sec' },
+  });
+  assert.equal(badAction.success, false);
+  assert.equal(badAction.status, 400);
+  assert.equal(badAction.code, 'invalid_action');
+
+  // Missing secret -> 503 fail-closed
+  const noSecret = await verifyTurnstileToken({
+    token: 'tok_123',
+    action: 'signup',
+    env: {},
+  });
+  assert.equal(noSecret.success, false);
+  assert.equal(noSecret.status, 503);
+
+  // Production allowlist NEVER includes localhost even if configured
+  const prodHosts = getAllowedHostnames({
+    VERCEL_ENV: 'production',
+    TURNSTILE_HOSTNAMES: 'takuna.com.br,localhost,127.0.0.1',
+  });
+  assert.equal(prodHosts.has('takuna.com.br'), true);
+  assert.equal(prodHosts.has('localhost'), false);
+  assert.equal(prodHosts.has('127.0.0.1'), false);
+
+  // Valid production token with matching hostname and action -> 200
+  const validRes = await verifyTurnstileToken({
+    token: 'tok_valid_123',
+    action: 'signup',
+    remoteIp: '203.0.113.5',
+    env: {
+      VERCEL_ENV: 'production',
+      TURNSTILE_SECRET_KEY: 'sec_prod',
+      TURNSTILE_HOSTNAMES: 'takuna.com.br,www.takuna.com.br',
+    },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        success: true,
+        hostname: 'takuna.com.br',
+        action: 'signup',
+      }),
+    }),
+  });
+  assert.equal(validRes.success, true);
+  assert.equal(validRes.hostname, 'takuna.com.br');
+  assert.equal(validRes.action, 'signup');
+
+  // Hostname mismatch in production -> 403
+  const hostMismatch = await verifyTurnstileToken({
+    token: 'tok_wrong_host',
+    action: 'login',
+    env: {
+      VERCEL_ENV: 'production',
+      TURNSTILE_SECRET_KEY: 'sec_prod',
+      TURNSTILE_HOSTNAMES: 'takuna.com.br',
+    },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        success: true,
+        hostname: 'evil.example.com',
+        action: 'login',
+      }),
+    }),
+  });
+  assert.equal(hostMismatch.success, false);
+  assert.equal(hostMismatch.status, 403);
+  assert.equal(hostMismatch.code, 'hostname_mismatch');
+
+  // Action mismatch -> 403
+  const actionMismatch = await verifyTurnstileToken({
+    token: 'tok_wrong_action',
+    action: 'signup',
+    env: {
+      VERCEL_ENV: 'production',
+      TURNSTILE_SECRET_KEY: 'sec_prod',
+      TURNSTILE_HOSTNAMES: 'takuna.com.br',
+    },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        success: true,
+        hostname: 'takuna.com.br',
+        action: 'login',
+      }),
+    }),
+  });
+  assert.equal(actionMismatch.success, false);
+  assert.equal(actionMismatch.status, 403);
+  assert.equal(actionMismatch.code, 'action_mismatch');
+
+  // Network error -> fail-closed 403
+  const netErr = await verifyTurnstileToken({
+    token: 'tok_net_err',
+    action: 'login',
+    env: {
+      VERCEL_ENV: 'production',
+      TURNSTILE_SECRET_KEY: 'sec_prod',
+      TURNSTILE_HOSTNAMES: 'takuna.com.br',
+    },
+    fetchImpl: async () => {
+      throw new Error('ECONNRESET');
+    },
+  });
+  assert.equal(netErr.success, false);
+  assert.equal(netErr.status, 403);
+  assert.equal(netErr.code, 'siteverify_network_error');
+
+  // Rate limit triggers after 30 requests
+  resetRateLimitStore();
+  let limited = false;
+  for (let i = 0; i < 31; i += 1) {
+    limited = isRateLimited('198.51.100.42', 1_000_000);
+  }
+  assert.equal(limited, true);
+  resetRateLimitStore();
 });

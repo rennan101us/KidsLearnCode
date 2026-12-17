@@ -13,6 +13,7 @@ import {
 } from './config/firebase.js';
 import { FirebaseClient, translateFirebaseAuthError } from './engine/FirebaseClient.js';
 import { AnimalIslandDatePicker } from './ui/AnimalIslandDatePicker.js';
+import { TurnstileWidget } from './ui/TurnstileWidget.js';
 
 let goingToGame = false;
 
@@ -157,6 +158,13 @@ class HomePageController {
     this.parentConsentCheckbox = document.getElementById('auth-parent-consent-checkbox');
     this.submitBtn = document.getElementById('btn-submit-auth');
     this.submitBtnLabel = document.getElementById('btn-submit-auth-label');
+    this.turnstile = new TurnstileWidget('auth-turnstile-container', { action: 'login' });
+  }
+
+  getTurnstileAction(mode = this.mode) {
+    if (mode === 'signup') return 'signup';
+    if (mode === 'parent') return 'parent_login';
+    return 'login';
   }
 
   bindTriggers() {
@@ -273,6 +281,7 @@ class HomePageController {
     }
 
     this.showAuthDialog();
+    this.turnstile?.mount(this.getTurnstileAction(targetMode));
     this.emailInput?.focus();
   }
 
@@ -342,6 +351,9 @@ class HomePageController {
     this.updateAgeVisibility();
     this.updatePasswordMatchFeedback();
     this.showAuthFormError('');
+    if (this.modal?.open) {
+      this.turnstile?.setAction(this.getTurnstileAction(mode));
+    }
   }
 
   get submitLabel() {
@@ -638,6 +650,17 @@ class HomePageController {
       }
 
       this.submitBtn.disabled = true;
+      if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Verificando…';
+
+      const captchaAction = this.getTurnstileAction(this.mode);
+      const captchaCheck = await this.turnstile.verify(captchaAction);
+      if (!captchaCheck.success) {
+        this.submitBtn.disabled = false;
+        this.submitBtnLabel.textContent = this.submitLabel;
+        this.showAuthFormError(captchaCheck.error || 'Confirme a verificação de segurança.');
+        return;
+      }
+
       if (this.submitBtnLabel) this.submitBtnLabel.innerText = 'Conectando…';
 
       if (this.mode === 'parent') {
@@ -649,6 +672,7 @@ class HomePageController {
             await window.pageTransition(() => {}, '/parent-portal.html');
           }
         } catch (error) {
+          this.turnstile?.reset();
           if (this.modal.open && this.mode === 'parent' && history.state === entry) {
             this.showAuthFormError(translateFirebaseAuthError(error));
           }
@@ -716,6 +740,7 @@ class HomePageController {
           redirectToGame();
         }
       } else {
+        this.turnstile?.reset();
         this.showAuthFormError(res.error || 'Falha ao autenticar.');
       }
     });
