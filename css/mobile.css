@@ -859,6 +859,17 @@ body.is-mobile-device .character-creator-overlay {
   z-index: 10050 !important;
 }
 
+body.is-mobile-device .quest-tracker-hud {
+  left: 10px;
+  max-width: 210px;
+  padding: 7px 11px;
+  border-radius: 14px;
+}
+
+body.is-mobile-device .quest-tracker-text {
+  font-size: 0.78rem;
+}
+
 /* Modais críticos de confirmação/sessão ficam acima dos demais modais */
 body.is-mobile-device #logout-confirm-modal,
 body.is-mobile-device #session-conflict-modal,

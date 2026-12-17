@@ -18,6 +18,9 @@ export class TutorialManager {
     this.tutorialOverlay = null;
     this.compassLayer = null;
     this.guideArrow = null;
+    this.questTrackerEl = null;
+    this.isQuestTrackerOpen = false;
+    this._lastQuestTrackerTitle = '';
     this._isGlidingCompass = false;
     this.targetNpcId = 'npc_monkey_builder';
     this.codingCoachStep = 0;
@@ -131,20 +134,90 @@ export class TutorialManager {
             <path d="M5.5 6.4h13c0 1.9-1.9 2.6-2.2 4.3v9.3a2 2 0 0 1-2 2H9.7a2 2 0 0 1-2-2v-9.3C7.4 9 5.5 8.3 5.5 6.4Zm6.5 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="currentColor"/>
           </svg>
         </button>
-        <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;" title="Bússola de Objetivos" aria-label="Bússola de Objetivos">
+        <div id="tutorial-guide-arrow" class="tutorial-guide-arrow" style="display: none;" role="button" tabindex="0" title="Bússola de Missões [Tab]" aria-label="Bússola de Missões">
           <div class="tutorial-guide-arrow-icon" id="tutorial-guide-arrow-icon">
             ${this.getBrassCompassSvgMarkup('tutorial-guide-arrow-svg')}
           </div>
-        </div>`;
+        </div>
+        <aside id="quest-tracker-hud" class="quest-tracker-hud" aria-live="polite" aria-hidden="true">
+          <div class="quest-tracker-header">
+            <svg class="quest-tracker-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polygon points="15.8 8.2 13.7 13.7 8.2 15.8 10.3 10.3 15.8 8.2" fill="currentColor"></polygon>
+            </svg>
+            <span class="quest-tracker-badge">Missão Atual</span>
+          </div>
+          <p id="quest-tracker-text" class="quest-tracker-text"></p>
+        </aside>`;
       document.body.appendChild(layer);
       layer.querySelector('#hud-lantern-btn')?.addEventListener('click', () => {
         this.game?.toggleLantern?.();
+      });
+      layer.querySelector('#tutorial-guide-arrow')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleQuestTracker();
       });
     }
     this.compassLayer = layer;
     this.guideArrow = document.getElementById('tutorial-guide-arrow');
     this.lanternBtn = document.getElementById('hud-lantern-btn');
+    this.questTrackerEl = document.getElementById('quest-tracker-hud');
     return this.guideArrow;
+  }
+
+  hasCompassUnlocked() {
+    const sm = this.game?.storyManager;
+    return Boolean(sm?.compassReceived || sm?.hasSeenStoryBeat?.('prologue_eclipse'));
+  }
+
+  toggleQuestTracker(forceState = null) {
+    if (!this.hasCompassUnlocked()) return false;
+    if (this.shouldHideFieldGadgets() || this.game?.isAnyModalOpen?.()) return false;
+    this.ensureCompassDOM();
+    const nextOpen = typeof forceState === 'boolean' ? forceState : !this.isQuestTrackerOpen;
+    this.isQuestTrackerOpen = nextOpen;
+    soundFX.playPop?.(nextOpen ? 1.22 : 0.92);
+    this.updateQuestTrackerHUD();
+    return this.isQuestTrackerOpen;
+  }
+
+  updateQuestTrackerHUD() {
+    const tracker = this.questTrackerEl || document.getElementById('quest-tracker-hud');
+    if (!tracker) return;
+    const canShow = Boolean(
+      this.isQuestTrackerOpen &&
+      this.hasCompassUnlocked() &&
+      !this.shouldHideFieldGadgets() &&
+      !this._isGlidingCompass
+    );
+    if (!canShow) {
+      tracker.classList.remove('is-open');
+      tracker.setAttribute('aria-hidden', 'true');
+      return;
+    }
+
+    const obj = this.game?.getCurrentPlayerObjective?.() || null;
+    const shortText = String(obj?.title || 'Explorar a Ilha Lua').trim();
+    if (shortText !== this._lastQuestTrackerTitle) {
+      this._lastQuestTrackerTitle = shortText;
+      const textEl = document.getElementById('quest-tracker-text');
+      if (textEl) textEl.textContent = shortText;
+    }
+
+    const isMobileDevice = document.body.classList.contains('is-mobile-device');
+    const minimapEl = document.getElementById('minimap-hud');
+    const minimapRect = (minimapEl && minimapEl.style.display !== 'none')
+      ? minimapEl.getBoundingClientRect()
+      : null;
+
+    if (!isMobileDevice && minimapRect && minimapRect.height > 0 && minimapRect.width > 0) {
+      tracker.style.top = `${Math.round(minimapRect.bottom + 10)}px`;
+    } else {
+      tracker.style.top = isMobileDevice ? '52px' : '76px';
+    }
+
+    tracker.classList.add('is-open');
+    tracker.setAttribute('aria-hidden', 'false');
   }
 
   playGadgetBubbleFlight({ kind = 'compass', onDone = null, postLandPauseMs = 0 } = {}) {
@@ -1021,6 +1094,7 @@ export class TutorialManager {
       arrow.style.display = 'none';
       this.updateLanternButtonState(player);
       this.updateSafeOverlayPositions();
+      this.updateQuestTrackerHUD();
       return;
     }
 
@@ -1041,6 +1115,7 @@ export class TutorialManager {
     arrowSvg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
     this.updateLanternButtonState(player);
     this.updateSafeOverlayPositions();
+    this.updateQuestTrackerHUD();
   }
 
   updateLanternButtonState(player) {

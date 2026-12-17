@@ -2058,6 +2058,17 @@ class RPGApplication {
           return;
         }
 
+        // Key Tab: Toggle MMORPG current mission tracker (only when compass is unlocked)
+        if (e.key === 'Tab') {
+          const activeTag = document.activeElement?.tagName?.toLowerCase();
+          if (activeTag === 'input' || activeTag === 'textarea' || document.activeElement?.isContentEditable) {
+            return;
+          }
+          e.preventDefault();
+          this.tutorialManager?.toggleQuestTracker?.();
+          return;
+        }
+
         // Key L: Toggle local player illumination / flashlight (desbloqueada na Ilha Tempestuosa com Kai)
         if (e.key === 'l' || e.key === 'L') {
           const activeTag = document.activeElement?.tagName?.toLowerCase();
@@ -3889,8 +3900,6 @@ class RPGApplication {
 
   toggleLantern() {
     if (!this.storyManager?.lanternReceived) {
-      soundFX.playErrorBuzz?.();
-      this.showToast('Você ainda não possui a Lanterna — conquiste-a com Kai na Ilha Tempestuosa!', 3400);
       return false;
     }
     const isStormIsland = !this.indoorSceneManager?.isInIndoorScene?.() &&
@@ -11545,6 +11554,7 @@ class RPGApplication {
 
     this.openCraftingModal = () => {
       if (!craftingModal || !recipeList) return;
+      if (!this.featureUnlockManager?.isUnlocked?.('crafting')) return;
       if (this.isAnyModalOpen()) return;
       this.updateGlobalWalletPills();
       activeDiyFilter = 'all';
@@ -11556,6 +11566,7 @@ class RPGApplication {
     window.addEventListener('keydown', (e) => {
       if (e.target && e.target.tagName === 'INPUT') return;
       if (this.mode === 'play' && (e.key === 'c' || e.key === 'C')) {
+        if (!this.featureUnlockManager?.isUnlocked?.('crafting')) return;
         const isVisible = craftingModal.style.display !== 'none';
         if (isVisible) {
           craftingModal.style.display = 'none';
@@ -12495,6 +12506,7 @@ class RPGApplication {
           this.triggerStoryBeatOnce('prologue_eclipse', () => {
             if (this.storyManager) {
               this.storyManager.compassReceived = true;
+              this.updateStatusBarShortcuts?.(true);
               this.triggerAutoSave?.();
             }
             if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
@@ -13867,6 +13879,7 @@ class RPGApplication {
           this.toggleBattleHealingBag();
           return;
         }
+        if (!this.featureUnlockManager?.isUnlocked?.('backpack')) return;
         if (this.player?.isMounted || this.dragonManager?.isMounted()) return;
         const curr = modal?.dataset.dockState || 'collapsed';
         if (curr === 'expanded') {
@@ -14398,6 +14411,11 @@ class RPGApplication {
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (this.mode === 'play' && (e.key === 'k' || e.key === 'K')) {
+        const hasLuaStudio = Boolean(
+          this.featureUnlockManager?.isUnlocked?.('backpack') ||
+          this.blocklySystem?.completedLessons?.has?.('bambu_01_chair')
+        );
+        if (!hasLuaStudio) return;
         const isVisible = modal.style.display !== 'none';
         if (isVisible) {
           modal.style.display = 'none';
@@ -14609,13 +14627,23 @@ class RPGApplication {
         items.push({ label: 'Interagir', key: 'E' });
       }
 
-      if (!isParent && !isMounted) {
-        items.push({ label: 'Mochila', key: 'B' });
-        items.push({ label: 'Craft', key: 'C' });
-        items.push({ label: 'Código Lua', key: 'K' });
+      const hasCompass = Boolean(this.storyManager?.compassReceived || this.storyManager?.hasSeenStoryBeat?.('prologue_eclipse'));
+      const hasBackpack = Boolean(this.featureUnlockManager?.isUnlocked?.('backpack'));
+      const hasCrafting = Boolean(this.featureUnlockManager?.isUnlocked?.('crafting'));
+      const hasLuaStudio = Boolean(hasBackpack || this.blocklySystem?.completedLessons?.has?.('bambu_01_chair'));
+      const hasLantern = Boolean(this.storyManager?.lanternReceived);
+
+      if (!isParent && hasCompass) {
+        items.push({ label: 'Missão', key: 'Tab' });
       }
 
-      if (isDark) {
+      if (!isParent && !isMounted) {
+        if (hasBackpack) items.push({ label: 'Mochila', key: 'B' });
+        if (hasCrafting) items.push({ label: 'Craft', key: 'C' });
+        if (hasLuaStudio) items.push({ label: 'Código Lua', key: 'K' });
+      }
+
+      if (isDark && hasLantern) {
         items.push({ label: this.isFullLightActive ? 'Desligar Lanterna' : 'Lanterna', key: 'L' });
       }
 
