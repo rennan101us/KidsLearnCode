@@ -393,6 +393,7 @@ export class AdminTestPanelModal {
       sm.insertedCrystals?.clear?.();
       sm.completedSideQuests?.clear?.();
       sm.seenStoryBeats?.clear?.();
+      sm.metNpcs?.clear?.();
       sm.astraAwakened = false;
       sm.krekaDefeated = false;
       sm.takunaEclipseActive = false;

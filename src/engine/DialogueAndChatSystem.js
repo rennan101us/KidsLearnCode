@@ -2,7 +2,7 @@
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAppearanceGenerator.js';
-import { getReactiveMasterGreeting, getMasterLessonPitch, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
+import { getReactiveMasterGreeting, getMasterLessonPitch, getReturningNpcGreeting, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
 // Paleta predominante oficial por personagem (roupa / identidade visual)
@@ -48,6 +48,8 @@ export class DialogueAndChatSystem {
     this.audioContext = null;
     this.cameraRef = null;
     this.activeNpc = null;
+    this._npcTalkCounts = new Map();
+    this._seenLessonPitches = new Set();
 
     this.initAudio();
     this.setupGlobalControls();
@@ -1042,6 +1044,22 @@ export class DialogueAndChatSystem {
     // Act/Island-based Progression Check (Single Source of Truth via StoryProgressionManager):
     const storyManager = callbacks.storyManager || (typeof window !== 'undefined' ? window.game?.storyManager : null);
     const dragonManager = callbacks.dragonManager || (typeof window !== 'undefined' ? window.game?.dragonManager : null);
+    const gameRef = (typeof window !== 'undefined' ? window.game : null);
+    const playerName = gameRef?.getLocalPlayerName?.() || gameRef?.player?.customAvatarConfig?.name || 'Aventureiro';
+    const isNight = Boolean(gameRef?.dayNightSystem?.getAmbientLight?.()?.alpha >= 0.25);
+    const prevTalkCount = this._npcTalkCounts.get(npcData.id) || 0;
+    const talkCount = prevTalkCount + 1;
+    this._npcTalkCounts.set(npcData.id, talkCount);
+    const alreadyMet = Boolean(
+      storyManager?.hasMetNpc?.(npcData.id) ||
+      progress.completedCount > 0 ||
+      prevTalkCount > 0
+    );
+    const markMetIfNeeded = () => {
+      if (storyManager?.markNpcMet?.(npcData.id)) {
+        gameRef?.triggerAutoSave?.();
+      }
+    };
     if (storyManager && typeof storyManager.canInteractWithMaster === 'function' && blocklySystem) {
       const access = storyManager.canInteractWithMaster(npcData.id, blocklySystem, dragonManager);
       if (access && !access.allowed) {
@@ -1082,8 +1100,12 @@ export class DialogueAndChatSystem {
 
     if (progress.isFinished) {
       // All missions for this NPC are completed
+      markMetIfNeeded();
       const reactiveFinishedGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
-      const finishedLine = reactiveFinishedGreeting || fullNpcData.masterDialogue || fullNpcData.greeting || 'Você já dominou tudo que eu tinha pra ensinar por aqui!';
+      const returningFinished = getReturningNpcGreeting(npcData.id, { playerName, isNight, talkCount });
+      const finishedLine = (alreadyMet && (talkCount % 2 === 0 || !reactiveFinishedGreeting))
+        ? returningFinished
+        : (reactiveFinishedGreeting || returningFinished || fullNpcData.masterDialogue || fullNpcData.greeting || 'Você já dominou tudo que eu tinha pra ensinar por aqui!');
       const pages = [finishedLine];
 
       const choices = [];
@@ -1148,24 +1170,36 @@ export class DialogueAndChatSystem {
         // Heróis Secundários (char_*) possuem Side Quests narrativas completas dentro do diálogo!
         const sqRes = callbacks.sideQuestResult || null;
         const sqScript = sqRes?.quest?.id ? HERO_SIDE_QUEST_DIALOGUES[sqRes.quest.id] : null;
+        const returningHeroLine = getReturningNpcGreeting(npcData.id, { playerName, isNight, talkCount });
         let pages = [
-          fullNpcData.greeting || 'Olá, nobre aventureiro! Que bom ver você explorando a Ilha Lua!'
+          alreadyMet
+            ? returningHeroLine
+            : (fullNpcData.greeting || 'Olá, nobre aventureiro! Que bom ver você explorando a Ilha Lua!')
         ];
 
         if (sqRes && sqRes.found && sqScript) {
           if (sqRes.completed && !sqRes.alreadyClaimed) {
             pages = [...sqScript.complete];
           } else if (sqRes.alreadyClaimed) {
-            pages = [sqScript.after];
+            pages = [(alreadyMet && talkCount % 2 === 0) ? returningHeroLine : sqScript.after];
+          } else if (alreadyMet) {
+            const reminder = sqScript.reminder || sqScript.intro?.[sqScript.intro.length - 1] || '';
+            pages = [reminder ? `${returningHeroLine} ${reminder}` : returningHeroLine];
           } else {
             pages = [...sqScript.intro];
           }
         } else if (sqRes && sqRes.found && !sqRes.alreadyClaimed && sqRes.message) {
-          pages = [fullNpcData.greeting || 'Olá!', sqRes.message];
+          pages = alreadyMet
+            ? [`${returningHeroLine} ${sqRes.message}`]
+            : [fullNpcData.greeting || 'Olá!', sqRes.message];
         }
 
         const celebration = HERO_POST_GAME_GREETINGS[npcData.id];
-        if (storyManager?.krekaDefeated && celebration) pages.unshift(celebration);
+        if (storyManager?.krekaDefeated && celebration && (!alreadyMet || talkCount === 1)) {
+          pages.unshift(celebration);
+        }
+
+        markMetIfNeeded();
 
         // Luna reconhece a bússola do barco que afundou no prólogo (sem spoiler de Kreka)
         if (npcData.id === 'char_cat_witch_f' && storyManager && !storyManager.compassOwnerFound) {
@@ -1204,10 +1238,27 @@ export class DialogueAndChatSystem {
 
       const reactiveGreeting = getReactiveMasterGreeting(npcData.id, storyManager, blocklySystem);
       const lessonPitch = getMasterLessonPitch(lesson.id, lesson.description);
-      const pages = [
-        reactiveGreeting || fullNpcData.greeting || npcData.greeting || 'Oi! Que bom ver você por aqui.',
-        lessonPitch
-      ];
+      const hasSeenPitch = this._seenLessonPitches.has(lesson.id);
+      let pages;
+
+      if (!alreadyMet) {
+        pages = [
+          reactiveGreeting || fullNpcData.greeting || npcData.greeting || 'Oi! Que bom ver você por aqui.',
+          lessonPitch
+        ];
+        this._seenLessonPitches.add(lesson.id);
+      } else if (!hasSeenPitch) {
+        const returningIntro = getReturningNpcGreeting(npcData.id, { playerName, isNight, talkCount });
+        pages = [returningIntro, lessonPitch];
+        this._seenLessonPitches.add(lesson.id);
+      } else {
+        // Já conhece o Mestre e já ouviu o enunciado dessa missão: 1 página curta e direta aos botões!
+        const missionLabel = lesson.unlockedAssetName || 'o desafio';
+        pages = [
+          getReturningNpcGreeting(npcData.id, { playerName, isNight, missionLabel, talkCount })
+        ];
+      }
+      markMetIfNeeded();
 
       const choices = [
         ...(npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop ? [{

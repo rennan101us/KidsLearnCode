@@ -144,6 +144,7 @@ export class StoryProgressionManager {
     this.insertedCrystals = new Set();
     this.completedSideQuests = new Set();
     this.seenStoryBeats = new Set();
+    this.metNpcs = new Set();
     this.astraTrialPending = false;
     this.astraAltarRemoved = false;
     this.astraAwakened = false;
@@ -162,6 +163,24 @@ export class StoryProgressionManager {
   markStoryBeatSeen(beatId) {
     if (!beatId || this.seenStoryBeats.has(beatId)) return false;
     this.seenStoryBeats.add(beatId);
+    if (beatId === 'prologue_eclipse') {
+      this.metNpcs.add('npc_alligator_ferryman');
+    }
+    return true;
+  }
+
+  hasMetNpc(npcId) {
+    if (!npcId) return false;
+    if (this.metNpcs.has(npcId)) return true;
+    if (npcId === 'npc_alligator_ferryman' && (this.seenStoryBeats.has('prologue_eclipse') || this.compassReceived)) {
+      return true;
+    }
+    return false;
+  }
+
+  markNpcMet(npcId) {
+    if (!npcId || this.metNpcs.has(npcId)) return false;
+    this.metNpcs.add(npcId);
     return true;
   }
 
@@ -447,6 +466,7 @@ export class StoryProgressionManager {
       insertedCrystals: Array.from(this.insertedCrystals),
       sideQuests: Array.from(this.completedSideQuests),
       seenStoryBeats: Array.from(this.seenStoryBeats),
+      metNpcs: Array.from(this.metNpcs),
       astraTrialPending: this.astraTrialPending,
       astraAltarRemoved: this.astraAltarRemoved,
       astraAwakened: this.astraAwakened,
@@ -469,6 +489,10 @@ export class StoryProgressionManager {
     );
     this.completedSideQuests = new Set(Array.isArray(data.sideQuests) ? data.sideQuests : []);
     this.seenStoryBeats = new Set(Array.isArray(data.seenStoryBeats) ? data.seenStoryBeats : []);
+    this.metNpcs = new Set(Array.isArray(data.metNpcs) ? data.metNpcs : []);
+    if (this.seenStoryBeats.has('prologue_eclipse')) {
+      this.metNpcs.add('npc_alligator_ferryman');
+    }
     this.astraAwakened = Boolean(data.astraAwakened);
     this.astraTrialPending = !this.astraAwakened && Boolean(data.astraTrialPending);
     this.astraAltarRemoved = this.astraAwakened || this.astraTrialPending || Boolean(data.astraAltarRemoved);

@@ -396,3 +396,136 @@ export const MASTER_LESSON_PITCHES = {
 export function getMasterLessonPitch(lessonId, fallbackDescription = '') {
   return MASTER_LESSON_PITCHES[lessonId] || fallbackDescription;
 }
+
+/**
+ * Saudações curtas e rotativas para conversas seguintes (quando o jogador já conheceu o NPC/Mestre).
+ * Usa {name} para o nome do jogador e {period} ("essa noite" / "hoje") para toque de dia/noite.
+ */
+const RETURNING_NPC_GREETINGS = {
+  npc_monkey_builder: [
+    'E aí, {name}! Chegou na hora certa — minha bancada tá tinindo.',
+    'Opa, {name}! Como tá a ilha {period}? Bora botar a mão na massa?',
+    'Fala, {name}! Já tava separando madeira nova pensando no nosso próximo projeto.',
+    'Olha só quem voltou! Tudo pronto pra mais uma criação, {name}?'
+  ],
+  npc_bull_blacksmith: [
+    'Hmph. Voltou, {name}. A bigorna ainda tá quente.',
+    '{name}. Bom ver que você não foge do trabalho pesado {period}.',
+    'A forja tá firme, {name}. Vamos direto ao ponto.',
+    'Se trouxe foco e paciência, {name}, temos aço pra moldar.'
+  ],
+  npc_rabbit_farmer: [
+    'Oi, {name}! Que alegria te ver passando pela horta {period}!',
+    'Olha só, {name}! Os brotinhos até balançaram quando você chegou.',
+    'Bem-vindo de volta, {name}! A terra tá fofinha e cheirosa por aqui.',
+    'Que bom te ver, {name}! Como andam suas aventuras pela ilha?'
+  ],
+  npc_alligator_ferryman: [
+    'Fala, {name}! Maré boa {period}, hein? O Baleio já tá de olho no horizonte.',
+    'E aí, capitão {name}! Precisando de carona ou só curtindo a brisa do cais?',
+    'Olha o {name} aí! O cais fica bem mais animado quando você aparece.',
+    'Tudo tranquilo nas águas, {name}. É só dar o sinal que a gente zarpa.'
+  ],
+  npc_penguin_angler: [
+    'Opa, {name}! Trouxe casaco? O vento gelado tá gostoso {period}!',
+    'E aí, {name}! Os peixinhos quase morderam a isca agora há pouco.',
+    'Que legal te ver de novo, {name}! A pesca aqui no gelo nunca cansa.',
+    'Oi, {name}! Pronto pra mais uma aventura gelada?'
+  ],
+  npc_chameleon_magician: [
+    'Ora, ora, {name}! Chegou pra dar um toque extra de estilo na ilha {period}?',
+    'Meu bem, {name}! Sempre bom te ver desfilando por aqui.',
+    'Bem-vindo de volta ao meu pedaço mais colorido da ilha, {name}!',
+    'Olha esse brilho, {name}! O Empório sempre tem algo especial pra você.'
+  ],
+  npc_shark_surfer: [
+    'E aí, {name}! As ondas tão sinistras {period}, bora mandar ver?',
+    'Fala, fera! {name} na área — já sei que vem coisa boa.',
+    'Beleza, {name}? A maré tá no ponto certo pra gente treinar.',
+    'Salve, {name}! Tava só esperando você encostar aqui na praia.'
+  ],
+  npc_owl_professor: [
+    'Ah, {name}! Pontual como sempre. Minhas anotações estão prontas.',
+    'Excelente vê-lo novamente, {name}. A lógica nunca descansa {period}.',
+    'Saudações, {name}. Trouxe a curiosidade afiada?',
+    'Bem-vindo de volta, {name}. Vamos avançar nos estudos do arquipélago.'
+  ],
+  npc_turtle_elder: [
+    'A ilha respira calma quando você passa por aqui, {name}.',
+    'Que bom te ver novamente, {name}. Sente-se um pouco, sem pressa.',
+    'O vento soprou seu nome {period}, {name}. Em que posso ajudar?',
+    'Seus passos estão cada vez mais firmes na ilha, {name}.'
+  ],
+  char_wolf_hunter_m: [
+    'Voltou inteiro das colinas, {name}. Bom sinal.',
+    'Trilhas firmes {period}, {name}?',
+    '{name}. Meu faro já sabia que você vinha vindo.',
+    'Se quiser testar sua força ou conversar, {name}, estou por aqui.'
+  ],
+  char_wolf_hunter_f: [
+    'Oi, {name}! Encontrou alguma trilha nova pela ilha {period}?',
+    'Ei, {name}! Bom te encontrar de novo por aqui.',
+    'Passos leves, {name} — quase não te ouvi chegando!',
+    'Como anda a exploração, {name}?'
+  ],
+  char_bat_vampire_m: [
+    'Ora, {name}... nos encontramos novamente {period}.',
+    'Sempre curioso, não é, {name}?',
+    'A ilha guarda muitos segredos, {name}. Ainda explorando?',
+    'Boas vindas novamente, {name}.'
+  ],
+  char_bat_vampire_f: [
+    'Olá novamente, {name}. Que brisa interessante {period}.',
+    'Você tem coragem de sobra, {name}. Gosto disso.',
+    'Voltou pra me visitar, {name}? Que charme.',
+    'As estrelas parecem gostar da sua companhia, {name}.'
+  ],
+  char_eagle_archer_m: [
+    'Bons ventos, {name}! Te avistei lá de longe.',
+    'E aí, {name}! Tudo tranquilo pelos céus {period}?',
+    'Firme na mira, {name}? Sempre bom cruzar com você.',
+    'Voltou pra mais uma rodada de treino, {name}?'
+  ],
+  char_eagle_archer_f: [
+    'Oi, {name}! Ótimo ritmo {period}!',
+    'Olha só quem apareceu — pronto pra ação, {name}?',
+    'Cada vez mais ágil, {name}! O que manda agora?',
+    'Bom te ver de novo, {name}!'
+  ],
+  char_cat_mage_m: [
+    'Ah, {name}! As runas brilharam quando você se aproximou.',
+    'Saudações de novo, {name}. Como vão seus feitiços em Lua {period}?',
+    'Curioso como sempre, {name}. O que descobriu hoje?',
+    'Bem-vindo de volta, {name}. A magia sorri pra quem pratica.'
+  ],
+  char_cat_witch_f: [
+    'Oi, {name}! A bússola tá te guiando direitinho {period}?',
+    'Que bom te ver de novo, {name}! Senti uma energia ótima vindo de você.',
+    'Ei, {name}! As estrelas estão super brilhantes quando você passa por aqui.',
+    'Voltou pra dar um oi, {name}? Adoro quando você aparece!'
+  ]
+};
+
+export function getReturningNpcGreeting(npcId, {
+  playerName = 'Aventureiro',
+  isNight = false,
+  missionLabel = '',
+  talkCount = 1
+} = {}) {
+  const cleanName = String(playerName || 'Aventureiro').trim() || 'Aventureiro';
+  const period = isNight ? 'nesta noite' : 'hoje';
+  const pool = RETURNING_NPC_GREETINGS[npcId] || [
+    'Oi de novo, {name}! Que bom te ver {period}.',
+    'E aí, {name}! Como estão as aventuras pela ilha?',
+    'Bem-vindo de volta, {name}! Precisa de alguma coisa?'
+  ];
+  const idx = Math.abs(Number(talkCount) || 0) % pool.length;
+  let line = pool[idx]
+    .replace(/\{name\}/g, cleanName)
+    .replace(/\{period\}/g, period);
+
+  if (missionLabel) {
+    line += ` Bora encarar ${missionLabel}?`;
+  }
+  return line;
+}
