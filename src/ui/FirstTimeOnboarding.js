@@ -437,14 +437,14 @@ export class FirstTimeOnboarding {
     document.head.appendChild(style);
   }
 
-  open() {
+  open(initialName = '') {
     this.ensureStyles();
     this.isOpen = true;
     this.isStamping = false;
     this.step = 'name';
     this.pendingConfig = null;
 
-    this.renderNameStep('');
+    this.renderNameStep(initialName);
   }
 
   openReview(avatarConfig = {}) {

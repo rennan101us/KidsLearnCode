@@ -1,13 +1,16 @@
+import { chooseStoryDestiny } from './StoryDestiny.js';
 // Only the selected rendition is requested, at the start of first-time onboarding before passport/avatar creation.
-export function playPrologue(options) {
-  return playCinematic({
+export async function playPrologue(options) {
+  if (!options.selected) await playCinematic({
     ...options,
     title: 'Prólogo de Takuna',
     file: 'takuna-v19',
     captions: 'takuna-v19-pt-BR.vtt?rev=3',
     loading: 'Carregando aventura…',
-    resumeLabel: 'Continuar introdução'
+    resumeLabel: 'Continuar introdução',
+    endAt: 94
   });
+  return chooseStoryDestiny(options);
 }
 
 export function playKrekaEpilogue(options) {
@@ -22,7 +25,7 @@ export function playKrekaEpilogue(options) {
   });
 }
 
-async function playCinematic({ mobile, music, effects, title, file, revision = '', captions: captionsFile, loading, resumeLabel, beforeReveal }) {
+async function playCinematic({ mobile, music, effects, title, file, revision = '', captions: captionsFile, loading, resumeLabel, beforeReveal, endAt }) {
   const overlay = document.createElement('dialog');
   overlay.className = 'takuna-intro';
   overlay.setAttribute('aria-label', title);
@@ -186,6 +189,7 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       on(video, 'error', event => { if (event.target === video) finish(); });
       let lastTime = -1;
       on(video, 'timeupdate', () => {
+        if (endAt && video.currentTime >= endAt) return finish();
         if (lastTime !== video.currentTime) watchdog();
         lastTime = video.currentTime;
         renderActiveCues();

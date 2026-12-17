@@ -284,7 +284,7 @@ a, button, summary, [role="tab"] {
   contain: layout style paint;
   overflow: hidden;
   background: #151332;
-  min-height: calc(100svh - var(--home-header-height, 77px));
+  min-height: max(calc(100svh - var(--home-header-height, 77px)), calc(56.25vw + var(--home-wave-height, 64px) * 0.6));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;

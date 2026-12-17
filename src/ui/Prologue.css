@@ -41,3 +41,37 @@ dialog.takuna-intro {
 .intro-skip::before {content:"";position:absolute;inset:0;background:#ad702b;transform:scaleX(0);transform-origin:left}
 .intro-skip.holding::before {transform:scaleX(1);transition:transform 1.2s linear}
 .takuna-intro .intro-play,.intro-status {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+
+.destiny-scene {
+  background: radial-gradient(ellipse at 50% -8%, #386b91 0%, #0b263e 31%, #031323 70%, #010813 100%) !important;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  isolation: isolate;
+}
+.destiny-scene h1 { z-index: 2; margin: max(20px, 5vh) 12px 0; font: 800 clamp(22px, 5vw, 46px) var(--animal-font-title, Nunito, sans-serif); text-shadow: 0 3px 12px #000; text-align: center; }
+.destiny-water { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.destiny-water i { position: absolute; left: var(--x); bottom: -25px; width: var(--size); height: var(--size); border: 1px solid #b8eeff8c; border-radius: 50%; box-shadow: inset 1px 1px 3px #b8eeff88; animation: destiny-bubble var(--duration) var(--delay) linear infinite; }
+@keyframes destiny-bubble { to { transform: translate(22px, -110vh); opacity: .05; } }
+.destiny-heroes { position: relative; display: flex; width: min(92%, 790px); align-items: center; justify-content: space-evenly; gap: 12px; min-height: 0; flex: 1; z-index: 2; }
+.destiny-scene .destiny-hero { display: flex; flex-direction: column; align-items: center; background: transparent; border: 2px solid transparent; overflow: visible; border-radius: 24px; padding: 5px; flex: 1; max-width: 330px; color: #d3e9fa; min-width: 0; transition: opacity .5s, transform 4s; }
+.destiny-hero canvas { width: 100%; height: auto; max-height: 60vh; object-fit: contain; animation: destiny-float 3.6s ease-in-out infinite; filter: drop-shadow(0 10px 18px #0009); }
+.destiny-hero:nth-child(2) canvas { animation-delay: -1.5s; }
+.destiny-hero span { font-size: clamp(16px, 3vw, 26px); font-weight: 900; }
+.destiny-hero[aria-pressed="true"] { border-color: #d3e9fa; background: #c5e9fa12; }
+@keyframes destiny-float { 0%,100% { transform: translateY(-8px) rotate(-8deg); } 50% { transform: translateY(9px) rotate(5deg); } }
+.destiny-scene .destiny-confirm { z-index: 3; margin: 8px 0 max(22px, env(safe-area-inset-bottom)); min-width: min(250px, 80vw); background: #e6c980; color: #182733; border: 1px solid #fff2bb; font-size: 20px; font-weight: 900; }
+.destiny-confirm:disabled { opacity: .45; cursor: default; }
+.destiny-beam { position: absolute; z-index: 1; top: -10%; width: min(50vw, 425px); height: 110%; background: linear-gradient(180deg, #dcf5ffaf, #9fdfff15 85%, transparent); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity 1s; left: 50%; transform: translateX(-50%); }
+.destiny-rescue[data-chosen="koda"] .destiny-beam { left: calc(50% - min(22vw, 190px)); }
+.destiny-rescue[data-chosen="misty"] .destiny-beam { left: calc(50% + min(22vw, 190px)); }
+.destiny-rescue .destiny-beam { opacity: 1; }
+.destiny-rescue h1, .destiny-rescue .destiny-confirm, .destiny-rescue .destiny-hero span { visibility: hidden; }
+.destiny-rescue .destiny-hero { border-color: transparent; background: none; }
+.destiny-sinking .destiny-hero[aria-pressed="false"] { transform: translateY(65vh) scale(.6); opacity: 0; }
+.destiny-whale { position: absolute; width: min(70vw, 570px); z-index: 3; left: 50%; top: 110%; transform: translateX(-50%); transition: top 3.4s ease-in-out; pointer-events: none; }
+.destiny-rescue[data-chosen="koda"] .destiny-whale { left: calc(50% - min(22vw, 190px)); }
+.destiny-rescue[data-chosen="misty"] .destiny-whale { left: calc(50% + min(22vw, 190px)); }
+.destiny-sinking .destiny-whale { top: 25%; }
+.destiny-swallow .destiny-hero[aria-pressed="true"] { opacity: 0; }
+.destiny-swallow .destiny-whale { top: -85%; }
+.destiny-caption { position: absolute; bottom: 7%; left: 10%; width: 80%; margin: 0; font-size: clamp(19px, 3vw, 31px); text-align: center; z-index: 4; text-shadow: 0 2px 8px #000; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .destiny-water i, .destiny-hero canvas { animation: none; } }

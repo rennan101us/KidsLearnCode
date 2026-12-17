@@ -1,3 +1,4 @@
+import { isStoryHero } from './StoryHeroes.js';
 /**
  * StoryProgressionManager.js - Takuna (Ilha Lua)
  * Gerencia os 4 Cristais de Código (Harmonia, Gelo, Magma, Trovão),
@@ -154,6 +155,10 @@ export class StoryProgressionManager {
     this.compassOwnerFound = false;
     this.lanternReceived = false;
     this.mapReceived = false;
+    this.storyHero = null;
+    this.rescueCompleted = false;
+    this.siblingLetterReceived = false;
+    this.siblingLetterRead = false;
   }
 
   hasSeenStoryBeat(beatId) {
@@ -475,12 +480,20 @@ export class StoryProgressionManager {
       compassReceived: this.compassReceived,
       compassOwnerFound: this.compassOwnerFound,
       lanternReceived: this.lanternReceived,
-      mapReceived: this.mapReceived
+      mapReceived: this.mapReceived,
+      storyHero: this.storyHero,
+      rescueCompleted: this.rescueCompleted,
+      siblingLetterReceived: this.siblingLetterReceived,
+      siblingLetterRead: this.siblingLetterRead
     };
   }
 
   importState(data) {
     if (!data || typeof data !== 'object') return;
+    this.storyHero = isStoryHero(data.storyHero) ? data.storyHero : null;
+    this.rescueCompleted = Boolean(this.storyHero && data.rescueCompleted);
+    this.siblingLetterReceived = Boolean(this.storyHero && data.siblingLetterReceived);
+    this.siblingLetterRead = Boolean(this.siblingLetterReceived && data.siblingLetterRead);
     this.collectedCrystals = new Set(Array.isArray(data.crystals) ? data.crystals : []);
     this.insertedCrystals = new Set(
       Array.isArray(data.insertedCrystals)
