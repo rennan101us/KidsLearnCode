@@ -876,14 +876,14 @@ function initHeroMusicController() {
   let decodedBuffer = null;
   let loadPromise = null;
   let isPlaying = false;
+  let desiredPlaying = true;
   let userManuallyMuted = false;
 
-  function syncButtonState(playing) {
-    isPlaying = playing;
-    toggleBtn.classList.toggle('is-playing', playing);
-    toggleBtn.setAttribute('aria-pressed', String(playing));
-    toggleBtn.setAttribute('aria-label', playing ? 'Desativar música da ilha' : 'Ativar música da ilha');
-    toggleBtn.setAttribute('title', playing ? 'Desativar música de aventura' : 'Ativar música de aventura');
+  function syncButtonState(visualActive) {
+    toggleBtn.classList.toggle('is-playing', visualActive);
+    toggleBtn.setAttribute('aria-pressed', String(visualActive));
+    toggleBtn.setAttribute('aria-label', visualActive ? 'Desativar música da ilha' : 'Ativar música da ilha');
+    toggleBtn.setAttribute('title', visualActive ? 'Desativar música de aventura' : 'Ativar música de aventura');
   }
 
   async function ensureWebAudioBuffer() {
@@ -920,7 +920,6 @@ function initHeroMusicController() {
             await audioCtx.resume();
           }
           if (audioCtx.state !== 'running') {
-            syncButtonState(false);
             return false;
           }
           if (bufferSource) {
@@ -942,6 +941,7 @@ function initHeroMusicController() {
 
           src.start(0, src.loopStart);
           bufferSource = src;
+          isPlaying = true;
           syncButtonState(true);
           return true;
         }
@@ -953,16 +953,17 @@ function initHeroMusicController() {
     try {
       audio.volume = TARGET_VOLUME;
       await audio.play();
+      isPlaying = true;
       syncButtonState(true);
       return true;
     } catch (_) {
-      syncButtonState(false);
       return false;
     }
   }
 
   function stopMusic(immediate = false) {
-    if (!isPlaying && !bufferSource && audio.paused) return;
+    desiredPlaying = false;
+    isPlaying = false;
     syncButtonState(false);
 
     if (bufferSource && audioCtx && gainNode) {
@@ -988,21 +989,24 @@ function initHeroMusicController() {
   }
 
   toggleBtn.addEventListener('click', () => {
-    if (isPlaying) {
+    if (desiredPlaying || isPlaying) {
       userManuallyMuted = true;
       stopMusic(false);
     } else {
       userManuallyMuted = false;
+      desiredPlaying = true;
+      syncButtonState(true);
       startMusic();
     }
   });
 
-  // Toca por padrão ao carregar; se o navegador bloquear autoplay, inicia na primeira interação
+  // Inicia sempre visualmente ativada e tenta tocar imediatamente; se o navegador bloquear autoplay, destrava na primeira interação
+  syncButtonState(true);
   startMusic().then((started) => {
-    if (started || userManuallyMuted) return;
+    if (started || userManuallyMuted || !desiredPlaying) return;
     const unlockEvents = ['pointerdown', 'keydown', 'touchstart', 'click'];
     function handleFirstGesture(event) {
-      if (userManuallyMuted || isPlaying) {
+      if (userManuallyMuted || !desiredPlaying || isPlaying) {
         cleanup();
         return;
       }

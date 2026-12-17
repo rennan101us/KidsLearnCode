@@ -155,6 +155,11 @@ a, button, summary, [role="tab"] {
   max-width: 1360px;
   padding-top: 8px;
   padding-bottom: 8px;
+  padding-right: 76px;
+}
+
+.home-header-spacer {
+  min-width: 0;
 }
 
 .home-brand {
@@ -244,12 +249,17 @@ a, button, summary, [role="tab"] {
 }
 
 .hero-music-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 95;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 40px;
-  height: 40px;
+  min-width: 42px;
+  height: 42px;
   padding: 0 11px;
   border-radius: 50px;
   border: 2.5px solid var(--animal-border-wood, #7a583e);
