@@ -96,7 +96,10 @@ class RPGApplication {
     this.biomeWeatherController = new BiomeWeatherController({
       onBiomeChange: (biome) => {
         if (biome && biome.id !== 'mar_aberto') {
-          musicManager.playIslandTheme(biome.id);
+          this._lastLandIslandId = biome.id;
+          if (!this._isOceanMusicActive) {
+            musicManager.playIslandTheme(biome.id);
+          }
           if (this.mode === 'play') {
             this.showToast?.(`${biome.name} — ${biome.subtitle}`, 3200);
           }
@@ -7057,6 +7060,34 @@ class RPGApplication {
           this.performanceController?.settings?.preset || '8gb',
           eclipseEnded
         );
+        // Música de mar aberto / nado: entra com crossfade suave ao nadar ou sobrevoar o oceano e volta à música da ilha em terra firme
+        const isIndoorNow = Boolean(this.indoorSceneManager?.isInIndoorScene());
+        const curBiomeForAudio = this.biomeWeatherController.currentBiomeId;
+        if (!isIndoorNow && curBiomeForAudio && curBiomeForAudio !== 'mar_aberto') {
+          this._lastLandIslandId = curBiomeForAudio;
+        }
+        const canCheckOceanMusic = this.mode === 'play' && !isIndoorNow && !this.ferryVoyage?.active && !this.musicManager?.inBattle && !this.krekaBattle?.isActive?.();
+        if (canCheckOceanMusic && this.player && this.tileMap) {
+          const isOverWater = Boolean(this.tileMap.isWaterAt?.(this.player.x + 32, this.player.y + 56, this.assetLoader));
+          if (isOverWater) {
+            this._oceanMusicWaterTimer = (this._oceanMusicWaterTimer || 0) + deltaTime;
+            this._oceanMusicLandTimer = 0;
+            if (!this._isOceanMusicActive && this._oceanMusicWaterTimer >= 0.5) {
+              this._isOceanMusicActive = true;
+              this.musicManager?.playIslandTheme('ocean_swim', 900);
+            }
+          } else {
+            this._oceanMusicLandTimer = (this._oceanMusicLandTimer || 0) + deltaTime;
+            this._oceanMusicWaterTimer = 0;
+            if (this._isOceanMusicActive && this._oceanMusicLandTimer >= 0.35) {
+              this._isOceanMusicActive = false;
+              const landTheme = (curBiomeForAudio && curBiomeForAudio !== 'mar_aberto')
+                ? curBiomeForAudio
+                : (this._lastLandIslandId || 'ilha_lua');
+              this.musicManager?.playIslandTheme(landTheme, 900);
+            }
+          }
+        }
         // Aplica multiplicador climático suave quando o jogador está a pé
         if (!this.player.isMounted) {
           const climateMul = this.biomeWeatherController.getClimateSpeedMultiplier(this.player.customAvatarConfig, eclipseEnded);
@@ -13294,8 +13325,6 @@ class RPGApplication {
 
       if (isActive && isMounted) {
         if (this.tileMap && !this.dragonManager.canDismountAt(this.player, this.tileMap, this.assetLoader)) {
-          this.soundSystem?.playErrorSound?.();
-          this.showToast('Você não pode descer do dragão sobre a água ou magma!');
           return;
         }
         this.dragonManager.setMode('follow');
@@ -13320,8 +13349,6 @@ class RPGApplication {
       if (!selectedDragon) return;
       if (this.dragonManager.isMounted()) {
         if (this.tileMap && !this.dragonManager.canDismountAt(this.player, this.tileMap, this.assetLoader)) {
-          this.soundSystem?.playErrorSound?.();
-          this.showToast('Você não pode descer do dragão sobre a água ou magma!');
           return;
         }
       }
@@ -14361,13 +14388,18 @@ class RPGApplication {
       if (btn) {
         btn.classList.toggle('mounted', currentMounted);
         
-        // Se montado, checa se está sobre terreno perigoso (água ou magma) onde não pode descer
+        // Se montado, checa se está em local bloqueado (arena do Kreka, água/magma, Baleio ou collider)
         if (currentMounted && this.dragonManager && this.player && this.tileMap) {
-          const canDismount = this.dragonManager.canDismountAt(this.player, this.tileMap, this.assetLoader);
+          const blockReason = this.dragonManager.getDismountBlockReason?.(this.player, this.tileMap, this.assetLoader);
+          const canDismount = !blockReason;
           btn.classList.toggle('disabled', !canDismount);
           btn.disabled = !canDismount;
           if (!canDismount) {
-            btn.title = 'Superfície de Água/Magma: Não é possível descer aqui!';
+            btn.title = blockReason === 'kreka'
+              ? 'Arena Marítima do Kreka: Não é possível descer aqui!'
+              : (blockReason === 'collider'
+                ? 'Obstáculo abaixo: Não é possível descer aqui!'
+                : 'Superfície bloqueada: Não é possível descer aqui!');
           } else {
             btn.title = 'Descer [Espaço]';
           }
@@ -14380,8 +14412,18 @@ class RPGApplication {
 
       if (label) {
         if (currentMounted) {
-          const canDismount = (this.dragonManager && this.player && this.tileMap) ? this.dragonManager.canDismountAt(this.player, this.tileMap, this.assetLoader) : true;
-          label.innerText = canDismount ? 'Descer [Espaço]' : 'Água/Magma [Bloqueado]';
+          const blockReason = (this.dragonManager && this.player && this.tileMap)
+            ? this.dragonManager.getDismountBlockReason?.(this.player, this.tileMap, this.assetLoader)
+            : null;
+          if (!blockReason) {
+            label.innerText = 'Descer [Espaço]';
+          } else if (blockReason === 'kreka') {
+            label.innerText = 'Arena [Bloqueado]';
+          } else if (blockReason === 'collider') {
+            label.innerText = 'Obstáculo [Bloqueado]';
+          } else {
+            label.innerText = 'Água/Magma [Bloqueado]';
+          }
         } else {
           label.innerText = canFly ? 'Voar [Espaço]' : 'Montar [Espaço]';
         }
@@ -14408,10 +14450,16 @@ class RPGApplication {
           this.showToast(`Você desmontou de ${res.dragon.name}.`);
         }
       } else {
+        if (res.silent) {
+          updateQuickMountHUD(true);
+          return;
+        }
         if (res.blocked) {
           this.soundSystem?.playErrorSound?.();
         }
-        this.showToast(res.reason || 'Nenhum dragão disponível para montaria.');
+        if (res.reason) {
+          this.showToast(res.reason);
+        }
       }
     };
 

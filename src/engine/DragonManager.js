@@ -2,6 +2,7 @@ import { drawAstraSparkles } from './vfx/AstraSparkles.js';
 import { loadDragonFrames, dragonPortraitPath, dragonStampPath } from './DragonSprites.js';
 import { DragonSkillVFX } from './vfx/DragonSkillVFX.js';
 import { soundFX } from './SoundFX.js';
+import { ringDistance } from './KrekaRing.js';
 
 export const SKILL_UNLOCK_LEVELS = [1, 6, 12, 3]; // Slot 1 (Básica): Nv.1 | Slot 2 (Área): Nv.6 | Slot 3 (Suprema): Nv.12 | Slot 4 (Esquiva): Nv.3
 
@@ -1032,20 +1033,50 @@ export class DragonManager {
     return true;
   }
 
-  canDismountAt(player, tileMap, assetLoader) {
-    if (!player || !tileMap) return true;
+  getDismountBlockReason(player, tileMap, assetLoader) {
+    if (!player || !tileMap) return null;
     const footX = player.x + 32;
     const footY = player.y + 56;
-    if (typeof tileMap.isPointOverGiantWhale === 'function' && tileMap.isPointOverGiantWhale(footX, footY, 22)) {
-      return false;
+    const tileSize = tileMap.tileSize || 64;
+
+    // 1. Arena Marítima do Kreka (em batalha ou dentro do anel dos 8 pilares)
+    const krekaActive = Boolean(
+      this.krekaBattle?.isActive?.() ||
+      (typeof window !== 'undefined' && window.game?.krekaBattle?.isActive?.())
+    );
+    if (krekaActive || ringDistance(footX, footY, tileSize) <= 1.18) {
+      return 'kreka';
     }
+
+    // 2. Sobre a Baleia Guardiã gigante
+    if (typeof tileMap.isPointOverGiantWhale === 'function' && tileMap.isPointOverGiantWhale(footX, footY, 22)) {
+      return 'whale';
+    }
+    const feet = typeof player.getFeetBox === 'function'
+      ? player.getFeetBox(player.x, player.y)
+      : { x: player.x + 18, y: player.y + 48, w: 28, h: 16 };
+    if (typeof tileMap.isRectOverGiantWhale === 'function' && tileMap.isRectOverGiantWhale(feet.x, feet.y, feet.w, feet.h)) {
+      return 'whale';
+    }
+
+    // 3. Sobre água ou magma
     if (tileMap.isWaterAt(footX, footY, assetLoader)) {
-      return false;
+      return 'water_magma';
     }
     if (tileMap.isMagmaAt(footX, footY, assetLoader)) {
-      return false;
+      return 'water_magma';
     }
-    return true;
+
+    // 4. Sobre qualquer collider sólido/invisível, árvore, rocha, construção ou obstáculo (evita ficar preso ao descer)
+    if (typeof player.checkCollision === 'function' && player.checkCollision(player.x, player.y, tileMap, assetLoader, null)) {
+      return 'collider';
+    }
+
+    return null;
+  }
+
+  canDismountAt(player, tileMap, assetLoader) {
+    return this.getDismountBlockReason(player, tileMap, assetLoader) === null;
   }
 
   toggleMount(player = null, tileMap = null, assetLoader = null) {
@@ -1057,15 +1088,16 @@ export class DragonManager {
 
     if (this.mode === 'mounted') {
       const currentMap = tileMap || this.currentTileMap;
-      if (player && currentMap && !this.canDismountAt(player, currentMap, assetLoader)) {
-        const overWhale = typeof currentMap.isPointOverGiantWhale === 'function' &&
-          currentMap.isPointOverGiantWhale(player.x + 32, player.y + 56, 22);
-        return { 
-          success: false, 
-          blocked: true, 
-          reason: overWhale
-            ? 'Você não pode descer do dragão em cima do Baleio!'
-            : 'Você não pode descer do dragão sobre a água ou magma!' 
+      const blockReason = (player && currentMap)
+        ? this.getDismountBlockReason(player, currentMap, assetLoader)
+        : null;
+      if (blockReason) {
+        return {
+          success: false,
+          blocked: true,
+          blockReason,
+          silent: true,
+          reason: ''
         };
       }
       this.mode = 'follow';

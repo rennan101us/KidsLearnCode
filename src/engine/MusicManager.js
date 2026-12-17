@@ -11,10 +11,11 @@
 
 export const MUSIC_MANIFEST = {
   islands: {
-    ilha_lua: 'audio/music/island_ilha_lua.wav',
+    ilha_lua: 'audio/music/island_ilha_lua.wav?v=no_cymbal_1',
     ilha_glacial: 'audio/music/island_ilha_glacial.wav',
     ilha_vulcanica: 'audio/music/island_ilha_vulcanica.wav',
-    ilha_tempestade: 'audio/music/island_ilha_tempestade.wav'
+    ilha_tempestade: 'audio/music/island_ilha_tempestade.wav',
+    ocean_swim: 'audio/music/ocean_swim.wav'
   },
   wildBattles: {
     ilha_lua: 'audio/music/battle_wild_ilha_lua.wav',
