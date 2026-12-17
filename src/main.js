@@ -8967,7 +8967,8 @@ class RPGApplication {
         badge: 'Ato 5 — Batalha final', title: 'Enfrente Kreka com Astra',
         description: 'Voe para o norte da Ilha Lua, além do altar, até os oito pilares. Derrote os oito tentáculos para expor a cabeça de Kreka.',
         hint: 'Dentro do octógono, pressione R ou clique na arena. Desvie dos projéteis e ataque quando a runa brilhar.', progress: 4,
-        targetType: 'arena', targetId: 'kreka', targetName: 'Arena de Kreka', targetIsland: 'ilha_lua'
+        targetType: 'arena', targetId: 'kreka', targetName: 'Arena de Kreka', targetIsland: 'ilha_lua',
+        stampImg: 'assets/Dragon/stamps/kreka_kraken.svg'
       };
     }
 

@@ -98,7 +98,7 @@ export const VILLAGE_NPCS = [
       'bambu_05_tent',
       'bambu_06_cottage'
     ],
-    greeting: "E aí, beleza? Eu sou o Bambu! Se quiser botar a mão na massa e deixar essa vila nos trinques, chegou no lugar certo!",
+    greeting: "E aí, beleza? Eu sou o Bambu! A propósito, aquela casinha ali na ilha agora é sua — pode entrar e decorar do seu jeito! E olha a dica: sempre que você se sentir perdido no que fazer, dá uma olhada na caixa de correios na frente dela. Agora bora botar a mão na massa?",
     masterDialogue: "Show de bola! Você zerou todas as minhas plantas! Agora é só criar e montar a ilha do seu jeito."
   },
   {
