@@ -107,7 +107,7 @@ export class TutorialManager {
 
   getBrassCompassSvgMarkup(needleId = 'tutorial-guide-arrow-svg') {
     return `
-      <svg viewBox="0 0 48 48" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="44" height="44" style="display:block;width:100%;height:100%;" aria-hidden="true">
         <circle cx="24" cy="24" r="21" fill="#f7f1de" stroke="#8f621f" stroke-width="2.6"/>
         <circle cx="24" cy="24" r="18" fill="none" stroke="#d4a24c" stroke-width="1.4" stroke-dasharray="2 3"/>
         <line x1="24" y1="5" x2="24" y2="9" stroke="#7a583e" stroke-width="2" stroke-linecap="round"/>

@@ -10507,6 +10507,7 @@ class RPGApplication {
 
   toggleBattleHealingBag() {
     if (!this.battleArena?.isActive()) return;
+    if (document.body.classList.contains('is-mobile-device')) return;
     const modal = document.getElementById('backpack-modal');
     if (!modal) return;
     const isOpen = modal.classList.contains('battle-bag-open');
@@ -11784,6 +11785,8 @@ class RPGApplication {
       const isMountedOrCombat = this.mode === 'play' && (this.dragonManager.isMounted() || this.dragonManager.state === 'combat') && !!activeDragon;
 
       const backpackDock = document.getElementById('backpack-modal');
+      const isDragonMountedNow = Boolean(this.player?.isMounted || this.dragonManager?.isMounted?.());
+      document.body.classList.toggle('dragon-mounted-active', isDragonMountedNow);
       if (!isMountedOrCombat) {
         skillBar.style.display = 'none';
         lastSkillDragonId = '';
@@ -11797,8 +11800,9 @@ class RPGApplication {
       }
 
       skillBar.style.display = 'flex';
-      // Oculta e fecha a mochila enquanto montado/em combate, EXCETO se aberta no modo cura de batalha
-      const isBattleBagOpen = Boolean(this.battleArena?.isActive() && backpackDock?.classList.contains('battle-bag-open'));
+      // Oculta e fecha a mochila enquanto montado/em combate, EXCETO se aberta no modo cura de batalha (desktop)
+      const isMobileDevice = document.body.classList.contains('is-mobile-device');
+      const isBattleBagOpen = Boolean(!isMobileDevice && this.battleArena?.isActive() && backpackDock?.classList.contains('battle-bag-open'));
       if (backpackDock && !isBattleBagOpen && !backpackDock.classList.contains('hidden-while-mounted')) {
         if (backpackDock.dataset.dockState && backpackDock.dataset.dockState !== 'collapsed') {
           this.setInventoryDockState?.('collapsed', false);
@@ -13073,7 +13077,7 @@ class RPGApplication {
       updateWalletBar();
     };
 
-    btnWarmEgg?.addEventListener('click', () => {
+    const warmSelectedEgg = () => {
       if (!selectedEgg) return;
       soundFX.playPop(1.2);
       const res = this.inventorySystem.warmEgg(selectedEgg.id, 25);
@@ -13097,7 +13101,9 @@ class RPGApplication {
           updateEggDetailPanel(selectedEgg);
         }
       }
-    });
+    };
+
+    btnWarmEgg?.addEventListener('click', warmSelectedEgg);
 
     // ==========================================
     // TAB 4: DRAGÕES (FORMAÇÃO 4 SLOTS & DRAG & DROP)
@@ -13572,6 +13578,80 @@ class RPGApplication {
       tooltipEl?.classList.remove('visible');
     };
 
+    const isMobileBackpackMode = () => document.body.classList.contains('is-mobile-device');
+
+    const ensureMobileActionPill = () => {
+      if (!modal) return null;
+      let pill = document.getElementById('ac-mobile-action-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.id = 'ac-mobile-action-pill';
+        pill.className = 'ac-mobile-action-pill';
+        pill.setAttribute('aria-live', 'polite');
+        const shell = document.getElementById('ac-dock-shell');
+        if (shell && shell.parentElement === modal) {
+          modal.insertBefore(pill, shell);
+        } else {
+          modal.prepend(pill);
+        }
+      }
+      return pill;
+    };
+
+    const hideMobileActionPill = () => {
+      const pill = document.getElementById('ac-mobile-action-pill');
+      if (pill) {
+        pill.classList.remove('visible');
+        pill.innerHTML = '';
+      }
+    };
+
+    const showMobileActionPill = ({ title, actionLabel = '', onAction = null }) => {
+      if (!isMobileBackpackMode()) return;
+      const pill = ensureMobileActionPill();
+      if (!pill) return;
+      pill.innerHTML = '';
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'ac-mobile-action-pill-name';
+      labelEl.textContent = title;
+      pill.appendChild(labelEl);
+
+      if (actionLabel && typeof onAction === 'function') {
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'ac-mobile-action-pill-btn';
+        actBtn.textContent = actionLabel;
+        actBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          onAction();
+        });
+        pill.appendChild(actBtn);
+      }
+
+      const closePillBtn = document.createElement('button');
+      closePillBtn.type = 'button';
+      closePillBtn.className = 'ac-mobile-action-pill-close';
+      closePillBtn.setAttribute('aria-label', 'Fechar detalhes');
+      closePillBtn.innerHTML = `
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>`;
+      closePillBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selectedItem = null;
+        selectedEgg = null;
+        hideMobileActionPill();
+        renderCompactBar();
+      });
+      pill.appendChild(closePillBtn);
+
+      pill.classList.add('visible');
+    };
+
     // Drag-from-slot-to-world (mouse + touch Pointer Events: segurar/arrastar > 6px ativa preview no mapa)
     const bindSlotDragToWorld = (slotEl, item) => {
       if (!item) return;
@@ -13622,10 +13702,18 @@ class RPGApplication {
 
         const onMove = (moveEvent) => {
           if (moveEvent.pointerId !== pointerId) return;
-          const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+          const dx = moveEvent.clientX - startX;
+          const dy = moveEvent.clientY - startY;
+          const dist = Math.hypot(dx, dy);
           if (!dragStarted) {
             if (dist > threshold) {
-              if (isTouch && Math.abs(moveEvent.clientY - startY) > Math.abs(moveEvent.clientX - startX) * 1.4 && holdTimer) {
+              const inHorizontalStrip = Boolean(slotEl.closest('#ac-dock-horizontal-slots'));
+              if (isTouch && inHorizontalStrip && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                // Usuário está rolando a barra 1x horizontalmente no mobile -> cancela tentativa de arraste
+                cleanup();
+                return;
+              }
+              if (isTouch && !inHorizontalStrip && Math.abs(dy) > Math.abs(dx) * 1.4 && holdTimer) {
                 // Usuário está rolando a grade da mochila verticalmente -> cancela tentativa de arraste
                 cleanup();
                 return;
@@ -13714,6 +13802,35 @@ class RPGApplication {
             `;
             slotEl.addEventListener('click', () => {
               selectedEgg = egg;
+              selectedItem = null;
+              if (isMobileBackpackMode()) {
+                renderCompactBar();
+                soundFX.playPop(1.08);
+                const warmth = egg.warmth || 0;
+                showMobileActionPill({
+                  title: `${egg.name} (${warmth}%)`,
+                  actionLabel: warmth >= 75 ? 'Chocar' : 'Aquecer',
+                  onAction: () => {
+                    warmSelectedEgg();
+                    renderCompactBar();
+                    if (!selectedEgg) {
+                      hideMobileActionPill();
+                    } else {
+                      const nextWarmth = selectedEgg.warmth || 0;
+                      showMobileActionPill({
+                        title: `${selectedEgg.name} (${nextWarmth}%)`,
+                        actionLabel: nextWarmth >= 75 ? 'Chocar' : 'Aquecer',
+                        onAction: () => {
+                          warmSelectedEgg();
+                          renderCompactBar();
+                          if (!selectedEgg) hideMobileActionPill();
+                        }
+                      });
+                    }
+                  }
+                });
+                return;
+              }
               this.setInventoryDockState('expanded', true);
               switchTab('eggs');
             });
@@ -13749,9 +13866,47 @@ class RPGApplication {
 
           slotEl.addEventListener('click', () => {
             selectedItem = item;
+            selectedEgg = null;
             renderCompactBar();
             updateItemDetailPanel(item);
             soundFX.playPop(1.08);
+            if (isMobileBackpackMode()) {
+              const placeable = this.isInventoryItemPlaceable(item);
+              const healable = this.isHealingBattleItem(item) && Boolean(this.dragonManager?.getActiveDragon?.());
+              const labelCount = item.count > 1 ? ` x${item.count}` : '';
+              if (placeable) {
+                showMobileActionPill({
+                  title: `${item.name}${labelCount}`,
+                  actionLabel: 'Colocar no mapa',
+                  onAction: () => {
+                    hideMobileActionPill();
+                    this.setInventoryDockState?.('collapsed', false);
+                    const tileMeta = this.getInventoryPlacementTile(item);
+                    this.startPlacingItemFromInventory(item, tileMeta.id, tileMeta, false);
+                  }
+                });
+              } else if (healable) {
+                showMobileActionPill({
+                  title: `${item.name}${labelCount}`,
+                  actionLabel: 'Usar',
+                  onAction: () => {
+                    const res = this.dragonManager?.feedActiveDragon?.(item.id, this.inventorySystem);
+                    if (res?.success) {
+                      this.showToast(res.message, 2400);
+                      renderCompactBar();
+                      hideMobileActionPill();
+                    } else if (res?.reason) {
+                      soundFX.playPop(0.8);
+                      this.showToast(res.reason, 2200);
+                    }
+                  }
+                });
+              } else {
+                showMobileActionPill({
+                  title: `${item.name}${labelCount}`
+                });
+              }
+            }
           });
 
           slotEl.addEventListener('mouseenter', () => {
@@ -13764,6 +13919,14 @@ class RPGApplication {
         } else {
           slotEl.title = `Bolso Vazio ${slotIndex + 1}`;
           slotEl.addEventListener('mouseenter', hideDockTooltip);
+          if (isMobileBackpackMode()) {
+            slotEl.addEventListener('click', () => {
+              selectedItem = null;
+              selectedEgg = null;
+              hideMobileActionPill();
+              renderCompactBar();
+            });
+          }
         }
 
         horizontalSlots.appendChild(slotEl);
@@ -13778,6 +13941,7 @@ class RPGApplication {
       const idx = compactTabs.findIndex(t => t.id === currentTab);
       const next = compactTabs[(idx + 1) % compactTabs.length];
       currentTab = next.id;
+      hideMobileActionPill();
       renderCompactBar();
       soundFX.playPop(1.12);
     });
@@ -13807,20 +13971,43 @@ class RPGApplication {
 
     this.setInventoryDockState = (newState = 'collapsed', playAudio = true) => {
       if (!modal) return;
+      const isMobile = isMobileBackpackMode();
       const validStates = ['collapsed', 'compact', 'expanded'];
-      const targetState = validStates.includes(newState) ? newState : 'collapsed';
+      let targetState = validStates.includes(newState) ? newState : 'collapsed';
       const prevState = modal.dataset.dockState || 'collapsed';
       const isMountedOnDragon = Boolean(this.player?.isMounted || this.dragonManager?.isMounted());
-      const inBattleBag = Boolean(this.battleArena?.isActive?.() && modal.classList.contains('battle-bag-open'));
-      if (isMountedOnDragon && targetState !== 'collapsed' && !inBattleBag) return;
+      const inBattle = Boolean(this.battleArena?.isActive?.());
+      const inBattleBag = Boolean(!isMobile && inBattle && modal.classList.contains('battle-bag-open'));
+
+      if (isMobile) {
+        if ((inBattle || isMountedOnDragon) && targetState !== 'collapsed') {
+          targetState = 'collapsed';
+        } else if (targetState === 'expanded') {
+          targetState = 'compact';
+        }
+      } else if (isMountedOnDragon && targetState !== 'collapsed' && !inBattleBag) {
+        return;
+      }
+
       const stateRank = { collapsed: 0, compact: 1, expanded: 2 };
       const isOpeningDock = stateRank[targetState] > stateRank[prevState];
       if (isOpeningDock && !inBattleBag && this.isAnyModalOpen()) return;
 
       hideDockTooltip();
+      if (targetState === 'collapsed') {
+        hideMobileActionPill();
+      }
       modal.classList.remove('state-collapsed', 'state-compact', 'state-expanded');
       modal.classList.add(`state-${targetState}`);
       modal.dataset.dockState = targetState;
+
+      if (isMobile) {
+        const isCompactOpen = targetState === 'compact';
+        document.body.classList.toggle('mobile-backpack-open', isCompactOpen);
+        document.getElementById('btn-mobile-backpack')?.classList.toggle('active', isCompactOpen);
+      } else {
+        document.body.classList.remove('mobile-backpack-open');
+      }
 
       if (playAudio && prevState !== targetState) {
         const isOpening =
@@ -13835,6 +14022,9 @@ class RPGApplication {
       } else if (targetState === 'compact') {
         stopDragonDetailAnimation();
         renderCompactBar();
+        if (isMobile) {
+          this.tutorialManager?.onBackpackOpened();
+        }
       } else {
         stopDragonDetailAnimation();
       }
@@ -13847,7 +14037,14 @@ class RPGApplication {
       if (this.isParentVisitorMode) return;
       if (!modal) return;
       const inBattle = Boolean(this.battleArena?.isActive());
-      if (!inBattle && (this.player?.isMounted || this.dragonManager?.isMounted())) return;
+      const isMounted = Boolean(this.player?.isMounted || this.dragonManager?.isMounted());
+      if (isMobileBackpackMode()) {
+        if (inBattle || isMounted) return;
+        currentTab = initialTab === 'eggs' ? 'eggs' : 'items';
+        this.setInventoryDockState('compact', true);
+        return;
+      }
+      if (!inBattle && isMounted) return;
       currentTab = inBattle ? 'items' : initialTab;
       if (inBattle) {
         modal.classList.remove('hidden-while-mounted');

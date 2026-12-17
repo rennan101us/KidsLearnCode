@@ -584,19 +584,23 @@ export class MobileTouchControls {
       btnBackpack.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (
+          this.app?.battleArena?.isActive?.() ||
+          this.app?.player?.isMounted ||
+          this.app?.dragonManager?.isMounted?.()
+        ) {
+          return;
+        }
         const modal = document.getElementById('backpack-modal');
-        const isExpanded = Boolean(
+        const isOpen = Boolean(
+          modal?.classList.contains('state-compact') ||
+          modal?.dataset?.dockState === 'compact' ||
           modal?.classList.contains('state-expanded') ||
           modal?.dataset?.dockState === 'expanded'
         );
         if (typeof this.app?.setInventoryDockState === 'function') {
-          this.app.setInventoryDockState(isExpanded ? 'collapsed' : 'expanded', true);
-        } else if (isExpanded) {
-          document.getElementById('btn-close-backpack')?.click();
-        } else {
-          document.getElementById('btn-dock-toggle-expand')?.click();
+          this.app.setInventoryDockState(isOpen ? 'collapsed' : 'compact', true);
         }
-        btnBackpack.classList.toggle('active', !isExpanded);
       });
     }
 

@@ -376,32 +376,175 @@ body.is-mobile-device #minimap-hud .minimap-btn-expand svg {
 }
 
 /* ==========================================================================
-   6. Mochila (Dock) & Chat Flutuante Sob Demanda
+   6. Mochila 1x Proporcional na Base & Chat Flutuante Sob Demanda
    ========================================================================== */
-/* Oculta o dock recolhido/compacto no mobile; exibe apenas quando state-expanded */
-body.is-mobile-device #backpack-modal:not(.state-expanded) {
+/* Bloqueia o botão da mochila no mobile durante batalha ou montado em dragão */
+body.is-mobile-device.battle-mode-active #btn-mobile-backpack,
+body.is-mobile-device.dragon-mounted-active #btn-mobile-backpack {
   display: none !important;
 }
 
-body.is-mobile-device #backpack-modal.state-expanded {
+/* No mobile a mochila funciona exclusivamente em modo 1x (state-compact) na base */
+body.is-mobile-device #backpack-modal:not(.state-compact) {
+  display: none !important;
+}
+
+body.is-mobile-device.battle-mode-active #backpack-modal,
+body.is-mobile-device.dragon-mounted-active #backpack-modal {
+  display: none !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact {
   display: flex !important;
-  position: fixed !important;
-  inset: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  top: 0 !important;
-  bottom: 0 !important;
-  width: 100dvw !important;
-  height: 100dvh !important;
-  max-width: 100dvw !important;
-  max-height: 100dvh !important;
-  transform: none !important;
-  margin: 0 !important;
-  z-index: 3000 !important;
+  flex-direction: column !important;
   align-items: center !important;
-  justify-content: center !important;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px)) !important;
-  box-sizing: border-box !important;
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) !important;
+  width: min(560px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  max-width: calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  margin: 0 !important;
+  z-index: 2600 !important;
+  pointer-events: none !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-shell {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 18px !important;
+  border-width: 2.5px !important;
+  box-shadow: 0 4px 0 0 #5c3c26, 0 10px 22px rgba(80, 55, 30, 0.24) !important;
+  pointer-events: auto !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-compact-bar {
+  padding: 5px 8px 4px 8px !important;
+  gap: 6px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-tab-cycle-btn {
+  height: 32px !important;
+  padding: 0 8px 0 10px !important;
+  font-size: 0.72rem !important;
+  box-shadow: 0 2px 0 0 #0b6b63 !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-horizontal-track {
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 4px 2px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-horizontal-slots {
+  gap: 6px !important;
+  padding: 4px 6px 4px 6px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-slot {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 12px !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-slot-icon img,
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-slot-icon svg {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* Remove o botão 2x no mobile e mantém apenas o botão recolher confortável */
+body.is-mobile-device #btn-dock-toggle-expand,
+body.is-mobile-device .ac-dock-expand-2x-btn {
+  display: none !important;
+}
+
+body.is-mobile-device #backpack-modal.state-compact .ac-dock-minimize-btn {
+  width: 34px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+}
+
+/* Oculta controles touch enquanto a mochila 1x estiver aberta para dar largura confortável */
+body.is-mobile-device.mobile-backpack-open #mobile-touch-layer,
+body.is-mobile-device.mobile-backpack-open #mobile-touch-controls,
+body.is-mobile-device.mobile-backpack-open #dragon-quick-hud,
+body.is-mobile-device.mobile-backpack-open #dragon-skill-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* Pílula de ação rápida acima da mochila 1x no mobile (Animal Island UI) */
+body.is-mobile-device .ac-mobile-action-pill {
+  display: none;
+  pointer-events: auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 5px 8px 5px 14px;
+  max-width: 100%;
+  border-radius: 50px;
+  background: var(--animal-bg-card, #fdfbf7);
+  border: 2px solid var(--animal-border-wood, #7a583e);
+  color: var(--animal-text, #794f27);
+  box-shadow: 0 3px 0 0 #5c3c26, 0 8px 18px rgba(80, 55, 30, 0.22);
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+}
+
+body.is-mobile-device .ac-mobile-action-pill.visible {
+  display: inline-flex;
+}
+
+body.is-mobile-device .ac-mobile-action-pill-name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--animal-text, #794f27);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+
+body.is-mobile-device .ac-mobile-action-pill-btn {
+  padding: 4px 12px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-primary-dark, #0f8e83);
+  background: linear-gradient(180deg, var(--animal-primary, #19c8b9) 0%, var(--animal-primary-dark, #0f8e83) 100%);
+  color: #ffffff;
+  font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 0 #0b6b63;
+  cursor: pointer;
+}
+
+body.is-mobile-device .ac-mobile-action-pill-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 #0b6b63;
+}
+
+body.is-mobile-device .ac-mobile-action-pill-close {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--animal-border-wood, #7a583e);
+  background: var(--animal-bg-content, #f7f3df);
+  color: var(--animal-text, #794f27);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+body.is-mobile-device .ac-mobile-action-pill-close .ui-icon {
+  width: 13px;
+  height: 13px;
 }
 
 /* Lanterna e Bússola embutidas na barra superior do Mobile ao lado da Mochila */
@@ -443,6 +586,20 @@ body.is-mobile-device #tutorial-guide-arrow.is-mobile-docked .tutorial-guide-arr
   height: 34px !important;
   border-width: 2px !important;
   box-shadow: 0 2px 0 0 #5c3c26 !important;
+  overflow: hidden !important;
+}
+
+body.is-mobile-device #tutorial-guide-arrow.is-mobile-docked .tutorial-guide-arrow-icon svg {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+body.is-mobile-device #reward-bubble-overlay .reward-bubble svg {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
 }
 
 /* Barra de chat do jogo sob demanda pelo botão mobile */
@@ -1079,11 +1236,26 @@ body.is-mobile-device .expanded-map-canvas-container {
   height: auto !important;
 }
 
-/* Caixa de diálogo NPC ancorada na base e centralizada, sem cortar o nome do personagem */
+/* Toasts discretos em uma linha logo abaixo da barra superior no mobile */
+body.is-mobile-device .rpg-toast,
+body.is-mobile-device .home-toast {
+  top: calc(42px + env(safe-area-inset-top, 0px)) !important;
+  padding: 4px 12px !important;
+  font-size: 0.7rem !important;
+  line-height: 1.25 !important;
+  border-width: 1.5px !important;
+  box-shadow: 0 2px 0 0 #c4b89e, 0 6px 14px rgba(121, 79, 39, 0.14) !important;
+  max-width: min(320px, 68vw) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Caixa de diálogo NPC compacta (~30-34% da altura), ancorada na base e com margem lateral confortável */
 body.is-mobile-device .ac-dialogue-modal {
   align-items: flex-end !important;
   justify-content: center !important;
-  padding: calc(22px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)) !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)) !important;
 }
 
 body.is-mobile-device .ac-dialogue-box,
@@ -1092,16 +1264,31 @@ body.is-mobile-device .npc-dialogue-box {
   top: auto !important;
   left: auto !important;
   transform: none !important;
-  width: min(620px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
-  max-width: calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
-  max-height: 52dvh !important;
+  width: min(440px, calc(78dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  min-width: 240px !important;
+  max-width: calc(86dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  min-height: 76px !important;
+  max-height: 33dvh !important;
   overflow: visible !important;
-  padding: 24px 28px 20px !important;
+  padding: 18px 34px 14px 34px !important;
   border-radius: 0 !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   margin: 0 auto !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-name-ribbon {
+  top: -12px !important;
+  left: 32px !important;
+  max-width: calc(100% - 64px) !important;
+  font-size: 0.74rem !important;
+  padding: 2px 12px !important;
+  border-width: 2px !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-text-content {
+  gap: 6px !important;
 }
 
 body.is-mobile-device .ac-dialogue-tail {
@@ -1113,13 +1300,39 @@ body.is-mobile-device .ac-dialogue-box::after {
   display: none !important;
 }
 
+body.is-mobile-device .ac-dialogue-box .ac-bubble-text,
 body.is-mobile-device .ac-dialogue-box .ac-dialogue-text,
+body.is-mobile-device .npc-dialogue-box .ac-bubble-text,
 body.is-mobile-device .npc-dialogue-box .ac-dialogue-text {
-  max-height: 28dvh !important;
+  max-height: 17dvh !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
-  font-size: 0.9rem !important;
-  line-height: 1.4 !important;
+  font-size: 0.78rem !important;
+  line-height: 1.38 !important;
+  min-height: 22px !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-choices {
+  gap: 6px !important;
+  margin-top: 2px !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-choice-btn {
+  font-size: 0.74rem !important;
+  padding: 5px 12px !important;
+  border-width: 2px !important;
+  box-shadow: 0 3px 0 0 var(--ribbon-shadow, #5c3c26) !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .ac-choice-btn.ac-choice-primary,
+body.is-mobile-device .ac-dialogue-box .ac-choice-btn.ac-continue-btn {
+  box-shadow: 0 3px 0 0 var(--ribbon-shadow, #0b6b63) !important;
+}
+
+body.is-mobile-device .ac-dialogue-box .animal-dialogue-indicator {
+  bottom: 7px !important;
+  right: 26px !important;
+  transform: scale(0.82);
 }
 
 /* ==========================================================================

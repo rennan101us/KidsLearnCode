@@ -317,8 +317,9 @@ export class DialogueAndChatSystem {
         ctx.save();
         ctx.font = '800 13px "Nunito", "Outfit", sans-serif';
         const metrics = ctx.measureText(bubble.text);
-        const paddingX = 22;
-        const boxWidth = Math.max(72, metrics.width + paddingX * 2);
+        const textWidth = metrics.width;
+        const paddingX = Math.max(28, Math.ceil(textWidth * 0.1));
+        const boxWidth = Math.max(88, textWidth + paddingX * 2);
         const boxHeight = 38;
         const tailHeight = (index === bubbleCount - 1) ? 10 : 0;
         const boxHalfW = boxWidth / 2;
