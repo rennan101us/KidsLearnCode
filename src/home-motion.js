@@ -678,6 +678,21 @@ function initGameplayStars() {
   }
 }
 
+function initHeroScrollCue() {
+  const cue = document.getElementById('hero-scroll-cue');
+  if (!cue) return;
+  const gameplay = document.getElementById('gameplay');
+
+  function updateVisibility() {
+    const pastTop = window.scrollY > 140;
+    const reachedNext = gameplay ? gameplay.getBoundingClientRect().top < window.innerHeight * 0.72 : false;
+    cue.classList.toggle('is-hidden', pastTop || reachedNext);
+  }
+
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+  updateVisibility();
+}
+
 function initPassportMistyPortrait() {
   const canvas = document.getElementById('passport-misty-canvas');
   if (!canvas) return;
@@ -1191,6 +1206,7 @@ function bootHomeMotion() {
   initLoopingVideos();
   initHangingPassport();
   initPassportMistyPortrait();
+  initHeroScrollCue();
   initGameplayStars();
   initDragonSpriteAnimator();
   initGameplayShowcase();
