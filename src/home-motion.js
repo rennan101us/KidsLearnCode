@@ -863,6 +863,90 @@ function initHomeHeader() {
   new ResizeObserver(updateOffset).observe(header);
 }
 
+function initNavScrollSpy() {
+  const navLinks = Array.from(document.querySelectorAll('.home-nav a[href^="#"]'));
+  if (navLinks.length === 0) return;
+
+  const entries = navLinks
+    .map((link) => {
+      const id = link.getAttribute('href')?.slice(1) || '';
+      const target = id ? document.getElementById(id) : null;
+      return target ? { id, link, target } : null;
+    })
+    .filter(Boolean);
+
+  if (entries.length === 0) return;
+
+  const header = document.querySelector('.home-header');
+  let activeId = null;
+  let rafPending = false;
+
+  function setActive(id) {
+    if (id === activeId) return;
+    activeId = id;
+    for (const entry of entries) {
+      const isCurrent = entry.id === id;
+      entry.link.classList.toggle('is-active', isCurrent);
+      if (isCurrent) {
+        entry.link.setAttribute('aria-current', 'location');
+      } else {
+        entry.link.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  function computeActiveSection() {
+    rafPending = false;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const headerHeight = header ? Math.ceil(header.getBoundingClientRect().height) : 72;
+
+    if (scrollY < 100) {
+      setActive(entries[0].id);
+      return;
+    }
+
+    const docHeight = document.documentElement.scrollHeight;
+    if (scrollY + window.innerHeight >= docHeight - 24) {
+      setActive(entries[entries.length - 1].id);
+      return;
+    }
+
+    const threshold = headerHeight + 90;
+    let current = entries[0].id;
+    for (const entry of entries) {
+      const top = entry.target.getBoundingClientRect().top;
+      if (top <= threshold) {
+        current = entry.id;
+      }
+    }
+    setActive(current);
+  }
+
+  function scheduleCompute() {
+    if (rafPending) return;
+    rafPending = true;
+    window.requestAnimationFrame(computeActiveSection);
+  }
+
+  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  for (const entry of entries) {
+    entry.link.addEventListener('click', (event) => {
+      setActive(entry.id);
+      if (entry.id === 'topo') {
+        event.preventDefault();
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        if (window.location.hash) {
+          history.replaceState(history.state, '', window.location.pathname + window.location.search);
+        }
+      }
+    });
+  }
+
+  window.addEventListener('scroll', scheduleCompute, { passive: true });
+  window.addEventListener('resize', scheduleCompute, { passive: true });
+  computeActiveSection();
+}
+
 function initHeroMusicController() {
   const audio = document.getElementById('hero-bgm-audio');
   const toggleBtn = document.getElementById('btn-hero-music-toggle');
@@ -1065,6 +1149,7 @@ function initHeroMusicController() {
 
 function bootHomeMotion() {
   initHomeHeader();
+  initNavScrollSpy();
   initHeroMusicController();
   initMediaProtection();
   initHomeFeedback();

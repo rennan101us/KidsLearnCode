@@ -4,7 +4,7 @@
  * Suporta cupom de desconto (ou 100% gratuito) validado server-side via PROMO_COUPONS.
  */
 
-import { evaluateCoupon, getBasePriceCents } from './validate-coupon.js';
+import { evaluateCouponAsync, getBasePriceCents } from './validate-coupon.js';
 import { verifyFirebaseIdToken, checkRateLimit } from './_firebase-admin.js';
 import {
   recordActivePaymentInFirestore,
@@ -78,7 +78,7 @@ export default async function handler(req, res) {
   let appliedCoupon = null;
 
   if (couponCode && String(couponCode).trim()) {
-    const check = evaluateCoupon(couponCode, normalizedPlan);
+    const check = await evaluateCouponAsync(couponCode, normalizedPlan);
     if (!check.valid) {
       res.status(400).json({ success: false, error: check.error });
       return;

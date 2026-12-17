@@ -6,6 +6,9 @@ import validateCouponHandler, {
   parsePromoCoupons,
   getBasePriceCents,
   evaluateCoupon,
+  evaluateAbacatePayCoupon,
+  evaluateCouponAsync,
+  clearAbacatePayCouponCache,
 } from '../api/validate-coupon.js';
 import {
   normalizeFamilyEmails,
@@ -186,19 +189,19 @@ test('validate-coupon: evaluates discounts for individual and family plans', () 
   );
 });
 
-test('validate-coupon handler: enforces POST and returns proper HTTP status codes', () => {
-  withEnv({ PROMO_COUPONS: '{"KIDS50":50}', ABACATEPAY_PRICE_CENTS: '2990' }, () => {
+test('validate-coupon handler: enforces POST and returns proper HTTP status codes', async () => {
+  await withEnv({ PROMO_COUPONS: '{"KIDS50":50}', ABACATEPAY_PRICE_CENTS: '2990', ABACATEPAY_API_KEY: '' }, async () => {
     const resGet = createMockRes();
-    validateCouponHandler({ method: 'GET' }, resGet);
+    await validateCouponHandler({ method: 'GET' }, resGet);
     assert.equal(resGet.statusCode, 405);
 
     const resBad = createMockRes();
-    validateCouponHandler({ method: 'POST', body: { code: 'WRONG' } }, resBad);
+    await validateCouponHandler({ method: 'POST', body: { code: 'WRONG' } }, resBad);
     assert.equal(resBad.statusCode, 400);
     assert.equal(resBad.body.success, false);
 
     const resOk = createMockRes();
-    validateCouponHandler({ method: 'POST', body: { code: 'kids50', planType: 'individual' } }, resOk);
+    await validateCouponHandler({ method: 'POST', body: { code: 'kids50', planType: 'individual' } }, resOk);
     assert.equal(resOk.statusCode, 200);
     assert.equal(resOk.body.success, true);
     assert.equal(resOk.body.finalPriceCents, 1495);
@@ -731,4 +734,69 @@ test('/api/reset-password enforces POST, validates email, preserves anti-enumera
   assert.equal(capturedSend.to, 'player@example.com');
   assert.equal(capturedSend.type, 'password_reset');
   assert.match(capturedSend.payload.resetUrl, /mode=resetPassword&oobCode=abc123/);
+});
+
+test('validate-coupon: syncs PERCENTAGE and FIXED coupons from AbacatePay v2 API and rejects inactive/exhausted', async () => {
+  clearAbacatePayCouponCache();
+
+  // PERCENTAGE in AbacatePay v2 (1000 = 10%)
+  const pct = evaluateAbacatePayCoupon(
+    { id: 'TAKUNA10', discountKind: 'PERCENTAGE', discount: 1000, status: 'ACTIVE', maxRedeems: -1, redeemsCount: 0 },
+    'individual'
+  );
+  assert.equal(pct.valid, true);
+  assert.equal(pct.code, 'TAKUNA10');
+  assert.equal(pct.discountPercent, 10);
+  assert.equal(pct.finalPriceCents, 2691);
+  assert.equal(pct.isFree, false);
+
+  // FIXED in AbacatePay v2 (1000 = R$ 10,00)
+  const fixed = evaluateAbacatePayCoupon(
+    { id: 'MENOS10', discountKind: 'FIXED', discount: 1000, status: 'ACTIVE', maxRedeems: 50, redeemsCount: 5 },
+    'individual'
+  );
+  assert.equal(fixed.valid, true);
+  assert.equal(fixed.finalPriceCents, 1990);
+  assert.equal(fixed.discountCents, 1000);
+
+  // Disabled coupon -> rejected
+  const disabled = evaluateAbacatePayCoupon(
+    { id: 'OLD10', discountKind: 'PERCENTAGE', discount: 1000, status: 'DISABLED' },
+    'individual'
+  );
+  assert.equal(disabled.valid, false);
+
+  // Exhausted maxRedeems -> rejected
+  const exhausted = evaluateAbacatePayCoupon(
+    { id: 'LIMIT1', discountKind: 'PERCENTAGE', discount: 1000, status: 'ACTIVE', maxRedeems: 1, redeemsCount: 1 },
+    'individual'
+  );
+  assert.equal(exhausted.valid, false);
+
+  // evaluateCouponAsync queries AbacatePay when not in PROMO_COUPONS
+  const asyncRes = await evaluateCouponAsync('takuna10', 'family', {
+    env: { PROMO_COUPONS: '', ABACATEPAY_API_KEY: 'abc_test_key' },
+    fetchImpl: async (url) => {
+      assert.match(String(url), /\/v2\/coupons\/get\?id=TAKUNA10/);
+      return {
+        ok: true,
+        json: async () => ({
+          success: true,
+          data: {
+            id: 'TAKUNA10',
+            discountKind: 'PERCENTAGE',
+            discount: 1000,
+            status: 'ACTIVE',
+            maxRedeems: -1,
+            redeemsCount: 0,
+          },
+        }),
+      };
+    },
+  });
+  assert.equal(asyncRes.valid, true);
+  assert.equal(asyncRes.source, 'abacatepay');
+  assert.equal(asyncRes.discountPercent, 10);
+  assert.equal(asyncRes.finalPriceCents, 8091);
+  clearAbacatePayCouponCache();
 });
