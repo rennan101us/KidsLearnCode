@@ -172,8 +172,17 @@ export default async function handler(req, res) {
     }
   };
 
-  if (appliedCoupon) {
-    checkoutPayload.coupons = [appliedCoupon];
+  const defaultCheckoutCoupons = String(process.env.ABACATEPAY_CHECKOUT_COUPONS || 'TAKUNA10')
+    .split(',')
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+
+  const checkoutCoupons = Array.from(
+    new Set([...defaultCheckoutCoupons, ...(appliedCoupon ? [appliedCoupon] : [])])
+  );
+
+  if (checkoutCoupons.length > 0) {
+    checkoutPayload.coupons = checkoutCoupons;
   }
 
   try {
