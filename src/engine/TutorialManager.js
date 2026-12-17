@@ -88,6 +88,9 @@ export class TutorialManager {
             </svg>
           </div>
           <div id="coach-speech-bubble" class="coach-speech-bubble">
+            <svg class="ac-organic-bg" viewBox="-0.02 -0.04 1.04 1.08" preserveAspectRatio="none" aria-hidden="true">
+              <path class="ac-organic-bg-path" d="M0.501,0.005 L0.501,0.005 L0.523,0.005 L0.549,0.006 C0.704,0.01,0.796,0.017,0.825,0.027 L0.827,0.028 C0.872,0.045,0.939,0.044,0.978,0.17 C1,0.254,1,0.365,0.99,0.505 L0.988,0.513 C0.979,0.558,0.971,0.598,0.965,0.633 C0.956,0.689,0.979,0.77,0.964,0.865 C0.953,0.928,0.921,0.966,0.869,0.979 C0.821,0.986,0.773,0.992,0.726,0.995 L0.712,0.996 L0.694,0.997 C0.648,1,0.586,1,0.507,1 L0.501,1 L0.464,1 C0.385,1,0.325,0.998,0.283,0.995 C0.234,0.992,0.184,0.987,0.133,0.979 C0.081,0.966,0.05,0.928,0.039,0.865 C0.023,0.77,0.047,0.689,0.037,0.633 C0.031,0.595,0.023,0.552,0.013,0.505 C-0.006,0.365,-0.002,0.254,0.024,0.17 C0.064,0.045,0.13,0.045,0.174,0.028 L0.175,0.028 C0.204,0.017,0.303,0.009,0.474,0.005 L0.501,0.005 Z" vector-effect="non-scaling-stroke"></path>
+            </svg>
             <span id="coach-message">Esta é a sua peça de bloco mágica! Clique nela para adicionar à Mesa de Montagem!</span>
           </div>
         </div>
@@ -153,9 +156,13 @@ export class TutorialManager {
     }
 
     const isLantern = kind === 'lantern';
-    const targetEl = isLantern
-      ? document.getElementById('hud-lantern-btn')
-      : document.getElementById('tutorial-guide-arrow');
+    const isMap = kind === 'map';
+    const targetDisplay = isMap ? 'block' : 'flex';
+    const targetEl = isMap
+      ? document.getElementById('minimap-hud')
+      : (isLantern
+        ? document.getElementById('hud-lantern-btn')
+        : document.getElementById('tutorial-guide-arrow'));
     if (!targetEl) {
       onDone?.();
       return;
@@ -163,7 +170,7 @@ export class TutorialManager {
 
     // Garante que o elemento alvo já tenha posição calculada (invisível até a bolha chegar)
     this._isGlidingCompass = false;
-    targetEl.style.display = 'flex';
+    targetEl.style.display = targetDisplay;
     targetEl.style.visibility = 'hidden';
     if (isLantern) {
       this.updateLanternButtonState(this.game?.player);
@@ -202,14 +209,16 @@ export class TutorialManager {
       document.body.appendChild(overlay);
     }
 
-    const accentColor = isLantern ? '#f59e0b' : '#19c8b9';
-    const iconMarkup = isLantern
-      ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="none"><rect x="5" y="2" width="14" height="3.2" rx="1.6" fill="#794f27" fill-opacity="0.82"/><path d="M5.5 6.4h13c0 1.9-1.9 2.6-2.2 4.3v9.3a2 2 0 0 1-2 2H9.7a2 2 0 0 1-2-2v-9.3C7.4 9 5.5 8.3 5.5 6.4Zm6.5 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="#794f27"/></svg>`
-      : this.getBrassCompassSvgMarkup('bubble-compass-needle');
+    const accentColor = isLantern ? '#f59e0b' : (isMap ? '#d97706' : '#19c8b9');
+    const iconMarkup = isMap
+      ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#794f27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" fill="#fdfbf7"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>`
+      : (isLantern
+        ? `<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="none"><rect x="5" y="2" width="14" height="3.2" rx="1.6" fill="#794f27" fill-opacity="0.82"/><path d="M5.5 6.4h13c0 1.9-1.9 2.6-2.2 4.3v9.3a2 2 0 0 1-2 2H9.7a2 2 0 0 1-2-2v-9.3C7.4 9 5.5 8.3 5.5 6.4Zm6.5 5.1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" fill="#794f27"/></svg>`
+        : this.getBrassCompassSvgMarkup('bubble-compass-needle'));
 
     const bubble = document.createElement('div');
     bubble.className = 'reward-bubble reward-bubble-item';
-    bubble.style.cssText = `position:fixed;left:${startX}px;top:${startY}px;width:68px;height:68px;transform:translate(-50%,-50%) scale(0.35);opacity:0;z-index:10095;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 32% 28%, #fffdf5 0%, ${isLantern ? '#fef08a' : '#e6f9f6'} 55%, ${accentColor} 100%);border:3px solid #7a583e;box-shadow:0 6px 0 0 #5c3c26, 0 12px 28px rgba(80,50,20,0.28);display:flex;align-items:center;justify-content:center;transition:transform 0.34s cubic-bezier(0.16,1,0.3,1), opacity 0.24s ease;`;
+    bubble.style.cssText = `position:fixed;left:${startX}px;top:${startY}px;width:68px;height:68px;transform:translate(-50%,-50%) scale(0.35);opacity:0;z-index:10095;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 32% 28%, #fffdf5 0%, ${isLantern || isMap ? '#fef3c7' : '#e6f9f6'} 55%, ${accentColor} 100%);border:3px solid #7a583e;box-shadow:0 6px 0 0 #5c3c26, 0 12px 28px rgba(80,50,20,0.28);display:flex;align-items:center;justify-content:center;transition:transform 0.34s cubic-bezier(0.16,1,0.3,1), opacity 0.24s ease;`;
     bubble.innerHTML = `<div style="width:46px;height:46px;display:flex;align-items:center;justify-content:center;">${iconMarkup}</div>`;
     overlay.appendChild(bubble);
 
@@ -252,7 +261,7 @@ export class TutorialManager {
         overlay.appendChild(ring);
         setTimeout(() => ring.remove(), 460);
 
-        targetEl.style.display = 'flex';
+        targetEl.style.display = targetDisplay;
         targetEl.style.visibility = 'visible';
         targetEl.classList.remove('reward-jelly-bounce');
         void targetEl.offsetWidth;
@@ -274,6 +283,10 @@ export class TutorialManager {
 
   playLanternRevealAnimation(onDone = null) {
     this.playGadgetBubbleFlight({ kind: 'lantern', onDone });
+  }
+
+  playMapRevealAnimation(onDone = null) {
+    this.playGadgetBubbleFlight({ kind: 'map', onDone });
   }
 
   setupListeners() {

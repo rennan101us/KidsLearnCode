@@ -1,12 +1,29 @@
 dialog.takuna-intro {
-  position:fixed; inset:0; margin:0; padding:0; border:0; color:white;
+  position:fixed; inset:0; margin:0; padding:0; border:0; color:#fdfbf7;
   background:#000; width:100%; height:100%; max-width:none; max-height:none;
-  overflow:hidden; font:700 15px Nunito,sans-serif; user-select:none;
+  overflow:hidden; font:700 15px var(--animal-font,'Nunito','Outfit',sans-serif); user-select:none;
 }
 .takuna-intro::backdrop {background:transparent}
 .takuna-intro.closing {opacity:0;transition:opacity .4s}
 .takuna-intro video {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.takuna-intro video::cue {font:600 clamp(15px,2.4vw,34px) Nunito,sans-serif;background:rgba(0,0,0,.72)}
+.takuna-intro video::cue {opacity:0;color:transparent;background:transparent}
+.takuna-intro .intro-captions {
+  position:absolute;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 18px));
+  transform:translateX(-50%);width:min(92vw,840px);
+  display:flex;justify-content:center;text-align:center;
+  pointer-events:none;z-index:2;
+}
+.takuna-intro .intro-captions[hidden] {display:none}
+.takuna-intro .intro-caption-text {
+  display:inline-block;
+  font-family:var(--animal-font-title,'Nunito','Outfit',sans-serif);
+  font-weight:800;font-size:clamp(16px,2.3vw,28px);line-height:1.38;
+  color:#fdfbf7;background:rgba(58,36,18,.86);
+  border:1.5px solid rgba(253,251,247,.24);border-radius:18px;
+  padding:10px 20px;box-shadow:0 4px 16px rgba(0,0,0,.42);
+  text-shadow:0 1px 2px rgba(0,0,0,.55);
+  white-space:pre-line;text-wrap:balance;
+}
 .intro-tools {position:absolute;top:max(14px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));display:flex;gap:10px}
 .takuna-intro button {
   position:relative;overflow:hidden;border:1px solid #ffeabc70;

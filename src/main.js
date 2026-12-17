@@ -364,6 +364,7 @@ class RPGApplication {
     // Sequential Master NPC progression filters
     this.tileMap.isNpcVisible = (npcId) => this.isNpcUnlocked(npcId);
     this.minimap.isNpcVisible = (npcId) => this.isNpcUnlocked(npcId);
+    this.minimap.isUnlocked = () => Boolean(this.storyManager?.mapReceived);
 
     this.editorController = new EditorController(
       this.tileMap,
@@ -3809,6 +3810,16 @@ class RPGApplication {
           this.storyManager.importState(data.storyProgress);
           this.astraAwakening?.syncAltarStateWithStory?.();
         }
+        // Migração automática do Mapa da Ilha para saves anteriores que já despertaram Sylva ou têm dragões
+        if (
+          this.storyManager &&
+          typeof data.storyProgress?.mapReceived !== 'boolean' &&
+          !this.storyManager.mapReceived &&
+          (this.blocklySystem?.completedLessons?.has('casco_01_incubator') || (this.dragonManager?.getParty?.()?.length || 0) > 0)
+        ) {
+          this.storyManager.mapReceived = true;
+        }
+        this.updateMinimapVisibility?.();
         // Migração automática: se havia ovo/item legado da Astra ou se Astra já despertou, garante Astra na aba Dragões
         if (
           this.dragonManager &&
@@ -3832,6 +3843,41 @@ class RPGApplication {
       console.warn('Failed to load game from StorageManager:', err);
     } finally {
       this.isGameLoaded = true;
+    }
+  }
+
+  spawnPlayerAtLuaDock() {
+    if (!this.player) return;
+    const ts = this.tileMap?.tileSize || 64;
+    const dockX = LUA_FERRY_PORT.tx * ts;
+    const dockY = LUA_FERRY_PORT.ty * ts;
+    this.player.x = dockX;
+    this.player.y = dockY;
+    this.player.direction = 'west';
+    if (this.dragonManager?.isFollowing?.()) {
+      this.dragonManager.x = dockX;
+      this.dragonManager.y = dockY;
+    }
+    if (this.camera) {
+      this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+    }
+    if (this.biomeWeatherController) {
+      this.biomeWeatherController.biomeCheckCooldown = 0;
+    }
+  }
+
+  updateMinimapVisibility() {
+    const minimapHud = document.getElementById('minimap-hud');
+    if (!minimapHud) return;
+    const isEdit = this.mode === 'edit';
+    const hasMap = Boolean(this.storyManager?.mapReceived);
+    if (isEdit || !hasMap) {
+      minimapHud.style.display = 'none';
+      if (this.minimap?.isExpanded) {
+        this.minimap.setExpanded(false);
+      }
+    } else {
+      minimapHud.style.display = 'block';
     }
   }
 
@@ -3948,11 +3994,8 @@ class RPGApplication {
       saveStatus.style.display = (isEdit && allowEditor) ? 'flex' : 'none';
     }
 
-    // 1b. Minimap HUD: completamente oculto no Modo de Edição para não obstruir a barra de ferramentas
-    const minimapHud = document.getElementById('minimap-hud');
-    if (minimapHud) {
-      minimapHud.style.display = isEdit ? 'none' : 'block';
-    }
+    // 1b. Minimap HUD: oculto no Modo de Edição ou enquanto o jogador ainda não recebeu o Mapa do Mestre Casco
+    this.updateMinimapVisibility();
 
     // 2. Opções admin / desenvolvedor (Colliders, Save JSON, Load JSON, Clear Map)
     // Só devem aparecer no modo de edição para administradores autorizados no Desktop
@@ -12375,6 +12418,7 @@ class RPGApplication {
       if (wasOnboarding) {
         this.onboardingSequenceActive = false;
         this.player.tutorialCompleted = true;
+        this.spawnPlayerAtLuaDock();
         this.saveGameToStorage(true);
         const startTut = () => {
           this.showToast(`Bem-vindo(a) à Ilha Lua, ${cleanName}! Siga as instruções para começar sua aventura!`, 5000);
@@ -12385,6 +12429,7 @@ class RPGApplication {
           }
         };
         const beginIslandAdventure = () => {
+          this.spawnPlayerAtLuaDock();
           if (this.player) this.player.isDialogueActive = false;
           if (!this.storyManager || this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
             startTut();
@@ -12607,13 +12652,16 @@ class RPGApplication {
 
         if (this.storyManager && !this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
           this.prologuePlaying = true;
+          this.spawnPlayerAtLuaDock();
           playPrologue({ mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX })
             .catch(err => console.warn('Prólogo indisponível', err))
             .finally(() => {
               this.prologuePlaying = false;
+              this.spawnPlayerAtLuaDock();
               openPassportFlow();
             });
         } else {
+          this.spawnPlayerAtLuaDock();
           openPassportFlow();
         }
       } else if (this.player?.tutorialCompleted === false) {
@@ -14181,7 +14229,20 @@ class RPGApplication {
                 this.updateDragonSkillBar?.();
                 this.showToast('Seu 1º Dragão despertou: Sylva, a Guardiã da Floresta! Pressione [F] para montar ou [1]-[4] para usar habilidades!', 6000);
                 setTimeout(() => {
-                  this.triggerStoryBeatOnce?.('beat_sylva_awakened');
+                  this.triggerStoryBeatOnce?.('beat_sylva_awakened', () => {
+                    if (this.storyManager && !this.storyManager.mapReceived) {
+                      this.storyManager.mapReceived = true;
+                      this.triggerAutoSave?.();
+                      if (typeof this.tutorialManager?.playMapRevealAnimation === 'function') {
+                        this.tutorialManager.playMapRevealAnimation(() => {
+                          this.updateMinimapVisibility?.();
+                        });
+                      } else {
+                        this.updateMinimapVisibility?.();
+                      }
+                      this.showToast('Você recebeu o Mapa da Ilha do Mestre Casco! Clique no minimapa ou pressione [M] para expandir.', 5200);
+                    }
+                  });
                 }, 950);
               }
             }

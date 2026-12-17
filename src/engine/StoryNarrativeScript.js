@@ -54,6 +54,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         `Respira fundo, ${hero}... Sente isso? O calor manso do seu código acordou Sylva, a guardiã da mata.`,
         'Ela escolheu caminhar com você. Cuide bem dela, que a floresta sempre devolve o que a gente oferece.',
         'Fazia muito tempo que a ilha não sentia um despertar assim. Os ventos andam inquietos, e os dragões mais antigos estão agitados sem motivo aparente...',
+        'Tome este mapa antigo da ilha e do arquipélago — guardei por anos para quem despertasse um guardião. Ele vai te ajudar a enxergar cada trilha e cada ilha no horizonte.',
         'Antes de olhar pro mar aberto, passa lá na Flora pra preparar umas frutas boas e conversa com o Cromos na praça. A gente vai passo por passo.'
       ],
       buttonLabel: 'Vamos nos preparar!'

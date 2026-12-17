@@ -19,6 +19,7 @@ export class Minimap {
 
     // State
     this.isExpanded = false;
+    this.isUnlocked = () => true;
     this.MIN_EXPANDED_ZOOM = 1.0; // Zoom out máximo: mostra todas as 4 ilhas por completo
     this.MAX_EXPANDED_ZOOM = 6.0;
     this.expandedZoom = 1.0;
@@ -223,8 +224,9 @@ export class Minimap {
     // Keyboard shortcut 'M'
     window.addEventListener('keydown', (e) => {
       if (!e) return;
-      if (e.target && e.target.tagName === 'INPUT') return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
       if (e.key === 'm' || e.key === 'M') {
+        if (typeof this.isUnlocked === 'function' && !this.isUnlocked()) return;
         this.toggleExpand();
       } else if (e.key === 'Escape' && this.isExpanded) {
         this.setExpanded(false);
@@ -265,6 +267,9 @@ export class Minimap {
   }
 
   setExpanded(expanded) {
+    if (expanded && typeof this.isUnlocked === 'function' && !this.isUnlocked()) {
+      return;
+    }
     this.isExpanded = expanded;
     document.body?.classList.toggle('expanded-map-open', Boolean(this.isExpanded));
     const skillBar = document.getElementById('dragon-skill-bar');
@@ -367,8 +372,14 @@ export class Minimap {
   }
 
   render(isEditor = false, performanceController = null) {
+    const unlocked = isEditor || typeof this.isUnlocked !== 'function' || Boolean(this.isUnlocked());
     if (this.container) {
-      this.container.style.display = isEditor ? 'none' : 'block';
+      this.container.style.display = (isEditor || !unlocked) ? 'none' : 'block';
+    }
+
+    if (!unlocked) {
+      if (this.isExpanded) this.setExpanded(false);
+      return;
     }
 
     if (isEditor) {

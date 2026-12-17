@@ -126,6 +126,7 @@ export class AdminTestPanelModal {
     sm.compassReceived = idx >= 1;
     sm.compassOwnerFound = idx >= 8;
     sm.lanternReceived = idx >= 4;
+    sm.mapReceived = idx >= 1;
 
     const lessons = bs?.completedLessons;
     const addLessonsForNpc = (npcId, limit = Infinity) => {
@@ -220,6 +221,7 @@ export class AdminTestPanelModal {
     }
 
     this.game.updateDragonQuickHUD?.();
+    this.game.updateMinimapVisibility?.();
     this.game.refreshBackpackUI?.();
     this.game.triggerAutoSave?.();
     soundFX.playSuccess?.();
@@ -296,6 +298,7 @@ export class AdminTestPanelModal {
     if (!dm || !dragon) return;
     const res = dm.adoptHatchedDragon?.(dragon.id);
     this.game.updateDragonQuickHUD?.();
+    this.game.updateMinimapVisibility?.();
     this.game.refreshBackpackUI?.();
     this.game.triggerAutoSave?.();
     if (res?.success === false) {
@@ -396,7 +399,9 @@ export class AdminTestPanelModal {
       sm.compassReceived = false;
       sm.compassOwnerFound = false;
       sm.lanternReceived = false;
+      sm.mapReceived = false;
     }
+    this.game.updateMinimapVisibility?.();
     this.game.storyProgressionManager?.fromJSON?.({});
     bs?.completedLessons?.clear?.();
     this.game.featureUnlockManager?.unlocked?.clear?.();
@@ -580,6 +585,7 @@ export class AdminTestPanelModal {
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button type="button" id="admin-qa-add-gold" style="border:none;border-radius:50px;background:#f59e0b;color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #b45309;">${getCoinIconHtml(16)} +500 Moedas</button>
               <button type="button" id="admin-qa-toggle-lantern" style="border:none;border-radius:50px;background:${sm?.lanternReceived ? '#0f8e83' : '#19c8b9'};color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">${sm?.lanternReceived ? 'Remover Lanterna' : '+ Dar Lanterna'}</button>
+              <button type="button" id="admin-qa-toggle-map" style="border:none;border-radius:50px;background:${sm?.mapReceived ? '#0f8e83' : '#19c8b9'};color:#fdfbf7;padding:8px 16px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:13px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #0f8e83;">${sm?.mapReceived ? 'Remover Mapa' : '+ Dar Mapa'}</button>
               ${QUICK_RESOURCES.map((r, idx) => `
                 <button type="button" data-qa-res="${idx}" style="border:none;border-radius:50px;background:#fdfbf7;color:#794f27;border:2px solid #c4b89e;padding:7px 14px;font-family:Nunito,Outfit,sans-serif;font-weight:900;font-size:12.5px;cursor:var(--animal-cursor-pointer,pointer);box-shadow:0 3px 0 0 #c4b89e;">+${r.count} ${r.name}</button>
               `).join('')}
@@ -643,6 +649,15 @@ export class AdminTestPanelModal {
       this.game.triggerAutoSave?.();
       soundFX.playPop?.(1.2);
       this.game.showToast?.(this.game.storyManager.lanternReceived ? 'Lanterna desbloqueada para testes!' : 'Lanterna removida.', 2400);
+      this.open();
+    });
+    overlay.querySelector('#admin-qa-toggle-map')?.addEventListener('click', () => {
+      if (!this.game.storyManager) return;
+      this.game.storyManager.mapReceived = !this.game.storyManager.mapReceived;
+      this.game.updateMinimapVisibility?.();
+      this.game.triggerAutoSave?.();
+      soundFX.playPop?.(1.2);
+      this.game.showToast?.(this.game.storyManager.mapReceived ? 'Mapa da Ilha desbloqueado para testes!' : 'Mapa da Ilha removido.', 2400);
       this.open();
     });
     overlay.querySelector('#admin-qa-clear-bag')?.addEventListener('click', () => this.clearBackpack());

@@ -977,13 +977,20 @@ body.is-mobile-device .npc-dialogue-box {
   top: auto !important;
   left: auto !important;
   transform: none !important;
-  width: min(620px, calc(100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
-  max-width: calc(100dvw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  width: min(620px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  max-width: calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
   max-height: 52dvh !important;
   overflow: visible !important;
-  padding: 18px 16px 12px !important;
-  border-radius: 18px !important;
+  padding: 24px 28px 20px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   margin: 0 auto !important;
+}
+
+body.is-mobile-device .ac-dialogue-tail {
+  display: none !important;
 }
 
 body.is-mobile-device .ac-dialogue-box::before,
@@ -1247,15 +1254,16 @@ body.is-mobile-device #coding-modal .codekit-mentor-assist-badge {
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-bubble {
-  padding: 5px 10px !important;
-  border-radius: 14px !important;
-  border-width: 2px !important;
+  padding: 8px 16px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  --bubble-stroke-width: 2;
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-bubble::before {
   width: 9px !important;
   height: 9px !important;
-  left: -6px !important;
+  left: -3px !important;
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-name {

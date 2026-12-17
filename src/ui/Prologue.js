@@ -15,8 +15,8 @@ export function playKrekaEpilogue(options) {
     ...options,
     title: 'Epílogo de Takuna',
     file: 'takuna-epilogue',
-    revision: '?rev=31',
-    captions: 'takuna-epilogue-pt-BR.vtt?rev=31',
+    revision: '?rev=44',
+    captions: 'takuna-epilogue-pt-BR.vtt?rev=44',
     loading: 'Carregando o epílogo…',
     resumeLabel: 'Continuar epílogo'
   });
@@ -28,17 +28,21 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
   overlay.setAttribute('aria-label', title);
   overlay.innerHTML = `
     <video playsinline preload="metadata" disablepictureinpicture>
-      <track default kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/${captionsFile}">
+      <track kind="captions" label="Português" srclang="pt-BR" src="/assets/videos/${captionsFile}">
     </video>
+    <div class="intro-captions" aria-live="polite" hidden><span class="intro-caption-text"></span></div>
     <div class="intro-tools">
       <button class="intro-skip"><span>Segure <kbd>Espaço</kbd> para pular</span></button>
     </div>
     <div class="intro-status" role="status">${loading}</div>
     <button class="intro-play" hidden>${resumeLabel}</button>`;
   const video = overlay.querySelector('video');
+  const captionsBox = overlay.querySelector('.intro-captions');
+  const captionsText = overlay.querySelector('.intro-caption-text');
   const skip = overlay.querySelector('.intro-skip');
   const play = overlay.querySelector('.intro-play');
   const status = overlay.querySelector('.intro-status');
+  document.fonts?.load?.('800 20px Nunito').catch(() => {});
   const small = mobile || matchMedia('(pointer: coarse)').matches ||
     navigator.connection?.saveData || innerWidth <= 820;
   if (mobile || matchMedia('(pointer: coarse)').matches) {
@@ -62,14 +66,27 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
     // A single mixed track, slightly above the island theme for speech clarity.
     video.volume = Math.min(1, (music.isMuted ? 0 : music.volume) +
       (effects.isMuted ? 0 : effects.volume) * 0.2);
-    // WebVTT follows the media clock, including pauses, buffering and seeks.
+    // WebVTT follows the media clock, rendered via HTML overlay so Animal Island UI font works on mobile & desktop.
     const captions = video.querySelector('track').track;
-    function showCaptions() {
-      if (captions.mode !== 'showing') captions.mode = 'showing';
+    let lastCueText = '';
+    function renderActiveCues() {
+      const active = captions?.activeCues;
+      const text = active && active.length
+        ? Array.from(active).map(cue => String(cue.text || '').trim()).filter(Boolean).join('\n')
+        : '';
+      if (text === lastCueText) return;
+      lastCueText = text;
+      captionsText.textContent = text;
+      captionsBox.hidden = !text;
     }
-    on(video.textTracks, 'change', showCaptions);
-    on(video, 'loadedmetadata', showCaptions);
-    showCaptions();
+    function hideNativeCaptions() {
+      if (captions && captions.mode !== 'hidden') captions.mode = 'hidden';
+      renderActiveCues();
+    }
+    on(video.textTracks, 'change', hideNativeCaptions);
+    on(video, 'loadedmetadata', hideNativeCaptions);
+    on(captions, 'cuechange', renderActiveCues);
+    hideNativeCaptions();
     await new Promise(resolve => {
       function finish() {
         if (done) return;
@@ -146,6 +163,7 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       on(video, 'timeupdate', () => {
         if (lastTime !== video.currentTime) watchdog();
         lastTime = video.currentTime;
+        renderActiveCues();
       });
       on(video, 'playing', () => { status.hidden = true; });
       on(video, 'waiting', () => { status.hidden = needsGesture; });

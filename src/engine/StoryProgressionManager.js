@@ -152,6 +152,7 @@ export class StoryProgressionManager {
     this.compassReceived = false;
     this.compassOwnerFound = false;
     this.lanternReceived = false;
+    this.mapReceived = false;
   }
 
   hasSeenStoryBeat(beatId) {
@@ -453,7 +454,8 @@ export class StoryProgressionManager {
       takunaEclipseActive: this.takunaEclipseActive,
       compassReceived: this.compassReceived,
       compassOwnerFound: this.compassOwnerFound,
-      lanternReceived: this.lanternReceived
+      lanternReceived: this.lanternReceived,
+      mapReceived: this.mapReceived
     };
   }
 
@@ -477,6 +479,8 @@ export class StoryProgressionManager {
     this.compassOwnerFound = Boolean(data.compassOwnerFound);
     const hasLegacyLantern = this.hasCrystal('crystal_code_thunder') || this.astraAwakened;
     this.lanternReceived = typeof data.lanternReceived === 'boolean' ? data.lanternReceived : hasLegacyLantern;
+    const hasLegacyMap = this.seenStoryBeats.has('beat_sylva_awakened') || this.collectedCrystals.size > 0 || this.astraAwakened;
+    this.mapReceived = typeof data.mapReceived === 'boolean' ? data.mapReceived : hasLegacyMap;
   }
 }
 

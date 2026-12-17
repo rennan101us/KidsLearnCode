@@ -229,7 +229,40 @@ export class DialogueAndChatSystem {
     }
   }
 
-  // Render floating speech bubbles in screen space directly above characters (Animal Island UI Style)
+  traceOrganicBubblePath(ctx, x, y, w, h) {
+    const px = (nx) => x + nx * w;
+    const py = (ny) => y + ny * h;
+    ctx.beginPath();
+    ctx.moveTo(px(0.501), py(0.005));
+    ctx.lineTo(px(0.523), py(0.005));
+    ctx.lineTo(px(0.549), py(0.006));
+    ctx.bezierCurveTo(px(0.704), py(0.01), px(0.796), py(0.017), px(0.825), py(0.027));
+    ctx.lineTo(px(0.827), py(0.028));
+    ctx.bezierCurveTo(px(0.872), py(0.045), px(0.939), py(0.044), px(0.978), py(0.17));
+    ctx.bezierCurveTo(px(1.0), py(0.254), px(1.0), py(0.365), px(0.99), py(0.505));
+    ctx.lineTo(px(0.988), py(0.513));
+    ctx.bezierCurveTo(px(0.979), py(0.558), px(0.971), py(0.598), px(0.965), py(0.633));
+    ctx.bezierCurveTo(px(0.956), py(0.689), px(0.979), py(0.77), px(0.964), py(0.865));
+    ctx.bezierCurveTo(px(0.953), py(0.928), px(0.921), py(0.966), px(0.869), py(0.979));
+    ctx.bezierCurveTo(px(0.821), py(0.986), px(0.773), py(0.992), px(0.726), py(0.995));
+    ctx.lineTo(px(0.712), py(0.996));
+    ctx.lineTo(px(0.694), py(0.997));
+    ctx.bezierCurveTo(px(0.648), py(1.0), px(0.586), py(1.0), px(0.507), py(1.0));
+    ctx.lineTo(px(0.501), py(1.0));
+    ctx.lineTo(px(0.464), py(1.0));
+    ctx.bezierCurveTo(px(0.385), py(1.0), px(0.325), py(0.998), px(0.283), py(0.995));
+    ctx.bezierCurveTo(px(0.234), py(0.992), px(0.184), py(0.987), px(0.133), py(0.979));
+    ctx.bezierCurveTo(px(0.081), py(0.966), px(0.05), py(0.928), px(0.039), py(0.865));
+    ctx.bezierCurveTo(px(0.023), py(0.77), px(0.047), py(0.689), px(0.037), py(0.633));
+    ctx.bezierCurveTo(px(0.031), py(0.595), px(0.023), py(0.552), px(0.013), py(0.505));
+    ctx.bezierCurveTo(px(-0.006), py(0.365), px(-0.002), py(0.254), px(0.024), py(0.17));
+    ctx.bezierCurveTo(px(0.064), py(0.045), px(0.13), py(0.045), px(0.174), py(0.028));
+    ctx.lineTo(px(0.175), py(0.028));
+    ctx.bezierCurveTo(px(0.204), py(0.017), px(0.303), py(0.009), px(0.474), py(0.005));
+    ctx.closePath();
+  }
+
+  // Render floating speech bubbles in screen space directly above characters (Animal Island UI Organic Style)
   render(ctx, camera) {
     if (this.speechBubbles.size === 0) return;
 
@@ -247,17 +280,17 @@ export class DialogueAndChatSystem {
         const screenPos = camera.worldToScreen(bubble.worldPos.x + 32, bubble.worldPos.y);
 
         // Stacking calculation: index 0 is oldest (higher), index 1 is newest (just above head)
-        const stackOffset = (bubbleCount - 1 - index) * 42; // 42px per stack level
-        let bubbleY = screenPos.y - 84 - stackOffset;
+        const stackOffset = (bubbleCount - 1 - index) * 46; // 46px per stack level
+        let bubbleY = screenPos.y - 86 - stackOffset;
         let bubbleX = screenPos.x;
 
         // Measure text first so we can check inventory intersection accurately
         ctx.save();
         ctx.font = '800 13px "Nunito", "Outfit", sans-serif';
         const metrics = ctx.measureText(bubble.text);
-        const paddingX = 16;
-        const boxWidth = Math.max(56, metrics.width + paddingX * 2);
-        const boxHeight = 32;
+        const paddingX = 22;
+        const boxWidth = Math.max(72, metrics.width + paddingX * 2);
+        const boxHeight = 38;
         const tailHeight = (index === bubbleCount - 1) ? 10 : 0;
         const boxHalfW = boxWidth / 2;
         const boxHalfH = boxHeight / 2;
@@ -303,47 +336,45 @@ export class DialogueAndChatSystem {
 
         const boxX = -boxWidth / 2;
         const boxY = -boxHeight / 2;
-        const radius = 16;
 
         // 1. Draw Animal Island soft warm drop shadow
         ctx.shadowColor = 'rgba(80, 55, 30, 0.24)';
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 3;
 
-        // 2. Main Bubble Body - Warm Parchment Fill (#fdfbf7)
-        ctx.fillStyle = '#fdfbf7';
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
+        // 2. Main Organic Irregular Bubble Body - Warm Cream Fill (#f7f3df)
+        ctx.fillStyle = '#f7f3df';
+        this.traceOrganicBubblePath(ctx, boxX, boxY, boxWidth, boxHeight);
         ctx.fill();
 
         // 3. Pointer tail on bottom-most bubble
         if (index === bubbleCount - 1) {
           ctx.beginPath();
-          ctx.moveTo(-7, boxHeight / 2 - 1);
+          ctx.moveTo(-7, boxHeight / 2 - 2);
           ctx.lineTo(0, boxHeight / 2 + 9);
-          ctx.lineTo(7, boxHeight / 2 - 1);
+          ctx.lineTo(7, boxHeight / 2 - 2);
           ctx.closePath();
           ctx.fill();
         }
 
-        // 4. Animal Island Warm Wood Outline (#7a583e)
+        // 4. Animal Island Warm Wood Outline (#7a583e) following the irregular curve
         ctx.shadowColor = 'transparent';
         ctx.strokeStyle = '#7a583e';
         ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxWidth, boxHeight, radius);
+        ctx.lineJoin = 'round';
+        this.traceOrganicBubblePath(ctx, boxX, boxY, boxWidth, boxHeight);
         ctx.stroke();
 
         if (index === bubbleCount - 1) {
           ctx.beginPath();
-          ctx.moveTo(-7, boxHeight / 2);
+          ctx.moveTo(-7, boxHeight / 2 - 1);
           ctx.lineTo(0, boxHeight / 2 + 9);
-          ctx.lineTo(7, boxHeight / 2);
+          ctx.lineTo(7, boxHeight / 2 - 1);
           ctx.stroke();
 
           // Patch seam between bubble and tail
-          ctx.fillStyle = '#fdfbf7';
-          ctx.fillRect(-6, boxHeight / 2 - 2, 12, 3);
+          ctx.fillStyle = '#f7f3df';
+          ctx.fillRect(-6, boxHeight / 2 - 3, 12, 4);
         }
 
         // 5. Draw High-Contrast Earth-Brown Text (#794f27 - never pure black)
