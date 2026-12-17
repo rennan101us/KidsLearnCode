@@ -13975,10 +13975,16 @@ class RPGApplication {
           });
         }
 
+        const npcId = lesson.npcId || 'npc_monkey_builder';
         if (mentorAvatarEl) {
-          const npcId = lesson.npcId || 'npc_monkey_builder';
           const npcPortrait = this.getNpcPortrait(npcId);
           mentorAvatarEl.innerHTML = `<img src="${npcPortrait}" alt="Mentor" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+        }
+        const mentorBubbleEl = document.getElementById('coding-mentor-bubble');
+        if (mentorBubbleEl) {
+          const mentorColor = this.dialogueSystem?.resolveCharacterThemeColor?.(npcId);
+          if (mentorColor) mentorBubbleEl.style.setProperty('--bubble-stroke', mentorColor);
+          else mentorBubbleEl.style.removeProperty('--bubble-stroke');
         }
 
         const pedagogyMeta = this.blocklySystem.getLessonPedagogyMode?.(lesson) || { mode: 'teach', label: 'Aprender', hint: '' };

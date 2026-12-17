@@ -5,6 +5,27 @@ import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAp
 import { getReactiveMasterGreeting, getMasterLessonPitch, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
+// Paleta predominante oficial por personagem (roupa / identidade visual)
+const CHARACTER_THEME_COLORS = {
+  npc_alligator_ferryman: '#1d5fa7', // Barnabé — marinheiro azul
+  npc_monkey_builder: '#d97706',     // Bambu — engenheiro âmbar/madeira
+  npc_bull_blacksmith: '#b91c1c',    // Brutus — ferreiro brasa
+  npc_rabbit_farmer: '#16a34a',      // Flora — verde horta
+  npc_penguin_angler: '#0284c7',     // Pingo — azul glacial
+  npc_chameleon_magician: '#9333ea', // Cromos — roxo vibrante
+  npc_shark_surfer: '#0891b2',       // Kai — turquesa oceano
+  npc_owl_professor: '#b45309',      // Dr. Arquimedes — dourado sábio
+  npc_turtle_elder: '#0f766e',       // Mestre Casco — verde-esmeralda ancião
+  char_wolf_hunter_m: '#b45309',
+  char_wolf_hunter_f: '#15803d',
+  char_bat_vampire_m: '#991b1b',
+  char_bat_vampire_f: '#7e22ce',
+  char_eagle_archer_m: '#2563eb',
+  char_eagle_archer_f: '#d97706',
+  char_cat_mage_m: '#6d28d9',
+  char_cat_witch_f: '#7c3aed'
+};
+
 export class DialogueAndChatSystem {
   constructor(options = {}) {
     this.speechBubbles = new Map(); // entityId -> [{ id, text, createdAt, expiresAt, element }]
@@ -22,6 +43,8 @@ export class DialogueAndChatSystem {
 
     this.typewriterIndex = 0;
     this.typewriterTimer = null;
+    this._mouthStepCounter = 0;
+    this._mouthOpen = false;
     this.audioContext = null;
     this.cameraRef = null;
     this.activeNpc = null;
@@ -180,12 +203,16 @@ export class DialogueAndChatSystem {
     const queue = this.speechBubbles.get(entityId);
     const now = Date.now();
 
+    const npcInfo = typeof entityId === 'string' ? getNPCData(entityId) : null;
+    const borderColor = this.resolveCharacterThemeColor(npcInfo);
+
     const newBubble = {
       id: `bubble_${now}_${Math.random().toString(36).substr(2, 5)}`,
       text: (text || '').trim(),
       createdAt: now,
       expiresAt: now + this.bubbleDurationMs,
-      worldPos: worldPos ? { ...worldPos } : { x: 0, y: 0 }
+      worldPos: worldPos ? { ...worldPos } : { x: 0, y: 0 },
+      borderColor
     };
 
     queue.push(newBubble);
@@ -357,9 +384,9 @@ export class DialogueAndChatSystem {
           ctx.fill();
         }
 
-        // 4. Animal Island Warm Wood Outline (#7a583e) following the irregular curve
+        // 4. Character Predominant Color Outline (fallback: Animal Island Warm Wood #7a583e)
         ctx.shadowColor = 'transparent';
-        ctx.strokeStyle = '#7a583e';
+        ctx.strokeStyle = bubble.borderColor || '#7a583e';
         ctx.lineWidth = 2.5;
         ctx.lineJoin = 'round';
         this.traceOrganicBubblePath(ctx, boxX, boxY, boxWidth, boxHeight);
@@ -425,6 +452,105 @@ export class DialogueAndChatSystem {
     return pages.length > 0 ? pages : [rawStr];
   }
 
+  // Extrai a cor predominante do personagem (híbrida: paleta oficial / themeColor > roupa/detalhes do avatarConfig > fallback)
+  resolveCharacterThemeColor(npcOrConfig) {
+    if (!npcOrConfig) return null;
+    const hexRegex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+    const pickHex = (...candidates) => {
+      for (const c of candidates) {
+        if (typeof c === 'string' && hexRegex.test(c.trim())) return c.trim();
+      }
+      return null;
+    };
+
+    const charId = typeof npcOrConfig === 'string'
+      ? npcOrConfig
+      : (npcOrConfig.id || npcOrConfig.tileId || npcOrConfig.entityRef?.id || npcOrConfig.entityRef?.tileId || null);
+    const fullNpc = charId ? (getNPCData(charId) || npcOrConfig) : npcOrConfig;
+    const cfg = fullNpc?.avatarConfig || npcOrConfig?.avatarConfig || npcOrConfig?.entityRef?.avatarConfig || null;
+    const arcos = cfg?.arcos || null;
+
+    return pickHex(
+      fullNpc?.themeColor,
+      npcOrConfig?.themeColor,
+      charId ? CHARACTER_THEME_COLORS[charId] : null,
+      arcos?.topHex,
+      arcos?.outfitHex,
+      arcos?.shirtHex,
+      cfg?.topColorPrimary,
+      arcos?.colorHex,
+      arcos?.eyesHex,
+      arcos?.hairHex,
+      cfg?.hairColor,
+      fullNpc?.color,
+      npcOrConfig?.color
+    );
+  }
+
+  // Gera paleta coesa Animal Island UI (borda, gradiente 3D do título e cor de texto com contraste WCAG)
+  computeDialogueTheme(baseHex) {
+    if (!baseHex) return null;
+    let hex = baseHex.replace('#', '');
+    if (hex.length === 3) {
+      hex = hex.split('').map((ch) => ch + ch).join('');
+    }
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+
+    const shade = (factor) => {
+      const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+      return `#${[clamp(r * factor), clamp(g * factor), clamp(b * factor)]
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('')}`;
+    };
+
+    // Luminância relativa WCAG para decidir texto branco vs. marrom-terra escuro
+    const toLin = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+    const isLight = lum > 0.48;
+
+    return {
+      stroke: isLight ? shade(0.72) : `#${hex}`,
+      ribbonTop: `#${hex}`,
+      ribbonBottom: shade(0.82),
+      ribbonShadow: shade(0.62),
+      ribbonText: isLight ? '#4a321d' : '#ffffff',
+      ribbonTextShadow: isLight ? 'none' : '0 1px 1px rgba(40, 24, 12, 0.35)'
+    };
+  }
+
+  applyDialogueTheme(boxEl, theme) {
+    if (!boxEl) return;
+    const props = [
+      ['--bubble-stroke', theme?.stroke],
+      ['--ribbon-bg-top', theme?.ribbonTop],
+      ['--ribbon-bg-bottom', theme?.ribbonBottom],
+      ['--ribbon-shadow', theme?.ribbonShadow],
+      ['--ribbon-text', theme?.ribbonText],
+      ['--ribbon-text-shadow', theme?.ribbonTextShadow]
+    ];
+    for (const [key, val] of props) {
+      if (val) boxEl.style.setProperty(key, val);
+      else boxEl.style.removeProperty(key);
+    }
+  }
+
+  _setSpeakingMouthOpen(isOpen) {
+    this._mouthOpen = Boolean(isOpen);
+    const entity = this.activeNpc?.entityRef;
+    if (entity) {
+      if (this._mouthOpen && !Number.isInteger(entity.talkingMouth)) {
+        entity.talkingMouth = getTalkingMouthForCharacter(entity.id || entity.name);
+      }
+      entity.isMouthOpen = this._mouthOpen;
+    }
+  }
+
   // Open Full Animal Crossing Style NPC Dialogue Box with Pagination
   startNPCDialogue(speakerMeta, dialogueInput, choices = [], onComplete = null, npcData = null) {
     if (npcData) {
@@ -446,6 +572,9 @@ export class DialogueAndChatSystem {
     const boxEl = modalEl?.querySelector('.ac-dialogue-box');
 
     if (!modalEl) return;
+
+    const themeHex = this.speakerMeta.themeColor || this.resolveCharacterThemeColor(this.activeNpc || npcData);
+    this.applyDialogueTheme(boxEl, this.computeDialogueTheme(themeHex));
 
     modalEl.style.display = 'flex';
 
@@ -511,6 +640,8 @@ export class DialogueAndChatSystem {
     };
 
     this.typewriterIndex = 0;
+    this._mouthStepCounter = 0;
+    this._setSpeakingMouthOpen(false);
     clearInterval(this.typewriterTimer);
 
     this.typewriterTimer = setInterval(() => {
@@ -518,7 +649,18 @@ export class DialogueAndChatSystem {
         const nextChar = this.activeDialogue.fullText[this.typewriterIndex];
         this.activeDialogue.displayedText += nextChar;
         textEl.innerText = this.activeDialogue.displayedText;
-        
+
+        // Animação da boca sincronizada com a digitação: fecha em espaços/pontuação, alterna a cada 2 letras (~84ms)
+        if (/[\s.,!?;:…—-]/.test(nextChar)) {
+          this._setSpeakingMouthOpen(false);
+          this._mouthStepCounter = 0;
+        } else {
+          if (this._mouthStepCounter % 2 === 0) {
+            this._setSpeakingMouthOpen(!this._mouthOpen);
+          }
+          this._mouthStepCounter++;
+        }
+
         // Cozy Animalese sound every 2 non-whitespace characters
         if (this.typewriterIndex % 2 === 0 && /\S/.test(nextChar)) {
           this.playACBlip(this.speakerMeta.pitch || 520);
@@ -532,6 +674,7 @@ export class DialogueAndChatSystem {
 
   finishCurrentPageTyping() {
     clearInterval(this.typewriterTimer);
+    this._setSpeakingMouthOpen(false);
     const textEl = document.getElementById('ac-dialogue-text');
     const choicesEl = document.getElementById('ac-dialogue-choices');
     const indicatorEl = document.getElementById('ac-dialogue-indicator');
@@ -742,7 +885,7 @@ export class DialogueAndChatSystem {
     container.innerHTML = '';
     if (!choices || choices.length === 0) {
       const continueBtn = document.createElement('button');
-      continueBtn.className = 'ac-choice-btn';
+      continueBtn.className = 'ac-choice-btn ac-choice-primary';
       continueBtn.innerText = 'Entendido!';
       continueBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -753,9 +896,18 @@ export class DialogueAndChatSystem {
       return;
     }
 
-    choices.forEach(choice => {
+    const isSecondaryLabel = (lbl = '') => /^(depois|agora n[ãa]o|voltar|sair|fechar|cancelar|n[ãa]o)/i.test(String(lbl).trim());
+    let primaryAssigned = false;
+
+    choices.forEach((choice, idx) => {
       const btn = document.createElement('button');
-      btn.className = 'ac-choice-btn';
+      const isPrimary = choice.primary === true || (
+        !primaryAssigned &&
+        choice.primary !== false &&
+        (choices.length === 1 || (!isSecondaryLabel(choice.label) && idx === 0))
+      );
+      if (isPrimary) primaryAssigned = true;
+      btn.className = isPrimary ? 'ac-choice-btn ac-choice-primary' : 'ac-choice-btn';
       btn.innerText = choice.label;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -769,6 +921,7 @@ export class DialogueAndChatSystem {
 
   closeNPCDialogue() {
     clearInterval(this.typewriterTimer);
+    this._setSpeakingMouthOpen(false);
     const modalEl = document.getElementById('ac-dialogue-modal');
     const indicatorEl = document.getElementById('ac-dialogue-indicator');
     if (indicatorEl) indicatorEl.style.display = 'none';

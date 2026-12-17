@@ -1255,12 +1255,12 @@ body.is-mobile-device .mobile-placement-btn:active {
 body.is-mobile-device #coding-modal .codekit-mission-bar {
   padding: 6px 10px !important;
   gap: 6px 10px !important;
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
   align-items: center !important;
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-stage {
-  flex: 1 1 auto !important;
+  flex: 1 1 220px !important;
   gap: 8px !important;
   min-width: 0 !important;
 }
@@ -1278,16 +1278,18 @@ body.is-mobile-device #coding-modal .codekit-mentor-assist-badge {
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-bubble {
-  padding: 8px 16px !important;
-  border-radius: 0 !important;
-  border: none !important;
-  --bubble-stroke-width: 2;
+  padding: 7px 11px !important;
+  border-radius: 14px !important;
+  border: 2px solid var(--bubble-stroke, #7a583e) !important;
+  max-width: 100% !important;
+  max-height: 92px;
+  overflow-y: auto;
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-bubble::before {
   width: 9px !important;
   height: 9px !important;
-  left: -3px !important;
+  left: -6px !important;
 }
 
 body.is-mobile-device #coding-modal .codekit-mentor-name {
@@ -1299,14 +1301,14 @@ body.is-mobile-device #coding-modal .codekit-pedagogy-pill {
   padding: 1px 6px !important;
 }
 
-/* Mantém a fala curta do Mentor visível no mobile (compacta em 1–2 linhas) */
+/* Mantém a fala completa do Mentor legível no mobile sem cortar texto */
 body.is-mobile-device #coding-modal .codekit-mission-desc {
-  display: -webkit-box !important;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.74rem !important;
-  line-height: 1.25 !important;
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  font-size: 0.76rem !important;
+  line-height: 1.32 !important;
+  overflow-wrap: break-word;
 }
 
 /* Card compacto da Prévia Viva do Item no mobile */

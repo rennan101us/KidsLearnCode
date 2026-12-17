@@ -687,8 +687,8 @@ body.expanded-map-open footer.status-bar {
 }
 
 .ac-choice-btn {
-  background: #f8f8f0 !important;
-  border: 2px solid #f8f8f0 !important;
+  background: #fdfbf7 !important;
+  border: 2.5px solid var(--bubble-stroke, #7a583e) !important;
   border-radius: var(--animal-radius-pill, 50px);
   color: var(--animal-text, #794f27) !important;
   font-family: var(--animal-font, 'Nunito', sans-serif);
@@ -697,7 +697,7 @@ body.expanded-map-open footer.status-bar {
   padding: 8px 18px;
   cursor: var(--animal-cursor-pointer), pointer;
   transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.14s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s ease, border-color 0.15s ease;
-  box-shadow: 0 5px 0 0 #bdaea0 !important;
+  box-shadow: 0 4px 0 0 var(--ribbon-shadow, #5c3c26) !important;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -706,34 +706,38 @@ body.expanded-map-open footer.status-bar {
 .ac-choice-btn:hover {
   background: #ffffff !important;
   color: var(--animal-text, #794f27) !important;
-  border-color: #ffffff !important;
+  border-color: var(--bubble-stroke, #7a583e) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 0 0 #bdaea0 !important;
+  box-shadow: 0 5px 0 0 var(--ribbon-shadow, #5c3c26) !important;
 }
 
 .ac-choice-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #bdaea0 !important;
+  box-shadow: 0 1px 0 0 var(--ribbon-shadow, #5c3c26) !important;
 }
 
+.ac-choice-btn.ac-choice-primary,
 .ac-choice-btn.ac-continue-btn {
-  background: var(--animal-primary, #19c8b9) !important;
-  border-color: var(--animal-primary, #19c8b9) !important;
-  color: #ffffff !important;
-  box-shadow: 0 5px 0 0 #0f8e83 !important;
+  background: linear-gradient(180deg, var(--ribbon-bg-top, var(--animal-primary, #19c8b9)) 0%, var(--ribbon-bg-bottom, var(--animal-primary-dark, #0f8e83)) 100%) !important;
+  border: 2.5px solid var(--ribbon-shadow, #0b6b63) !important;
+  color: var(--ribbon-text, #ffffff) !important;
+  text-shadow: var(--ribbon-text-shadow, 0 1px 1px rgba(15, 100, 90, 0.35));
+  box-shadow: 0 4px 0 0 var(--ribbon-shadow, #0b6b63) !important;
 }
 
+.ac-choice-btn.ac-choice-primary:hover,
 .ac-choice-btn.ac-continue-btn:hover {
-  background: var(--animal-primary-hover, #3dd4c6) !important;
-  color: #ffffff !important;
-  border-color: var(--animal-primary-hover, #3dd4c6) !important;
+  filter: brightness(1.06);
+  color: var(--ribbon-text, #ffffff) !important;
+  border-color: var(--ribbon-shadow, #0b6b63) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 0 0 #0f8e83 !important;
+  box-shadow: 0 5px 0 0 var(--ribbon-shadow, #0b6b63) !important;
 }
 
+.ac-choice-btn.ac-choice-primary:active,
 .ac-choice-btn.ac-continue-btn:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 0 #0f8e83 !important;
+  box-shadow: 0 1px 0 0 var(--ribbon-shadow, #0b6b63) !important;
 }
 
 /* Downward Bobbing Triangle Indicator */
@@ -5271,33 +5275,30 @@ body:has(#character-creator-modal) #compass-hud-layer {
 
 .codekit-mentor-bubble {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  --bubble-fill: #f7f3df;
+  max-width: 560px;
+  --bubble-fill: #fdfbf7;
   --bubble-stroke: var(--animal-border-wood, #7a583e);
-  --bubble-stroke-width: 2.5;
-  background: transparent;
+  background: var(--bubble-fill, #fdfbf7);
   color: #794f27;
-  border: none;
-  border-radius: 0;
-  padding: 12px 22px;
-  box-shadow: none;
+  border: 2.5px solid var(--bubble-stroke, #7a583e);
+  border-radius: 18px;
+  padding: 10px 16px;
+  box-shadow: 0 3px 0 0 #5c3c26, 0 6px 14px rgba(80, 55, 30, 0.18);
+  box-sizing: border-box;
   isolation: isolate;
-}
-
-.codekit-mentor-bubble .ac-organic-bg {
-  filter: drop-shadow(0 3px 0 #5c3c26) drop-shadow(0 6px 12px rgba(80, 55, 30, 0.16));
 }
 
 .codekit-mentor-bubble::before {
   content: '';
   position: absolute;
-  left: -4px;
+  left: -7px;
   top: 50%;
   transform: translateY(-50%) rotate(45deg);
   width: 11px;
   height: 11px;
-  background: var(--bubble-fill, #f7f3df);
+  background: var(--bubble-fill, #fdfbf7);
   border-left: 2.5px solid var(--bubble-stroke, #7a583e);
   border-bottom: 2.5px solid var(--bubble-stroke, #7a583e);
   z-index: 1;
@@ -5356,8 +5357,11 @@ body:has(#character-creator-modal) #compass-hud-layer {
   color: #5c4630 !important;
   font-size: 0.88rem !important;
   font-weight: 700 !important;
-  line-height: 1.32 !important;
+  line-height: 1.38 !important;
   margin: 0 !important;
+  overflow-wrap: break-word;
+  word-break: normal;
+  white-space: normal;
 }
 
 /* 2. Prévia Viva do Item (ganha cor conforme encaixa + celebra ao fabricar) */

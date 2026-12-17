@@ -636,6 +636,7 @@ export class NPCManager {
       if (npc.id === npcId || npc.name === npcId || (npcId && (npc.id === npcId.id || npc.id === npcId.tileId))) {
         npc.state = 'talking';
         npc.talkingMouth = getTalkingMouthForCharacter(npc.id || npc.name);
+        npc.isMouthOpen = false;
         npc.direction = this.getDirectionTowards(npc.x, npc.y, playerX, playerY);
         npc.targetX = npc.x;
         npc.targetY = npc.y;
@@ -653,6 +654,7 @@ export class NPCManager {
       if (npc.id === npcId || npc.name === npcId || (npcId && (npc.id === npcId.id || npc.id === npcId.tileId))) {
         npc.state = 'idle';
         npc.talkingMouth = null;
+        npc.isMouthOpen = false;
         npc.pauseAfterDialogueTimer = 2.0;
         npc.stateTimer = 2.5 + Math.random() * 3.0;
         return;
@@ -754,15 +756,18 @@ export class NPCManager {
       ctx.restore();
     }
 
-    // 1. Renderiza o Avatar Modular com animações, piscar de olhos e boca aberta apenas ao falar
+    // 1. Renderiza o Avatar Modular com animações, piscar de olhos e boca abrindo/fechando ao digitar
     let renderConfig = npc.avatarConfig || DEFAULT_AVATAR_CONFIG;
     if (npc.state === 'talking') {
       if (!Number.isInteger(npc.talkingMouth)) {
         npc.talkingMouth = getTalkingMouthForCharacter(npc.id || npc.name);
       }
-      renderConfig = withTalkingMouth(renderConfig, npc.talkingMouth);
-    } else if (npc.talkingMouth != null) {
+      if (npc.isMouthOpen === true) {
+        renderConfig = withTalkingMouth(renderConfig, npc.talkingMouth);
+      }
+    } else if (npc.talkingMouth != null || npc.isMouthOpen) {
       npc.talkingMouth = null;
+      npc.isMouthOpen = false;
     }
 
     this.avatarRenderer.render(
