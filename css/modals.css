@@ -4462,7 +4462,11 @@ body:has(#coding-modal[style*="flex"]) #compass-hud-layer,
 body:has(#coding-modal.active) #compass-hud-layer,
 body:has(#crafting-modal[style*="flex"]) #compass-hud-layer,
 body:has(#cromos-shop-modal[style*="flex"]) #compass-hud-layer,
-body:has(#character-creator-modal) #compass-hud-layer {
+body:has(#character-creator-modal) #compass-hud-layer,
+body:has(#loading-screen:not([style*="display: none"]):not([style*="display:none"])) #compass-hud-layer,
+body:has(#auth-modal[open]) #compass-hud-layer,
+body:has(#auth-modal[style*="flex"]) #compass-hud-layer,
+body:has(#auth-modal[style*="block"]) #compass-hud-layer {
   display: none !important;
 }
 
@@ -4605,6 +4609,14 @@ body:has(#character-creator-modal) #compass-hud-layer {
   padding: 0;
   line-height: 1.2;
   text-shadow: 0 2px 4px rgba(24, 15, 8, 0.9), 0 1px 1px rgba(24, 15, 8, 0.95);
+}
+
+.quest-tracker-story {
+  margin: 0 0 5px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #fce8a7;
+  text-shadow: 0 2px 4px rgba(24, 15, 8, 0.92);
 }
 
 .quest-tracker-text {
