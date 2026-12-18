@@ -432,21 +432,10 @@ class RPGApplication {
       }
 
       // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
-      let sideQuestResult = null;
-      if (this.storyManager && String(npcId).startsWith('char_')) {
-        sideQuestResult = this.storyManager.tryClaimSideQuest(npcId, {
-          inventorySystem: this.inventorySystem,
-          dragonManager: this.dragonManager,
-          craftingSystem: this.craftingSystem,
-          blocklySystem: this.blocklySystem,
-          cromosShop: this.cromosShop
-        });
-        if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
-          soundFX.playFanfare?.();
-          this.player.spawnCraftPoof?.();
-          this.updateGlobalWalletPills?.();
-          this.triggerAutoSave();
-        }
+      if (String(npcId).startsWith('char_')) {
+        const npcX = npc?.entityRef?.x ?? npc?.x ?? npc?.worldX ?? this.player?.x ?? 0;
+        const npcY = npc?.entityRef?.y ?? npc?.y ?? npc?.worldY ?? this.player?.y ?? 0;
+        this.claimHeroSideQuest(npcId, { x: npcX + 32, y: npcY - 8 });
       }
 
       // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
@@ -2177,7 +2166,7 @@ class RPGApplication {
           }
         }
 
-        // Key R: Interact with nearby Wild/Companion Dragon or NPC or Nest
+        // Key R: Interact with nearby NPC, Nest or World Structure
         if (e.key === 'r' || e.key === 'R' || e.code === 'KeyR') {
           const activeTag = document.activeElement?.tagName?.toLowerCase();
           if (activeTag === 'input' || activeTag === 'textarea' || document.activeElement?.isContentEditable) {
@@ -10875,6 +10864,30 @@ class RPGApplication {
     ctx.restore();
   }
 
+  claimHeroSideQuest(npcOrId, originWorldPos = null) {
+    if (!this.storyManager) return null;
+    const npcId = typeof npcOrId === 'string' ? npcOrId : (npcOrId?.id || npcOrId?.tileId || '');
+    if (!String(npcId || '').startsWith('char_')) return null;
+
+    const sideQuestResult = this.storyManager.tryClaimSideQuest(npcId, {
+      inventorySystem: this.inventorySystem,
+      dragonManager: this.dragonManager,
+      craftingSystem: this.craftingSystem,
+      blocklySystem: this.blocklySystem,
+      cromosShop: this.cromosShop,
+      originWorldPos,
+      grantReward: (reward) => this.grantReward({ ...reward, alreadyCreditedCurrency: false })
+    });
+
+    if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
+      soundFX.playFanfare?.();
+      this.player?.spawnCraftPoof?.();
+      this.updateGlobalWalletPills?.();
+      this.triggerAutoSave();
+    }
+    return sideQuestResult;
+  }
+
   interactWithNPC(npc) {
     if (!npc) return;
     if (this.isParentVisitorMode) {
@@ -10899,24 +10912,6 @@ class RPGApplication {
     if (this.player?.clothingState === 'undressed' && npc.id === 'npc_chameleon_magician') {
       this.cromosShop?.open('outfits');
       return;
-    }
-
-    // Fase 5: Side Quests dos 8 Heróis Secundários (entregues dentro do diálogo Animal Crossing!)
-    let sideQuestResult = null;
-    if (this.storyManager && String(npc.id || '').startsWith('char_')) {
-      sideQuestResult = this.storyManager.tryClaimSideQuest(npc.id, {
-        inventorySystem: this.inventorySystem,
-        dragonManager: this.dragonManager,
-        craftingSystem: this.craftingSystem,
-        blocklySystem: this.blocklySystem,
-        cromosShop: this.cromosShop
-      });
-      if (sideQuestResult?.found && sideQuestResult.completed && !sideQuestResult.alreadyClaimed) {
-        soundFX.playFanfare?.();
-        this.player.spawnCraftPoof?.();
-        this.updateGlobalWalletPills?.();
-        this.triggerAutoSave();
-      }
     }
 
     // Kit Inicial de Sementes da Flora dos Brotos para a Horta da Ilha Lua!
@@ -10953,6 +10948,13 @@ class RPGApplication {
         npc.y = npc.entityRef.y;
         npc.worldX = npc.entityRef.x;
         npc.worldY = npc.entityRef.y;
+      }
+      // Fase 5: Side Quests dos 8 Heróis Secundários (recompensa em bolhas ao abrir o diálogo)
+      let sideQuestResult = null;
+      if (String(npc.id || '').startsWith('char_')) {
+        const npcX = npc.entityRef?.x ?? npc.x ?? npc.worldX ?? this.player.x;
+        const npcY = npc.entityRef?.y ?? npc.y ?? npc.worldY ?? this.player.y;
+        sideQuestResult = this.claimHeroSideQuest(npc, { x: npcX + 32, y: npcY - 8 });
       }
       this.dialogueSystem.openNpcConversation(npc, this.blocklySystem, {
         storyManager: this.storyManager,

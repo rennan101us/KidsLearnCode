@@ -3557,45 +3557,6 @@ export class DragonManager {
       ctx.restore();
     }
 
-    // 5. Proximity [R] Keycap Prompt when Player is close (Placed safely above emote or level badge)
-    const distToPlayer = player ? Math.hypot((player.x + 24) - (entity.x + 32), (player.y + 24) - (entity.y + 32)) : 999;
-    if (distToPlayer < 90 && entity.fsmState !== 'chase' && entity.fsmState !== 'attack') {
-      ctx.save();
-      const badgeSize = 22;
-      const badgeX = drawX + 32 - badgeSize / 2;
-      const badgeY = drawY - (entity.emote ? 76 : 56);
-
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(badgeX - 1, badgeY - 1, badgeSize + 2, badgeSize + 2, 6);
-      else ctx.rect(badgeX - 1, badgeY - 1, badgeSize + 2, badgeSize + 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(badgeX, badgeY, badgeSize, badgeSize, 5);
-      else ctx.rect(badgeX, badgeY, badgeSize, badgeSize);
-      ctx.fill();
-
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 12px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('R', badgeX + badgeSize / 2, badgeY + badgeSize / 2 + 0.5);
-
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.moveTo(drawX + 29, badgeY + badgeSize);
-      ctx.lineTo(drawX + 32, badgeY + badgeSize + 3);
-      ctx.lineTo(drawX + 35, badgeY + badgeSize);
-      ctx.fill();
-      ctx.restore();
-    }
-
     ctx.restore();
   }
 

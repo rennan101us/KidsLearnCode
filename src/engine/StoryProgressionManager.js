@@ -443,22 +443,51 @@ export class StoryProgressionManager {
       };
     }
 
-    this.completedSideQuests.add(quest.id);
-    if (ctx.blocklySystem && quest.rewardGold) {
-      ctx.blocklySystem.playerGold = (ctx.blocklySystem.playerGold || 0) + quest.rewardGold;
-    }
-    if (ctx.inventorySystem && quest.rewardItem) {
-      ctx.inventorySystem.addItem(quest.rewardItem.id, quest.rewardItem.count || 1, {
-        name: quest.rewardItem.name,
-        category: 'misc'
+    const rewardGold = Math.max(0, Math.floor(Number(quest.rewardGold) || 0));
+    const rewardItem = quest.rewardItem
+      ? { ...quest.rewardItem, count: quest.rewardItem.count || 1 }
+      : null;
+    const rewardItems = rewardItem ? [{
+      id: rewardItem.id,
+      count: rewardItem.count,
+      metadata: { name: rewardItem.name, category: 'misc' }
+    }] : [];
+
+    if (typeof ctx.grantReward === 'function') {
+      // Entrega única pelo fluxo oficial de recompensas (bolhas + mochila + moedas).
+      const granted = ctx.grantReward({
+        xp: 0,
+        gold: rewardGold,
+        items: rewardItems,
+        alreadyCreditedCurrency: false,
+        originWorldPos: ctx.originWorldPos || null
       });
+      const refused = Array.isArray(granted?.refusedItems) ? granted.refusedItems : [];
+      if (refused.length > 0 && ctx.inventorySystem) {
+        for (const entry of refused) {
+          const req = entry.request || {};
+          ctx.inventorySystem.addItem(req.id, req.count || 1, req.metadata || { name: rewardItem?.name || req.id, category: 'misc' });
+        }
+      }
+    } else {
+      if (ctx.blocklySystem && rewardGold > 0) {
+        ctx.blocklySystem.playerGold = (ctx.blocklySystem.playerGold || 0) + rewardGold;
+      }
+      if (ctx.inventorySystem && rewardItem) {
+        ctx.inventorySystem.addItem(rewardItem.id, rewardItem.count, {
+          name: rewardItem.name,
+          category: 'misc'
+        });
+      }
     }
+
+    this.completedSideQuests.add(quest.id);
     return {
       found: true,
       completed: true,
       alreadyClaimed: false,
       quest,
-      message: `Missão "${quest.title}" concluída! Recompensa: +${quest.rewardGold} Moedas${quest.rewardItem ? ` e ${quest.rewardItem.name}` : ''}!`
+      message: `Missão "${quest.title}" concluída! Recompensa: +${rewardGold} Moedas${rewardItem ? ` e ${rewardItem.name}` : ''}!`
     };
   }
 
