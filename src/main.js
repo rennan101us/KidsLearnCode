@@ -6587,6 +6587,11 @@ class RPGApplication {
             if (parentEmailInput) parentEmailInput.focus();
             return;
           }
+          if (parentEmail.toLowerCase() === email.toLowerCase()) {
+            showAuthFormError('O e-mail do responsável deve ser diferente do e-mail da criança.');
+            if (parentEmailInput) parentEmailInput.focus();
+            return;
+          }
           parentConsent = parentConsentCheckbox ? parentConsentCheckbox.checked : false;
           if (!parentConsent) {
             showAuthFormError('É necessário marcar a autorização do responsável para realizar atividades na plataforma.');
@@ -9160,6 +9165,7 @@ class RPGApplication {
     const sibling = siblingOf(story.storyHero);
     return {
       ...objective,
+      storyObjective: `Encontrar ${sibling.name}`,
       description: `${objective.description} Continue a busca por ${sibling.article}, ${sibling.name}.`
     };
   }
@@ -9767,6 +9773,9 @@ class RPGApplication {
     const story = this.storyManager;
     if (!story?.storyHero) return;
     const letter = siblingLetter(story.storyHero, this.getLocalPlayerName?.() || 'Viajante');
+    this.player.isDialogueActive = true;
+    this.player.resetKeys?.();
+    this.mobileControls?.resetJoystick?.();
     const overlay = document.createElement('div');
     overlay.id = 'mailbox-objective-modal';
     overlay.className = 'sibling-letter-overlay';
@@ -9794,11 +9803,16 @@ class RPGApplication {
         this.triggerAutoSave();
       }
       overlay.remove();
+      this.player.isDialogueActive = false;
       soundFX.playPop(.95);
     };
     overlay.querySelector('button').addEventListener('click', close);
     overlay.addEventListener('keydown', event => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
     });
     document.body.append(overlay);
     overlay.querySelector('button').focus();
@@ -9814,18 +9828,42 @@ class RPGApplication {
       if (cell.tileId !== 'prop_mailbox_wood' || cell.isRoot === false) continue;
       const [tx, ty] = key.split(',').map(Number);
       const d = Math.hypot(tx - 18, ty + 7);
-      if (d < distance) {
+      if (d <= 8 && d < distance) {
         nearest = { tx, ty };
         distance = d;
       }
     }
-    return nearest || { tx: 18, ty: -7 };
+    return nearest;
+  }
+
+  ensureHomeMailbox() {
+    const mailbox = this.getHomeMailbox();
+    if (mailbox) return mailbox;
+    // A player may have removed the original mailbox while decorating.
+    // Restore it close to the house using an empty tile and clear access.
+    for (let radius = 0; radius <= 5; radius++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        for (let dy = -radius; dy <= radius; dy++) {
+          const tx = 18 + dx;
+          const ty = -7 + dy;
+          if (!this.tileMap.getTile('ground', tx, ty) || this.tileMap.getTile('solid', tx, ty) ||
+              this.tileMap.getTile('solid', tx, ty + 1)) continue;
+          this.tileMap.setTile('solid', tx, ty, 'prop_mailbox_wood', true, tx, ty, 0, false, null, null, {
+            inventoryItem: { id: 'prop_mailbox_wood', assetId: 'prop_mailbox_wood', name: 'Caixa de Correio da Vila' }
+          });
+          return { tx, ty };
+        }
+      }
+    }
+    return null;
   }
 
   drawSiblingLetterMarker() {
     const story = this.storyManager;
     if (!story?.siblingLetterReceived || story.siblingLetterRead) return;
-    const { tx, ty } = this.getHomeMailbox();
+    const mailbox = this.getHomeMailbox();
+    if (!mailbox) return;
+    const { tx, ty } = mailbox;
     const size = this.tileMap.tileSize;
     const position = this.camera.worldToScreen((tx + .5) * size, ty * size);
     const ctx = this.ctx;
@@ -10052,7 +10090,7 @@ class RPGApplication {
     let arrived = false;
     const landAtHome = () => {
       const ts = this.tileMap.tileSize;
-      const { tx, ty } = this.getHomeMailbox();
+      const { tx, ty } = this.ensureHomeMailbox() || { tx: 18, ty: -7 };
       player.x = tx * ts;
       player.y = (ty + 1) * ts;
       player.direction = 'north';
@@ -12789,6 +12827,10 @@ class RPGApplication {
         this.player.restoreClothing?.();
       }
       this.player.onboardingCompleted = true;
+      if (wasOnboarding) {
+        this.player.tutorialCompleted = false;
+        this.spawnPlayerAtLuaDock();
+      }
 
       const userId = this.supabaseClient?.user?.id;
       if (userId) {
@@ -12836,61 +12878,56 @@ class RPGApplication {
       }
 
       if (wasOnboarding) {
-        this.onboardingSequenceActive = false;
-        this.player.tutorialCompleted = true;
-        this.spawnPlayerAtLuaDock();
-        this.saveGameToStorage(true);
-        const startTut = () => {
-          this.isOnboardingRevealLocked = false;
-          if (this.player) {
-            this.player.isDialogueActive = false;
-            this.player.setCelebrating?.(false);
-            this.player.resetKeys?.();
-          }
-          this.activeDialogueNPC = null;
-          this.activeDialogueNpc = null;
-          if (this.dialogueSystem) {
-            this.dialogueSystem.activeDialogue = null;
-            this.dialogueSystem.activeNpc = null;
-          }
-          try {
-            this.tutorialManager?.startTutorial(true);
-          } catch (tutErr) {
-            console.warn('TutorialManager start error after onboarding:', tutErr);
-          }
-        };
-        const beginIslandAdventure = () => {
-          this.spawnPlayerAtLuaDock();
-          if (this.player) this.player.isDialogueActive = false;
-          if (!this.storyManager || this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
-            startTut();
-            return;
-          }
-          // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
-          const greet = () => this.triggerStoryBeatOnce('prologue_eclipse', () => {
-            if (this.storyManager) {
-              this.storyManager.compassReceived = true;
-              this.updateStatusBarShortcuts?.(true);
-              this.triggerAutoSave?.();
-            }
-            if (typeof this.tutorialManager?.playCompassRevealAnimation === 'function') {
-              this.isOnboardingRevealLocked = true;
-              this.player?.resetKeys?.();
-              this.tutorialManager.playCompassRevealAnimation(startTut, { postLandPauseMs: 1200 });
-            } else {
-              startTut();
-            }
-          });
-          if (this.storyManager.storyHero) {
-            this.triggerStoryBeatOnce('prologue_sibling', greet);
-          } else {
-            greet();
-          }
-        };
-        // Transição suave do fundo escuro do Passaporte para a tela do jogo
-        this.revealGameFromOnboardingBlackout(beginIslandAdventure);
+        this.revealGameFromOnboardingBlackout(this.finishStoryArrival);
       } else {
         this.showToast(`Seu personagem ${cleanName} foi atualizado!`);
+      }
+    };
+
+    this.finishStoryArrival = () => {
+      this.onboardingSequenceActive = true;
+      this.spawnPlayerAtLuaDock();
+      const startTutorial = () => {
+        this.player.tutorialCompleted = true;
+        this.saveGameToStorage(true);
+        this.onboardingSequenceActive = false;
+        this.isOnboardingRevealLocked = false;
+        this.player.isDialogueActive = false;
+        this.player.setCelebrating?.(false);
+        this.player.resetKeys?.();
+        this.activeDialogueNPC = null;
+        this.activeDialogueNpc = null;
+        if (this.dialogueSystem) {
+          this.dialogueSystem.activeDialogue = null;
+          this.dialogueSystem.activeNpc = null;
+        }
+        try {
+          this.tutorialManager?.startTutorial(true);
+        } catch (error) {
+          console.warn('TutorialManager start error after onboarding:', error);
+        }
+      };
+      const story = this.storyManager;
+      if (!story || story.compassReceived || story.hasSeenStoryBeat('prologue_eclipse')) {
+        startTutorial();
+        return;
+      }
+      const greet = () => this.triggerStoryBeatOnce('prologue_eclipse', () => {
+        story.compassReceived = true;
+        this.updateStatusBarShortcuts?.(true);
+        this.triggerAutoSave?.();
+        if (this.tutorialManager?.playCompassRevealAnimation) {
+          this.isOnboardingRevealLocked = true;
+          this.player.resetKeys?.();
+          this.tutorialManager.playCompassRevealAnimation(startTutorial, { postLandPauseMs: 1200 });
+        } else {
+          startTutorial();
+        }
+      });
+      if (story.storyHero) {
+        this.triggerStoryBeatOnce('prologue_sibling', greet);
+      } else {
+        greet();
       }
     };
 
@@ -12909,7 +12946,10 @@ class RPGApplication {
         onComplete?.();
         return false;
       }
-      this.storyManager.markStoryBeatSeen(beatId);
+      // Arrival dialogue must have finished before it is persisted as seen.
+      // Otherwise a reload between the passport and the compass loses the introduction.
+      const markOnArrivalCompletion = beatId.startsWith('prologue_');
+      if (!markOnArrivalCompletion) this.storyManager.markStoryBeatSeen(beatId);
       if (this.player) {
         this.player.isDialogueActive = true;
         this.player.resetKeys?.();
@@ -12950,6 +12990,7 @@ class RPGApplication {
           anchorNpc.worldY = anchorNpc.entityRef.y;
         }
         this.dialogueSystem.playStoryBeat(beat, () => {
+          if (markOnArrivalCompletion) this.storyManager.markStoryBeatSeen(beatId);
           if (this.player) this.player.isDialogueActive = false;
           this.triggerAutoSave?.();
           onComplete?.();
@@ -13063,6 +13104,36 @@ class RPGApplication {
       const localDone = userId ? localStorage.getItem(`kidslearn_onboarding_done_${userId}`) === 'true' : false;
       const needsOnboarding = forceNewAccount || explicitlyReset || (!localDone && this.player?.onboardingCompleted !== true);
 
+      const story = this.storyManager;
+      if (!needsOnboarding && story && !story.storyHero && !this.isParentVisitorMode) {
+        if (this.storyHeroSelectionActive || this.krekaEpiloguePlaying) return;
+        this.storyHeroSelectionActive = true;
+        this.player.isDialogueActive = true;
+        this.player.resetKeys?.();
+        this.mobileControls?.resetJoystick?.();
+        chooseStoryDestiny({
+          music: musicManager, effects: soundFX, rescue: false,
+          onChosen: id => {
+            story.storyHero = id;
+            story.rescueCompleted = true;
+            if (story.krekaDefeated && story.hasSeenStoryBeat('kreka_epilogue_arrival')) {
+              story.siblingLetterReceived = true;
+              this.ensureHomeMailbox();
+            }
+            this.saveGameToStorage(true);
+          }
+        }).then(() => {
+          this.storyHeroSelectionActive = false;
+          this.player.isDialogueActive = false;
+          this.checkAndRunOnboardingOrTutorial(false);
+        }).catch(error => {
+          console.warn('Escolha do destino indisponível', error);
+          this.storyHeroSelectionActive = false;
+          this.player.isDialogueActive = false;
+        });
+        return;
+      }
+
       if (needsOnboarding) {
         if (
           this.onboardingSequenceActive ||
@@ -13091,7 +13162,6 @@ class RPGApplication {
         this.player.resetKeys?.();
         this.mobileControls?.resetJoystick?.();
 
-        const story = this.storyManager;
         const openPassportFlow = () => {
           this.spawnPlayerAtLuaDock();
           const avatar = storyHeroAvatar(story?.storyHero);
@@ -13130,6 +13200,9 @@ class RPGApplication {
         } else {
           openPassportFlow();
         }
+      } else if (story?.storyHero && story.rescueCompleted && !story.compassReceived &&
+          !story.hasSeenStoryBeat('prologue_eclipse')) {
+        if (!this.onboardingSequenceActive) this.finishStoryArrival();
       } else if (this.player?.tutorialCompleted === false) {
         try {
           this.tutorialManager?.startTutorial?.(true);
@@ -13139,6 +13212,7 @@ class RPGApplication {
       } else {
         // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros
         this.tutorialManager?.hideTutorial?.();
+        if (story?.siblingLetterReceived && !story.siblingLetterRead) this.ensureHomeMailbox();
         void this.resumeKrekaEpilogue();
       }
     };

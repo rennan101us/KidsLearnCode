@@ -830,6 +830,10 @@ export class FirebaseClient {
         ? String(extraData.parentEmail).trim().toLowerCase()
         : null;
 
+      if (normalizedParentEmail && normalizedParentEmail === cleanEmail) {
+        throw new Error('O e-mail do responsável deve ser diferente do e-mail da criança.');
+      }
+
       const cred = await createUserWithEmailAndPassword(this.auth, cleanEmail, password);
       const fbUser = cred.user;
 

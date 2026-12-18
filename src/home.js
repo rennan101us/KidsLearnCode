@@ -681,6 +681,11 @@ class HomePageController {
             this.parentEmailInput.focus();
             return;
           }
+          if (parentEmail.toLowerCase() === email.toLowerCase()) {
+            this.showAuthFormError('O e-mail do responsável deve ser diferente do e-mail da criança.');
+            this.parentEmailInput.focus();
+            return;
+          }
           parentConsent = Boolean(this.parentConsentCheckbox?.checked);
           if (!parentConsent) {
             this.showAuthFormError('Peça ao responsável para marcar a autorização.');

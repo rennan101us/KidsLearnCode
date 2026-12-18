@@ -836,6 +836,11 @@ export class ParentPortal {
       this.showAlert('Informe um e-mail válido para o filho(a).', 'error');
       return;
     }
+    const parentEmail = String(parentUser.email || '').trim().toLowerCase();
+    if (parentEmail && email === parentEmail) {
+      this.showAlert('O e-mail do filho(a) deve ser diferente do seu e-mail de responsável.', 'error');
+      return;
+    }
 
     if (submitBtn) submitBtn.disabled = true;
     try {
