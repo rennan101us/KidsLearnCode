@@ -1614,9 +1614,24 @@ export class TileMap {
           const cell = layer.get(this.getKey(tx, ty));
           if (!cell) continue;
 
+          // Resolve o tile raiz de estruturas multi-tile para checar o colisor correto
+          // mesmo quando os pés da entidade estão longe do tile raiz (ex.: casa 4x4).
+          let checkCell = cell;
+          let checkTx = tx;
+          let checkTy = ty;
+          if (cell.isRoot === false) {
+            const rx = Number.isFinite(cell.rootX) ? cell.rootX : tx;
+            const ry = Number.isFinite(cell.rootY) ? cell.rootY : ty;
+            const rootCell = layer.get(this.getKey(rx, ry));
+            if (!rootCell) continue;
+            checkCell = rootCell;
+            checkTx = rx;
+            checkTy = ry;
+          }
+
           // Se for água ou magma na camada 'ground', mas estiver coberto por píer/ponte/plataforma, não bloqueia
           if (layerName === 'ground') {
-            const gId = (cell.tileId || '').toLowerCase();
+            const gId = (checkCell.tileId || '').toLowerCase();
             const isGroundWater = gId === 'water-wind-waker' || gId === 'water-animated' || gId.includes('water') || gId.includes('ocean') || gId.includes('river');
             if (isGroundWater && !this.isWaterAt(tx * tileSize + 32, ty * tileSize + 32, assetLoader)) {
               continue;
@@ -1627,14 +1642,14 @@ export class TileMap {
             }
           }
 
-          const meta = assetLoader ? assetLoader.getTileMetadata(cell.tileId) : null;
+          const meta = assetLoader ? assetLoader.getTileMetadata(checkCell.tileId) : null;
 
           // Se ignoreCharacters estiver ativo, ignora células que representam NPCs/Heróis dinâmicos
           if (ignoreCharacters) {
-            const lowerId = (cell.tileId || '').toLowerCase();
+            const lowerId = (checkCell.tileId || '').toLowerCase();
             if (
               layerName === 'characters' ||
-              cell.isCharacter ||
+              checkCell.isCharacter ||
               meta?.isCharacter ||
               lowerId.startsWith('char_') ||
               lowerId.startsWith('npc_') ||
@@ -1648,7 +1663,7 @@ export class TileMap {
           }
 
           // Escadas, rampas e arcos florais sempre permitem passagem livre (remove colisores fixos)
-          const cellKey = this.getKey(tx, ty);
+          const cellKey = this.getKey(checkTx, checkTy);
           const hasStairAtCell = ['ground', 'decor', 'solid', 'overhead'].some((lName) => {
             const c = this.layers[lName]?.get(cellKey);
             const cid = String(c?.tileId || '').toLowerCase();
@@ -1656,10 +1671,10 @@ export class TileMap {
           });
           if (hasStairAtCell) continue;
 
-          const isInvisibleCollider = (cell.tileId && cell.tileId.startsWith('invisible-collider')) || (cell.tileId && cell.tileId.includes('invisible'));
-          if (cell.isRoot === false && !isInvisibleCollider) continue;
+          const isInvisibleCollider = (checkCell.tileId && checkCell.tileId.startsWith('invisible-collider')) || (checkCell.tileId && checkCell.tileId.includes('invisible'));
+          if (checkCell.isRoot === false && !isInvisibleCollider) continue;
 
-          let col = cell.collider || meta?.collider;
+          let col = checkCell.collider || meta?.collider;
 
           // Fallback for invisible colliders
           if (isInvisibleCollider && (!col || !col.enabled)) {
@@ -1677,7 +1692,7 @@ export class TileMap {
 
           if (!col || !col.enabled) continue;
 
-          const rotation = cell.rotation || 0;
+          const rotation = checkCell.rotation || 0;
           const isRotated90or270 = (rotation === 90 || rotation === 270);
           const baseGridW = meta?.gridW || 1;
           const baseGridH = meta?.gridH || 1;
@@ -1709,8 +1724,8 @@ export class TileMap {
               bH = b.w || tileSize;
             }
 
-            const worldBoxX = tx * tileSize + relX;
-            const worldBoxY = ty * tileSize + relY;
+            const worldBoxX = checkTx * tileSize + relX;
+            const worldBoxY = checkTy * tileSize + relY;
 
             if (
               boxX < worldBoxX + bW &&

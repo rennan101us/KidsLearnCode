@@ -2952,7 +2952,7 @@ export class DragonManager {
           break;
 
         case 'fly_hover':
-          entity.targetAltitude = 28 + Math.sin(entity.animTimer * 2) * 8;
+          entity.targetAltitude = 36 + Math.sin(entity.animTimer * 2) * 6;
           // fall-through to roam movement logic
         case 'roam':
           {
@@ -2967,7 +2967,7 @@ export class DragonManager {
 
               const stepX = (dx / dist) * speed * dt;
               const stepY = (dy / dist) * speed * dt;
-              const wOpts = { category: entity.category, flightAltitude: 0 };
+              const wOpts = { category: entity.category, flightAltitude: entity.flightAltitude || 0 };
               let moved = false;
               if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) {
                 entity.x += stepX;
@@ -3021,7 +3021,7 @@ export class DragonManager {
               const speed = (entity.category === 'fly' ? 62 : 48);
               const stepX = (dx / dist) * speed * dt;
               const stepY = (dy / dist) * speed * dt;
-              const wOpts = { category: entity.category, flightAltitude: 0 };
+              const wOpts = { category: entity.category, flightAltitude: entity.flightAltitude || 0 };
               if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) {
                 entity.x += stepX;
               }
@@ -3119,8 +3119,15 @@ export class DragonManager {
             const dist = Math.max(1, Math.hypot(dx, dy));
 
             const speed = (entity.category === 'fly' ? 68 : 54);
-            entity.x += (dx / dist) * speed * dt;
-            entity.y += (dy / dist) * speed * dt;
+            const stepX = (dx / dist) * speed * dt;
+            const stepY = (dy / dist) * speed * dt;
+            const wOpts = { category: entity.category, flightAltitude: entity.flightAltitude || 0 };
+            if (!this.isDragonPositionBlocked(entity.x + stepX, entity.y, tileMap, wOpts)) {
+              entity.x += stepX;
+            }
+            if (!this.isDragonPositionBlocked(entity.x, entity.y + stepY, tileMap, wOpts)) {
+              entity.y += stepY;
+            }
 
             if (entity.category === 'fly') {
               entity.targetAltitude = 36;
