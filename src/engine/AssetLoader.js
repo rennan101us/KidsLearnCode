@@ -997,6 +997,15 @@ export class AssetLoader {
             "src": "RPG-overworld-tileset/sprite_DirtCorner_016.png"
       },
       {
+            "id": "dirt-corner-017",
+            "name": "Dirt Corner 017",
+            "category": "Farming",
+            "layer": "decor",
+            "gridW": 1,
+            "gridH": 1,
+            "src": "RPG-overworld-tileset/sprite_DirtCorner_017.png"
+      },
+      {
             "id": "dirt-edge-001",
             "name": "Dirt Edge 001",
             "category": "Terrain",

@@ -9557,7 +9557,7 @@ class RPGApplication {
     if (this.indoorSceneManager?.isInIndoorScene?.()) {
       const meta = this.indoorSceneManager.activeSceneMeta;
       if (meta?.id === 'house') {
-        const rawName = (this.player?.avatarConfig?.name || this.firebaseClient?.currentProfile?.customAvatar?.name || this.firebaseClient?.currentProfile?.nickname || '').trim();
+        const rawName = (this.getLocalPlayerName?.() || this.player?.customAvatarConfig?.name || this.firebaseClient?.currentProfile?.customAvatar?.name || this.firebaseClient?.currentProfile?.nickname || '').trim();
         return rawName ? `Casa de ${rawName}` : 'Casa do Jogador';
       }
       return meta?.name || 'Interior';
