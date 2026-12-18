@@ -515,6 +515,8 @@ function initExplainerModal() {
   const modal = document.getElementById('explainer-modal');
   const openBtn = document.getElementById('btn-open-explainer');
   const closeBtn = document.getElementById('btn-close-explainer');
+  const shareBtn = document.getElementById('btn-share-explainer');
+  const shareLabel = document.getElementById('btn-share-explainer-label');
   const video = document.getElementById('explainer-video');
   if (!modal || !openBtn || !video) return;
 
@@ -574,6 +576,63 @@ function initExplainerModal() {
     pendingRestore = null;
     video.pause();
   });
+
+  if (shareBtn) {
+    let copiedTimer = null;
+    const setCopiedFeedback = () => {
+      if (shareLabel) shareLabel.textContent = 'Link copiado!';
+      shareBtn.classList.add('is-copied');
+      if (copiedTimer) clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => {
+        if (shareLabel) shareLabel.textContent = 'Compartilhar';
+        shareBtn.classList.remove('is-copied');
+      }, 2500);
+    };
+
+    const copyToClipboard = async (text) => {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    };
+
+    shareBtn.addEventListener('click', async () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?video=1`;
+      const isMobile = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+      if (isMobile && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({
+            title: 'Takuna — Ilha Lua',
+            text: 'Conheça o Takuna! Aprenda programação em Lua explorando uma ilha mágica.',
+            url: shareUrl
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await copyToClipboard(shareUrl);
+        setCopiedFeedback();
+      } catch (_) {}
+    });
+  }
+
+  const videoParam = new URLSearchParams(window.location.search).get('video');
+  if (videoParam === '1' || videoParam === 'true' || videoParam === 'apresentacao') {
+    openModal();
+  }
 }
 
 function initScrollReveal() {
