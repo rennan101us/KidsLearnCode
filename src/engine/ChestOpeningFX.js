@@ -442,35 +442,47 @@ export class ChestOpeningFX {
       return;
     }
 
-    // Desenha o baú ABERTO seguindo exatamente o mesmo design do baú atual, apenas SEM a tampa:
-    // 1. Parte inferior (base do baú original)
+    // Desenha o baú ABERTO usando exatamente a mesma imagem do baú fechado:
+    // 1. Tampa (parte superior com fivela) articulada abrindo para trás
     const splitRatio = 0.50;
     const srcSplitY = img.naturalHeight * splitRatio;
     const dstSplitY = drawH * splitRatio;
+    const hingeY = y0 + dstSplitY;
 
+    ctx.save();
+    ctx.translate(0, hingeY - lidOpenAmount * dstSplitY * 0.42);
+    ctx.scale(1, Math.max(0.22, 1 - lidOpenAmount * 0.68));
     ctx.drawImage(
       img,
-      0, srcSplitY, img.naturalWidth, img.naturalHeight - srcSplitY,
-      x0, y0 + dstSplitY, drawW, drawH - dstSplitY
+      0, 0, img.naturalWidth, srcSplitY,
+      x0, -dstSplitY, drawW, dstSplitY
     );
+    ctx.restore();
 
-    // 2. Borda interna de madeira escura + brilho suave do interior aberto (sem tampa)
+    // 2. Borda interna de madeira escura + brilho suave do interior aberto
     const cavityH = Math.max(5, 10 * lidOpenAmount);
     ctx.save();
     ctx.fillStyle = '#5c3c26';
     ctx.beginPath();
-    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.37, cavityH * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, hingeY + 1, drawW * 0.37, cavityH * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const innerGrad = ctx.createRadialGradient(0, y0 + dstSplitY + 1, 2, 0, y0 + dstSplitY + 1, 20);
+    const innerGrad = ctx.createRadialGradient(0, hingeY + 1, 2, 0, hingeY + 1, 20);
     innerGrad.addColorStop(0, 'rgba(255, 253, 224, 0.94)');
     innerGrad.addColorStop(0.55, 'rgba(250, 204, 21, 0.72)');
     innerGrad.addColorStop(1, 'rgba(92, 60, 38, 0.25)');
     ctx.fillStyle = innerGrad;
     ctx.beginPath();
-    ctx.ellipse(0, y0 + dstSplitY + 1, drawW * 0.32, cavityH * 0.54, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, hingeY + 1, drawW * 0.32, cavityH * 0.54, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    // 3. Parte inferior (base original do baú na frente)
+    ctx.drawImage(
+      img,
+      0, srcSplitY, img.naturalWidth, img.naturalHeight - srcSplitY,
+      x0, hingeY, drawW, drawH - dstSplitY
+    );
   }
 
   render(ctx, assetLoader) {
