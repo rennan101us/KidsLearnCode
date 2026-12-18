@@ -30,6 +30,8 @@ import { securityManager } from './engine/SecurityManager.js';
 import { ScratchBlockEngine } from './engine/ScratchBlockEngine.js';
 import { TutorialManager } from './engine/TutorialManager.js';
 import { soundFX } from './engine/SoundFX.js';
+import { chooseStoryDestiny } from './ui/StoryDestiny.js';
+import { storyHeroAvatar, siblingOf, siblingLetter } from './engine/StoryHeroes.js';
 import { playPrologue, playKrekaEpilogue } from './ui/Prologue.js';
 import { musicManager } from './engine/MusicManager.js';
 import { spawnDockSparkles } from './ui/DockSparkles.js';
@@ -176,7 +178,7 @@ class RPGApplication {
     });
     this.firstTimeOnboarding = new FirstTimeOnboarding({
       onNameConfirmed: (chosenName) => {
-        const baseConfig = this.player?.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
+        const baseConfig = storyHeroAvatar(this.storyManager?.storyHero) || this.player?.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
         this.openCharacterCreator({ ...baseConfig, name: chosenName }, { isOnboarding: true });
       },
       onEditAvatar: (currentConfig) => {
@@ -5819,23 +5821,20 @@ class RPGApplication {
         }
         const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
         const emailEl = document.getElementById('auth-email');
+        const passEl = document.getElementById('auth-password');
         if (parsed && typeof parsed.email === 'string') {
           if (emailEl) emailEl.value = parsed.email;
+          if (passEl && typeof parsed.password === 'string') passEl.value = parsed.password;
           if (rememberCheckbox) rememberCheckbox.checked = true;
-          // Migra registros antigos removendo senha do localStorage
-          if (parsed.password) {
-            const sanitized = btoa(unescape(encodeURIComponent(JSON.stringify({ email: parsed.email }))));
-            localStorage.setItem('kidslearncode_saved_login', sanitized);
-          }
         }
       } catch {
         if (rememberCheckbox) rememberCheckbox.checked = false;
       }
     };
-    const persistSavedLogin = (emailVal) => {
+    const persistSavedLogin = (emailVal, passVal = '') => {
       try {
         if (rememberCheckbox?.checked && emailVal) {
-          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email: emailVal }))));
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify({ email: emailVal, password: passVal }))));
           localStorage.setItem('kidslearncode_saved_login', encoded);
         } else {
           localStorage.removeItem('kidslearncode_saved_login');
@@ -8011,6 +8010,7 @@ class RPGApplication {
 
     if (this.mode === 'play' && this.storyManager?.krekaDefeated && !this.indoorSceneManager?.isInIndoorScene()) {
       drawPostGameDecorations(this.ctx, this.camera, this.tileMap, performance.now() / 1000);
+      this.drawSiblingLetterMarker();
     }
 
     // 2. Animal Crossing Floating Speech Bubbles (Rendered in screen space)
@@ -9146,6 +9146,17 @@ class RPGApplication {
   }
 
   getCurrentPlayerObjective() {
+    const objective = this.getCampaignObjective();
+    const story = this.storyManager;
+    if (!story?.storyHero || story.krekaDefeated) return objective;
+    const sibling = siblingOf(story.storyHero);
+    return {
+      ...objective,
+      description: `${objective.description} Continue a busca por ${sibling.article}, ${sibling.name}.`
+    };
+  }
+
+  getCampaignObjective() {
     const sm = this.storyManager;
     const collected = sm?.collectedCrystals?.size || 0;
     const inserted = sm?.insertedCrystals?.size || 0;
@@ -9168,6 +9179,16 @@ class RPGApplication {
         hint: 'Dentro do octógono, pressione R ou clique na arena. Desvie dos projéteis e ataque quando a runa brilhar.', progress: 4,
         targetType: 'arena', targetId: 'kreka', targetName: 'Arena de Kreka', targetIsland: 'ilha_lua',
         stampImg: 'assets/Dragon/stamps/kreka_kraken.svg'
+      };
+    }
+
+    if (sm?.krekaDefeated && sm.siblingLetterReceived && !sm.siblingLetterRead) {
+      return {
+        badge: 'Uma nova notícia', title: 'Leia a carta na sua caixa de correio',
+        description: 'Uma carta inesperada chegou à sua casa. Confira a correspondência.',
+        hint: 'Aproxime-se da caixa de correio e interaja com ela.', progress: 4,
+        targetType: 'mailbox', targetId: 'prop_mailbox_wood', targetName: 'Caixa de Correio',
+        targetIsland: 'ilha_lua', stampImg: 'assets/ilha-lua/icones/prop_mailbox_wood.svg'
       };
     }
 
@@ -9677,6 +9698,10 @@ class RPGApplication {
     const existing = document.getElementById('mailbox-objective-modal');
     if (existing) existing.remove();
 
+    if (this.storyManager?.siblingLetterReceived) {
+      this.openSiblingLetter();
+      return;
+    }
     const obj = this.getCurrentPlayerObjective();
     const playerName = this.getLocalPlayerName?.() || this.supabaseClient?.user?.nickname || 'Viajante';
     const stampLabel = obj.targetType === 'dragon' ? 'Derrotar' : (obj.targetType === 'npc' ? 'Procurar' : 'Visitar');
@@ -9728,6 +9753,89 @@ class RPGApplication {
     overlay.querySelector('#mailbox-ok-btn')?.addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     document.body.appendChild(overlay);
+  }
+
+  openSiblingLetter() {
+    const story = this.storyManager;
+    if (!story?.storyHero) return;
+    const letter = siblingLetter(story.storyHero, this.getLocalPlayerName?.() || 'Viajante');
+    const overlay = document.createElement('div');
+    overlay.id = 'mailbox-objective-modal';
+    overlay.className = 'sibling-letter-overlay';
+    overlay.innerHTML = `
+      <section class="sibling-letter" role="dialog" aria-modal="true" aria-labelledby="sibling-letter-title">
+        <div class="sibling-letter-stripe"></div>
+        <div class="sibling-letter-paper">
+          <h2 id="sibling-letter-title">Carta de ${letter.from}</h2>
+          <p class="sibling-letter-recipient"></p>
+          <div class="sibling-letter-body"></div>
+          <p class="sibling-letter-signature">Com carinho,<br>${letter.from}</p>
+          <button type="button">Guardar Carta</button>
+        </div>
+      </section>`;
+    overlay.querySelector('.sibling-letter-recipient').textContent = `Para: ${letter.to}`;
+    const body = overlay.querySelector('.sibling-letter-body');
+    for (const paragraph of letter.paragraphs) {
+      const line = document.createElement('p');
+      line.textContent = paragraph;
+      body.append(line);
+    }
+    const close = () => {
+      if (!story.siblingLetterRead) {
+        story.siblingLetterRead = true;
+        this.triggerAutoSave();
+      }
+      overlay.remove();
+      soundFX.playPop(.95);
+    };
+    overlay.querySelector('button').addEventListener('click', close);
+    overlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') close();
+    });
+    document.body.append(overlay);
+    overlay.querySelector('button').focus();
+  }
+
+  getHomeMailbox() {
+    const solid = this.tileMap?.layers?.solid;
+    const home = solid?.get('18,-7');
+    if (home?.tileId === 'prop_mailbox_wood') return { tx: 18, ty: -7 };
+    let nearest = null;
+    let distance = Infinity;
+    for (const [key, cell] of solid || []) {
+      if (cell.tileId !== 'prop_mailbox_wood' || cell.isRoot === false) continue;
+      const [tx, ty] = key.split(',').map(Number);
+      const d = Math.hypot(tx - 18, ty + 7);
+      if (d < distance) {
+        nearest = { tx, ty };
+        distance = d;
+      }
+    }
+    return nearest || { tx: 18, ty: -7 };
+  }
+
+  drawSiblingLetterMarker() {
+    const story = this.storyManager;
+    if (!story?.siblingLetterReceived || story.siblingLetterRead) return;
+    const { tx, ty } = this.getHomeMailbox();
+    const size = this.tileMap.tileSize;
+    const position = this.camera.worldToScreen((tx + .5) * size, ty * size);
+    const ctx = this.ctx;
+    const y = position.y - 20 - Math.sin(performance.now() / 350) * 4;
+    ctx.save();
+    ctx.fillStyle = '#f5cf67';
+    ctx.strokeStyle = '#794f27';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(position.x, y, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '900 22px Nunito, sans-serif';
+    ctx.fillStyle = '#794f27';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', position.x, y + 1);
+    ctx.restore();
   }
 
   openSignpostModal(tx, ty, cell) {
@@ -9934,11 +10042,12 @@ class RPGApplication {
     player.resetKeys?.();
     this.mobileControls?.resetJoystick?.();
     let arrived = false;
-    const landAtDock = () => {
+    const landAtHome = () => {
       const ts = this.tileMap.tileSize;
-      player.x = LUA_FERRY_PORT.tx * ts;
-      player.y = LUA_FERRY_PORT.ty * ts;
-      player.direction = 'west';
+      const { tx, ty } = this.getHomeMailbox();
+      player.x = tx * ts;
+      player.y = (ty + 1) * ts;
+      player.direction = 'north';
       if (player.isMounted || this.dragonManager?.isMounted()) {
         this.dragonManager?.setMode('follow');
         player.isMounted = false;
@@ -9954,9 +10063,16 @@ class RPGApplication {
       arrived = true;
     };
     try {
+      if (!story.storyHero) {
+        await chooseStoryDestiny({
+          music: musicManager, effects: soundFX, rescue: false,
+          onChosen: id => { story.storyHero = id; this.triggerAutoSave(); }
+        });
+      }
       await playKrekaEpilogue({
         mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX,
-        beforeReveal: replay ? undefined : landAtDock
+        storyHero: story.storyHero,
+        beforeReveal: replay ? undefined : landAtHome
       });
     } catch (error) {
       console.warn('Epílogo de Takuna indisponível', error);
@@ -9966,9 +10082,13 @@ class RPGApplication {
     }
 
     if (replay) return;
-    if (!arrived) landAtDock();
+    if (!arrived) landAtHome();
+    if (story.storyHero) {
+      story.siblingLetterReceived = true;
+      story.siblingLetterRead = false;
+    }
+    story.markStoryBeatSeen('kreka_epilogue_arrival');
     musicManager.playIslandTheme('ilha_lua', 850);
-    this.triggerStoryBeatOnce('kreka_epilogue_arrival');
     this.triggerAutoSave();
   }
 
@@ -12739,7 +12859,7 @@ class RPGApplication {
             return;
           }
           // triggerStoryBeatOnce also invokes the callback if the dialogue is unavailable.
-          this.triggerStoryBeatOnce('prologue_eclipse', () => {
+          const greet = () => this.triggerStoryBeatOnce('prologue_eclipse', () => {
             if (this.storyManager) {
               this.storyManager.compassReceived = true;
               this.updateStatusBarShortcuts?.(true);
@@ -12753,6 +12873,11 @@ class RPGApplication {
               startTut();
             }
           });
+          if (this.storyManager.storyHero) {
+            this.triggerStoryBeatOnce('prologue_sibling', greet);
+          } else {
+            greet();
+          }
         };
         // Transição suave do fundo escuro do Passaporte para a tela do jogo
         this.revealGameFromOnboardingBlackout(beginIslandAdventure);
@@ -12771,7 +12896,7 @@ class RPGApplication {
         return false;
       }
       const playerName = this.getLocalPlayerName?.() || this.player?.customAvatarConfig?.name || 'Aventureiro';
-      const beat = getStoryBeatDialogue(beatId, playerName);
+      const beat = getStoryBeatDialogue(beatId, playerName, this.storyManager.storyHero);
       if (!beat) {
         onComplete?.();
         return false;
@@ -12798,7 +12923,7 @@ class RPGApplication {
 
         if (nearestNpc) {
           nearestDist = Math.hypot(nearestNpc.x - this.player.x, nearestNpc.y - this.player.y);
-          if (beatId === 'prologue_eclipse' || nearestDist <= 520) {
+          if (beatId.startsWith('prologue_') || nearestDist <= 520) {
             anchorNpc = {
               id: nearestNpc.id || beat.speakerId,
               tileId: nearestNpc.tileId || beat.speakerId,
@@ -12918,6 +13043,12 @@ class RPGApplication {
           forcePrologueReplay = true;
           sessionStorage.removeItem('kidslearn_force_prologue_replay');
           this.storyManager?.seenStoryBeats?.delete?.('prologue_eclipse');
+          this.storyManager?.seenStoryBeats?.delete?.('prologue_name');
+          this.storyManager?.seenStoryBeats?.delete?.('prologue_sibling');
+          if (this.storyManager) {
+            this.storyManager.storyHero = null;
+            this.storyManager.rescueCompleted = false;
+          }
         }
       } catch (_) {}
       const explicitlyReset = this.player?.onboardingCompleted === false || forcePrologueReplay;
@@ -12952,22 +13083,43 @@ class RPGApplication {
         this.player.resetKeys?.();
         this.mobileControls?.resetJoystick?.();
 
+        const story = this.storyManager;
         const openPassportFlow = () => {
-          this.firstTimeOnboarding?.open();
+          this.spawnPlayerAtLuaDock();
+          const avatar = storyHeroAvatar(story?.storyHero);
+          if (avatar) this.player.setCustomAvatar(avatar);
+          const passport = () => {
+            this.player.isDialogueActive = true;
+            this.showOnboardingBlackout();
+            this.firstTimeOnboarding?.open(avatar?.name || '');
+          };
+          this.revealGameFromOnboardingBlackout(() => {
+            this.triggerStoryBeatOnce('prologue_name', passport);
+          });
         };
 
-        if (this.storyManager && !this.storyManager.hasSeenStoryBeat('prologue_eclipse')) {
+        if (story && !story.rescueCompleted && !story.hasSeenStoryBeat('prologue_eclipse')) {
           this.prologuePlaying = true;
           this.spawnPlayerAtLuaDock();
-          playPrologue({ mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX })
-            .catch(err => console.warn('Prólogo indisponível', err))
-            .finally(() => {
-              this.prologuePlaying = false;
-              this.spawnPlayerAtLuaDock();
-              openPassportFlow();
-            });
+          playPrologue({
+            mobile: this.mobileEnv?.isMobile, music: musicManager, effects: soundFX,
+            selected: story.storyHero,
+            onChosen: id => {
+              story.storyHero = id;
+              this.saveGameToStorage(true);
+            },
+            onRescued: () => {
+              story.rescueCompleted = true;
+              this.saveGameToStorage(true);
+            }
+          }).then(openPassportFlow).catch(err => {
+            console.warn('Prólogo indisponível', err);
+            this.onboardingSequenceActive = false;
+            this.removeOnboardingBlackout?.();
+          }).finally(() => {
+            this.prologuePlaying = false;
+          });
         } else {
-          this.spawnPlayerAtLuaDock();
           openPassportFlow();
         }
       } else if (this.player?.tutorialCompleted === false) {
@@ -15381,7 +15533,8 @@ class RPGApplication {
       'modal-water-settings',
       'admin-test-panel-modal',
       'admin-npc-editor-modal',
-      'first-time-name-modal'
+      'first-time-name-modal',
+      'mailbox-objective-modal'
     ];
 
     for (const id of blockingModalIds) {
