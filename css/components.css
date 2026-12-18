@@ -11,7 +11,7 @@
 /* RPG System Toast Notification (Floating Animal Island UI Pill) */
 .rpg-toast {
   position: fixed;
-  top: 62px;
+  top: var(--rpg-toast-top, 62px);
   left: 50%;
   transform: translateX(-50%) translateY(-16px) scale(0.96);
   background: var(--animal-bg-card, #fdfbf7);

@@ -1237,7 +1237,10 @@ body.is-mobile-device .expanded-map-canvas-container {
 }
 
 /* Toasts discretos em uma linha logo abaixo da barra superior no mobile */
-body.is-mobile-device .rpg-toast,
+body.is-mobile-device .rpg-toast {
+  top: var(--rpg-toast-top, calc(42px + env(safe-area-inset-top, 0px))) !important;
+}
+
 body.is-mobile-device .home-toast {
   top: calc(42px + env(safe-area-inset-top, 0px)) !important;
   padding: 4px 12px !important;

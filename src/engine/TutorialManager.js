@@ -449,6 +449,7 @@ export class TutorialManager {
     if (this.tutorialOverlay) {
       this.tutorialOverlay.style.display = 'none';
     }
+    this.game?.syncToastPosition?.();
     const arrow = document.getElementById('tutorial-guide-arrow');
     if (arrow) arrow.style.display = 'none';
     document.getElementById('mobile-joystick-base')?.classList.remove('tutorial-guide-active');
@@ -537,6 +538,7 @@ export class TutorialManager {
     const hasCompass = Boolean(this.game?.storyManager?.compassReceived || this.game?.storyManager?.hasSeenStoryBeat?.('prologue_eclipse'));
     if (arrow && !hasCompass) arrow.style.display = 'none';
     this.updateSafeOverlayPositions();
+    this.game?.syncToastPosition?.();
     requestAnimationFrame(() => {
       if (this.tutorialOverlay) this.tutorialOverlay.style.opacity = '1';
     });
@@ -571,6 +573,7 @@ export class TutorialManager {
     if (text) text.innerText = 'Excelente! Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!';
     if (arrow) arrow.style.display = 'flex';
     this.updateSafeOverlayPositions();
+    this.game?.syncToastPosition?.();
     this.updateGuideArrowDirection(this.game?.player);
   }
 
@@ -581,6 +584,7 @@ export class TutorialManager {
 
       const text = document.getElementById('tutorial-text');
       if (text) text.innerText = 'Ouça as orientações do mentor e aceite a primeira missão para abrir o Estúdio!';
+      this.game?.syncToastPosition?.();
     }
   }
 
@@ -669,6 +673,7 @@ export class TutorialManager {
     if (card) card.style.display = 'flex';
     if (text) text.innerText = 'Você fabricou a Cadeira! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
     if (counter) counter.innerText = 'Passo 4 de 4';
+    this.game?.syncToastPosition?.();
   }
 
   onBackpackOpened() {
@@ -699,6 +704,7 @@ export class TutorialManager {
 
     if (counter) counter.innerText = 'Tutorial Concluído!';
     if (text) text.innerText = 'Parabéns, Jovem Engenheiro! Explore a Ilha Lua, converse com outros mentores e crie o que quiser!';
+    this.game?.syncToastPosition?.();
 
     soundFX.playSuccess();
     if (this.game && this.game.showToast) {

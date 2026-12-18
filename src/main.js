@@ -2837,11 +2837,38 @@ class RPGApplication {
     if (/\b\d+\s+moedas\b/i.test(toast.textContent)) {
       toast.firstElementChild.insertAdjacentHTML('afterbegin', `${getCoinIconHtml(16)} `);
     }
+    this.syncToastPosition();
     toast.classList.add('show');
     clearTimeout(this.toastTimeout);
     this.toastTimeout = setTimeout(() => {
       toast.classList.remove('show');
     }, duration);
+  }
+
+  syncToastPosition() {
+    if (!this._toastResizeBound) {
+      this._toastResizeBound = true;
+      window.addEventListener('resize', () => this.syncToastPosition());
+    }
+    const toast = document.getElementById('rpg-toast');
+    if (!toast) return;
+    const container = document.getElementById('tutorial-hud-container');
+    const card = document.getElementById('tutorial-card');
+    let top = null;
+    if (container && card) {
+      const containerStyle = window.getComputedStyle(container);
+      const cardStyle = window.getComputedStyle(card);
+      const containerVisible = containerStyle.display !== 'none' && parseFloat(containerStyle.opacity || '1') > 0.05;
+      if (containerVisible && cardStyle.display !== 'none' && card.getClientRects().length) {
+        const rect = card.getBoundingClientRect();
+        if (rect.height > 0) top = Math.round(rect.bottom + 10);
+      }
+    }
+    if (top !== null) {
+      toast.style.setProperty('--rpg-toast-top', `${top}px`);
+    } else {
+      toast.style.removeProperty('--rpg-toast-top');
+    }
   }
 
   triggerCelebrationConfetti() {
