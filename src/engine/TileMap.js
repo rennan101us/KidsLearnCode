@@ -2872,7 +2872,14 @@ export class TileMap {
     this.forEachVisibleCell(layerName, startCol, endCol, startRow, endRow, (cell, x, y) => {
       if (layerName === 'decor' && renderContext?.ySortGrass && cell.tileId) {
         const lower = cell.tileId.toLowerCase();
-        if (lower === 'tall-grass' || lower === 'tallgrass' || lower.startsWith('tree-') || lower.startsWith('house-')) {
+        if (
+          lower === 'tall-grass' ||
+          lower === 'tallgrass' ||
+          lower === 'flower-white' ||
+          lower === 'magic_flower' ||
+          lower.startsWith('tree-') ||
+          lower.startsWith('house-')
+        ) {
           return; // Drawn via unified 3D Y-Sort depth pipeline
         }
       }

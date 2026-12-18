@@ -7556,6 +7556,8 @@ class RPGApplication {
                   const lower = (cell.tileId || '').toLowerCase();
                   if (
                     this.tallGrassSystem.isTallGrassTile(cell.tileId) ||
+                    lower === 'flower-white' ||
+                    lower === 'magic_flower' ||
                     lower.startsWith('tree-') ||
                     lower.startsWith('house-')
                   ) {

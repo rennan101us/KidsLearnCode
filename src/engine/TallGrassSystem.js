@@ -40,7 +40,7 @@ export class TallGrassSystem {
     if (id === 'tall-grass' || id === 'tallgrass') return 'tall-grass';
     if (id.startsWith('tree-')) return 'tree';
     if (id === 'bush' || id.startsWith('bush-')) return 'bush';
-    if (id.startsWith('flower-') || SMALL_PLANTS.has(id)) return 'plant';
+    if (id.startsWith('flower-') || id === 'magic_flower' || SMALL_PLANTS.has(id)) return 'plant';
     return null;
   }
 
