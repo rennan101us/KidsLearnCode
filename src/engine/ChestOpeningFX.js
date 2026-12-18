@@ -38,6 +38,8 @@ export class ChestOpeningFX {
     this.poofSourcePromise = null;
     this.activeSakugaEffects = [];
     this.ppm = 36;
+    this._defaultChestImg = new Image();
+    this._defaultChestImg.src = 'assets/ilha-lua/cenario/struct_treasure_chest_rare.svg';
   }
 
   _preloadPoofVFX() {
@@ -392,16 +394,21 @@ export class ChestOpeningFX {
   }
 
   _resolveChestImage(assetLoader, tileId) {
-    if (!assetLoader) return null;
-    const tileMeta = assetLoader.getTileMeta?.(tileId);
-    if (tileMeta) {
-      const fromSrc = tileMeta.src ? assetLoader.getImage?.(tileMeta.src) : null;
-      if (fromSrc && fromSrc.complete && fromSrc.naturalWidth > 0) return fromSrc;
-      const fromFrame = tileMeta.frames?.[0] ? assetLoader.getImage?.(tileMeta.frames[0]) : null;
-      if (fromFrame && fromFrame.complete && fromFrame.naturalWidth > 0) return fromFrame;
+    if (assetLoader) {
+      const targetId = 'struct_treasure_chest_rare';
+      const tileMeta = assetLoader.getTileMeta?.(targetId) || assetLoader.getTileMeta?.(tileId);
+      if (tileMeta) {
+        const fromSrc = tileMeta.src ? assetLoader.getImage?.(tileMeta.src) : null;
+        if (fromSrc && fromSrc.complete && fromSrc.naturalWidth > 0) return fromSrc;
+        const fromFrame = tileMeta.frames?.[0] ? assetLoader.getImage?.(tileMeta.frames[0]) : null;
+        if (fromFrame && fromFrame.complete && fromFrame.naturalWidth > 0) return fromFrame;
+      }
+      const direct = assetLoader.getImage?.(targetId) || assetLoader.getImage?.(tileId);
+      if (direct && direct.complete && direct.naturalWidth > 0) return direct;
     }
-    const direct = assetLoader.getImage?.(tileId);
-    if (direct && direct.complete && direct.naturalWidth > 0) return direct;
+    if (this._defaultChestImg && this._defaultChestImg.complete && this._defaultChestImg.naturalWidth > 0) {
+      return this._defaultChestImg;
+    }
     return null;
   }
 

@@ -4466,7 +4466,7 @@ body:has(#character-creator-modal) #compass-hud-layer {
   display: none !important;
 }
 
-/* Mochila fechada: botão circular marrom no mesmo estilo dos botões da home page */
+/* Mochila fechada: botão circular branco/bege com ícone marrom */
 #ac-dock-collapsed-pill {
   width: 54px !important;
   height: 54px !important;
@@ -4475,21 +4475,21 @@ body:has(#character-creator-modal) #compass-hud-layer {
   border-radius: 50% !important;
   justify-content: center !important;
   gap: 0 !important;
-  background: var(--animal-accent-wood, #7a583e) !important;
-  border: 2.5px solid #5c3c26 !important;
-  color: #fdfbf7 !important;
+  background: var(--animal-bg-card, #fdfbf7) !important;
+  border: 2.5px solid var(--animal-border-wood, #7a583e) !important;
+  color: var(--animal-accent-wood, #7a583e) !important;
   box-shadow: 0 4px 0 0 #5c3c26, 0 8px 16px rgba(80, 50, 20, 0.24) !important;
 }
 
 #ac-dock-collapsed-pill:hover {
-  background: #8c6649 !important;
+  background: #f7f3df !important;
   border-color: #5c3c26 !important;
 }
 
 #ac-dock-collapsed-pill .ac-dock-pill-bag-icon {
   width: 28px !important;
   height: 28px !important;
-  color: #fdfbf7 !important;
+  color: var(--animal-accent-wood, #7a583e) !important;
 }
 
 /* Botão da Lanterna ao lado esquerdo da mochila (mesmo estilo preenchido da Mochila) */
