@@ -1734,13 +1734,15 @@ class RPGApplication {
     });
 
     // Blur any active input when clicking canvas so WASD always works
-    this.canvas.addEventListener('mousedown', (e) => {
+    const handleCanvasMouseDown = (e, deferredWorldPos = null) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') {
         document.activeElement.blur();
       }
 
       // Botão direito (2): Cancela imediatamente qualquer ação de posicionamento ou movimento em Play Mode
       if (e.button === 2) {
+        this._pendingWorldDrag = null;
+        this._pendingHouseDrag = null;
         if (this.mode === 'play' && this.playModeInteraction.activeMode) {
           e.preventDefault();
           this.cancelPlayModeInteraction();
@@ -1758,7 +1760,7 @@ class RPGApplication {
           const rect = this.canvas.getBoundingClientRect();
           const screenX = e.clientX - rect.left;
           const screenY = e.clientY - rect.top;
-          const worldPos = this.camera.screenToWorld(screenX, screenY);
+          const worldPos = deferredWorldPos || this.camera.screenToWorld(screenX, screenY);
 
           // 1. Se já estiver no modo de movimentação ou posicionamento: confirma o posicionamento
           if (this.playModeInteraction.activeMode) {
@@ -1768,9 +1770,24 @@ class RPGApplication {
 
           if (ringDistance(worldPos.x, worldPos.y, this.tileMap.tileSize) <= 1.3 && this.tryEnterKreka()) return;
 
-          // 1b. Drag & Drop de móveis dentro da própria casa (segurar e arrastar > 8px)
+          const tileSize = this.tileMap.tileSize || 64;
+          const clickTx = Math.floor(worldPos.x / tileSize);
+          const clickTy = Math.floor(worldPos.y / tileSize);
+          if (['solid', 'decor', 'overhead'].some(layer => this.isTileUnderConstruction(layer, clickTx, clickTy))) return;
+
+          // Um clique curto interage; arrastar um objeto colocado pelo jogador o recolhe para movimentação.
+          const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
+          if (!deferredWorldPos && movable) {
+            const distance = Math.hypot(movable.tx * tileSize - this.player.x, movable.ty * tileSize - this.player.y);
+            if (distance <= this.playModeInteraction.maxInteractionDistancePx) {
+              this._pendingWorldDrag = { movable, event: e, screenX, screenY, worldPos };
+              return;
+            }
+          }
+
+          // 1b. Drag & Drop de móveis originais dentro da própria casa (segurar e arrastar > 8px)
           const inOwnHouse = Boolean(this.indoorSceneManager?.isInIndoorScene?.() && this.indoorSceneManager.activeSceneId === 'house');
-          if (inOwnHouse && this.tileMap) {
+          if (!deferredWorldPos && inOwnHouse && this.tileMap && !movable) {
             const tsHouse = this.tileMap.tileSize || 64;
             const hTx = Math.floor(worldPos.x / tsHouse);
             const hTy = Math.floor(worldPos.y / tsHouse);
@@ -1790,11 +1807,13 @@ class RPGApplication {
                 meta: this.assetLoader?.getTileMetadata?.(rootCell.tileId) || null,
                 startX: e.clientX,
                 startY: e.clientY,
+                event: e,
+                worldPos,
                 hoverTx: rX,
                 hoverTy: rY,
                 active: false
               };
-              break;
+              return;
             }
           }
 
@@ -1826,13 +1845,11 @@ class RPGApplication {
 
           // 3b. Clicar no Barco do Barnabé para viajar entre ilhas!
           const tsFerry = this.tileMap.tileSize || 64;
-          const clickTx = Math.floor(worldPos.x / tsFerry);
-          const clickTy = Math.floor(worldPos.y / tsFerry);
           let clickedFerry = null;
           for (let fdy = -1; fdy <= 1 && !clickedFerry; fdy++) {
             for (let fdx = -1; fdx <= 1 && !clickedFerry; fdx++) {
               const fCell = this.tileMap.getTile('solid', clickTx + fdx, clickTy + fdy);
-              if (fCell && String(fCell.tileId || '').startsWith('struct_barnabe_ferry')) {
+              if (fCell && String(fCell.tileId || '').startsWith('struct_barnabe_ferry') && !this.isTileUnderConstruction('solid', clickTx + fdx, clickTy + fdy, fCell)) {
                 const rootX = fCell.rootX ?? (clickTx + fdx);
                 const rootY = fCell.rootY ?? (clickTy + fdy);
                 const meta = this.assetLoader?.getTileMetadata(fCell.tileId);
@@ -1974,8 +1991,6 @@ class RPGApplication {
             }
           }
 
-          const movable = this.findMovableObjectAt(worldPos.x, worldPos.y);
-
           // A tecla de interação continua disponível para ninhos instalados pelo jogador (precisa estar encostado).
           const clickedNest = !movable?.inventoryItem && this.findNearbyPlacedNest(worldPos.x - 32, worldPos.y - 32, 60);
           if (clickedNest) {
@@ -1989,25 +2004,13 @@ class RPGApplication {
             }
           }
 
-          // 5. Interagir / Mover Objetos do Cenário (Caixas, Baús, Móveis, Barris, etc.)
-          if (movable) {
-            const pCenterX = this.player.x + 32;
-            const pCenterY = this.player.y + 32;
-            const targetCenterX = movable.tx * 64 + 32;
-            const targetCenterY = movable.ty * 64 + 32;
-            const pDist = Math.hypot(targetCenterX - pCenterX, targetCenterY - pCenterY);
-
-            if (pDist <= this.playModeInteraction.maxInteractionDistancePx) {
-              this.startMovingWorldObject(movable, screenX, screenY, worldPos);
-              return;
-            } else {
-              this.showToast('Aproxime-se do objeto para movê-lo.');
-              return;
-            }
+          if (movable && !deferredWorldPos) {
+            this.showToast('Aproxime-se do objeto para movê-lo.');
           }
         }
       }
-    });
+    };
+    this.canvas.addEventListener('mousedown', handleCanvasMouseDown);
 
     // Impede menu de contexto do navegador ao clicar com botão direito durante posicionamento
     this.canvas.addEventListener('contextmenu', (e) => {
@@ -2019,6 +2022,8 @@ class RPGApplication {
 
     // Reset keys on window blur so keys never get stuck
     window.addEventListener('blur', () => {
+      this._pendingWorldDrag = null;
+      this._pendingHouseDrag = null;
       this.player.resetKeys();
       this.editorController.resetKeys();
     });
@@ -2029,6 +2034,8 @@ class RPGApplication {
 
       if (this.mode === 'play') {
         if (e.key === 'Escape') {
+          this._pendingWorldDrag = null;
+          this._pendingHouseDrag = null;
           if (this.playModeInteraction.activeMode) {
             this.cancelPlayModeInteraction();
             return;
@@ -2344,6 +2351,15 @@ class RPGApplication {
 
     // Listener global no window para garantir que o drag & drop continue suave e responsivo mesmo se o cursor passar sobre HUDs ou bordas
     window.addEventListener('mousemove', (e) => {
+      if (this.mode === 'play' && this._pendingWorldDrag) {
+        const pending = this._pendingWorldDrag;
+        if (Math.hypot(e.clientX - pending.event.clientX, e.clientY - pending.event.clientY) > 8) {
+          this._pendingWorldDrag = null;
+          if (!this.isAnyModalOpen() && !this.playModeInteraction.activeMode) {
+            this.startMovingWorldObject(pending.movable, pending.screenX, pending.screenY, pending.worldPos);
+          }
+        }
+      }
       if (this.mode === 'play' && this._pendingHouseDrag) {
         const drag = this._pendingHouseDrag;
         if (!drag.active && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8) {
@@ -2367,15 +2383,28 @@ class RPGApplication {
     window.addEventListener('mouseup', (e) => {
       if (this.mode === 'edit') {
         this.editorController.handleMouseUp(e);
-      } else if (this.mode === 'play') {
+      } else if (this.mode === 'play' && e.button === 0) {
+        if (this._pendingWorldDrag) {
+          const pending = this._pendingWorldDrag;
+          this._pendingWorldDrag = null;
+          if (Math.hypot(e.clientX - pending.event.clientX, e.clientY - pending.event.clientY) <= 8) {
+            handleCanvasMouseDown(pending.event, pending.worldPos);
+          }
+          return;
+        }
         if (this._pendingHouseDrag) {
           const drag = this._pendingHouseDrag;
           this._pendingHouseDrag = null;
           this.canvas.style.cursor = '';
+          if (!drag.active) {
+            handleCanvasMouseDown(drag.event, drag.worldPos);
+            return;
+          }
           if (drag.active && (drag.hoverTx !== drag.rootX || drag.hoverTy !== drag.rootY)) {
             const isValidFloor = !this.indoorSceneManager?.isTileInsideWalkableDiorama ||
               this.indoorSceneManager.isTileInsideWalkableDiorama(drag.hoverTx, drag.hoverTy);
-            if (isValidFloor) {
+            if (isValidFloor && !this.isTileUnderConstruction(drag.layerName, drag.rootX, drag.rootY)) {
+              this.player.stopResting?.();
               this.tileMap.deleteTile(drag.rootX, drag.rootY, drag.layerName, this.assetLoader);
               const meta = drag.meta;
               const rot = drag.cell.rotation || 0;
@@ -4438,6 +4467,17 @@ class RPGApplication {
     return /(house|cottage|shop|ferry|boat|lighthouse|pier|bridge|cave|altar|generator|power_source|ruin_arch|forge|tent|construction_site|well|incubator|thunder_pillar|eternal_ice)/i.test(id);
   }
 
+  isTileUnderConstruction(layerName, tx, ty, cell = this.tileMap.getTile(layerName, tx, ty)) {
+    if (!cell) return false;
+    const root = this.tileMap.getTile(layerName, cell.rootX ?? tx, cell.rootY ?? ty);
+    const now = Date.now();
+    const isActive = item => {
+      const site = item?.extraProps?.constructionSite;
+      return Boolean(site && (!site.finishAt || site.finishAt > now));
+    };
+    return isActive(cell) || isActive(root) || Boolean(root?.stack?.some(isActive));
+  }
+
   findMovableObjectAt(worldX, worldY) {
     const tx = Math.floor(worldX / this.tileMap.tileSize);
     const ty = Math.floor(worldY / this.tileMap.tileSize);
@@ -4462,7 +4502,7 @@ class RPGApplication {
       }
 
       // Apenas obras em andamento não podem ser recolhidas antes de concluir
-      if (top.cellData?.extraProps?.constructionSite) {
+      if (this.isTileUnderConstruction(layerName, rootX, rootY, top.cellData)) {
         continue;
       }
 
@@ -4628,6 +4668,7 @@ class RPGApplication {
     // A colocação de um sprite inteiro não pode sobrescrever objetos da camada de destino.
     const isNaturePlacement = tile?.id && /^(flower|magic_flower|mushroom|tall-grass|nature_|tree-|rock-|stone$|iron_ore$|bush)/i.test(tile.id);
     const targetCell = this.tileMap.layers[layer].get(key);
+    if (this.isTileUnderConstruction(layer, tx, ty, targetCell)) return false;
     if (layer !== 'ground' && targetCell) {
       // Flores, pedras, árvores, cogumelos e arbustos NUNCA podem ficar sobrepostos uns nos outros!
       if (isNaturePlacement) return false;
@@ -4709,7 +4750,7 @@ class RPGApplication {
     }
 
     const top = this.tileMap.getTopStackedTile(layerName, tx, ty, this.assetLoader);
-    if (!top) return;
+    if (!top || this.isTileUnderConstruction(layerName, tx, ty, top.cellData)) return;
     // Bloqueio extra: nunca mover tiles originais criados pelo ADM/GM
     if (top.cellData?.extraProps?.placedByPlayer !== true) {
       soundFX.playErrorBuzz();
@@ -4747,6 +4788,7 @@ class RPGApplication {
       this.tileMap.invalidateSpatialCaches?.();
     }
 
+    this.player.stopResting?.();
     const cellData = popped.cellData;
     const meta = popped.meta || this.assetLoader?.getTileMetadata(popped.tileId) || { id: popped.tileId, gridW: 1, gridH: 1 };
 
@@ -4792,21 +4834,23 @@ class RPGApplication {
   }
 
   isPointOverInventoryDock(clientX, clientY) {
+    const containsPoint = target => {
+      if (!target) return false;
+      const rect = target.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 &&
+        clientX >= rect.left && clientX <= rect.right &&
+        clientY >= rect.top && clientY <= rect.bottom;
+    };
+    if (this.mobileControls?.enabled && (
+      containsPoint(document.getElementById('btn-mobile-backpack')) ||
+      containsPoint(document.getElementById('btn-mobile-placement-stash'))
+    )) return true;
     const dock = document.getElementById('backpack-modal');
     if (!dock || dock.classList.contains('is-hidden')) return false;
     const target = dock.dataset.dockState === 'collapsed'
       ? document.getElementById('ac-dock-collapsed-pill')
       : document.getElementById('ac-dock-shell');
-    if (!target) return false;
-    const rect = target.getBoundingClientRect();
-    return (
-      rect.width > 0 &&
-      rect.height > 0 &&
-      clientX >= rect.left &&
-      clientX <= rect.right &&
-      clientY >= rect.top &&
-      clientY <= rect.bottom
-    );
+    return containsPoint(target);
   }
 
   updateInventoryDockDropZoneState(clientX, clientY) {
@@ -8350,7 +8394,7 @@ class RPGApplication {
   }
 
   tryOpenChestAt(chestTx, chestTy, cell) {
-    if (!cell || !this.tileMap) return false;
+    if (!cell || !this.tileMap || this.isTileUnderConstruction('solid', chestTx, chestTy, cell)) return false;
     const tid = String(cell.tileId || '');
     if (!/(chest|bau)/i.test(tid)) return false;
 
@@ -8520,7 +8564,7 @@ class RPGApplication {
       {
         // 0. Altar da Lua em qualquer camada (solid, decor ou overhead)
         const altarAnyLayer = ['solid', 'decor', 'overhead'].some(
-          ln => this.tileMap.getTile(ln, tx, ty)?.tileId === 'struct_lunar_altar'
+          ln => this.tileMap.getTile(ln, tx, ty)?.tileId === 'struct_lunar_altar' && !this.isTileUnderConstruction(ln, tx, ty)
         );
         if (altarAnyLayer) {
           soundFX.playPop(1.1);
@@ -8529,7 +8573,7 @@ class RPGApplication {
         }
 
         const cell = this.tileMap.getTile('solid', tx, ty);
-        if (!cell) continue;
+        if (!cell || this.isTileUnderConstruction('solid', tx, ty, cell)) continue;
         const tid = String(cell.tileId || '');
 
         // 1. Baleio no cais — viagem é contratada conversando com o próprio Barnabé no cais
@@ -8897,10 +8941,10 @@ class RPGApplication {
       if (!layer) continue;
       for (const [, cell] of layer.entries()) {
         if (!cell || cell.isRoot === false) continue;
-        const site = cell.extraProps?.constructionSite;
-        if (!site || !site.finishAt) continue;
-        if (now >= site.finishAt) {
-          delete cell.extraProps.constructionSite;
+        for (const item of [cell, ...(cell.stack || [])]) {
+          const site = item.extraProps?.constructionSite;
+          if (!site?.finishAt || now < site.finishAt) continue;
+          delete item.extraProps.constructionSite;
           completedAny = true;
           soundFX.playPop(1.45);
           this.player?.spawnCraftPoof?.();
@@ -9030,7 +9074,7 @@ class RPGApplication {
         const tx = ptx + dx;
         const ty = pty + dy;
         const cell = this.tileMap.getTile('solid', tx, ty);
-        if (!cell || !cell.tileId) continue;
+        if (!cell || !cell.tileId || this.isTileUnderConstruction('solid', tx, ty, cell)) continue;
         const rootX = Number.isFinite(cell.rootX) && cell.isRoot !== 0 ? cell.rootX : tx;
         const rootY = Number.isFinite(cell.rootY) && cell.isRoot !== 0 ? cell.rootY : ty;
         const rk = `${rootX},${rootY}`;
@@ -9548,6 +9592,7 @@ class RPGApplication {
   tryInteractWithFurnitureOrNature(rootX, rootY, cell) {
     if (!cell || !cell.tileId || !this.player || !this.tileMap) return false;
     if (!Number.isFinite(rootX) || !Number.isFinite(rootY)) return false;
+    if (this.isTileUnderConstruction('solid', rootX, rootY, cell)) return false;
     const tid = String(cell.tileId).toLowerCase();
     const ts = this.tileMap.tileSize || 64;
     const now = Date.now();
@@ -11137,6 +11182,7 @@ class RPGApplication {
         const tileId = (typeof cell === 'object' && cell !== null) ? cell.tileId : (typeof cell === 'string' ? cell : null);
         if (tileId && (tileId.includes('nest') || tileId.includes('incubator') || tileId.includes('egg'))) {
           const [tx, ty] = key.split(',').map(Number);
+          if (this.isTileUnderConstruction(layerName, tx, ty, cell)) continue;
           const objWorldX = tx * 64 + 32;
           const objWorldY = ty * 64 + 32;
           const dist = Math.hypot(objWorldX - (worldX + 32), objWorldY - (worldY + 32));
@@ -11149,6 +11195,7 @@ class RPGApplication {
             nearest = {
               id: key,
               tileId,
+              layerName,
               name: overrideEggType ? `Ninho de ${speciesData.name}` : (meta?.name || 'Ninho de Dragão'),
               tx,
               ty,
@@ -11167,7 +11214,7 @@ class RPGApplication {
   }
 
   interactWithPlacedNest(nest) {
-    if (!nest) return;
+    if (!nest || (nest.layerName && this.isTileUnderConstruction(nest.layerName, nest.tx, nest.ty))) return;
     const nestRes = this.dragonManager.interactWithNest(nest.id, nest);
     if (nestRes.hatched) {
       this.openEggHatchModal(nestRes.speciesData, nest);
@@ -11369,6 +11416,7 @@ class RPGApplication {
     // 1. Prioridade máxima: Colisores de Entrada ajustáveis pelo Admin (collider_door_house / collider_door_tent)
     const doorCol = this.tileMap.getTile('colliders', ptx, pty);
     if (doorCol && (doorCol.tileId === 'collider_door_house' || doorCol.tileId === 'collider_door_tent')) {
+      if (this.isTileUnderConstruction('solid', ptx, pty) || this.isTileUnderConstruction('solid', ptx, pty - 1)) return;
       const nearIgloo = this.tileMap.getTile('solid', ptx, pty - 1)?.tileId === 'struct_polar_igloo';
       const targetScene = doorCol.tileId === 'collider_door_tent'
         ? this.resolveTentSceneForTile(ptx, pty, nearIgloo)
@@ -11398,7 +11446,7 @@ class RPGApplication {
     if (hasCustomDoorNearby) return;
 
     const cellNorth = this.tileMap.getTile('solid', ptx, pty - 1);
-    if (cellNorth && cellNorth.tileId) {
+    if (cellNorth && cellNorth.tileId && !this.isTileUnderConstruction('solid', ptx, pty - 1, cellNorth)) {
       const tid = String(cellNorth.tileId);
       const isPlayerHouse = tid === 'house-1' || tid === 'prop_house_cottage' || tid === 'struct_cromos_shop' || cellNorth.indoorTarget === 'house';
       const isTent = tid === 'prop_tent_adventurer';

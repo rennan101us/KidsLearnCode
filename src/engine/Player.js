@@ -287,6 +287,18 @@ export class Player {
     };
   }
 
+  stopResting() {
+    if (!this.restPose) return;
+    if (this._restReturnPos) {
+      this.x = this._restReturnPos.x;
+      this.y = this._restReturnPos.y;
+    }
+    this.restPose = null;
+    this.restOrientation = null;
+    this.restSortBaseY = null;
+    this._restReturnPos = null;
+  }
+
   update(deltaTime, tileMap, assetLoader, npcManager = null, multiplayerClient = null) {
     const dt = Math.min(deltaTime / 1000, 0.1);
     this.animTimer += dt;
@@ -296,14 +308,7 @@ export class Player {
     // Se estiver sentado no banco ou deitado na cama, qualquer tecla WASD ou analógico levanta suavemente
     if (this.restPose) {
       if (this.moveStack.length > 0 || this.analogDir) {
-        if (this._restReturnPos) {
-          this.x = this._restReturnPos.x;
-          this.y = this._restReturnPos.y;
-        }
-        this.restPose = null;
-        this.restOrientation = null;
-        this.restSortBaseY = null;
-        this._restReturnPos = null;
+        this.stopResting();
       } else {
         this.isMoving = false;
         return;

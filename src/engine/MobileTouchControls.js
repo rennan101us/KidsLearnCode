@@ -475,7 +475,7 @@ export class MobileTouchControls {
       if (
         (e.touches && e.touches.length >= 2) ||
         this.app.playModeInteraction?.activeMode ||
-        this.app._pendingHouseDrag
+        this.app._pendingHouseDrag || this.app._pendingWorldDrag
       ) {
         e.preventDefault();
       }
@@ -489,7 +489,11 @@ export class MobileTouchControls {
       this.canvasPointers.delete(e.pointerId);
 
       const elapsed = performance.now() - p.startTime;
-      if (p.worldDragging) {
+      if (e.type === 'pointercancel') {
+        this.app._pendingWorldDrag = null;
+        this.app._pendingHouseDrag = null;
+        if (p.worldDragging) this.app.cancelPlayModeInteraction?.();
+      } else if (p.worldDragging) {
         this._dispatchCanvasMouseEvent('mousemove', e.clientX, e.clientY, window);
         this._dispatchCanvasMouseEvent('mouseup', e.clientX, e.clientY, window);
       } else if (p.placementTouch && this.app.playModeInteraction?.activeMode) {
@@ -501,7 +505,7 @@ export class MobileTouchControls {
         }
       } else if (!this.wasPinching && !p.moved && elapsed < 360 && this.canvasPointers.size === 0) {
         this._dispatchCanvasTap(e.clientX, e.clientY);
-        if (this.app.playModeInteraction?.activeMode === 'move_object' || this.app._pendingHouseDrag) {
+        if (this.app.playModeInteraction?.activeMode === 'move_object' || this.app._pendingHouseDrag || this.app._pendingWorldDrag) {
           this._dispatchCanvasMouseEvent('mouseup', e.clientX, e.clientY, window);
         }
       }
@@ -534,7 +538,7 @@ export class MobileTouchControls {
       const ty = Math.floor(worldPos.y / ts);
       for (const ln of ['solid', 'decor']) {
         const cell = tileMap.getTile(ln, tx, ty);
-        if (!cell || !cell.tileId) continue;
+        if (!cell || !cell.tileId || this.app.isTileUnderConstruction(ln, tx, ty, cell)) continue;
         const tid = String(cell.tileId).toLowerCase();
         if (tid.includes('door') || tid.includes('exit') || tid.includes('wall') || tid.includes('collider')) continue;
         return true;

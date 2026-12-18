@@ -139,6 +139,106 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
     expect(result.canBattle).toBe(true);
   });
 
+  test('Objetos em construção não interagem e móveis prontos podem ser arrastados para a mochila', async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto('/play', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.app?.isGameLoaded && app.player, null, { timeout: 60_000 });
+
+    const result = await page.evaluate(() => {
+      const game = window.app;
+      const { player, tileMap, camera, canvas, inventorySystem } = game;
+      game.isAnyModalOpen = () => false;
+      game.triggerAutoSave = () => {};
+      game.supabaseClient.broadcastMapUpdate = () => {};
+      game.findNearbyNPC = () => null;
+      game.findNearbyDragon = () => null;
+      const tx = 60, ty = 30;
+      const ts = tileMap.tileSize;
+      const bed = game.assetLoader.getTileMetadata('prop_bed_straw');
+      const chair = game.assetLoader.getTileMetadata('prop_chair_wood');
+      const construction = { finishAt: Date.now() + 60000, targetName: bed.name };
+      game.indoorSceneManager.isIndoor = true;
+      game.indoorSceneManager.activeSceneId = 'house';
+      const placed = { placedByPlayer: true, inventoryItem: { id: bed.id, name: bed.name } };
+      tileMap.placeMultiTile('solid', tx, ty, bed, 0, false, null, null, { ...placed, constructionSite: construction });
+      player.x = (tx + 1) * ts;
+      player.y = (ty + 1) * ts;
+      player.isMounted = false;
+      player.direction = 'west';
+      camera.x = (tx - 2) * ts;
+      camera.y = (ty - 2) * ts;
+      camera.zoom = 1;
+      const rect = canvas.getBoundingClientRect();
+      const point = (x, y) => {
+        const screen = camera.worldToScreen((x + 0.5) * ts, (y + 0.5) * ts);
+        return { x: rect.left + screen.x, y: rect.top + screen.y };
+      };
+      const dispatch = (target, type, p) => target.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, clientX: p.x, clientY: p.y, button: 0, buttons: type === 'mouseup' ? 0 : 1
+      }));
+      const bedPoint = point(tx, ty + 1);
+      game.renderNearbyMechanismPrompt(canvas.getContext('2d'));
+      const blockedPrompt = game._lastMechanismPromptBest === null;
+      const blockedKey = !game.tryInteractWithWorldStructure();
+      dispatch(canvas, 'mousedown', bedPoint);
+      dispatch(window, 'mouseup', bedPoint);
+      const blockedClick = !player.restPose;
+      const blockedDrag = !game.findMovableObjectAt((tx + 0.5) * ts, (ty + 1.5) * ts);
+
+      construction.finishAt = Date.now() - 1;
+      game.updateConstructionSites();
+      game.renderNearbyMechanismPrompt(canvas.getContext('2d'));
+      const readyPrompt = Boolean(game._lastMechanismPromptBest);
+      dispatch(canvas, 'mousedown', bedPoint);
+      const untouchedOnPress = !player.restPose;
+      dispatch(window, 'mouseup', bedPoint);
+      const shortClick = player.restPose === 'lying';
+      player.stopResting();
+
+      game.featureUnlockManager.unlock('backpack', true);
+      game.featureUnlockManager.applyToHUD('play');
+      const dock = document.getElementById('backpack-modal');
+      dock.classList.remove('is-hidden');
+      game.setInventoryDockState('collapsed', false);
+      const dockRect = document.getElementById('ac-dock-collapsed-pill').getBoundingClientRect();
+      const drop = { x: dockRect.left + dockRect.width / 2, y: dockRect.top + dockRect.height / 2 };
+      const beforeBed = inventorySystem.getItemCount(bed.id);
+      dispatch(canvas, 'mousedown', bedPoint);
+      dispatch(window, 'mousemove', drop);
+      const bedHeld = game.playModeInteraction.activeMode === 'move_object' && !player.restPose;
+      dispatch(window, 'mouseup', drop);
+      const bedStashed = inventorySystem.getItemCount(bed.id) === beforeBed + 1 && !tileMap.getTile('solid', tx, ty);
+      game.indoorSceneManager.isIndoor = false;
+      game.indoorSceneManager.activeSceneId = null;
+
+      tileMap.setTile('solid', tx, ty + 1, chair.id, true, tx, ty + 1, 0, false, null, null, { ...placed, inventoryItem: { id: chair.id, name: chair.name } });
+      const beforeChair = inventorySystem.getItemCount(chair.id);
+      dispatch(canvas, 'mousedown', bedPoint);
+      dispatch(window, 'mousemove', drop);
+      const chairHeld = game.playModeInteraction.activeMode === 'move_object' && !player.restPose;
+      dispatch(window, 'mouseup', drop);
+      const chairStashed = inventorySystem.getItemCount(chair.id) === beforeChair + 1 && !tileMap.getTile('solid', tx, ty + 1);
+      // Reproduz a mesma ação via eventos de toque, inclusive uma soltura sobre o botão da mochila.
+      game.mobileControls.init();
+      const mobileBag = document.getElementById('btn-mobile-backpack');
+      mobileBag.style.display = 'block';
+      const mobileRect = mobileBag.getBoundingClientRect();
+      const mobileDrop = { x: mobileRect.left + mobileRect.width / 2, y: mobileRect.top + mobileRect.height / 2 };
+      tileMap.setTile('solid', tx, ty + 1, chair.id, true, tx, ty + 1, 0, false, null, null, { ...placed, inventoryItem: { id: chair.id, name: chair.name } });
+      const beforeTouch = inventorySystem.getItemCount(chair.id);
+      const touch = (type, pos) => canvas.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerType: 'touch', pointerId: 1, clientX: pos.x, clientY: pos.y
+      }));
+      touch('pointerdown', bedPoint);
+      touch('pointermove', mobileDrop);
+      const touchHeld = game.playModeInteraction.activeMode === 'move_object' && !player.restPose;
+      touch('pointerup', mobileDrop);
+      const touchStashed = inventorySystem.getItemCount(chair.id) === beforeTouch + 1 && !tileMap.getTile('solid', tx, ty + 1);
+      return { blockedPrompt, blockedKey, blockedClick, blockedDrag, readyPrompt, untouchedOnPress, shortClick, bedHeld, bedStashed, chairHeld, chairStashed, touchHeld, touchStashed };
+    });
+    expect(result).toEqual({ blockedPrompt: true, blockedKey: true, blockedClick: true, blockedDrag: true, readyPrompt: true, untouchedOnPress: true, shortClick: true, bedHeld: true, bedStashed: true, chairHeld: true, chairStashed: true, touchHeld: true, touchStashed: true });
+  });
+
   test('/play aceita inputs de teclado e ativa proteção contextmenu no canvas sem erros', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
