@@ -4539,7 +4539,14 @@ body:has(#character-creator-modal) #compass-hud-layer {
   color: #dc2626;
   pointer-events: auto;
   cursor: var(--animal-cursor-pointer, pointer);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
   transition: left 0.22s ease, top 0.22s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tutorial-guide-arrow:focus,
+.tutorial-guide-arrow:focus-visible {
+  outline: none;
 }
 
 .tutorial-guide-arrow:hover {
