@@ -372,13 +372,13 @@ export const HERO_SIDE_QUEST_DIALOGUES = {
   sq_luna_eclipse_lore: {
     intro: [
       'Pelo brilho das estrelas! Você já ouviu os sussurros sobre a antiga Lenda de Takuna? Todo mundo acha que é uma história assustadora, mas meu coração lunar sente que falta um pedaço!',
-      'Quando dois daqueles cristais antigos brilharem nas suas mãos, corre aqui pra me mostrar! Eu vou te presentear com um manto digno de uma guardiã das estrelas!'
+      'Quando dois daqueles cristais antigos brilharem nas suas mãos, corre aqui pra me mostrar! Vou te recompensar com moedas para comprar seu visual no Cromos!'
     ],
     complete: [
       'KYAA! Eu sabia!! Dá pra ouvir os cristais cantando daqui! O destino lunar está se alinhando!',
-      'Pelo poder do luar, este Manto Lunar agora é seu — junto com umas moedinhas pra brilhar ainda mais!'
+      'Pelo poder do luar, estas moedas agora são suas para brilhar ainda mais!'
     ],
-    after: 'Esse Manto Lunar ficou um encanto cósmico em você! Vamos duelar sob o brilho das estrelas?'
+    after: 'Os cristais estão com um brilho cósmico! Vamos duelar sob o brilho das estrelas?'
   }
 };
 
@@ -411,7 +411,7 @@ export const MASTER_LESSON_PITCHES = {
   // Barnabé — velho lobo-do-mar bonachão e pé no chão
   barnabe_01_fence: 'Cerca bem alinhada evita dor de cabeça na vila. Vamos erguer uma do jeito certo?',
   barnabe_02_gate: 'Cerca sem portão não deixa ninguém passar. Bora encaixar esse fecho no código?',
-  barnabe_03_bridge_h: 'Pra cruzar o canal sem molhar a bota, só uma boa ponte horizontal. Vamos nessa?',
+  barnabe_03_bridge_h: 'Pra embarcar com segurança no Baleio, precisamos construir um cais de madeira bem firme. Vamos nessa?',
   barnabe_04_bridge_v: 'Agora falta ligar a outra margem com uma ponte firme na vertical. Topa?',
 
   // Pingo — animado, tagarela e fofo do frio

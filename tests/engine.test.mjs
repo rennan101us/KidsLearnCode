@@ -378,9 +378,11 @@ test('StoryProgressionManager: Act 1 pacing, island gating, master availability,
   assert.equal(story.canInteractWithMaster('npc_alligator_ferryman', blockly, dragonMgrWithSylva).allowed, true);
   assert.equal(story.isIslandUnlocked('ilha_glacial', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, false);
 
-  // After Flora 1 + Cromos 1: Act 1 ready -> Ilha Glacial & Pingo unlock!
+  // After Flora 1 + Cromos 1, the pier mission completes Act 1 and unlocks Glacial.
   blockly.completedLessons.add('flora_01_energy_berry');
   blockly.completedLessons.add('cromos_01_dirt_track');
+  assert.equal(story.isAct1Ready(blockly, dragonMgrWithSylva).ready, false);
+  blockly.completedLessons.add('barnabe_03_bridge_h');
   assert.equal(story.isAct1Ready(blockly, dragonMgrWithSylva).ready, true);
   assert.equal(story.isIslandUnlocked('ilha_glacial', { blocklySystem: blockly, dragonManager: dragonMgrWithSylva }).unlocked, true);
   assert.equal(story.canInteractWithMaster('npc_penguin_angler', blockly, dragonMgrWithSylva).allowed, true);
@@ -411,6 +413,50 @@ test('StoryProgressionManager: Act 1 pacing, island gating, master availability,
     fs.existsSync(path.join(ROOT, 'assets/ilha-lua/cenario/ocean_guardian_whale.png')),
     'Missing generated ocean_guardian_whale.png sprite'
   );
+});
+
+test('Barnabé: a missão constrói o cais no lugar original e o Baleio navega apenas em água livre', async () => {
+  const { TileMap } = await import('../src/engine/TileMap.js');
+  const { LiveLuaWorldExecutor } = await import('../src/engine/LiveLuaWorldExecutor.js');
+  const { hasLuaPier, nearestDock, findFerryRoute, sampleFerryRoute, isFerryWater } = await import('../src/engine/WhaleDock.js');
+  const world = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/defaultWorldMap.json')));
+  const map = Object.create(TileMap.prototype);
+  map.tileSize = world.tileSize;
+  map.layers = Object.fromEntries(Object.entries(world.layers).map(([name, cells]) => [name, new Map(Object.entries(cells))]));
+  assert.equal(hasLuaPier(map), false);
+  assert.equal(nearestDock(map, { x: 28 * 64, y: 0 }), null);
+  const glacial = nearestDock(map, { x: 32 * 64, y: 53 * 64 });
+  const luaArrival = nearestDock(map, { x: 28 * 64, y: 0 }, false);
+  assert.ok(findFerryRoute(map, glacial, luaArrival), 'O jogador deve poder voltar para a Ilha Lua antes da construção do cais.');
+  const lesson = LUA_LESSONS.find(item => item.id === 'barnabe_03_bridge_h');
+  assert.equal(lesson.unlockedAssetId, 'struct_wooden_pier');
+  const savedOverworld = { layers: { decor: {} } };
+  const executor = new LiveLuaWorldExecutor();
+  executor.executeForLesson(lesson.id, { tileMap: map, overworldJSON: savedOverworld, player: { x: 0, y: 0 } });
+  assert.equal(hasLuaPier(map, savedOverworld), true);
+  assert.equal(hasLuaPier(map), false);
+  const result = executor.executeForLesson(lesson.id, { tileMap: map, player: { x: 0, y: 0 } });
+  assert.equal(result.triggered, true);
+  assert.equal(hasLuaPier(map), true);
+  assert.deepEqual([map.getTile('decor', 29, -1).rootX, map.getTile('decor', 29, -1).rootY], [29, -1]);
+
+  const positions = [[28, 0], [32, 53], [-36, -2], [99, 0]];
+  const docks = positions.map(([tx, ty]) => nearestDock(map, { x: tx * 64, y: ty * 64 }));
+  assert.ok(docks.every(Boolean));
+  for (let from = 0; from < docks.length; from++) {
+    for (let to = from + 1; to < docks.length; to++) {
+      const pair = [docks[from], docks[to]];
+      const route = findFerryRoute(map, ...pair);
+      assert.ok(route, `Sem rota marítima entre ${from} e ${to}`);
+      for (let step = 0; step <= 500; step++) {
+        const point = sampleFerryRoute(route, step / 500);
+        assert.ok(isFerryWater(map, point.x, point.y, pair, 3.3 * map.tileSize), `Rota ${from}-${to} encosta em terra ou objeto`);
+      }
+    }
+  }
+  const start = docks[0];
+  map.setTile('decor', Math.floor(start.cx / 64), Math.floor(start.cy / 64), 'tile_decor_flower_grass');
+  assert.equal(isFerryWater(map, start.cx, start.cy, [start]), false);
 });
 
 // ============================================================================

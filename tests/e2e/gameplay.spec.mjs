@@ -239,6 +239,76 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
     expect(result).toEqual({ blockedPrompt: true, blockedKey: true, blockedClick: true, blockedDrag: true, readyPrompt: true, untouchedOnPress: true, shortClick: true, bedHeld: true, bedStashed: true, chairHeld: true, chairStashed: true, touchHeld: true, touchStashed: true });
   });
 
+  test('Cromos libera roupas compradas e Barnabé ensina a embarcar no Baleio pelo novo cais', async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto('/play', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.app?.isGameLoaded && app.player, null, { timeout: 60_000 });
+    const setup = await page.evaluate(async () => {
+      const game = window.app;
+      const { storyHeroAvatar } = await import('/src/engine/StoryHeroes.js');
+      const { hasLuaPier } = await import('/src/engine/WhaleDock.js');
+      game.triggerAutoSave = () => {};
+      game.storyManager.storyHero = 'misty';
+      game.cromosShop.importState([], 2);
+      game.player.setCustomAvatar(storyHeroAvatar('misty'));
+      game.blocklySystem.playerGold = 500;
+      game.openCharacterCreator(game.player.customAvatarConfig, { initialCategory: 'top' });
+      const initialTops = [...document.querySelectorAll('#cc-tab-content [data-top]')].map(b => Number(b.dataset.top));
+      game.characterCreator.close();
+      game.cromosShop.open('outfits');
+      document.querySelector('[data-outfit-filter="glasses"]').click();
+      const hatPreview = document.querySelector('[data-arcos-preview-id="arcos_hat_1"] svg');
+      const hasHatPreview = Boolean(hatPreview && Number(hatPreview.getAttribute('viewBox').split(' ')[2]) > 0);
+      document.querySelector('[data-buy-id="arcos_hat_1"]').click();
+      const paid = game.blocklySystem.playerGold < 500;
+      document.querySelector('[data-buy-id="arcos_hat_1"]').click();
+      const hats = [...document.querySelectorAll('#cc-tab-content [data-hat]')].map(b => Number(b.dataset.hat));
+      game.characterCreator.close();
+      const pierAbsent = !hasLuaPier(game.tileMap);
+      game.liveLuaExecutor.executeForLesson('barnabe_03_bridge_h', { tileMap: game.tileMap, player: game.player });
+      const pierBuilt = hasLuaPier(game.tileMap);
+      for (const id of ['bambu_01_chair', 'bambu_02_table', 'casco_01_incubator', 'flora_01_energy_berry', 'cromos_01_dirt_track', 'barnabe_03_bridge_h']) game.blocklySystem.completedLessons.add(id);
+      game.spawnPlayerAtLuaDock();
+      const npc = [...game.npcManager.entities.values()].filter(n => n.id === 'npc_alligator_ferryman').sort((a,b) => Math.hypot(a.x-game.player.x,a.y-game.player.y)-Math.hypot(b.x-game.player.x,b.y-game.player.y))[0];
+      game.openFerryPortMenu({ ...npc, worldX: npc.x, worldY: npc.y, entityRef: npc });
+      document.querySelector('[data-port-id="ilha_glacial"]').click();
+      return { initialTops, hasHatPreview, paid, hats, pierAbsent, pierBuilt };
+    });
+    expect(setup).toEqual({ initialTops: [1], hasHatPreview: true, paid: true, hats: [0, 1], pierAbsent: true, pierBuilt: true });
+    await page.waitForFunction(() => window.app.tileMap.whaleDock?.dest.id === 'ilha_glacial');
+    const voyage = await page.evaluate(async () => {
+      const game = window.app;
+      const { isFerryWater } = await import('/src/engine/WhaleDock.js');
+      const dock = game.tileMap.whaleDock;
+      const instruction = game.dialogueSystem.dialoguePages.join(' ');
+      const speaker = game.dialogueSystem.speakerMeta.name;
+      game.dialogueSystem.closeNPCDialogue();
+      game.player.x = dock.entryX - 32;
+      game.player.y = dock.entryY - 56;
+      game.player.direction = dock.direction;
+      game.player.isMoving = true;
+      const beforeFare = game.blocklySystem.playerGold;
+      game.updateWhaleBoarding(1);
+      const boarded = Boolean(game.ferryVoyage?.boarding);
+      if (!boarded) return { instruction, speaker, boarded };
+      game.startFerryVoyage(dock.dest, dock);
+      let onlyWater = true;
+      while (game.ferryVoyage) {
+        const active = game.ferryVoyage;
+        game.updateFerryVoyage(0.04);
+        if (game.ferryVoyage) onlyWater &&= isFerryWater(game.tileMap, active.x, active.y, [dock, dock.arrival], 3.3 * game.tileMap.tileSize);
+      }
+      return { instruction, speaker, boarded, onlyWater, fare: beforeFare - game.blocklySystem.playerGold, arrived: [game.player.x, game.player.y] };
+    });
+    expect(voyage.speaker).toContain('Barnabé');
+    expect(voyage.instruction).toContain('boca do Baleio');
+    expect(voyage.instruction).toContain('mais seguro');
+    expect(voyage.boarded).toBe(true);
+    expect(voyage.onlyWater).toBe(true);
+    expect(voyage.fare).toBe(30);
+    expect(voyage.arrived).toEqual([32 * 64, 53 * 64]);
+  });
+
   test('/play aceita inputs de teclado e ativa proteção contextmenu no canvas sem erros', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

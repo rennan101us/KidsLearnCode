@@ -135,7 +135,7 @@ export const VILLAGE_NPCS = [
   {
     id: "npc_alligator_ferryman",
     name: "Barnabé, o Barqueiro",
-    role: "Cercados, Portões & Pontes de Travessia",
+    role: "Cercados, Portões & Cais de Madeira",
     category: "structures",
     avatarConfig: MASTER_NPC_CONFIGS.npc_alligator_ferryman,
     questIds: [
@@ -145,7 +145,7 @@ export const VILLAGE_NPCS = [
       'barnabe_04_bridge_v'
     ],
     greeting: "Ora, chegou em boa hora. Sou Barnabé. Se o assunto for rio, ponte ou travessia, é comigo mesmo.",
-    masterDialogue: "Serviço limpo e firme, do jeito que eu gosto. Nossos caminhos e pontes agora aguentam qualquer maré."
+    masterDialogue: "Serviço limpo e firme, do jeito que eu gosto. Nosso cais e nossas pontes agora aguentam qualquer maré."
   },
   {
     id: "npc_penguin_angler",

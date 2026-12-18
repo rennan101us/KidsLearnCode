@@ -1,7 +1,8 @@
+import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
 import { KrekaWorldBattle } from './engine/KrekaWorldBattle.js';
-import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame } from './engine/WhaleDock.js';
+import { nearestDock, atBoardingEdge, DOCK_SHEETS, drawDockFrame, findFerryRoute, sampleFerryRoute, buildLuaPier, LUA_PIER_LESSON_ID, LUA_PIER_WORLD_VERSION } from './engine/WhaleDock.js';
 import { initErrorMonitor } from './engine/ErrorMonitor.js';
 initErrorMonitor();
 
@@ -3239,7 +3240,8 @@ class RPGApplication {
           heroId: this.player.heroId || 'char_wolf_hunter_m',
           onboardingCompleted: this.player.onboardingCompleted ?? true,
           tutorialCompleted: this.player.tutorialCompleted ?? true,
-          clothingState: this.player.clothingState || 'intact'
+          clothingState: this.player.clothingState || 'intact',
+          wardrobeVersion: WARDROBE_VERSION
         },
         inventory: {
           items: this.inventorySystem.getItems(),
@@ -3883,15 +3885,22 @@ class RPGApplication {
           this.featureUnlockManager.applyToHUD(this.mode);
         }
 
-        if (this.cromosShop) {
-          if (Array.isArray(data.ownedOutfits)) {
-            this.cromosShop.importState(data.ownedOutfits);
-          }
-          this.cromosShop.ensureEquippedClothesOwned(this.player?.customAvatarConfig);
-        }
         if (data.storyProgress && this.storyManager) {
           this.storyManager.importState(data.storyProgress);
           this.astraAwakening?.syncAltarStateWithStory?.();
+        }
+        if (this.cromosShop) {
+          this.cromosShop.importState(data.ownedOutfits, data.player?.wardrobeVersion);
+          this.cromosShop.restrictEquippedClothes(this.player?.customAvatarConfig);
+        }
+        // Restaura o cais de quem já concluiu a antiga lição ou já estava viajando antes da atualização.
+        const completed = this.blocklySystem?.completedLessons;
+        if (localVersion > 0 && localVersion < LUA_PIER_WORLD_VERSION && this.player?.onboardingCompleted &&
+            this.tutorialManager?.getPlayerIsland(this.player) !== 'ilha_lua') {
+          completed?.add(LUA_PIER_LESSON_ID);
+        }
+        if (completed?.has(LUA_PIER_LESSON_ID) || this.storyManager?.isAct1Ready(this.blocklySystem, this.dragonManager)?.ready) {
+          buildLuaPier(this.tileMap);
         }
         // Migração automática do Mapa da Ilha para saves anteriores que já despertaram Sylva ou têm dragões
         if (
@@ -9349,7 +9358,7 @@ class RPGApplication {
         return {
           badge: 'Ato 1 — Preparo da Expedição',
           title: 'Inaugurar a Loja com Cromos',
-          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha e liberar a travessia com o Baleio rumo à Ilha Glacial!',
+          description: 'Converse com Cromos, o Tecelão de Cores, para inaugurar o Empório da Ilha antes de preparar a travessia com o Baleio!',
           hint: 'Siga a seta guia até Cromos na Ilha Lua.',
           progress: inserted,
           targetType: 'npc',
@@ -9357,6 +9366,15 @@ class RPGApplication {
           targetName: 'Cromos',
           targetIsland: 'ilha_lua',
           stampImg: 'assets/characters/stamps/npc_chameleon_magician.svg'
+        };
+      }
+      if (!completed.has(LUA_PIER_LESSON_ID)) {
+        return {
+          badge: 'Ato 1 — Preparo da Expedição', title: 'Construir o Cais com Barnabé',
+          description: 'Complete as lições de Barnabé até construir o cais de madeira da Ilha Lua e liberar a travessia com o Baleio.',
+          hint: 'Siga a seta guia até Barnabé no cais.', progress: inserted,
+          targetType: 'npc', targetId: 'npc_alligator_ferryman', targetName: 'Barnabé', targetIsland: 'ilha_lua',
+          stampImg: 'assets/characters/stamps/npc_alligator_ferryman.svg'
         };
       }
     }
@@ -10350,7 +10368,7 @@ class RPGApplication {
     document.body.appendChild(overlay);
   }
 
-  openFerryPortMenu() {
+  openFerryPortMenu(npcData = null) {
     if (this.ferryVoyage?.active || typeof document === 'undefined') return;
     this.tileMap.whaleDock = null;
     if (!document.getElementById('ferry-port-modal-styles')) {
@@ -10536,21 +10554,36 @@ class RPGApplication {
         setTimeout(() => {
           btn.classList.remove('is-pressed');
           modal.style.display = 'none';
-          this.prepareWhaleBoarding({ tx, ty, name, fare });
+          this.prepareWhaleBoarding({ id: btn.dataset.portId, tx, ty, name, fare }, npcData);
         }, 110);
       });
     });
   }
 
-  prepareWhaleBoarding(dest) {
+  prepareWhaleBoarding(dest, npcData = null) {
     if (!dest || !this.tileMap || !this.player || this.ferryVoyage?.active) return;
     const dock = nearestDock(this.tileMap, this.player);
     if (!dock) {
-      this.showToast('Aproxime-se do cais para embarcar.');
+      this.showToast('Construa o cais com Barnabé ou aproxime-se de um cais pronto para embarcar.');
       return;
     }
-    this.tileMap.whaleDock = { ...dock, dest, opening: 0 };
-    this.showToast('Caminhe até a boca do Baleio no fim do cais para embarcar.', 4500);
+    const ts = this.tileMap.tileSize;
+    const arrival = nearestDock(this.tileMap, { x: dest.tx * ts, y: dest.ty * ts }, dest.id !== 'ilha_lua');
+    const route = findFerryRoute(this.tileMap, dock, arrival);
+    if (!route) {
+      this.showToast('O trajeto marítimo está bloqueado. Escolha outra rota ou tente novamente depois.', 4500);
+      return;
+    }
+    this.tileMap.whaleDock = { ...dock, dest, arrival, route, opening: 0 };
+    const barnabe = npcData || this.findNearbyNPC(this.player.x, this.player.y, ts * 5);
+    const anchor = barnabe?.id === 'npc_alligator_ferryman' ? barnabe : null;
+    const instruction = 'Entre na boca do Baleio, lá no fim do cais. Viajar na boca dele é o jeito mais seguro de atravessar os mares atualmente!';
+    if (anchor) {
+      const speaker = { name: 'Barnabé, o Barqueiro', portraitUrl: this.dialogueSystem.speakerMeta?.portraitUrl || '', pitch: 500 };
+      this.dialogueSystem.startNPCDialogue(speaker, [instruction], [], null, anchor);
+    } else {
+      this.showToast(`Barnabé: ${instruction}`, 6000);
+    }
   }
 
   updateWhaleBoarding(dt) {
@@ -10567,6 +10600,14 @@ class RPGApplication {
         this.indoorSceneManager?.isTransitioning() || player.isDialogueActive) return;
 
     const { dest } = dock;
+    // Confirma a rota antes de cobrar a passagem, caso o cenário tenha mudado durante o embarque.
+    const route = findFerryRoute(this.tileMap, dock, dock.arrival);
+    if (!route) {
+      this.tileMap.whaleDock = null;
+      this.showToast('O trajeto marítimo está bloqueado.', 4500);
+      return;
+    }
+    dock.route = route;
     if (dest.fare > (this.blocklySystem?.playerGold || 0)) {
       this.tileMap.whaleDock = null;
       this.showToast('Moedas insuficientes para a passagem.');
@@ -10590,32 +10631,14 @@ class RPGApplication {
   }
 
   startFerryVoyage(dest, dock) {
-    const ts = this.tileMap.tileSize;
     const startX = dock.cx;
     const startY = dock.cy;
-    dock.arrival = nearestDock(this.tileMap, { x: dest.tx * ts, y: dest.ty * ts });
-    const endX = dock.arrival?.cx ?? dest.tx * ts + 32;
-    const endY = dock.arrival?.cy ?? dest.ty * ts + 32;
     dock.departed = true;
     this.player.isMoving = false;
-
-    // Curva oceânica suave evitando atravessar o miolo das ilhas
-    const midX = (startX + endX) * 0.5;
-    let midY = (startY + endY) * 0.5;
-    // Se a rota passa horizontalmente por cima da Ilha Lua (x entre 0 e 70, y entre -25 e 20), contorna pelo canal sul (y = 32 * ts)!
-    if (midX > 0 && midX < 70 * ts && midY > -22 * ts && midY < 24 * ts) {
-      midY = 34 * ts;
-    }
-
     this.ferryVoyage = {
       active: true,
       dest,
-      startX,
-      startY,
-      ctrlX: midX,
-      ctrlY: midY,
-      endX,
-      endY,
+      route: dock.route,
       x: startX,
       y: startY,
       prevX: startX,
@@ -10656,12 +10679,11 @@ class RPGApplication {
     const rawT = Math.min(1, v.elapsed / v.duration);
     // Ease-in-out cúbico suave (zarpa acelerando e atraca desacelerando!)
     const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-    const omt = 1 - t;
-
     v.prevX = v.x;
     v.prevY = v.y;
-    v.x = omt * omt * v.startX + 2 * omt * t * v.ctrlX + t * t * v.endX;
-    v.y = omt * omt * v.startY + 2 * omt * t * v.ctrlY + t * t * v.endY;
+    const position = sampleFerryRoute(v.route, t);
+    v.x = position.x;
+    v.y = position.y;
 
     const dx = v.x - v.prevX;
     const dy = v.y - v.prevY;
@@ -10891,7 +10913,7 @@ class RPGApplication {
         },
         onOpenFerry: () => {
           if (this.openFerryPortMenu) {
-            this.openFerryPortMenu();
+            this.openFerryPortMenu(npc);
           }
         },
         onOpenShop: () => {
@@ -12870,6 +12892,7 @@ class RPGApplication {
       const cleanName = (config.name && config.name.trim()) ? config.name.trim() : (this.isParentVisitorMode ? 'Responsável' : 'Aventureiro');
       config.name = cleanName;
 
+      if (!this.isParentVisitorMode) this.cromosShop?.restrictEquippedClothes(config);
       this.player.setCustomAvatar(config);
       if (this.isParentVisitorMode) {
         try {
@@ -13077,7 +13100,7 @@ class RPGApplication {
       if (!this.characterCreator) return;
       this.rewardBubbleSystem?.flushAndStop();
       const initial = config || this.player.customAvatarConfig || DEFAULT_AVATAR_CONFIG;
-      this.characterCreator.open(initial, options);
+      this.characterCreator.open(initial, { storyHero: this.storyManager?.storyHero, ...options });
     };
 
     this.showOnboardingBlackout = () => {
@@ -15194,6 +15217,7 @@ class RPGApplication {
 
           const liveRes = this.liveLuaExecutor?.executeForLesson(completedLessonId, {
             tileMap: this.tileMap,
+            overworldJSON: this.indoorSceneManager?.isIndoor ? this.indoorSceneManager.savedOverworldJSON : null,
             player: this.player,
             soundFX,
             onStep: () => this.player.spawnCraftPoof?.(),

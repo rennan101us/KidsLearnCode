@@ -18,7 +18,8 @@ export const ACT1_CORE_LESSONS = [
   'bambu_02_table',
   'casco_01_incubator',
   'flora_01_energy_berry',
-  'cromos_01_dirt_track'
+  'cromos_01_dirt_track',
+  'barnabe_03_bridge_h'
 ];
 
 export const ISLAND_MASTERS = {
@@ -134,8 +135,7 @@ export const HERO_SIDE_QUESTS = [
     title: 'Lenda de Takuna',
     objectiveText: 'Restaure pelo menos 2 Cristais de Código do arquipélago.',
     checkComplete: ({ storyManager }) => (storyManager?.collectedCrystals?.size || 0) >= 2,
-    rewardGold: 200,
-    rewardOutfitId: 'top_climate_lunar'
+    rewardGold: 200
   }
 ];
 
@@ -453,15 +453,12 @@ export class StoryProgressionManager {
         category: 'misc'
       });
     }
-    if (ctx.cromosShop && quest.rewardOutfitId) {
-      ctx.cromosShop.ownedOutfits.add(quest.rewardOutfitId);
-    }
     return {
       found: true,
       completed: true,
       alreadyClaimed: false,
       quest,
-      message: `Missão "${quest.title}" concluída! Recompensa: +${quest.rewardGold} Moedas${quest.rewardItem ? ` e ${quest.rewardItem.name}` : ''}${quest.rewardOutfitId ? ' e Manto Lunar de Astra!' : '!'}`
+      message: `Missão "${quest.title}" concluída! Recompensa: +${quest.rewardGold} Moedas${quest.rewardItem ? ` e ${quest.rewardItem.name}` : ''}!`
     };
   }
 

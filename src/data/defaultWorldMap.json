@@ -1,6 +1,6 @@
 {
   "version": "3.4",
-  "worldVersion": 104,
+  "worldVersion": 105,
   "tileSize": 64,
   "spawnPoint": {
     "x": 1792,
@@ -663902,41 +663902,6 @@
         "collider": {
           "enabled": false
         }
-      },
-      "29,-1": {
-        "tileId": "struct_wooden_pier",
-        "isRoot": true,
-        "rootX": 29,
-        "rootY": -1,
-        "rotation": 0,
-        "flipX": false,
-        "collider": {
-          "enabled": false
-        }
-      },
-      "30,-1": {
-        "tileId": "struct_wooden_pier",
-        "isRoot": false,
-        "rootX": 29,
-        "rootY": -1,
-        "rotation": 0,
-        "flipX": false
-      },
-      "29,0": {
-        "tileId": "struct_wooden_pier",
-        "isRoot": false,
-        "rootX": 29,
-        "rootY": -1,
-        "rotation": 0,
-        "flipX": false
-      },
-      "30,0": {
-        "tileId": "struct_wooden_pier",
-        "isRoot": false,
-        "rootX": 29,
-        "rootY": -1,
-        "rotation": 0,
-        "flipX": false
       },
       "27,-26": {
         "tileId": "mushroom-2",

@@ -373,23 +373,23 @@ export const LUA_LESSONS = [
   {
     id: 'barnabe_03_bridge_h',
     npcId: 'npc_alligator_ferryman',
-    title: 'Barnabé 3: Ponte de Madeira (Horizontal)',
+    title: 'Barnabé 3: Cais de Madeira',
     concept: 'Função (function / end)',
     mentor: 'Barnabé, o Barqueiro',
     mentorRole: 'Mestre dos Canais',
-    unlockedAssetId: 'struct_bridge_wood_horiz',
-    unlockedAssetName: 'Ponte de Madeira (Horizontal)',
+    unlockedAssetId: 'struct_wooden_pier',
+    unlockedAssetName: 'Cais de Madeira',
     unlockedCategory: 'structures',
-    description: "Passo 1: Encaixe o bloco `function construir_ponte_h(vao)`.\nPasso 2: Encaixe `estender_vigas_h(\"struct_bridge_wood_horiz\", vao)` dentro da `function`.\nPasso 3: Encaixe abaixo a chamada `construir_ponte_h(2)` para construir a Ponte Horizontal!",
+    description: "Passo 1: Encaixe o bloco `function construir_cais(largura)`.\nPasso 2: Encaixe `montar_cais(\"struct_wooden_pier\", largura)` dentro da `function`.\nPasso 3: Encaixe abaixo a chamada `construir_cais(2)` para construir o cais da Ilha Lua!",
     starterBlocks: [
-      { type: 'def_func', name: 'construir_ponte_h', param: 'vao' },
-      { type: 'call_func', name: 'construir_ponte_h', param: '2' }
+      { type: 'def_func', name: 'construir_cais', param: 'largura' },
+      { type: 'call_func', name: 'construir_cais', param: '2' }
     ],
-    starterLua: '-- Barnabé 3: Conecte margens horizontais\nfunction construir_ponte_h(vao)\n  estender_vigas_h("struct_bridge_wood_horiz", vao)\nend\n\nconstruir_ponte_h(2)',
-    expectedOutput: ['ponte_h_construida:struct_bridge_wood_horiz:2'],
+    starterLua: '-- Barnabé 3: Construa o cais de embarque do Baleio\nfunction construir_cais(largura)\n  montar_cais("struct_wooden_pier", largura)\nend\n\nconstruir_cais(2)',
+    expectedOutput: ['cais_construido:struct_wooden_pier:2'],
     rewardXP: 220,
     rewardGold: 110,
-    rewardDesc: '+220 XP, +110 Moedas e Estrutura: Ponte de Madeira (Horizontal)'
+    rewardDesc: '+220 XP, +110 Moedas e Estrutura: Cais de Madeira'
   },
   {
     id: 'barnabe_04_bridge_v',
@@ -1283,7 +1283,7 @@ export class BlocklyLuaSystem {
       fincar_cerca: (item, x) => logs.push(`cerca_fincada:${item}:${x}`),
       montar_portao: (item) => logs.push(`portao_montado:${item}`),
       ajustar_dobradica: () => logs.push('dobradica_ajustada'),
-      estender_vigas_h: (item, vao) => logs.push(`ponte_h_construida:${item}:${vao}`),
+      montar_cais: (item, largura) => logs.push(`cais_construido:${item}:${largura}`),
       montar_ponte_v: (item, vao) => logs.push(`ponte_v_construida:${item}:${vao}`),
 
       congelar_piso: (item, mat) => logs.push(`piso_congelado:${item}:${mat}`),

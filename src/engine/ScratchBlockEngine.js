@@ -107,6 +107,7 @@ export const PT_BR_DICTIONARY = {
   struct_fence_wood_segment: { name: 'Cerca de Madeira Rústica', desc: 'Módulo de cerca para delimitar áreas e proteger jardins.' },
   struct_fence_wood_gate: { name: 'Portão de Cerca de Madeira', desc: 'Portão articulado com trinco de segurança.' },
   struct_bridge_wood_horiz: { name: 'Ponte de Madeira (Horizontal)', desc: 'Ponte resistente para atravessar rios leste-oeste.' },
+  struct_wooden_pier: { name: 'Cais de Madeira', desc: 'Cais resistente para embarcar no Baleio.' },
   struct_bridge_wood_vert: { name: 'Ponte de Madeira (Vertical)', desc: 'Ponte resistente para travessias norte-sul.' },
   struct_lantern_post: { name: 'Poste de Iluminação Medieval', desc: 'Poste com lanterna a óleo para iluminar caminhos noturnos.' },
   struct_water_well: { name: 'Poço de Pedra da Vila', desc: 'Reservatório comunitário de água potável límpida.' },

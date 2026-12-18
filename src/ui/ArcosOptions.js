@@ -142,6 +142,12 @@ export function renderArcosOptions(creator, container) {
   const panel = document.createElement('div');
   panel.className = 'cc-options-stack';
   container.append(panel);
+  if (['top', 'bottom', 'shoes', 'glasses'].includes(creator.currentCategory) && !creator.npcEditMode) {
+    const hint = document.createElement('div');
+    hint.className = 'cc-section-title';
+    hint.textContent = 'Mais modelos no Empório do Cromos';
+    panel.append(hint);
+  }
 
   function optionGroup(build) {
     const groupEl = document.createElement('div');
@@ -159,8 +165,8 @@ export function renderArcosOptions(creator, container) {
     const grid = document.createElement('div');
     grid.className = 'cc-items-grid';
     parent.append(heading, grid);
-
     names.forEach((name, i) => {
+      if (!creator.isArcosOptionAvailable(key, i)) return;
       const option = { ...look, [key]: i };
       if (key === 'top') { delete option.topHex; delete option.trimHex; }
       if (key === 'eyes' || key === 'nose') option.glasses = 0;

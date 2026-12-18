@@ -1,3 +1,4 @@
+import { isWardrobeOptionAvailable, restrictWardrobe, randomOwnedLook, starterOutfitIds } from '../engine/animation/ArcosWardrobe.js';
 import { renderArcosOptions } from './ArcosOptions.js';
 import { defaultAdventurerLook, playerLook, randomLook, resetArcosPreview } from '../engine/animation/ArcosPlayer.js';
 /**
@@ -72,7 +73,7 @@ export class CharacterCreator {
   }
 
   getOwnedClothesSet() {
-    const owned = new Set([...STARTER_TOP_IDS, ...STARTER_BOTTOM_IDS]);
+    const owned = new Set([...STARTER_TOP_IDS, ...STARTER_BOTTOM_IDS, ...starterOutfitIds(this.storyHero)]);
     const extra = this.ownedClothesOverride || (this.getOwnedClothesCallback ? this.getOwnedClothesCallback() : null);
     if (extra) {
       for (const id of extra) {
@@ -88,6 +89,10 @@ export class CharacterCreator {
       owned.add(this.currentConfig.bottomStyle);
     }
     return owned;
+  }
+
+  isArcosOptionAvailable(key, index) {
+    return this.npcEditMode || isWardrobeOptionAvailable(key, index, this.getOwnedClothesSet());
   }
 
   getAvailableTops() {
@@ -125,12 +130,14 @@ export class CharacterCreator {
     this.arcosDraft = null;
     resetArcosPreview();
     this.currentConfig.arcos = playerLook(initialConfig?.arcos ?? defaultAdventurerLook);
-    this.arcosOriginal = { ...this.currentConfig.arcos };
     this.isOnboarding = Boolean(options.isOnboarding);
     this.npcEditMode = options.npcEditMode || null;
     this.saveOverrideCallback = typeof options.onSave === 'function' ? options.onSave : null;
     this.closeOverrideCallback = typeof options.onClose === 'function' ? options.onClose : null;
     this.ownedClothesOverride = options.ownedClothes || null;
+    this.storyHero = options.storyHero;
+    if (!this.npcEditMode) this.currentConfig.arcos = restrictWardrobe(this.currentConfig.arcos, this.getOwnedClothesSet(), this.storyHero);
+    this.arcosOriginal = { ...this.currentConfig.arcos };
     if (options.initialCategory) {
       this.currentCategory = options.initialCategory === 'skin' ? 'head' : options.initialCategory;
     } else if (this.currentCategory === 'skin') {
@@ -349,7 +356,7 @@ export class CharacterCreator {
       const nameInput = overlay.querySelector('#cc-name-input');
       const currentName = nameInput ? nameInput.value : this.currentConfig.name;
       if (this.currentConfig.arcos) {
-        this.currentConfig.arcos = playerLook(randomLook());
+        this.currentConfig.arcos = this.npcEditMode ? playerLook(randomLook()) : randomOwnedLook(randomLook(), this.getOwnedClothesSet(), this.storyHero);
         this.renderCategoryContent();
         return;
       }
@@ -382,7 +389,9 @@ export class CharacterCreator {
       const finalName = this.npcEditMode
         ? this.npcEditMode.name
         : (nameInput ? nameInput.value.trim() : this.currentConfig.name);
-      if (this.currentConfig.arcos) this.currentConfig.arcos = playerLook(this.currentConfig.arcos);
+      if (this.currentConfig.arcos) this.currentConfig.arcos = this.npcEditMode
+        ? playerLook(this.currentConfig.arcos)
+        : restrictWardrobe(this.currentConfig.arcos, this.getOwnedClothesSet(), this.storyHero);
       this.currentConfig.visualStyle = this.currentConfig.arcos ? 'arcos' : 'classic';
       this.currentConfig.name = finalName || 'Aventureiro';
       const wasOnboarding = this.isOnboarding;

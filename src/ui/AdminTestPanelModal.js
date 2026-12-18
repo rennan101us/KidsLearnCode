@@ -1,3 +1,4 @@
+import { buildLuaPier } from '../engine/WhaleDock.js';
 import { CODE_CRYSTALS } from '../engine/StoryProgressionManager.js';
 import { DRAGON_CATALOG } from '../engine/DragonManager.js';
 import { LUA_LESSONS } from '../engine/BlocklyLuaSystem.js';
@@ -20,7 +21,7 @@ const CHAPTER_PRESETS = [
   {
     id: 'ch1_act1_done',
     label: 'Capítulo 1 — Ato 1 Concluído (Ilha Glacial liberada)',
-    desc: 'Conclui Bambu 1–2, Mestre Casco (Sylva), Flora 1, Cromos 1, entrega a Bússola do Barnabé e libera a Ilha Glacial.'
+    desc: 'Conclui Bambu 1–2, Mestre Casco (Sylva), Flora 1, Cromos 1, constrói o cais com Barnabé, entrega a Bússola do Barnabé e libera a Ilha Glacial.'
   },
   {
     id: 'ch2_glacial_done',
@@ -144,9 +145,10 @@ export class AdminTestPanelModal {
       sm.markStoryBeatSeen('beat_sylva_awakened');
       sm.markStoryBeatSeen('beat_act1_ready');
       if (lessons) {
-        ['bambu_01_chair', 'bambu_02_table', 'casco_01_incubator', 'flora_01_energy_berry', 'cromos_01_dirt_track']
+        ['bambu_01_chair', 'bambu_02_table', 'casco_01_incubator', 'flora_01_energy_berry', 'cromos_01_dirt_track', 'barnabe_01_fence', 'barnabe_02_gate', 'barnabe_03_bridge_h']
           .forEach(id => lessons.add(id));
       }
+      buildLuaPier(this.game.tileMap, this.game.indoorSceneManager?.isIndoor ? this.game.indoorSceneManager.savedOverworldJSON : null);
       this.ensureDragonOwned('dragon_land_leaf');
     }
     if (idx >= 2) {

@@ -205,3 +205,40 @@ test('Arcos avança o pé suspenso e recua o pé de apoio ao andar de perfil', (
     }
   }
 })
+
+import { playerFields } from '../src/engine/animation/ArcosPlayer.js'
+import { ARCOS_CLOTHING_FIELDS, isWardrobeOptionAvailable, restrictWardrobe, starterWardrobe, randomOwnedLook, WARDROBE_VERSION } from '../src/engine/animation/ArcosWardrobe.js'
+import { CromosShopModal, SHOP_CATALOG } from '../src/ui/CromosShopModal.js'
+
+test('Cromos vende todos os modelos atuais e o jogador só usa as peças iniciais ou compradas', () => {
+  const game = { storyManager: { storyHero: 'misty' }, blocklySystem: { playerGold: 500, playerXP: 0, completedLessons: new Set() } }
+  const shop = new CromosShopModal(game)
+  assert.equal(shop.getOwnedClothes().size, 4)
+  for (const key of ARCOS_CLOTHING_FIELDS) {
+    for (let i = 0; i < playerFields[key].length - 1; i++) {
+      if (i === 0 && !['top', 'trousers', 'laces'].includes(key)) continue
+      assert.ok(SHOP_CATALOG.outfits.some(item => item.id === `arcos_${key}_${i}`))
+    }
+  }
+  const restricted = restrictWardrobe({ top: 20, trousers: 4, laces: 6, hat: 2, glasses: 4 }, shop.getOwnedClothes(), 'misty')
+  assert.equal(restricted.top, starterWardrobe('misty').top)
+  assert.equal(restricted.trousers, 0)
+  assert.equal(restricted.laces, 0)
+  assert.equal(restricted.hat, 0)
+  assert.equal(restricted.glasses, 1)
+  const purchased = shop.buyOrEquipOutfit('arcos_hat_1')
+  assert.equal(purchased.success, true)
+  assert.equal(game.blocklySystem.playerGold, 500 - purchased.price)
+  assert.equal(isWardrobeOptionAvailable('hat', 1, shop.getOwnedClothes()), true)
+  for (let i = 0; i < 30; i++) {
+    const look = randomOwnedLook(randomLook(), shop.getOwnedClothes(), 'misty')
+    for (const key of ARCOS_CLOTHING_FIELDS) assert.equal(isWardrobeOptionAvailable(key, look[key], shop.getOwnedClothes()), true)
+  }
+  const saved = shop.exportState()
+  const restored = new CromosShopModal(game)
+  restored.importState(saved, WARDROBE_VERSION)
+  assert.ok(restored.getOwnedClothes().has('arcos_hat_1'))
+  restored.importState(['arcos_top_0', 'arcos_top_39', 'arcos_laces_1', 'arcos_top_5'], 1)
+  assert.equal(restored.getOwnedClothes().has('arcos_top_39'), false)
+  assert.equal(restored.getOwnedClothes().has('arcos_top_5'), true)
+})

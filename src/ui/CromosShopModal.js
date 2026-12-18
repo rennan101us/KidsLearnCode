@@ -7,10 +7,8 @@
  * - Inclui proteção anti-softlock caso o jogador fique sem roupa e sem moedas.
  */
 
-import {
-  STARTER_CLOTHING_IDS,
-  normalizeTopId
-} from './CharacterCreatorAssets.js';
+import { normalizeTopId } from './CharacterCreatorAssets.js';
+import { ARCOS_CLOTHING_FIELDS, starterOutfitIds, starterWardrobe, restrictWardrobe, WARDROBE_VERSION } from '../engine/animation/ArcosWardrobe.js';
 import {
   playerFields,
   playerLook,
@@ -18,19 +16,6 @@ import {
 } from '../engine/animation/ArcosPlayer.js';
 import { showOptionIcon } from './ArcosOptions.js';
 import { getCoinIconHtml } from './CoinIcon.js';
-
-const ARCOS_STARTER_TOP_INDICES = new Set([0, 39]);
-const ARCOS_STARTER_TROUSERS_INDICES = new Set([0]);
-const ARCOS_STARTER_LACES_INDICES = new Set([0, 1]);
-
-const ARCOS_STARTER_OUTFIT_IDS = [
-  ...STARTER_CLOTHING_IDS,
-  'arcos_top_0',
-  'arcos_top_39',
-  'arcos_trousers_0',
-  'arcos_laces_0',
-  'arcos_laces_1'
-];
 
 function getArcosTopTier(index) {
   if (index <= 7) return { price: 35, minLevel: 1, minMissions: 0 };
@@ -52,53 +37,18 @@ function getArcosLacesTier(index) {
   return { price: 70, minLevel: 4, minMissions: 6 };
 }
 
-const SHOP_CLOTHING_ITEMS = [
-  ...playerFields.top.slice(1).map((name, index) => {
-    if (ARCOS_STARTER_TOP_INDICES.has(index)) return null;
-    const tier = getArcosTopTier(index);
-    return {
-      id: `arcos_top_${index}`,
-      name,
-      price: tier.price,
-      clothingSlot: 'top',
-      arcosKey: 'top',
-      arcosIndex: index,
-      minLevel: tier.minLevel,
-      minMissions: tier.minMissions,
-      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
-    };
-  }).filter(Boolean),
-  ...playerFields.trousers.slice(1).map((name, index) => {
-    if (ARCOS_STARTER_TROUSERS_INDICES.has(index)) return null;
-    const tier = getArcosTrousersTier(index);
-    return {
-      id: `arcos_trousers_${index}`,
-      name,
-      price: tier.price,
-      clothingSlot: 'bottom',
-      arcosKey: 'trousers',
-      arcosIndex: index,
-      minLevel: tier.minLevel,
-      minMissions: tier.minMissions,
-      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
-    };
-  }).filter(Boolean),
-  ...playerFields.laces.slice(1).map((name, index) => {
-    if (ARCOS_STARTER_LACES_INDICES.has(index)) return null;
-    const tier = getArcosLacesTier(index);
-    return {
-      id: `arcos_laces_${index}`,
-      name,
-      price: tier.price,
-      clothingSlot: 'shoes',
-      arcosKey: 'laces',
-      arcosIndex: index,
-      minLevel: tier.minLevel,
-      minMissions: tier.minMissions,
-      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.`
-    };
-  }).filter(Boolean)
-];
+const SHOP_CLOTHING_ITEMS = ARCOS_CLOTHING_FIELDS.flatMap(key => {
+  const clothingSlot = key === 'top' ? 'top' : key === 'trousers' ? 'bottom' : key === 'laces' ? 'shoes' : 'glasses';
+  return playerFields[key].slice(1).flatMap((name, index) => {
+    if (clothingSlot === 'glasses' && index === 0) return [];
+    const tier = key === 'top' ? getArcosTopTier(index)
+      : key === 'trousers' ? getArcosTrousersTier(index)
+        : key === 'laces' ? getArcosLacesTier(index)
+          : { price: 35 + index * 5, minLevel: 1, minMissions: 0 };
+    return [{ id: `arcos_${key}_${index}`, name, clothingSlot, arcosKey: key, arcosIndex: index, ...tier,
+      desc: `${name} do catálogo atual. Vai para Personalizar Personagem.` }];
+  });
+});
 
 export const SHOP_CATALOG = {
   outfits: SHOP_CLOTHING_ITEMS,
@@ -149,8 +99,8 @@ export class CromosShopModal {
   constructor(game) {
     this.game = game;
     this.activeTab = 'outfits';
-    this.outfitFilter = 'all'; // 'all' | 'top' | 'bottom' | 'shoes'
-    this.ownedOutfits = new Set(ARCOS_STARTER_OUTFIT_IDS);
+    this.outfitFilter = 'all'; // 'all' | 'top' | 'bottom' | 'shoes' | 'glasses'
+    this.ownedOutfits = new Set();
     this.modalEl = null;
   }
 
@@ -197,21 +147,9 @@ export class CromosShopModal {
     this.game.updateGlobalWalletPills?.();
   }
 
-  ensureEquippedClothesOwned(avatarConfig) {
-    if (!avatarConfig) return;
-    const state = this.game.player?.clothingState;
-    if (state === 'undressed' || state === 'torn') return;
-    if (avatarConfig.topStyle) {
-      this.ownedOutfits.add(normalizeTopId(avatarConfig.topStyle));
-    }
-    if (avatarConfig.bottomStyle) {
-      this.ownedOutfits.add(avatarConfig.bottomStyle);
-    }
-    if (avatarConfig.arcos) {
-      if (Number.isInteger(avatarConfig.arcos.top)) this.ownedOutfits.add(`arcos_top_${avatarConfig.arcos.top}`);
-      if (Number.isInteger(avatarConfig.arcos.trousers)) this.ownedOutfits.add(`arcos_trousers_${avatarConfig.arcos.trousers}`);
-      if (Number.isInteger(avatarConfig.arcos.laces)) this.ownedOutfits.add(`arcos_laces_${avatarConfig.arcos.laces}`);
-    }
+  restrictEquippedClothes(avatarConfig) {
+    if (!avatarConfig?.arcos) return;
+    avatarConfig.arcos = restrictWardrobe(avatarConfig.arcos, this.getOwnedClothes(), this.game.storyManager?.storyHero);
   }
 
   loseEquippedClothes(avatarConfig) {
@@ -237,8 +175,7 @@ export class CromosShopModal {
   }
 
   getOwnedClothes() {
-    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
-    return this.ownedOutfits;
+    return new Set([...starterOutfitIds(this.game.storyManager?.storyHero), ...this.ownedOutfits]);
   }
 
   restoreFreeEmergencyOutfit() {
@@ -249,8 +186,9 @@ export class CromosShopModal {
       this.game.player.customAvatarConfig.topStyle = 'top_tee';
       this.game.player.customAvatarConfig.bottomStyle = 'shorts_esporte';
       if (this.game.player.customAvatarConfig.arcos) {
-        this.game.player.customAvatarConfig.arcos.top = 0;
-        this.game.player.customAvatarConfig.arcos.trousers = 0;
+        const starter = starterWardrobe(this.game.storyManager?.storyHero);
+        this.game.player.customAvatarConfig.arcos.top = starter.top;
+        this.game.player.customAvatarConfig.arcos.trousers = starter.trousers;
       }
       this.game.player.setCustomAvatar?.(this.game.player.customAvatarConfig);
     }
@@ -271,16 +209,15 @@ export class CromosShopModal {
     const item = SHOP_CATALOG.outfits.find(o => o.id === outfitId);
     if (!item) return { success: false, reason: 'Roupa não encontrada.' };
 
-    const alreadyOwned = this.ownedOutfits.has(outfitId);
+    const alreadyOwned = this.getOwnedClothes().has(outfitId);
     if (alreadyOwned) {
       if (this.game.player && this.game.player.clothingState !== 'intact') {
         this.game.player.restoreClothing?.();
+        this.restrictEquippedClothes(this.game.player.customAvatarConfig);
         this.game.player.spawnCraftPoof?.();
         this.game.triggerAutoSave?.();
       }
-      const targetCategory = item.clothingSlot === 'shoes'
-        ? 'shoes'
-        : (item.clothingSlot === 'bottom' ? 'bottom' : 'top');
+      const targetCategory = item.clothingSlot;
       this.close();
       this.game.openCharacterCreator?.(this.game.player?.customAvatarConfig, {
         initialCategory: targetCategory
@@ -308,6 +245,7 @@ export class CromosShopModal {
 
     if (this.game.player && this.game.player.clothingState !== 'intact') {
       this.game.player.restoreClothing?.();
+      this.restrictEquippedClothes(this.game.player.customAvatarConfig);
       this.game.player.spawnCraftPoof?.();
     }
 
@@ -432,28 +370,26 @@ export class CromosShopModal {
   }
 
   exportState() {
-    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
     return Array.from(this.ownedOutfits);
   }
 
-  importState(list) {
-    if (Array.isArray(list)) {
-      this.ownedOutfits = new Set();
-      for (const id of list) {
-        if (!id) continue;
-        this.ownedOutfits.add(id);
-        this.ownedOutfits.add(normalizeTopId(id));
-      }
-    } else {
-      this.ownedOutfits = new Set(ARCOS_STARTER_OUTFIT_IDS);
+  importState(list, version) {
+    this.ownedOutfits = new Set();
+    if (!Array.isArray(list)) return;
+    // Estes modelos eram concedidos automaticamente a todas as contas na versão anterior.
+    const legacyFree = new Set(['arcos_top_0', 'arcos_top_39', 'arcos_trousers_0', 'arcos_laces_0', 'arcos_laces_1']);
+    for (const id of list) {
+      if (!id || (version !== WARDROBE_VERSION && legacyFree.has(id))) continue;
+      this.ownedOutfits.add(id);
+      this.ownedOutfits.add(normalizeTopId(id));
     }
-    this.ensureEquippedClothesOwned(this.game.player?.customAvatarConfig);
   }
 
   getArcosPreviewLook(item) {
     const base = this.game.player?.customAvatarConfig?.arcos || defaultAdventurerLook;
     return playerLook({
       ...base,
+      ...(item.arcosKey === 'top' ? { topHex: undefined, trimHex: undefined } : {}),
       [item.arcosKey]: item.arcosIndex
     });
   }
@@ -513,8 +449,8 @@ export class CromosShopModal {
     this.ensureDOM();
     if (!this.modalEl) return;
     this.activeTab = initialTab;
-    this.render();
     this.modalEl.style.display = 'flex';
+    this.render();
   }
 
   close() {
@@ -559,7 +495,8 @@ export class CromosShopModal {
         { id: 'all', label: `Todas (${SHOP_CATALOG.outfits.length})` },
         { id: 'top', label: `Camisas (${topsCount})` },
         { id: 'bottom', label: `Calças & Shorts (${bottomsCount})` },
-        { id: 'shoes', label: `Calçados (${shoesCount})` }
+        { id: 'shoes', label: `Calçados (${shoesCount})` },
+        { id: 'glasses', label: `Acessórios (${SHOP_CATALOG.outfits.filter(o => o.clothingSlot === 'glasses').length})` }
       ];
       subbarEl.style.display = 'flex';
       subbarEl.innerHTML = `
@@ -618,9 +555,10 @@ export class CromosShopModal {
     const filteredList = this.activeTab === 'outfits' && this.outfitFilter !== 'all'
       ? rawList.filter(item => item.clothingSlot === this.outfitFilter)
       : rawList;
+    const ownedClothes = this.getOwnedClothes();
     const list = [...filteredList].sort((a, b) => {
-      const aUnlocked = (this.activeTab === 'outfits' && this.ownedOutfits.has(a.id)) || this.getItemUnlockStatus(a).unlocked;
-      const bUnlocked = (this.activeTab === 'outfits' && this.ownedOutfits.has(b.id)) || this.getItemUnlockStatus(b).unlocked;
+      const aUnlocked = (this.activeTab === 'outfits' && ownedClothes.has(a.id)) || this.getItemUnlockStatus(a).unlocked;
+      const bUnlocked = (this.activeTab === 'outfits' && ownedClothes.has(b.id)) || this.getItemUnlockStatus(b).unlocked;
       return Number(bUnlocked) - Number(aUnlocked);
     });
 
@@ -647,7 +585,7 @@ export class CromosShopModal {
     gridEl.innerHTML = emergencyCard + list.map(item => {
       const isOutfit = this.activeTab === 'outfits';
       const price = isOutfit ? this.getEffectiveOutfitPrice(item) : item.price;
-      const owned = isOutfit && this.ownedOutfits.has(item.id);
+      const owned = isOutfit && ownedClothes.has(item.id);
       const unlockStatus = owned ? { unlocked: true, label: '' } : this.getItemUnlockStatus(item);
       const isLocked = !unlockStatus.unlocked;
       const btnText = owned
@@ -662,7 +600,7 @@ export class CromosShopModal {
         : `<div style="width:46px;height:46px;flex-shrink:0;background:#fdfbf7;border:2px solid #e5dcc5;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;${isLocked ? 'filter:grayscale(0.65);opacity:0.7;' : ''}"><img src="${item.icon}" alt="${item.name}" style="width:100%;height:100%;object-fit:contain;" /></div>`;
       const slotLabel = item.clothingSlot === 'shoes'
         ? 'Calçado'
-        : (item.clothingSlot === 'bottom' ? 'Calça / Shorts' : 'Camisa');
+        : (item.clothingSlot === 'bottom' ? 'Calça / Shorts' : item.clothingSlot === 'glasses' ? 'Acessório' : 'Camisa');
       const slotColors = item.clothingSlot === 'shoes'
         ? { bg: '#fef3c7', text: '#92400e', border: '#f59e0b' }
         : (item.clothingSlot === 'bottom'

@@ -1,3 +1,5 @@
+import { buildLuaPier, LUA_PIER_LESSON_ID } from './WhaleDock.js';
+
 /**
  * LiveLuaWorldExecutor.js - Takuna (Ilha Lua)
  * Executa os efeitos das missões-chave de Lua diretamente no TileMap em tempo real
@@ -28,7 +30,7 @@ export class LiveLuaWorldExecutor {
    * Executa a transformação ao vivo correspondente a uma lição-chave concluída.
    * Retorna { triggered: boolean, description?: string }.
    */
-  executeForLesson(lessonId, { tileMap, player, soundFX, onStep, onComplete } = {}) {
+  executeForLesson(lessonId, { tileMap, overworldJSON, player, soundFX, onStep, onComplete } = {}) {
     if (!lessonId || !tileMap || !player) return { triggered: false };
 
     const tileSize = tileMap.tileSize || 64;
@@ -37,11 +39,17 @@ export class LiveLuaWorldExecutor {
     const dir = this.getFacingOffset(player.direction || 'south');
 
     // 1. Ponte do Barnabé (Loop 'para' constrói 4 segmentos ao vivo sobre o rio ou à frente)
-    if (lessonId === 'barnabe_03_bridge_h' || lessonId === 'barnabe_04_bridge_v') {
-      const isHoriz = lessonId === 'barnabe_03_bridge_h';
-      const tileId = isHoriz ? 'struct_bridge_wood_horiz' : 'struct_bridge_wood_vert';
-      const stepDx = isHoriz ? (dir.dx !== 0 ? dir.dx : 1) : 0;
-      const stepDy = isHoriz ? 0 : (dir.dy !== 0 ? dir.dy : 1);
+    if (lessonId === LUA_PIER_LESSON_ID) {
+      buildLuaPier(tileMap, overworldJSON);
+      soundFX?.playPop?.(1.25);
+      onStep?.({ lessonId, step: 1, total: 1 });
+      onComplete?.({ lessonId });
+      return { triggered: true, description: 'Seu código construiu o cais de madeira da Ilha Lua! O Baleio já pode atracar.' };
+    }
+    if (lessonId === 'barnabe_04_bridge_v') {
+      const tileId = 'struct_bridge_wood_vert';
+      const stepDx = 0;
+      const stepDy = dir.dy !== 0 ? dir.dy : 1;
 
       const placements = [];
       for (let i = 1; i <= 4; i++) {
