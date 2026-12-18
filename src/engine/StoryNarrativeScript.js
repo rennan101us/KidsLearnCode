@@ -418,7 +418,7 @@ export const MASTER_LESSON_PITCHES = {
   pingo_01_ice_tile: 'Bora deixar o chão bem geladinho?! Vou te mostrar como fazer um piso de gelo super brilhante!',
   pingo_02_snow_pine: 'Pinheiro com neve nos galhos é a coisa mais fofa do mundo! Vamos fazer um agora?',
   pingo_03_water_flow: 'Oba, água cristalina! Dá pra criar riachinhos lindos pela ilha inteira — bora testar?',
-  pingo_04_waterfall: 'Agora o meu favorito: uma cachoeira de verdade! Vai fazer um barulhinho maravilhoso!',
+  pingo_04_waterfall: 'Agora vamos construir um poço de pedra para ter água cristalina na nossa vila glacial!',
 
   // Cromos — estiloso, fashion, cheio de charme
   cromos_01_dirt_track: 'Todo grande visual começa pela base, meu bem. Vamos desenhar uma trilha de terra cheia de charme?',

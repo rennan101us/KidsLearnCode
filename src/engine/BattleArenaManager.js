@@ -1,4 +1,4 @@
-import { DRAGON_CATALOG, getDragonSpriteLayout, getDragonMountLayout } from './DragonManager.js';
+import { DRAGON_CATALOG, getDragonSpriteLayout, getDragonMountLayout, isBattleMovementLocked } from './DragonManager.js';
 import { soundFX } from './SoundFX.js';
 import { musicManager } from './MusicManager.js';
 
@@ -181,7 +181,7 @@ export class BattleArenaManager {
   }
 
   startWildBattle(wildEntity, player, dragonManager, camera = null) {
-    if (this.active || !wildEntity || !player || !dragonManager?.getActiveDragon?.()) return false;
+    if (this.active || !wildEntity || !player || !dragonManager?.getActiveDragon?.() || isBattleMovementLocked(player, dragonManager)) return false;
     if (wildEntity.fsmState === 'respawning' || (wildEntity.hp !== undefined && wildEntity.hp <= 0)) return false;
 
     this.active = true;
@@ -242,7 +242,7 @@ export class BattleArenaManager {
   }
 
   startNpcHeroBattle(npcEntity, player, dragonManager, camera = null) {
-    if (this.active || !npcEntity || !player || !dragonManager?.getActiveDragon?.()) return false;
+    if (this.active || !npcEntity || !player || !dragonManager?.getActiveDragon?.() || isBattleMovementLocked(player, dragonManager)) return false;
     const loadout = getHeroDragonLoadout(npcEntity.id);
     if (!loadout) return false;
 
@@ -346,7 +346,7 @@ export class BattleArenaManager {
    * Auto-heals the player's active dragon before the test and scales Astra's level to the player (+2, min 12).
    */
   startAstraTrialBattle(spawnPos, player, dragonManager, camera = null) {
-    if (this.active || !player || !dragonManager?.getActiveDragon?.()) return false;
+    if (this.active || !player || !dragonManager?.getActiveDragon?.() || isBattleMovementLocked(player, dragonManager)) return false;
     const catalogDragon = DRAGON_CATALOG.find(d => d.id === 'dragon_mythic_lua') || DRAGON_CATALOG[0];
 
     // Auto-heal player's active dragon (or first dragon in party) before the Guardian Test
@@ -883,9 +883,20 @@ export class BattleArenaManager {
     musicManager.playBattleResult(false);
   }
 
+  cancelIfMovementLocked(player, dragonManager) {
+    if (!this.active || !isBattleMovementLocked(player, dragonManager)) return false;
+    return this.fleeBattle(player, dragonManager);
+  }
+
   fleeBattle(player, dragonManager) {
     if (!this.active) return false;
     this.result = 'flee';
+    this.banner = null;
+    this.onBannerChange?.(null);
+    if (dragonManager) {
+      dragonManager.outOfCombatTimer = 0;
+      dragonManager.state = dragonManager.isMounted?.() ? 'mounted' : 'follow';
+    }
     musicManager.returnToIslandTheme();
     if (this.opponentWild) {
       this.opponentWild.fsmState = 'idle';
@@ -1029,6 +1040,7 @@ export class BattleArenaManager {
   }
 
   update(dt, player, dragonManager, tileMap, camera) {
+    if (this.cancelIfMovementLocked(player, dragonManager)) return;
     this.updateVisualsDuringHitstop(dt);
     if (!this.active) return;
 

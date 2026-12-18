@@ -160,7 +160,7 @@ export const VILLAGE_NPCS = [
       'pingo_04_waterfall'
     ],
     greeting: "Brrr! Oiê! Eu sou o Pingo! Não repara no friozinho não — bora brincar com gelo, neve e água cristalina?",
-    masterDialogue: "UHUUL! Você mandou super bem! Agora a ilha toda pode ter gelinho, pinheiro nevado e cachoeira!"
+    masterDialogue: "UHUUL! Você mandou super bem! Agora a ilha toda pode ter gelinho, pinheiros nevados e um poço cheio de água cristalina!"
   },
   {
     id: "npc_chameleon_magician",

@@ -1,7 +1,8 @@
+import { LUA_PIER, hasFixedStructure, buildFixedStructure } from './FixedWorldStructures.js';
+
 export const LUA_PIER_LESSON_ID = 'barnabe_03_bridge_h';
-export const LUA_PIER_TILE_ID = 'struct_wooden_pier';
+export const LUA_PIER_TILE_ID = LUA_PIER.tileId;
 export const LUA_PIER_WORLD_VERSION = 105;
-const LUA_PIER = { tx: 29, ty: -1, width: 2, height: 2 };
 
 // The first three rows are a swim cycle. The last row opens the jaw.
 const DOCK_SHEET = 'assets/ilha-lua/animacoes/whale_dock.svg?v=4';
@@ -89,35 +90,11 @@ export function atBoardingEdge(dock, player, tileSize) {
 }
 
 export function hasLuaPier(map, overworldJSON = null) {
-  for (let dy = 0; dy < LUA_PIER.height; dy++) {
-    for (let dx = 0; dx < LUA_PIER.width; dx++) {
-      const tx = LUA_PIER.tx + dx;
-      const ty = LUA_PIER.ty + dy;
-      const cell = overworldJSON ? overworldJSON.layers.decor[map.getKey(tx, ty)] : map.getTile('decor', tx, ty);
-      if (cell?.tileId !== LUA_PIER_TILE_ID || cell.rootX !== LUA_PIER.tx || cell.rootY !== LUA_PIER.ty || cell.rotation) return false;
-    }
-  }
-  return true;
+  return hasFixedStructure(map, LUA_PIER, overworldJSON);
 }
 
 export function buildLuaPier(map, overworldJSON = null) {
-  if (hasLuaPier(map, overworldJSON)) return false;
-  const { tx, ty, width, height } = LUA_PIER;
-  if (overworldJSON) {
-    // Uma lição concluída em um interior altera o arquipélago salvo, não o cômodo ativo.
-    for (let dy = 0; dy < height; dy++) {
-      for (let dx = 0; dx < width; dx++) {
-        const isRoot = dx === 0 && dy === 0;
-        overworldJSON.layers.decor[map.getKey(tx + dx, ty + dy)] = {
-          tileId: LUA_PIER_TILE_ID, isRoot, rootX: tx, rootY: ty, rotation: 0, flipX: false,
-          ...(isRoot ? { collider: { enabled: false } } : {})
-        };
-      }
-    }
-  } else {
-    map.placeMultiTile('decor', tx, ty, { id: LUA_PIER_TILE_ID, gridW: width, gridH: height }, 0, false, { enabled: false });
-  }
-  return true;
+  return buildFixedStructure(map, LUA_PIER, overworldJSON);
 }
 
 // The ferry marker only represents Baleio itself at its berth. All other overlays

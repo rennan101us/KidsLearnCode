@@ -481,23 +481,23 @@ export const LUA_LESSONS = [
   {
     id: 'pingo_04_waterfall',
     npcId: 'npc_penguin_angler',
-    title: 'Pingo 4: Queda d\'Água / Cachoeira',
+    title: 'Pingo 4: Poço de Pedra',
     concept: 'Função com Parâmetro (function / end)',
     mentor: 'Pingo dos Icebergs',
     mentorRole: 'Pescador Polar',
-    unlockedAssetId: 'tile_animated_waterfall',
-    unlockedAssetName: 'Queda d\'Água / Cachoeira',
-    unlockedCategory: 'animated',
-    description: "Passo 1: Encaixe o bloco `function gerar_cachoeira(altura)`.\nPasso 2: Encaixe `fluxo_vertical(\"tile_animated_waterfall\", altura)` dentro da `function`.\nPasso 3: Encaixe abaixo a chamada `gerar_cachoeira(2)` para criar a Cachoeira!",
+    unlockedAssetId: 'struct_water_well',
+    unlockedAssetName: 'Poço de Pedra da Vila',
+    unlockedCategory: 'structures',
+    description: "Passo 1: Encaixe o bloco `function construir_poco(largura)`.\nPasso 2: Encaixe `montar_poco(\"struct_water_well\", largura)` dentro da `function`.\nPasso 3: Encaixe abaixo a chamada `construir_poco(2)` para construir o poço da Ilha Glacial!",
     starterBlocks: [
-      { type: 'def_func', name: 'gerar_cachoeira', param: 'altura' },
-      { type: 'call_func', name: 'gerar_cachoeira', param: '2' }
+      { type: 'def_func', name: 'construir_poco', param: 'largura' },
+      { type: 'call_func', name: 'construir_poco', param: '2' }
     ],
-    starterLua: '-- Pingo 4: Crie quedas d\'água majestosas\nfunction gerar_cachoeira(altura)\n  fluxo_vertical("tile_animated_waterfall", altura)\nend\n\ngerar_cachoeira(2)',
-    expectedOutput: ['cachoeira_gerada:tile_animated_waterfall:2'],
+    starterLua: '-- Pingo 4: Construa o poço de pedra da vila glacial\nfunction construir_poco(largura)\n  montar_poco("struct_water_well", largura)\nend\n\nconstruir_poco(2)',
+    expectedOutput: ['poco_construido:struct_water_well:2'],
     rewardXP: 300,
     rewardGold: 150,
-    rewardDesc: '+300 XP, +150 Moedas e Tile Animado: Queda d\'Água / Cachoeira'
+    rewardDesc: '+300 XP, +150 Moedas e Estrutura: Poço de Pedra da Vila'
   },
 
   // =========================================================================
@@ -1290,7 +1290,7 @@ export class BlocklyLuaSystem {
       plantar_pinheiro_nevado: (item, clima) => logs.push(`pinheiro_nevado_plantado:${item}:${clima}`),
       // Loops agora exigem execução real de todas as iterações (sem atalho na 1ª chamada!)
       animar_ondulacao: (item, f) => logs.push(`agua_animada:${item}:${f}`),
-      fluxo_vertical: (item, alt) => logs.push(`cachoeira_gerada:${item}:${alt}`),
+      montar_poco: (item, largura) => logs.push(`poco_construido:${item}:${largura}`),
 
       assentar_piso: (item, solo) => logs.push(`piso_assentado:${item}:${solo}`),
       encaixar_paralelepipedo: (item, p) => logs.push(`paralelepipedo_encaixado:${item}:${p}`),

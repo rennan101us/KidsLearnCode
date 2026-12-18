@@ -309,6 +309,99 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
     expect(voyage.arrived).toEqual([32 * 64, 53 * 64]);
   });
 
+  test('O puzzle de gelo inicia montado ou a pé e impede e cancela batalhas durante o deslizamento', async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto('/play', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.app?.isGameLoaded && app.player, null, { timeout: 60_000 });
+    const result = await page.evaluate(async () => {
+      const game = window.app;
+      const { player, tileMap, battleArena: arena, dragonManager: dm, luaPuzzleManager: puzzles } = game;
+      game.triggerAutoSave = () => {};
+      const messages = [];
+      game.showToast = msg => messages.push(msg);
+      dm.adoptHatchedDragon('dragon_land_forest');
+      dm.setMode('follow');
+      player.isMounted = false;
+      player.isDialogueActive = false;
+      player.isFainting = false;
+      puzzles.scanPuzzles(tileMap);
+      puzzles.solvedIds.clear();
+      puzzles.reentryCooldowns.clear();
+      const puzzle = puzzles.puzzles.find(p => p.type === 'ice');
+      const ts = tileMap.tileSize;
+      const entry = [...puzzle.iceSet].map(k => k.split(',').map(Number)).find(([tx, ty]) =>
+        !puzzle.iceSet.has(`${tx - 1},${ty}`) && puzzles._isTileWalkableForDragon(tx - 1, ty, { allowIce: false }) &&
+        puzzles._isTileWalkableForDragon(tx, ty));
+      const [tx, ty] = entry;
+      player.x = tx * ts - 33;
+      player.y = ty * ts;
+      player.resetKeys();
+      const wild = { x: player.x + 128, y: player.y, hp: 100, name: 'Dragão Selvagem' };
+      const started = arena.startWildBattle(wild, player, dm);
+      player.resetKeys();
+      player.handleKeyDown('d');
+      player.update(16, tileMap, game.assetLoader, game.npcManager);
+      const sliding = player.isSlidingOnIce;
+      arena.update(0.016, player, dm, tileMap, game.camera);
+      const cancelled = !arena.isActive() && arena.result === 'flee' && wild.fsmState === 'idle';
+      const npc = { id: 'char_wolf_hunter_m', x: player.x, y: player.y };
+      const blockedDuringSlide = [arena.startWildBattle({ ...wild, hp: 100 }, player, dm),
+        arena.startNpcHeroBattle(npc, player, dm), arena.startAstraTrialBattle(wild, player, dm)];
+      const beforeSkill = dm.getActiveDragon().energy;
+      const blockedSkill = !dm.castSkill(0, player, tileMap).success && dm.getActiveDragon().energy === beforeSkill;
+      await game.krekaBattle.start();
+      const bossBlocked = !game.krekaBattle.isActive();
+      const attackingWild = { ...wild, x: player.x, y: player.y, fsmState: 'attack', personality: 'aggressive',
+        stateTimer: 1, attackCooldown: 0, animTimer: 0, flightAltitude: 0, targetAltitude: 0, energy: 100,
+        maxEnergy: 100, maxHp: 100, category: 'land' };
+      dm.wildDragons.set('ice-test', attackingWild);
+      dm._activeBounds = null;
+      const beforeHp = dm.getActiveDragon().hp;
+      dm.updateWildDragons(0.016, player, tileMap);
+      const wildAttackBlocked = attackingWild.fsmState === 'idle' && dm.getActiveDragon().hp === beforeHp && !arena.isActive();
+      dm.wildDragons.delete('ice-test');
+
+      puzzles.update(0.016);
+      const mountedPuzzle = puzzles.activePuzzle === puzzle && game.luaPuzzleUI.rootEl.classList.contains('ldp-open') && player.isMounted;
+      const blockedDuringPuzzle = !arena.startWildBattle({ ...wild, hp: 100 }, player, dm) && dm.puzzleControlActive;
+      puzzles.exitPuzzle({ silent: true });
+      puzzles.reentryCooldowns.clear();
+      player.x = tx * ts;
+      player.y = ty * ts;
+      dm.setMode('follow');
+      player.isMounted = false;
+      puzzles.update(0.016);
+      const walkingPuzzle = puzzles.activePuzzle === puzzle && player.isMounted;
+      puzzles.exitPuzzle({ silent: true });
+      puzzles.reentryCooldowns.clear();
+      player.x = tx * ts;
+      player.y = ty * ts;
+      dm.setMode('mounted');
+      dm.flightAltitude = 40;
+      dm.targetFlightAltitude = 40;
+      player.isMounted = true;
+      puzzles.update(0.016);
+      const flyingPuzzle = puzzles.activePuzzle === puzzle && dm.flightAltitude === 0;
+      puzzles.exitPuzzle({ silent: true });
+      const noDismountWarning = !messages.some(msg => msg.includes('Desmonte'));
+      dm.setMode('follow');
+      dm.flightAltitude = 0;
+      dm.targetFlightAltitude = 0;
+      player.isMounted = false;
+      player.x = (tx - 1) * ts;
+      player.y = ty * ts;
+      player.resetKeys();
+      player.update(16, tileMap, game.assetLoader, game.npcManager);
+      const canBattleAfterSlide = arena.startWildBattle({ ...wild, x: player.x - 128, y: player.y, hp: 100 }, player, dm);
+      if (canBattleAfterSlide) arena.fleeBattle(player, dm);
+      return { started, sliding, cancelled, blockedDuringSlide, blockedSkill, bossBlocked, wildAttackBlocked, mountedPuzzle,
+        blockedDuringPuzzle, walkingPuzzle, flyingPuzzle, noDismountWarning, canBattleAfterSlide };
+    });
+    expect(result).toEqual({ started: true, sliding: true, cancelled: true, blockedDuringSlide: [false, false, false], blockedSkill: true,
+      bossBlocked: true, wildAttackBlocked: true, mountedPuzzle: true, blockedDuringPuzzle: true, walkingPuzzle: true,
+      flyingPuzzle: true, noDismountWarning: true, canBattleAfterSlide: true });
+  });
+
   test('/play aceita inputs de teclado e ativa proteção contextmenu no canvas sem erros', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

@@ -1,6 +1,6 @@
 {
   "version": "3.4",
-  "worldVersion": 105,
+  "worldVersion": 106,
   "tileSize": 64,
   "spawnPoint": {
     "x": 1792,
@@ -673123,38 +673123,6 @@
         "tileId": "tile_cliff_glacial_rim_e",
         "isRoot": true,
         "rootX": 35,
-        "rootY": 58,
-        "rotation": 0,
-        "flipX": false
-      },
-      "46,58": {
-        "tileId": "struct_water_well",
-        "isRoot": true,
-        "rootX": 46,
-        "rootY": 58,
-        "rotation": 0,
-        "flipX": false
-      },
-      "47,58": {
-        "tileId": "struct_water_well",
-        "isRoot": false,
-        "rootX": 46,
-        "rootY": 58,
-        "rotation": 0,
-        "flipX": false
-      },
-      "46,59": {
-        "tileId": "struct_water_well",
-        "isRoot": false,
-        "rootX": 46,
-        "rootY": 58,
-        "rotation": 0,
-        "flipX": false
-      },
-      "47,59": {
-        "tileId": "struct_water_well",
-        "isRoot": false,
-        "rootX": 46,
         "rootY": 58,
         "rotation": 0,
         "flipX": false

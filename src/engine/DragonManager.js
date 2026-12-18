@@ -4,6 +4,10 @@ import { DragonSkillVFX } from './vfx/DragonSkillVFX.js';
 import { soundFX } from './SoundFX.js';
 import { ringDistance } from './KrekaRing.js';
 
+export function isBattleMovementLocked(player, dragonManager) {
+  return Boolean(player?.isSlidingOnIce || dragonManager?.puzzleControlActive);
+}
+
 export const SKILL_UNLOCK_LEVELS = [1, 6, 12, 3]; // Slot 1 (Básica): Nv.1 | Slot 2 (Área): Nv.6 | Slot 3 (Suprema): Nv.12 | Slot 4 (Esquiva): Nv.3
 
 export const DRAGON_FOOD_ITEMS = {
@@ -1388,6 +1392,9 @@ export class DragonManager {
 
   // 4 Skills Combat & Field System (Keys 1 to 4)
   castSkill(slotIndex, player, tileMap, camera = null) {
+    if (isBattleMovementLocked(player, this)) {
+      return { success: false, reason: 'Habilidades indisponíveis durante o deslizamento ou puzzle.' };
+    }
     const dragon = this.getActiveDragon();
     if (!dragon) return { success: false, reason: 'Nenhum dragão ativo selecionado!' };
 
@@ -2334,6 +2341,7 @@ export class DragonManager {
     // 2. Auto-Combat Logic with Targets
     this.combatCooldown += dt;
     for (const target of this.trainingTargets) {
+      if (isBattleMovementLocked(player, this)) break;
       const dist = Math.hypot(target.x - (this.x + 24), target.y - (this.y + 24));
       if (dist < 140 && target.hp > 0) {
         this.state = 'combat';
@@ -2762,6 +2770,7 @@ export class DragonManager {
 
   // Update FSM for all Wild Dragons (Chase, Attack, Flee, Roam, Sleep)
   updateWildDragons(dt, player, tileMap) {
+    const playerMovementLocked = isBattleMovementLocked(player, this);
     for (const entity of this.wildDragons.values()) {
       // Handle 5-minute respawn timer for defeated wild dragons
       if (entity.fsmState === 'respawning') {
@@ -2796,6 +2805,13 @@ export class DragonManager {
         for (let ci = 0; ci < 4; ci++) {
           if (entity.skillCooldowns[ci] > 0) entity.skillCooldowns[ci] = Math.max(0, entity.skillCooldowns[ci] - dt);
         }
+      }
+
+      const cannotChase = playerMovementLocked || (entity.fleeGraceUntil || 0) > performance.now();
+      if (cannotChase && (entity.fsmState === 'chase' || entity.fsmState === 'attack')) {
+        entity.fsmState = 'idle';
+        entity.stateTimer = 2.0;
+        if (entity.emote?.type === 'battle') entity.emote = null;
       }
 
       // Isolate non-duel wild dragons while an arena battle is active
@@ -2840,7 +2856,7 @@ export class DragonManager {
 
       // Aggressive Wild Dragon inside active Battle Arena: relentless pursuit & real skill casting!
       if (isArenaOpponent) {
-        if (!this.battleArena.isFighting() || !player) continue;
+        if (playerMovementLocked || !this.battleArena.isFighting() || !player) continue;
         const dx = (player.x + 32) - (entity.x + 32);
         const dy = (player.y + 32) - (entity.y + 32);
         const dist = Math.hypot(dx, dy);
@@ -2880,7 +2896,7 @@ export class DragonManager {
 
       // Proximity reactions based on personality (Aggressive Chase -> auto-starts Battle Arena!)
       if (entity.fsmState !== 'sleep' && entity.fsmState !== 'chase' && entity.fsmState !== 'attack' && entity.fsmState !== 'flee') {
-        if (entity.personality === 'aggressive' && distToPlayer < 240) {
+        if (!cannotChase && entity.personality === 'aggressive' && distToPlayer < 240) {
           entity.fsmState = 'chase';
           entity.stateTimer = 8.0;
           entity.emote = { type: 'battle', timer: 2.5 };

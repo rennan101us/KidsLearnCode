@@ -459,6 +459,35 @@ test('Barnabé: a missão constrói o cais no lugar original e o Baleio navega a
   assert.equal(isFerryWater(map, start.cx, start.cy, [start]), false);
 });
 
+test('Pingo: a antiga missão da cachoeira constrói o poço nas quatro células originais da vila glacial', async () => {
+  const { TileMap } = await import('../src/engine/TileMap.js');
+  const { LiveLuaWorldExecutor } = await import('../src/engine/LiveLuaWorldExecutor.js');
+  const { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, hasFixedStructure } = await import('../src/engine/FixedWorldStructures.js');
+  const world = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/defaultWorldMap.json')));
+  const map = Object.create(TileMap.prototype);
+  map.tileSize = world.tileSize;
+  map.layers = Object.fromEntries(Object.entries(world.layers).map(([name, cells]) => [name, new Map(Object.entries(cells))]));
+  assert.equal(hasFixedStructure(map, GLACIAL_WELL), false);
+  assert.equal(map.getTile('solid', 105, -7).tileId, 'struct_water_well');
+  const lesson = LUA_LESSONS.find(item => item.id === GLACIAL_WELL_LESSON_ID);
+  assert.equal(lesson.unlockedAssetId, GLACIAL_WELL.tileId);
+  const executor = new LiveLuaWorldExecutor();
+  const savedOverworld = { layers: { solid: {} } };
+  const player = { x: 0, y: 0, direction: 'east' };
+  executor.executeForLesson(lesson.id, { tileMap: map, overworldJSON: savedOverworld, player });
+  assert.equal(hasFixedStructure(map, GLACIAL_WELL, savedOverworld), true);
+  assert.equal(hasFixedStructure(map, GLACIAL_WELL), false);
+  const result = executor.executeForLesson(lesson.id, { tileMap: map, player });
+  assert.equal(result.triggered, true);
+  assert.equal(hasFixedStructure(map, GLACIAL_WELL), true);
+  for (const [tx, ty] of [[46, 58], [47, 58], [46, 59], [47, 59]]) {
+    const cell = map.getTile('solid', tx, ty);
+    assert.equal(cell.tileId, 'struct_water_well');
+    assert.deepEqual([cell.rootX, cell.rootY], [46, 58]);
+  }
+  assert.equal(map.getTile('solid', 46, 58).collider, undefined);
+});
+
 // ============================================================================
 // 9. Linear Narrative Script, Reactive Greetings & Hero Side Quest Dialogues
 // ============================================================================

@@ -1,3 +1,4 @@
+import { GLACIAL_WELL, buildFixedStructure } from '../engine/FixedWorldStructures.js';
 import { buildLuaPier } from '../engine/WhaleDock.js';
 import { CODE_CRYSTALS } from '../engine/StoryProgressionManager.js';
 import { DRAGON_CATALOG } from '../engine/DragonManager.js';
@@ -153,6 +154,7 @@ export class AdminTestPanelModal {
     }
     if (idx >= 2) {
       addLessonsForNpc('npc_penguin_angler');
+      buildFixedStructure(this.game.tileMap, GLACIAL_WELL, this.game.indoorSceneManager?.isIndoor ? this.game.indoorSceneManager.savedOverworldJSON : null);
       sm.grantCrystal('crystal_code_ice');
       sm.markStoryBeatSeen('beat_crystal_ice');
     }

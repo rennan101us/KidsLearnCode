@@ -1,3 +1,4 @@
+import { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, buildFixedStructure } from './engine/FixedWorldStructures.js';
 import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
@@ -17,7 +18,7 @@ import { Minimap } from './engine/Minimap.js';
 import { DayNightSystem } from './engine/DayNightSystem.js';
 import { DialogueAndChatSystem } from './engine/DialogueAndChatSystem.js';
 import { CraftingSystem, CRAFTING_MATERIAL_NAMES } from './engine/CraftingSystem.js';
-import { DragonManager, DRAGON_CATALOG, DRAGON_FOOD_ITEMS, getDragonAvatarSvg } from './engine/DragonManager.js';
+import { DragonManager, DRAGON_CATALOG, DRAGON_FOOD_ITEMS, getDragonAvatarSvg, isBattleMovementLocked } from './engine/DragonManager.js';
 import { BattleArenaManager, isHeroNpcId } from './engine/BattleArenaManager.js';
 import { FarmingSystem, FARM_SEEDS } from './engine/FarmingSystem.js';
 import { FootprintSystem } from './engine/FootprintSystem.js';
@@ -3902,6 +3903,9 @@ class RPGApplication {
         if (completed?.has(LUA_PIER_LESSON_ID) || this.storyManager?.isAct1Ready(this.blocklySystem, this.dragonManager)?.ready) {
           buildLuaPier(this.tileMap);
         }
+        if (completed?.has(GLACIAL_WELL_LESSON_ID)) {
+          buildFixedStructure(this.tileMap, GLACIAL_WELL);
+        }
         // Migração automática do Mapa da Ilha para saves anteriores que já despertaram Sylva ou têm dragões
         if (
           this.storyManager &&
@@ -7089,6 +7093,9 @@ class RPGApplication {
     // Always update camera screen shake (even during hitstop freeze-frame!)
     this.camera?.update?.(dtSec);
 
+    // Cancela a arena antes de um eventual hitstop se o jogador estiver deslizando.
+    if (this.mode === 'play') this.battleArena?.cancelIfMovementLocked(this.player, this.dragonManager);
+
     // Hitstop freeze-frame impact pause (action RPG juiciness)
     if (this.mode === 'play' && this.battleArena?.updateHitstop(dtSec)) {
       this.battleArena.updateVisualsDuringHitstop(dtSec);
@@ -7225,12 +7232,16 @@ class RPGApplication {
         this.updateAreaDiscoveryBanner();
       }
 
+      // A entrada no gelo é resolvida antes dos puzzles, da IA dos inimigos e da atualização da arena.
+      this.battleArena?.cancelIfMovementLocked(this.player, this.dragonManager);
+
       // Entrada automática na batalha épica do Kreka assim que o jogador cruza os 8 pilares (1º confronto)
       if (
         !this.krekaBattle?.isActive() &&
         !this.krekaEpiloguePlaying &&
         !this.indoorSceneManager?.isInIndoorScene?.() &&
         !this.player?.isDialogueActive &&
+        !isBattleMovementLocked(this.player, this.dragonManager) &&
         this.storyManager?.astraAwakened &&
         this.dragonManager?.getActiveDragon?.() &&
         !this.storyManager?.krekaDefeated &&
@@ -11083,6 +11094,10 @@ class RPGApplication {
     if (!npcData || !this.battleArena) return;
     const npcId = npcData.id || npcData.tileId;
     if (!isHeroNpcId(npcId)) return;
+    if (isBattleMovementLocked(this.player, this.dragonManager)) {
+      this.showToast('Não é possível batalhar durante o deslizamento ou puzzle.', 3200);
+      return;
+    }
     if (!this.dragonManager?.getActiveDragon?.()) {
       this.showToast('Você precisa de um dragão para entrar em batalha!', 3200);
       return;

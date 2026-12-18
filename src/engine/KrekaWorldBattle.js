@@ -1,3 +1,4 @@
+import { isBattleMovementLocked } from './DragonManager.js';
 import { ring, octagonDistance } from './KrekaRing.js';
 import { soundFX } from './SoundFX.js';
 import { musicManager } from './MusicManager.js';
@@ -734,7 +735,7 @@ export class KrekaWorldBattle {
   }
 
   async start(isRematch = false, onVictory = null) {
-    if (this.active) return;
+    if (this.active || isBattleMovementLocked(this.game.player, this.game.dragonManager)) return;
     if (!this.game.dragonManager?.getActiveDragon?.()) {
       this.game.showToast?.('Você precisa de um dragão para entrar em batalha!', 3200);
       return;
@@ -775,6 +776,7 @@ export class KrekaWorldBattle {
       return;
     }
 
+    if (isBattleMovementLocked(player, dm)) return;
     this.state = createKrekaWorldState(dragonLevel, tileSize, { withIntro: true });
     this.active = true;
     this.game.krekaActive = true;
@@ -1063,6 +1065,10 @@ export class KrekaWorldBattle {
     const player = this.game.player;
     const dm = this.game.dragonManager;
     if (!player) return;
+    if (isBattleMovementLocked(player, dm)) {
+      this.stop();
+      return;
+    }
 
     // Astra's Dobra Temporal (dodge) grants invulnerability & gently slows Kreka's time
     const isDodging = Boolean(dm?.isDodging);

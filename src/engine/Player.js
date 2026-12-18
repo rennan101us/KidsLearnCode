@@ -299,6 +299,12 @@ export class Player {
     this._restReturnPos = null;
   }
 
+  isOnSlipperyIce(tileMap, x = this.x, y = this.y) {
+    if (!tileMap || (this.isMounted && (this.dragonManager?.flightAltitude || 0) > 10)) return false;
+    const ts = tileMap.tileSize || 64;
+    return tileMap.getTile('ground', Math.floor((x + 32) / ts), Math.floor((y + 52) / ts))?.tileId === 'tile_ground_ice';
+  }
+
   update(deltaTime, tileMap, assetLoader, npcManager = null, multiplayerClient = null) {
     const dt = Math.min(deltaTime / 1000, 0.1);
     this.animTimer += dt;
@@ -397,15 +403,7 @@ export class Player {
     }
 
     // Mecânica de Gelo Deslizável (estilo Ice Path de Pokémon Silver) — ativa a pé e montado no chão (não voando)!
-    const isAirborne = isMounted && (this.dragonManager?.flightAltitude || 0) > 10;
-    let onIceTile = false;
-    if (!isAirborne && tileMap) {
-      const ts = tileMap.tileSize || 64;
-      const footTx = Math.floor((this.x + 32) / ts);
-      const footTy = Math.floor((this.y + 52) / ts);
-      const groundCell = tileMap.getTile('ground', footTx, footTy);
-      onIceTile = Boolean(groundCell && groundCell.tileId === 'tile_ground_ice');
-    }
+    const onIceTile = this.isOnSlipperyIce(tileMap);
 
     if (onIceTile) {
       if (this.isSlidingOnIce && this.iceSlideDir) {
@@ -421,9 +419,6 @@ export class Player {
       this.isSlidingOnIce = false;
       this.iceSlideDir = null;
     }
-
-    const prevXForIce = this.x;
-    const prevYForIce = this.y;
 
     let vx = 0;
     let vy = 0;
@@ -456,6 +451,11 @@ export class Player {
       if (!this.checkCollision(nextX, nextY, tileMap, assetLoader, npcManager, multiplayerClient)) {
         this.x = nextX;
         this.y = nextY;
+        // Sinaliza o início do deslizamento no mesmo frame em que os pés entram no gelo.
+        if (!this.isSlidingOnIce && this.isOnSlipperyIce(tileMap)) {
+          this.isSlidingOnIce = true;
+          this.iceSlideDir = activeDir;
+        }
       } else if (this.isSlidingOnIce) {
         // Bateu numa rocha ou parede durante o deslize no gelo -> para limpo (estilo Pokémon Silver!)
         this.isSlidingOnIce = false;

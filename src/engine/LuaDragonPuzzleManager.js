@@ -345,7 +345,7 @@ export class LuaDragonPuzzleManager {
       if (this.activePuzzle) this.exitPuzzle({ silent: true });
       return;
     }
-    if (game.battleArena?.isActive() || game.ferryVoyage?.active) return;
+    if (game.ferryVoyage?.active) return;
 
     // Escaneia puzzles caso ainda não tenham sido descobertos
     if (this.puzzles.length === 0 && game.tileMap.layers?.ground?.size > 0) {
@@ -364,17 +364,16 @@ export class LuaDragonPuzzleManager {
     const ts = game.tileMap.tileSize || 64;
     const ptx = Math.floor((game.player.x + 32) / ts);
     const pty = Math.floor((game.player.y + 40) / ts);
-    const groundCell = game.tileMap.getTile('ground', ptx, pty);
-    const isOnIce = Boolean(groundCell && groundCell.tileId === 'tile_ground_ice');
+    const iceTy = Math.floor((game.player.y + 52) / ts);
+    const groundCell = game.tileMap.getTile('ground', ptx, iceTy);
+    const isOnIce = groundCell?.tileId === 'tile_ground_ice';
 
-    if (!isOnIce && groundCell && !game.tileMap.isWaterAt(ptx * ts + 32, pty * ts + 32, game.assetLoader) && !game.tileMap.isMagmaAt(ptx * ts + 32, pty * ts + 32, game.assetLoader)) {
-      this.lastFirmTile = { tx: ptx, ty: pty };
+    if (!isOnIce && groundCell && !game.tileMap.isWaterAt(ptx * ts + 32, iceTy * ts + 32, game.assetLoader) && !game.tileMap.isMagmaAt(ptx * ts + 32, iceTy * ts + 32, game.assetLoader)) {
+      this.lastFirmTile = { tx: ptx, ty: iceTy };
     }
 
-    // Se o jogador estiver voando alto (altitude > 8), não dispara puzzles terrestres
-    if (game.dragonManager?.isMounted?.() && (game.dragonManager.flightAltitude || 0) > 8) {
-      return;
-    }
+    const isAirborne = game.dragonManager?.isMounted?.() && (game.dragonManager.flightAltitude || 0) > 8;
+    const inBattle = game.battleArena?.isActive();
 
     const now = Date.now();
 
@@ -384,10 +383,12 @@ export class LuaDragonPuzzleManager {
       if (now < cdUntil) continue;
 
       if (puzzle.type === 'ice') {
-        if (isOnIce && puzzle.iceSet.has(`${ptx},${pty}`)) {
+        if (isOnIce && puzzle.iceSet.has(`${ptx},${iceTy}`)) {
           this.enterPuzzle(puzzle);
           return;
         }
+      } else if (inBattle || isAirborne) {
+        continue;
       } else if (puzzle.type === 'volcano') {
         // Verifica se ainda há rochas neste grupo
         const remaining = this._countVolcanicBoulders(puzzle.puzzleGroup);
@@ -443,16 +444,17 @@ export class LuaDragonPuzzleManager {
     const player = game.player;
     const dm = game.dragonManager;
 
-    // Regra: puzzles só funcionam se o dragão do jogador estiver solto (modo 'follow' — nem guardado nem montado)
+    // O gelo monta automaticamente o jogador em seu dragão, independentemente do modo atual.
+    // Os demais puzzles ainda exigem um dragão solto para ser comandado à distância.
     const activeDragon = dm?.getActiveDragon?.();
-    const isDragonFree = Boolean(activeDragon && dm && dm.mode === 'follow');
-    if (!isDragonFree) {
+    const canEnter = Boolean(activeDragon && (puzzle.type === 'ice' || dm.mode === 'follow'));
+    if (!canEnter) {
       const now = Date.now();
       this.reentryCooldowns.set(puzzle.id, now + 3500);
       if (!this._lastFreeDragonWarnAt || now - this._lastFreeDragonWarnAt > 3200) {
         this._lastFreeDragonWarnAt = now;
         const msg = !activeDragon
-          ? 'Você precisa de um dragão solto para ativar este puzzle!'
+          ? 'Você precisa de um dragão para ativar este puzzle!'
           : (dm.mode === 'mounted'
             ? 'Desmonte e deixe seu dragão solto (seguindo você) para iniciar este puzzle!'
             : 'Solte seu dragão para iniciar este puzzle!');
@@ -461,6 +463,9 @@ export class LuaDragonPuzzleManager {
       return;
     }
 
+    if (puzzle.type === 'ice' && game.battleArena?.isActive()) {
+      game.battleArena.fleeBattle(player, dm);
+    }
     this.activePuzzle = puzzle;
     this.isRunning = false;
     this.activeBlockId = null;
@@ -481,19 +486,19 @@ export class LuaDragonPuzzleManager {
       direction: player.direction || 'south'
     };
 
-    // Garante que existe um dragão ativo para comandar
-    this._ensureDragonAvailable();
-
     this.entryDragonState = dm ? {
       mode: dm.mode,
       x: dm.x,
       y: dm.y,
       direction: dm.direction || 'south',
-      flightAltitude: dm.flightAltitude || 0
+      flightAltitude: dm.flightAltitude || 0,
+      targetFlightAltitude: dm.targetFlightAltitude || 0
     } : null;
 
+    this._ensureDragonAvailable();
+
     const ptx = Math.floor((player.x + 32) / ts);
-    const pty = Math.floor((player.y + 40) / ts);
+    const pty = Math.floor((player.y + (puzzle.type === 'ice' ? 52 : 40)) / ts);
 
     if (puzzle.type === 'ice') {
       // Coloca o jogador + dragão montado na borda de entrada (último tile firme ou entrada do gelo)
@@ -595,8 +600,15 @@ export class LuaDragonPuzzleManager {
         dm.y = this.entryDragonState.y;
         dm.direction = this.entryDragonState.direction;
         dm.flightAltitude = this.entryDragonState.flightAltitude || 0;
+        dm.targetFlightAltitude = this.entryDragonState.targetFlightAltitude || 0;
         dm.puzzleControlActive = false;
-        if (player) player.isMounted = (dm.mode === 'mounted');
+        if (player) {
+          player.isMounted = (dm.mode === 'mounted');
+          if (player.isMounted) {
+            dm.x = player.x;
+            dm.y = player.y;
+          }
+        }
       }
     } else {
       // Resolvido! Libera o dragão de volta ao controle normal

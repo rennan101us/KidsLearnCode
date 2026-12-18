@@ -1,3 +1,4 @@
+import { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, buildFixedStructure } from './FixedWorldStructures.js';
 import { buildLuaPier, LUA_PIER_LESSON_ID } from './WhaleDock.js';
 
 /**
@@ -115,20 +116,13 @@ export class LiveLuaWorldExecutor {
       };
     }
 
-    // 4. Cachoeira do Pingo (Ato 2 — descongela/cria fluxo de água à frente)
-    if (lessonId === 'pingo_04_waterfall') {
-      const tx = baseTx + dir.dx;
-      const ty = baseTy + dir.dy;
-      tileMap.setTile('decor', tx, ty, 'tile_animated_waterfall_topo', true, tx, ty, 0, false);
-      tileMap.setTile('decor', tx, ty + 1, 'tile_animated_waterfall_corpo', true, tx, ty + 1, 0, false);
-      tileMap.setTile('decor', tx, ty + 2, 'tile_animated_waterfall_base', true, tx, ty + 2, 0, false);
-      tileMap.invalidateSpatialCaches();
+    // 4. Poço do Pingo: constrói o poço no local oficial da vila glacial.
+    if (lessonId === GLACIAL_WELL_LESSON_ID) {
+      buildFixedStructure(tileMap, GLACIAL_WELL, overworldJSON);
       soundFX?.playPop?.(1.15);
-      onComplete?.({ lessonId, tx, ty });
-      return {
-        triggered: true,
-        description: 'A cachoeira glacial descongelou e voltou a fluir ao vivo!'
-      };
+      onStep?.({ lessonId, step: 1, total: 1 });
+      onComplete?.({ lessonId, tx: GLACIAL_WELL.tx, ty: GLACIAL_WELL.ty });
+      return { triggered: true, description: 'Seu código construiu o poço de pedra da Ilha Glacial!' };
     }
 
     // 5. Infraestrutura do Kai (Ato 4 — Poste, Escada e Rampa ao vivo)
