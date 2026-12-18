@@ -962,9 +962,9 @@ body.edit-mode-active .minimap-hud {
   gap: 8px;
   padding: 10px 20px;
   border-radius: 50px;
-  background: var(--animal-bg-card, #fdfbf7);
-  border: 3px solid var(--animal-border-wood, #7a583e);
-  color: var(--animal-text, #794f27);
+  background: var(--animal-accent-wood, #7a583e);
+  border: 3px solid #5c3c26;
+  color: #fdfbf7;
   font-family: var(--animal-font, 'Nunito', sans-serif);
   font-weight: 800;
   font-size: 0.92rem;
@@ -974,8 +974,8 @@ body.edit-mode-active .minimap-hud {
 }
 
 .ac-dock-collapsed-pill:hover {
-  background: var(--animal-primary-bg, #e6f9f6);
-  border-color: var(--animal-primary-dark, #0f8e83);
+  background: #8c6649;
+  border-color: #5c3c26;
   transform: translateY(-2px);
 }
 
@@ -987,7 +987,7 @@ body.edit-mode-active .minimap-hud {
 .ac-dock-collapsed-pill .ui-icon {
   width: 18px;
   height: 18px;
-  color: var(--animal-primary-dark, #0f8e83);
+  color: #fdfbf7;
 }
 
 .ac-dock-pill-arrow {
@@ -997,9 +997,9 @@ body.edit-mode-active .minimap-hud {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--animal-primary-bg, #e6f9f6);
-  border: 2px solid var(--animal-primary-dark, #0f8e83);
-  color: var(--animal-primary-dark, #0f8e83);
+  background: rgba(253, 251, 247, 0.18);
+  border: 2px solid rgba(253, 251, 247, 0.45);
+  color: #fdfbf7;
   margin-left: 2px;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }

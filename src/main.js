@@ -1857,13 +1857,18 @@ class RPGApplication {
           const pCenterXMech = this.player.x + 32;
           const pCenterYMech = this.player.y + 40;
 
-          // Interação por clique em Bancos, Camas, Poços e Árvores (até 2.2 tiles de distância)
+          // Interação por clique em Baús, Bancos, Camas, Poços e Árvores (até 2.4 tiles de distância)
           if (clickedSolidCell && clickedSolidCell.tileId) {
             const cRootX = (Number.isFinite(clickedSolidCell.rootX) && clickedSolidCell.isRoot !== 0) ? clickedSolidCell.rootX : clickTx;
             const cRootY = (Number.isFinite(clickedSolidCell.rootY) && clickedSolidCell.isRoot !== 0) ? clickedSolidCell.rootY : clickTy;
             const distClick = Math.hypot(pCenterXMech - (clickTx * tsFerry + 32), pCenterYMech - (clickTy * tsFerry + 32));
-            if (distClick <= tsFerry * 2.4 && this.tryInteractWithFurnitureOrNature(cRootX, cRootY, clickedSolidCell)) {
-              return;
+            if (distClick <= tsFerry * 2.4) {
+              if (/(chest|bau)/i.test(String(clickedSolidCell.tileId)) && this.tryOpenChestAt(cRootX, cRootY, clickedSolidCell)) {
+                return;
+              }
+              if (this.tryInteractWithFurnitureOrNature(cRootX, cRootY, clickedSolidCell)) {
+                return;
+              }
             }
           }
 
@@ -8328,6 +8333,124 @@ class RPGApplication {
     return nearest;
   }
 
+  tryOpenChestAt(chestTx, chestTy, cell) {
+    if (!cell || !this.tileMap) return false;
+    const tid = String(cell.tileId || '');
+    if (!/(chest|bau)/i.test(tid)) return false;
+
+    const ts = this.tileMap.tileSize || 64;
+    const ptx = Math.floor((this.player.x + 32) / ts);
+    const pty = Math.floor((this.player.y + 40) / ts);
+    const stepX = Math.sign(chestTx - ptx);
+    const stepY = Math.sign(chestTy - pty);
+    const midCell = this.tileMap.getTile('solid', ptx + stepX, pty + stepY);
+    if (midCell && midCell.tileId === 'struct_eternal_ice_wall') {
+      this.showToast('Gelo Eterno bloqueia este tesouro! Traga Ignis (Ilha Vulcânica) para derreter a parede.', 4200);
+      return true;
+    }
+
+    this.openedChests = this.openedChests || new Set();
+    this.openingChests = this.openingChests || new Set();
+    const chestKey = cell.chestId || `${chestTx},${chestTy}`;
+
+    // Sem mochila desbloqueada: o baú pula/treme e NÃO abre; o herói comenta em seguida
+    if (this.featureUnlockManager && !this.featureUnlockManager.isUnlocked('backpack')) {
+      if (this.openingChests.has(chestKey)) return true;
+      this.openingChests.add(chestKey);
+      const teaseKey = this.tileMap.getKey(chestTx, chestTy);
+      const teaseLayer = this.tileMap.layers.solid;
+      teaseLayer.delete(teaseKey);
+      this.tileMap.invalidateSpatialCaches();
+      this.chestOpeningFX.spawn({
+        chestKey,
+        tileId: tid,
+        worldX: chestTx * ts,
+        worldY: chestTy * ts,
+        tileSize: ts,
+        tease: true,
+        onComplete: () => {
+          teaseLayer.set(teaseKey, cell);
+          this.tileMap.invalidateSpatialCaches();
+          this.openingChests.delete(chestKey);
+          this.showPlayerSpeechDialogue('Não tenho onde guardar tudo isso, preciso de uma mochila.');
+        }
+      });
+      return true;
+    }
+
+    if (this.openedChests.has(chestKey) || this.openingChests.has(chestKey)) {
+      return true;
+    }
+
+    this.openedChests.add(chestKey);
+    this.openingChests.add(chestKey);
+
+    const worldX = chestTx * ts;
+    const worldY = chestTy * ts;
+
+    const rewardItems = [];
+    if (Array.isArray(cell.rewardItems)) {
+      for (const ri of cell.rewardItems) {
+        if (ri && ri.id) {
+          rewardItems.push({
+            id: ri.id,
+            count: ri.count || 1,
+            metadata: { name: ri.name || ri.id, category: ri.category || 'misc' }
+          });
+        }
+      }
+    }
+    if (cell.rewardItem && cell.rewardItem.id) {
+      rewardItems.push({
+        id: cell.rewardItem.id,
+        count: cell.rewardItem.count || 1,
+        metadata: { name: cell.rewardItem.name || cell.rewardItem.id, category: cell.rewardItem.category || 'misc' }
+      });
+    }
+
+    const hasConfiguredReward =
+      Number(cell.rewardGold) > 0 ||
+      Number(cell.rewardXP) > 0 ||
+      rewardItems.length > 0;
+
+    const rewardGold = hasConfiguredReward
+      ? Math.max(0, Math.floor(Number(cell.rewardGold) || 0))
+      : (tid.includes('rare') ? 250 : 100);
+    const rewardXP = Math.max(0, Math.floor(Number(cell.rewardXP) || 0));
+
+    this.tileMap.layers.solid.delete(this.tileMap.getKey(chestTx, chestTy));
+    this.tileMap.invalidateSpatialCaches();
+
+    this.chestOpeningFX.spawn({
+      chestKey,
+      tileId: tid,
+      worldX,
+      worldY,
+      tileSize: ts,
+      onReveal: () => {
+        this.grantReward({
+          xp: rewardXP,
+          gold: rewardGold,
+          items: rewardItems,
+          alreadyCreditedCurrency: false,
+          originWorldPos: {
+            x: worldX + ts * 0.5,
+            y: worldY + ts * 0.35
+          },
+          onComplete: () => {
+            this.chestOpeningFX?.triggerPoof(chestKey);
+          }
+        });
+        this.triggerAutoSave();
+      },
+      onComplete: () => {
+        this.openingChests.delete(chestKey);
+      }
+    });
+
+    return true;
+  }
+
   tryInteractWithWorldStructure() {
     if (!this.tileMap || !this.player) return false;
     if (this.battleArena?.isActive?.()) return false;
@@ -8447,7 +8570,7 @@ class RPGApplication {
           const party = this.dragonManager?.getParty?.() || [];
           const hasIgnis = party.some(d => d.speciesId === 'dragon_land_magma' || d.id === 'dragon_land_magma');
           if (hasIgnis) {
-            this.tileMap.layers.solid.delete(this.tileMap.getKey(ptx + dx, pty + dy));
+            this.tileMap.layers.solid.delete(this.tileMap.getKey(tx, ty));
             this.tileMap.invalidateSpatialCaches();
             soundFX.playPop(1.3);
             this.showToast('Ignis derreteu a Parede de Gelo Eterno com seu calor vulcânico!', 4000);
@@ -8531,126 +8654,9 @@ class RPGApplication {
 
         // 8. Baús do Tesouro (qualquer tile de baú no mapa, interiores ou Editor de Mundo)
         if (typeof tid === 'string' && /(chest|bau)/i.test(tid)) {
-          // Exige que o jogador esteja encostado ao baú (frente, atrás ou lados — 1 tile ortogonal)
-          if (Math.abs(dx) + Math.abs(dy) !== 1) {
-            continue;
-          }
-          // Impede abrir o baú através de uma Parede de Gelo Eterno intacta
-          const chestTx = ptx + dx;
-          const chestTy = pty + dy;
-          const stepX = Math.sign(chestTx - ptx);
-          const stepY = Math.sign(chestTy - pty);
-          const midCell = this.tileMap.getTile('solid', ptx + stepX, pty + stepY);
-          if (midCell && midCell.tileId === 'struct_eternal_ice_wall') {
-            this.showToast('Gelo Eterno bloqueia este tesouro! Traga Ignis (Ilha Vulcânica) para derreter a parede.', 4200);
+          if (this.tryOpenChestAt(tx, ty, cell)) {
             return true;
           }
-
-          this.openedChests = this.openedChests || new Set();
-          this.openingChests = this.openingChests || new Set();
-          const chestKey = cell.chestId || `${chestTx},${chestTy}`;
-
-          // Sem mochila desbloqueada: o baú pula/treme e NÃO abre; o herói comenta em seguida
-          if (this.featureUnlockManager && !this.featureUnlockManager.isUnlocked('backpack')) {
-            if (this.openingChests.has(chestKey)) return true;
-            this.openingChests.add(chestKey);
-            const teaseTs = this.tileMap.tileSize || 64;
-            const teaseKey = this.tileMap.getKey(chestTx, chestTy);
-            const teaseLayer = this.tileMap.layers.solid;
-            teaseLayer.delete(teaseKey);
-            this.tileMap.invalidateSpatialCaches();
-            this.chestOpeningFX.spawn({
-              chestKey,
-              tileId: tid,
-              worldX: chestTx * teaseTs,
-              worldY: chestTy * teaseTs,
-              tileSize: teaseTs,
-              tease: true,
-              onComplete: () => {
-                teaseLayer.set(teaseKey, cell);
-                this.tileMap.invalidateSpatialCaches();
-                this.openingChests.delete(chestKey);
-                this.showPlayerSpeechDialogue('Não tenho onde guardar tudo isso, preciso de uma mochila.');
-              }
-            });
-            return true;
-          }
-
-          // Trava imediatamente contra cliques/interações duplicadas
-          if (this.openedChests.has(chestKey) || this.openingChests.has(chestKey)) {
-            return true;
-          }
-
-          this.openedChests.add(chestKey);
-          this.openingChests.add(chestKey);
-
-          const tileSize = this.tileMap.tileSize || 64;
-          const worldX = chestTx * tileSize;
-          const worldY = chestTy * tileSize;
-
-          // Monta recompensas do baú (itens, moedas e XP) com padrão automático se não configurado
-          const rewardItems = [];
-          if (Array.isArray(cell.rewardItems)) {
-            for (const ri of cell.rewardItems) {
-              if (ri && ri.id) {
-                rewardItems.push({
-                  id: ri.id,
-                  count: ri.count || 1,
-                  metadata: { name: ri.name || ri.id, category: ri.category || 'misc' }
-                });
-              }
-            }
-          }
-          if (cell.rewardItem && cell.rewardItem.id) {
-            rewardItems.push({
-              id: cell.rewardItem.id,
-              count: cell.rewardItem.count || 1,
-              metadata: { name: cell.rewardItem.name || cell.rewardItem.id, category: cell.rewardItem.category || 'misc' }
-            });
-          }
-
-          const hasConfiguredReward =
-            Number(cell.rewardGold) > 0 ||
-            Number(cell.rewardXP) > 0 ||
-            rewardItems.length > 0;
-
-          const rewardGold = hasConfiguredReward
-            ? Math.max(0, Math.floor(Number(cell.rewardGold) || 0))
-            : (tid.includes('rare') ? 250 : 100);
-          const rewardXP = Math.max(0, Math.floor(Number(cell.rewardXP) || 0));
-
-          // Remove o tile estático para o ChestOpeningFX animar o baú exatamente no mesmo lugar
-          this.tileMap.layers.solid.delete(this.tileMap.getKey(chestTx, chestTy));
-          this.tileMap.invalidateSpatialCaches();
-
-          this.chestOpeningFX.spawn({
-            chestKey,
-            tileId: tid,
-            worldX,
-            worldY,
-            tileSize,
-            onReveal: () => {
-              this.grantReward({
-                xp: rewardXP,
-                gold: rewardGold,
-                items: rewardItems,
-                alreadyCreditedCurrency: false,
-                originWorldPos: {
-                  x: worldX + tileSize * 0.5,
-                  y: worldY + tileSize * 0.35
-                },
-                onComplete: () => {
-                  this.chestOpeningFX?.triggerPoof(chestKey);
-                }
-              });
-              this.triggerAutoSave();
-            },
-            onComplete: () => {
-              this.openingChests.delete(chestKey);
-            }
-          });
-
-          return true;
         }
       }
     }
