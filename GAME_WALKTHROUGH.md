@@ -76,7 +76,7 @@ Ao longo da jornada, pistas sutis (como os comentários de **Luna, a Mística Lu
 - **Takuna e Astra são o mesmo dragão!** "Takuna" era o nome que os antigos deram a Astra, que sempre protegeu a Lua — nunca a engoliu.
 - O verdadeiro culpado pelo Eclipse de Código e pelo ataque ao barco do jogador na tempestade inicial é **Kreka, o Kraken das Profundezas**, que aguarda em um anel de **oito pilares** no mar ao norte da Ilha Lua.
 
-**O papel do jogador:** Você é o novo **Aprendiz de Código** que sobreviveu à tempestade e desembarcou na **Ilha Lua**. Com a ajuda dos **9 Mestres da Vila**, dos **8 Heróis Batedores** e da sua equipe de dragões companheiros, você aprende a linguagem **Lua** passo a passo, reconstrói a vila, navega com o **Baleio** até cada ilha elemental, acalma os dragões em **Duelos de Sintonia**, restaura os 4 Cristais, desperta **Astra**, descobre a inocência de Takuna e voa com Astra para derrotar **Kreka** e devolver a Lua Plena ao arquipélago.
+**O papel do jogador:** Você escolhe Koda ou Misty, irmãos que viajavam no barco atacado por Kreka. Baleio resgata o escolhido e o deixa no cais da **Ilha Lua**. A busca pelo irmão desaparecido acompanha a jornada do novo **Aprendiz de Código**. Com a ajuda dos **9 Mestres da Vila**, dos **8 Heróis Batedores** e da sua equipe de dragões companheiros, você aprende a linguagem **Lua** passo a passo, reconstrói a vila, navega com o **Baleio** até cada ilha elemental, acalma os dragões em **Duelos de Sintonia**, restaura os 4 Cristais, desperta **Astra**, descobre a inocência de Takuna e voa com Astra para derrotar **Kreka** e devolver a Lua Plena ao arquipélago.
 
 ---
 
@@ -126,8 +126,8 @@ Os 8 heróis aparecem respeitando o ciclo **Dia / Noite** (`DayNightSystem`), da
 ## 4. Walkthrough Completo: Ato por Ato
 
 ### Prólogo — Chegada à Ilha Lua (Minutos 0 a 10)
-1. **Criação do Avatar (`CharacterCreator`):** A criança personaliza rosto, cabelo, olhos e roupa inicial (`AvatarConfig.js`).
-2. **Desembarque na Praça Central:** **Dr. Arquimedes** apresenta a **Ilha Lua** e conta a lenda de **Takuna** e do **Eclipse de Código** que adormeceu Astra e isolou o arquipélago.
+1. **Escolha o seu Destino:** Koda e Misty caem no mar durante o ataque. O jogador seleciona um dos irmãos submersos, confirma e assiste ao chamado da Lua e ao resgate de Baleio.
+2. **Desembarque no cais:** Barnabé pergunta o nome, abre o passaporte e permite personalizar a aparência inicial do personagem escolhido (`CharacterCreator`). O jogador pergunta sobre o irmão desaparecido. Barnabé explica que outras ilhas podem ter recebido sobreviventes, entrega a bússola e indica Bambu.
 3. **Tutorial Interativo (`TutorialManager`):**
    - **Passo 1 (Movimento):** Andar com `WASD` ou Setas pela praça.
    - **Passo 2 (Mentor):** Seguir a seta direcional 360° até **Bambu, o Engenheiro**.
@@ -261,7 +261,9 @@ Os 8 heróis aparecem respeitando o ciclo **Dia / Noite** (`DayNightSystem`), da
 ---
 
 ### Endgame — "Guardião da Lua Plena" (Pós-Kreka)
-Após derrotar Kreka, o objetivo permanente muda para **Campanha Concluída — Guardião da Lua Plena**, o mar ao norte fica em paz (*"O mar está em paz. Kreka foi derrotado!"*) e todo o arquipélago fica livre para exploração e criatividade:
+Após derrotar Kreka, o epílogo cinematográfico é exibido com Koda ou Misty. O jogador retorna à frente da sua casa, onde um ponto de exclamação indica uma carta na caixa de correio. O irmão desaparecido está vivo em uma ilha distante habitada por dragões ferozes e espera reencontrar o jogador algum dia. A carta continua disponível para releitura.
+
+Depois de guardar a carta, o objetivo permanente muda para **Campanha Concluída — Guardião da Lua Plena** e o arquipélago fica livre para exploração e criatividade:
 
 1. **Exploração Livre com Astra:** Voar livremente com **Astra** (e todos os dragões) entre as 4 ilhas do overworld contínuo sem barreiras de progressão.
 2. **Casa Diorama 3D & Urbanismo da Ilha Lua (`IndoorSceneManager.js`):**

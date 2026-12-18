@@ -1,14 +1,45 @@
 import { DEFAULT_AVATAR_CONFIG } from './animation/AvatarConfig.js';
-import { defaultAdventurerLook, playerLook } from './animation/ArcosPlayer.js';
+import { playerLook } from './animation/ArcosPlayer.js';
+
+// Canonical outfits from the hero section of the Takuna homepage.
+const HERO_SHORTS = '#175a6b';
+const HERO_SHOES = '#8b542f';
+const KODA_SHIRT = '#079ba6';
+const MISTY_SHIRT = '#f5bf28';
+const KODA_HAIR = '#754427';
+const MISTY_HAIR = '#94334a';
+
+const heroOutfit = {
+  skin: 0, nose: 0, cheek: 0, glasses: 0, hat: 0, neckwear: 0,
+  bag: 0, bottom: 0, shoe: 0, trousers: 0, laces: 0, waist: 0,
+  badge: 0, wrists: 0, bottomHex: HERO_SHORTS, shoeHex: HERO_SHOES, eyesHex: '#6f482e'
+};
 
 export const STORY_HEROES = {
   koda: {
     name: 'Koda', gender: 'male',
-    arcos: playerLook({ ...defaultAdventurerLook, hair: 3, color: 2, skin: 3, eyes: 1, hat: 0, top: 4, bag: 1 })
+    hairColor: KODA_HAIR,
+    topColorPrimary: KODA_SHIRT,
+    topColorSecondary: '#0b828c',
+    bottomColor: HERO_SHORTS,
+    shoesColor: HERO_SHOES,
+    arcos: playerLook({
+      ...heroOutfit, hair: 0, color: 0, colorHex: KODA_HAIR, eyes: 0,
+      mouth: 3, top: 0, topHex: KODA_SHIRT,
+      trimHex: '#0b828c'
+    })
   },
   misty: {
     name: 'Misty', gender: 'female',
-    arcos: playerLook({ skin: 1, hair: 1, color: 1, eyes: 2, nose: 0, cheek: 0, mouth: 0, glasses: 0, top: 1, bottom: 0, shoe: 0, hat: 3, neckwear: 0, bag: 2, trousers: 0, laces: 1, waist: 0, badge: 0, wrists: 0 })
+    hairColor: MISTY_HAIR,
+    topColorPrimary: MISTY_SHIRT,
+    topColorSecondary: '#e4a821',
+    bottomColor: HERO_SHORTS,
+    shoesColor: HERO_SHOES,
+    arcos: playerLook({
+      ...heroOutfit, hair: 1, color: 1, colorHex: MISTY_HAIR, eyes: 2,
+      mouth: 0, top: 1, topHex: MISTY_SHIRT, trimHex: '#e4a821'
+    })
   }
 };
 
@@ -17,8 +48,9 @@ export function isStoryHero(id) {
 }
 
 export function storyHeroAvatar(id) {
+  if (!isStoryHero(id)) return null;
   const hero = STORY_HEROES[id];
-  return hero ? { ...DEFAULT_AVATAR_CONFIG, ...hero, arcos: { ...hero.arcos } } : null;
+  return { ...DEFAULT_AVATAR_CONFIG, ...hero, arcos: { ...hero.arcos } };
 }
 
 export function siblingOf(id) {

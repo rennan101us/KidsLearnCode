@@ -1,3 +1,4 @@
+import { siblingOf } from './StoryHeroes.js';
 /**
  * StoryNarrativeScript.js - Takuna (Ilha Lua)
  * Roteiro narrativo da campanha "Takuna e o Eclipse do Código Lunar":
@@ -17,17 +18,38 @@ export const HERO_POST_GAME_GREETINGS = {
   char_cat_witch_f: 'Pelo brilho da Lua Plena! Toda vez que o luar toca aquela bússola, meu coração dispara lembrando da sua vitória!'
 };
 
-export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
+export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro', storyHero = null) {
   const hero = (playerName && String(playerName).trim()) || 'Aventureiro';
 
+  const sibling = siblingOf(storyHero);
   const BEATS = {
+    prologue_name: {
+      id: 'prologue_name',
+      speakerId: 'npc_alligator_ferryman',
+      speakerName: 'Barnabé — Guia do Baleio',
+      pages: [
+        'Ei, finalmente acordou! O velho Baleio encontrou você entre os destroços do barco.',
+        'Seja bem-vindo à Ilha Lua! Mas me diga, como você se chama?'
+      ],
+      buttonLabel: 'Preencher passaporte'
+    },
+    prologue_sibling: {
+      id: 'prologue_sibling', speakerName: hero,
+      pages: [`${storyHero === 'misty' ? 'Meu' : 'Minha'} ${sibling.relation} caiu na água comigo! Você sabe onde ${storyHero === 'misty' ? 'ele' : 'ela'} está? Está bem?`],
+      buttonLabel: 'Continuar'
+    },
     prologue_eclipse: {
       id: 'prologue_eclipse',
       speakerId: 'npc_alligator_ferryman',
       speakerName: 'Barnabé — Guia do Baleio',
       pages: [
-        `Ei, ${hero}! Acordou, finalmente! Por um segundo achei que o mar ia levar a gente embora.`,
-        'Sorte que o velho Baleio passou por perto e encostou você aqui no cais. Seja bem-vindo à Ilha Lua.',
+        ...(storyHero ? [
+          'Todos os sobreviventes que conseguimos resgatar estão aqui na Ilha Lua. Mas as correntes podem ter levado outras pessoas para longe daqui.',
+          `Não perca a esperança, ${hero}. Talvez alguém nas outras ilhas tenha notícias de ${sibling.article}.`
+        ] : [
+          `Ei, ${hero}! Acordou, finalmente! Por um segundo achei que o mar ia levar a gente embora.`,
+          'Sorte que o velho Baleio passou por perto e encostou você aqui no cais. Seja bem-vindo à Ilha Lua.'
+        ]),
         'Olha o que eu achei no meio dos destroços do barco: esta bússola. Deve ser de alguém da tripulação — fica com ela pra se achar por aqui e devolve se cruzar com o dono.',
         'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha, e depois você conhece o Mestre Casco.'
       ],
@@ -55,6 +77,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         'Ela escolheu caminhar com você. Cuide bem dela, que a floresta sempre devolve o que a gente oferece.',
         'Fazia muito tempo que a ilha não sentia um despertar assim. Os ventos andam inquietos, e os dragões mais antigos estão agitados sem motivo aparente...',
         'Tome este mapa antigo da ilha e do arquipélago — guardei por anos para quem despertasse um guardião. Ele vai te ajudar a enxergar cada trilha e cada ilha no horizonte.',
+        ...(storyHero ? [`Com o mapa, você poderá procurar pistas de ${sibling.article} nas outras ilhas quando as rotas abrirem.`] : []),
         'Antes de olhar pro mar aberto, passa lá na Flora pra preparar umas frutas boas e conversa com o Cromos na praça. A gente vai passo por passo.'
       ],
       buttonLabel: 'Vamos nos preparar!'
@@ -67,6 +90,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       pages: [
         `Olha só pra você, ${hero}! Vila arrumada, mochila pronta e um dragão do lado. Agora sim tem cara de quem aguenta mar aberto.`,
         'A nevasca lá pros lados da Ilha Glacial deu uma trégua. O pessoal de lá anda dizendo que tem algo estranho mexendo com o gelo.',
+        ...(storyHero ? [`Pergunte ao Pingo pelas correntes do naufrágio. Se algum barco passou por lá, ele deve saber algo sobre ${sibling.article}.`] : []),
         'Quando quiser subir no Baleio, me chama no cais leste. O Pingo já está de olho no horizonte esperando por você.'
       ],
       buttonLabel: 'Rumo à Ilha Glacial!'
@@ -79,6 +103,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       pages: [
         `UHUUL! Você acalmou o Glacius, ${hero}! O gelo parou de tremer na mesma hora!`,
         'Ei, olha o que apareceu quando ele sossegou... um Cristal de Gelo! Eu achava que essas pedras brilhantes eram só história de pescador!',
+        ...(storyHero ? ['Encontrei tábuas do barco no gelo, mas as correntes seguiram muito além da costa. Mostre essa informação ao Arquimedes.'] : []),
         'A nevasca até abriu caminho pro Baleio! Corre lá falar com o Barnabé: a Ilha Vulcânica tá liberada, e o Dr. Arquimedes vai cair pra trás quando souber desse cristal!'
       ],
       buttonLabel: 'Seguir para a Ilha Vulcânica!'
@@ -91,6 +116,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
       pages: [
         `Fascinante, ${hero}! Simplesmente extraordinário! Ignis recuperou a estabilidade e o Cristal de Magma voltou a ressoar.`,
         'Com dois cristais em sintonia, minha hipótese se confirma: estamos diante dos quatro selos antigos do arquipélago, mencionados na velha crônica do Eclipse de Takuna.',
+        ...(storyHero ? ['As correntes do Eclipse empurraram destroços muito além das quatro ilhas. Kai conhece melhor esses ventos e talvez possa orientar a busca.'] : []),
         'A alteração térmica já abriu a rota marítima a leste. Retorne a Barnabé e siga para a Ilha Tempestuosa — Kai está próximo ao farol e precisará da sua precisão.'
       ],
       buttonLabel: 'Rumo à Ilha Tempestuosa!'
@@ -104,6 +130,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         `AÍ SIM, FERA! Mandou bem demais! O Volt sossegou e o Cristal do Trovão já tá na sua mão, ${hero}!`,
         'Antes de zarpar, fica com a minha lanterna. Vim todo equipado pra cá, mas a estática dessa ilha deixa ela maluca — nas cavernas e no escuro das outras ilhas ela salva demais.',
         'Ô, olha lá pro horizonte... Os três cristais deram um baita eco até a Ilha Lua. Senti o chão vibrar daqui — o Terran acordou!',
+        ...(storyHero ? [`Ouvi relatos de destroços seguindo rumo a mares distantes. Não sabemos onde ${sibling.article} está, mas não desista!`] : []),
         'Partiu pegar carona no Baleio de volta pra casa! Se você acalmar o Terran, o quarto cristal é seu.'
       ],
       buttonLabel: 'Voltar para a Ilha Lua!'
@@ -131,6 +158,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
         `O brilho dos quatro cristais atravessou a sombra... A casca do Eclipse está cedendo. Finalmente estou livre.`,
         `As histórias antigas sussurravam o nome "Takuna" com medo, ${hero}, mas Takuna sempre fui eu — Astra, a guardiã da Lua Plena.`,
         `Quem trouxe a escuridão e agitou os mares foi Kreka, o Kraken das Profundezas. Ele ergueu o Eclipse e me selou neste altar para que ninguém cruzasse o oceano contra ele.`,
+        ...(storyHero ? [`As ondas de Kreka espalharam o barco por águas distantes. Precisamos acalmar o oceano para que notícias de ${sibling.article} possam chegar até você.`] : []),
         `Agora estou desperta, mas não posso enfrentar Kreka sozinha. Preciso da sua coragem e da sua sintonia, ${hero}, para devolvermos a calma às águas.`,
         `Antes de voarmos juntos contra ele, preciso sentir a sua força de perto. Chame seu dragão — mostre que estamos prontos.`
       ],
@@ -164,6 +192,32 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro') {
   };
 
   return BEATS[beatId] || null;
+}
+
+/** One personal-search clue per mentor or explorer, alongside their regular lessons. */
+export function getSiblingSearchDialogue(npcId, storyManager) {
+  if (!storyManager?.storyHero || storyManager.krekaDefeated) return null;
+  const sibling = siblingOf(storyManager.storyHero);
+  const clues = {
+    npc_monkey_builder: `Barnabé me contou sobre ${sibling.article}. Vamos organizar um cantinho seguro para você e preparar sua próxima viagem.`,
+    npc_rabbit_farmer: 'Uma viagem pelo arquipélago exige provisões. Aprenda a cultivar frutas comigo e leve algumas quando partir.',
+    npc_chameleon_magician: 'Se vai procurar por alguém nas outras ilhas, escolha roupas adequadas ao clima. Quero que volte em segurança!',
+    npc_alligator_ferryman: `Sempre que o Baleio voltar de uma viagem, vou perguntar pela pessoa que você procura. Não perca a esperança, ${sibling.name} pode estar em outra ilha.`,
+    npc_turtle_elder: 'Os dragões sentem mudanças no mar e na Lua. Aprenda a caminhar ao lado deles e encontrará caminhos que ainda estão fechados.',
+    npc_penguin_angler: 'Encontrei pedaços de madeira trazidos pelas correntes. As águas deste arquipélago podem levar um barco muito longe.',
+    npc_bull_blacksmith: 'Exploradores viram destroços na costa. Se quer investigar, prepare ferramentas firmes para atravessar essas terras.',
+    npc_owl_professor: 'Os mapas antigos mostram correntes que mudaram com o Eclipse. Vou investigar como elas se relacionam com os cristais.',
+    npc_shark_surfer: 'Os ventos fortes levam objetos para além do horizonte. Quando a tempestade passar, será mais fácil descobrir de onde vieram.',
+    char_wolf_hunter_m: 'Vou ficar de olho nas trilhas e nas praias enquanto patrulho a ilha. Se encontrar algo do barco, aviso você.',
+    char_wolf_hunter_f: 'Às vezes uma pista fica escondida em um lugar que ninguém pensa em procurar. Continue explorando com cuidado.',
+    char_bat_vampire_m: 'À noite, o vento traz sons curiosos da costa. Talvez as correntes antigas escondam alguma resposta.',
+    char_bat_vampire_f: 'Há pequenas lembranças que o mar devolve às praias. Observe as águas quando estiver explorando.',
+    char_eagle_archer_m: 'Lá do alto consigo enxergar as rotas entre as ilhas. O horizonte ainda guarda muito que a gente não conhece.',
+    char_eagle_archer_f: 'Quando a névoa abrir, vou procurar sinais além do farol. As tempestades esconderam muitas rotas.',
+    char_cat_mage_m: 'As constelações sempre apontam um rumo. Quem sabe elas nos ajudem a entender para onde as correntes levaram o barco?',
+    char_cat_witch_f: 'Eu também estava naquele barco! Perdi a bússola e me separei dos outros. Talvez a Lua ainda guarde uma pista sobre quem desapareceu.'
+  };
+  return clues[npcId] || null;
 }
 
 /**

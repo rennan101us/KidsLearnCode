@@ -1,104 +1,155 @@
 import { test, expect } from '@playwright/test';
 
-async function onboarding(page) {
-  await page.goto('/play', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.app?.handleCustomAvatarSave && app.player);
-  await page.evaluate(() => {
-    window.tutorialStarts = 0;
-    app.tutorialManager.startTutorial = () => window.tutorialStarts++;
-    const show = app.dialogueSystem.playStoryBeat.bind(app.dialogueSystem);
-    app.dialogueSystem.playStoryBeat = (beat, next, anchor) => {
-      window.story = beat.id;
-      window.nextPage = next;
-      show(beat, next, anchor);
-    };
-    app.handleCustomAvatarSave({ ...app.player.customAvatarConfig, name: 'Luna' }, true);
-  });
+async function cinematicHarness(page, options = {}) {
+  await page.route('**/__cinematic_test__', route => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/src/ui/Prologue.css"></head><body></body></html>'
+  }));
+  await page.goto('/__cinematic_test__');
+  await page.evaluate(async opts => {
+    const { playPrologue, playKrekaEpilogue } = await import('/src/ui/Prologue.js');
+    const bus = { volume: 1, isMuted: false, setCinematicMuted(muted) { this.muted = muted; } };
+    window.cinematicBus = bus;
+    window.chosen = null;
+    window.rescued = null;
+    window.result = null;
+    const play = opts.epilogue ? playKrekaEpilogue : playPrologue;
+    void play({
+      mobile: opts.mobile, storyHero: opts.storyHero, selected: opts.selected,
+      music: bus, effects: bus,
+      onChosen: id => { window.chosen = id; },
+      onRescued: id => { window.rescued = id; }
+    }).then(result => { window.result = result; });
+  }, options);
 }
 
-async function checkArrival(page) {
-  await expect(page.locator('.takuna-intro')).toHaveCount(0);
-  await page.waitForFunction(() => window.story === 'prologue_eclipse');
-  expect(await page.evaluate(() => [app.musicManager.cinematicMuted, window.tutorialStarts,
-    app.storyManager.hasSeenStoryBeat('prologue_eclipse')])).toEqual([false, 0, true]);
-  expect(await page.evaluate(() => { window.nextPage(); return window.tutorialStarts; })).toBe(1);
-}
-
-test('desktop intro plays with captions and requires holding Space', async ({page}) => {
-  await onboarding(page);
+test('desktop intro offers a mandatory choice even when skipped', async ({ page }) => {
+  await cinematicHarness(page);
   const video = page.locator('.takuna-intro video');
-  await expect(video).toHaveAttribute('src', /1080.mp4/);
-  await expect.poll(() => video.evaluate(v => v.textTracks[0].mode)).toBe('showing');
-  await expect.poll(() => video.evaluate(v => v.textTracks[0].cues?.length)).toBeGreaterThan(20);
+  await expect(video).toHaveAttribute('src', /takuna-destino-intro-1080.mp4/);
   await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
-  await page.keyboard.press('Space', {delay:200});
-  await page.waitForTimeout(1300);
+  await page.keyboard.press('Space', { delay: 200 });
   await expect(video).toBeVisible();
   await page.keyboard.down('Space');
-  await checkArrival(page);
+  await expect(page.getByRole('heading', { name: 'Escolha o seu Destino' })).toBeVisible();
   await page.keyboard.up('Space');
+  await expect(page.getByRole('button', { name: 'Escolher' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Koda' }).click();
+  await expect(page.getByRole('button', { name: 'Koda' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Misty' }).click();
+  await page.getByRole('button', { name: 'Escolher' }).click();
+  await expect.poll(() => page.evaluate(() => window.chosen)).toBe('misty');
+  await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'misty');
+  await expect(page.locator('.destiny-caption')).toHaveText('Desperte, viajante.');
+  await expect.poll(() => page.locator('.destiny-scene audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.rescued), { timeout: 15_000 }).toBe('misty');
+  await expect(page.locator('.takuna-intro')).toHaveCount(0);
+  expect(await page.evaluate(() => window.cinematicBus.muted)).toBe(false);
 });
 
-test('mobile intro selects 720p and accepts a long press', async ({browser}) => {
-  const page = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:844,height:390}});
-  await onboarding(page);
+test('mobile intro requests 720p and offers selection on a long press', async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+  await cinematicHarness(page, { mobile: true });
   await expect(page.locator('.takuna-intro video')).toHaveAttribute('src', /720.mp4/);
+  await page.touchscreen.tap(120, 120);
+  await expect(page.locator('.intro-tools')).toHaveClass(/is-visible/);
   const box = await page.locator('.intro-skip').boundingBox();
   const session = await page.context().newCDPSession(page);
-  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+12,y:box.y+12}]});
-  await checkArrival(page);
-  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 12, y: box.y + 12 }] });
+  await expect(page.locator('.destiny-scene')).toBeVisible();
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.getByRole('button', { name: 'Koda' }).tap();
+  await expect(page.getByRole('button', { name: 'Escolher' })).toBeEnabled();
   await page.close();
 });
 
-test('missing media still leads to Barnabé', async ({page}) => {
-  await page.route('**/takuna-*.mp4', route => route.abort());
-  await onboarding(page);
-  await checkArrival(page);
+test('missing media still requires selection', async ({ page }) => {
+  await page.route('**/takuna-destino-intro-*.mp4*', route => route.abort());
+  await cinematicHarness(page);
+  await expect(page.locator('.destiny-scene')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Escolher' })).toBeDisabled();
 });
 
-test('end of video leads to Barnabé', async ({page}) => {
-  await onboarding(page);
-  const video = page.locator('.takuna-intro video');
-  await expect.poll(() => video.evaluate(v => v.duration)).toBe(122);
-  await video.evaluate(v => { v.currentTime = 121.5; });
-  await checkArrival(page);
+test('a saved choice resumes the correct rescue without replaying the intro', async ({ page }) => {
+  await cinematicHarness(page, { selected: 'koda' });
+  await expect(page.locator('.takuna-intro video')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Misty' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Escolher' }).click();
+  await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'koda');
+  await expect.poll(() => page.evaluate(() => window.rescued), { timeout: 16_000 }).toBe('koda');
+  await expect(page.locator('.destiny-scene')).toHaveCount(0);
 });
 
-test('already seen story does not request a video or repeat the tutorial', async ({page}) => {
-  let downloads = 0;
-  page.on('request', r => { if (/takuna-.*mp4/.test(r.url())) downloads++; });
+for (const storyHero of ['koda', 'misty']) {
+  test(`epilogue requests the ${storyHero} video`, async ({ page }) => {
+    await cinematicHarness(page, { epilogue: true, storyHero });
+    await expect(page.locator('.takuna-intro video')).toHaveAttribute('src', new RegExp(`epilogue-${storyHero}-1080.mp4`));
+  });
+}
+
+for (const [storyHero, heroName, siblingName, siblingLine] of [
+  ['misty', 'Misty', 'Koda', 'Meu irmão'],
+  ['koda', 'Koda', 'Misty', 'Minha irmã']
+]) {
+test(`game arrival, passport and final letter follow ${heroName}`, async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.route('**/takuna-epilogue-*.mp4*', route => route.abort());
   await page.goto('/play', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.app?.handleCustomAvatarSave && app.player);
-  const starts = await page.evaluate(() => {
-    let count = 0;
-    app.storyManager.markStoryBeatSeen('prologue_eclipse');
-    app.tutorialManager.startTutorial = () => count++;
-    app.handleCustomAvatarSave({ ...app.player.customAvatarConfig, name: 'Luna' }, true);
-    return count;
-  });
-  expect(starts).toBe(1);
-  expect(downloads).toBe(0);
-});
+  await page.waitForFunction(() => window.app?.isGameLoaded && app.checkAndRunOnboardingOrTutorial && app.player, null, { timeout: 60_000 });
 
-test('blocked autoplay offers a manual start and visibility pauses playback', async ({page}) => {
-  await page.addInitScript(() => {
-    const play = HTMLVideoElement.prototype.play;
-    HTMLVideoElement.prototype.play = function() {
-      HTMLVideoElement.prototype.play = play;
-      return Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
+  await page.evaluate(chosen => {
+    const game = window.app;
+    game.supabaseClient.user = { id: 'destiny-test-account', email: 'destiny@example.test', isGuest: false };
+    game.refreshAuthUI = () => {};
+    game.supabaseClient.syncUserProfile = () => {};
+    game.saveGameToStorage = async () => ({ success: true });
+    game.triggerAutoSave = () => {};
+    document.querySelector('#auth-modal').style.display = 'none';
+    game.storyManager.storyHero = chosen;
+    game.storyManager.rescueCompleted = true;
+    game.player.onboardingCompleted = false;
+    game.npcManager.walkNpcToPlayer = (_npc, _player, callback) => callback();
+    game.dialogueSystem.playStoryBeat = (beat, done) => {
+      window.currentBeat = beat;
+      window.completeBeat = done;
     };
+    game.tutorialManager.playCompassRevealAnimation = done => done();
+    game.tutorialManager.startTutorial = () => { window.tutorialStarted = true; };
+    game.checkAndRunOnboardingOrTutorial();
+  }, storyHero);
+
+  await expect.poll(() => page.evaluate(() => window.currentBeat?.id)).toBe('prologue_name');
+  await page.evaluate(() => window.completeBeat());
+  await expect(page.locator('#onboarding-character-name-input')).toHaveValue(heroName);
+
+  await page.evaluate(async chosen => {
+    const { storyHeroAvatar } = await import('/src/engine/StoryHeroes.js');
+    app.firstTimeOnboarding.close();
+    app.handleCustomAvatarSave({ ...storyHeroAvatar(chosen), name: 'Luna' }, true);
+  }, storyHero);
+  await expect.poll(() => page.evaluate(() => window.currentBeat?.id)).toBe('prologue_sibling');
+  expect(await page.evaluate(() => window.currentBeat.pages[0])).toContain(siblingLine);
+  await page.evaluate(() => window.completeBeat());
+  await expect.poll(() => page.evaluate(() => window.currentBeat?.id)).toBe('prologue_eclipse');
+  await page.evaluate(() => window.completeBeat());
+  await expect.poll(() => page.evaluate(() => window.tutorialStarted)).toBe(true);
+  expect(await page.evaluate(() => [app.storyManager.storyHero, app.storyManager.compassReceived])).toEqual([storyHero, true]);
+
+  await page.evaluate(() => {
+    app.storyManager.astraAwakened = true;
+    app.storyManager.krekaDefeated = true;
+    app.storyManager.markStoryBeatSeen('kreka_epilogue_unlocked');
+    void app.resumeKrekaEpilogue();
   });
-  await onboarding(page);
-  await page.locator('.intro-play').click();
-  const video = page.locator('.takuna-intro video');
-  await expect.poll(() => video.evaluate(v => v.currentTime)).toBeGreaterThan(.1);
-  const changeVisibility = hidden => page.evaluate(hidden => {
-    Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, hidden);
-  await changeVisibility(true);
-  expect(await video.evaluate(v => v.paused)).toBe(true);
-  await changeVisibility(false);
-  await expect.poll(() => video.evaluate(v => v.paused)).toBe(false);
+  await expect.poll(() => page.evaluate(() => app.storyManager.siblingLetterReceived)).toBe(true);
+  expect(await page.evaluate(() => [app.player.x, app.player.y])).toEqual([18 * 64, -6 * 64]);
+  expect(await page.evaluate(() => app.getCurrentPlayerObjective().targetId)).toBe('prop_mailbox_wood');
+  await page.evaluate(() => app.openMailboxObjectiveModal());
+  await expect(page.getByRole('heading', { name: `Carta de ${siblingName}` })).toBeVisible();
+  await expect(page.locator('.sibling-letter-body')).toContainText('dragões ferozes');
+  await page.getByRole('button', { name: 'Guardar Carta' }).click();
+  expect(await page.evaluate(() => app.storyManager.siblingLetterRead)).toBe(true);
+  await page.evaluate(() => app.openMailboxObjectiveModal());
+  await expect(page.getByRole('heading', { name: `Carta de ${siblingName}` })).toBeVisible();
 });
+}

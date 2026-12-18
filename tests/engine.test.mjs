@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { storyHeroAvatar, siblingLetter } from '../src/engine/StoryHeroes.js';
 import { InventorySystem } from '../src/engine/InventorySystem.js';
 import { CraftingSystem } from '../src/engine/CraftingSystem.js';
 import { UndoRedoManager } from '../src/engine/UndoRedoManager.js';
@@ -634,4 +635,36 @@ test('Grimoire Mastery Report & Balanced Combat Tiers', () => {
 
   const terranLvl = computeBalancedWildLevel(17, 9, 'dragon_land_boulder', 5);
   assert.ok(terranLvl >= ISLAND_COMBAT_TIERS.terran_boss.min && terranLvl <= ISLAND_COMBAT_TIERS.terran_boss.max);
+});
+
+
+test('Story heroes keep the selected sibling separate from customization and persist the letter', () => {
+  for (const [id, sibling] of [['koda', 'Misty'], ['misty', 'Koda']]) {
+    const story = new StoryProgressionManager();
+    const avatar = storyHeroAvatar(id);
+    assert.equal(avatar.arcos.top, id === 'koda' ? 0 : 1);
+    assert.equal(avatar.arcos.topHex, id === 'koda' ? '#079ba6' : '#f5bf28');
+    assert.equal(avatar.arcos.trousers, 0);
+    assert.equal(avatar.arcos.bag, 0);
+    assert.equal(avatar.arcos.hat, 0);
+    avatar.name = 'Meu aventureiro';
+    story.storyHero = id;
+    story.rescueCompleted = true;
+    story.siblingLetterReceived = true;
+    story.siblingLetterRead = true;
+    const restored = new StoryProgressionManager();
+    restored.importState(story.exportState());
+    assert.equal(restored.storyHero, id);
+    assert.equal(restored.rescueCompleted, true);
+    assert.equal(restored.siblingLetterReceived, true);
+    assert.equal(restored.siblingLetterRead, true);
+    assert.equal(siblingLetter(restored.storyHero, avatar.name).from, sibling);
+    assert.match(getStoryBeatDialogue('prologue_sibling', avatar.name, id).pages[0],
+      id === 'koda' ? /Minha irmã/ : /Meu irmão/);
+    assert.notEqual(storyHeroAvatar(id).name, avatar.name);
+  }
+  const legacy = new StoryProgressionManager();
+  legacy.importState({ crystals: [], seenStoryBeats: ['prologue_eclipse'] });
+  assert.equal(legacy.storyHero, null);
+  assert.equal(legacy.siblingLetterReceived, false);
 });

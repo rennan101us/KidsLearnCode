@@ -4,11 +4,11 @@ export async function playPrologue(options) {
   if (!options.selected) await playCinematic({
     ...options,
     title: 'Prólogo de Takuna',
-    file: 'takuna-v19',
-    captions: 'takuna-v19-pt-BR.vtt?rev=3',
+    file: 'takuna-destino-intro',
+    revision: '?rev=4',
+    captions: 'takuna-destino-intro-pt-BR.vtt',
     loading: 'Carregando aventura…',
-    resumeLabel: 'Continuar introdução',
-    endAt: 94
+    resumeLabel: 'Continuar introdução'
   });
   return chooseStoryDestiny(options);
 }
@@ -17,15 +17,15 @@ export function playKrekaEpilogue(options) {
   return playCinematic({
     ...options,
     title: 'Epílogo de Takuna',
-    file: 'takuna-epilogue',
-    revision: '?rev=46',
+    file: options.storyHero === 'misty' ? 'takuna-epilogue-misty' : 'takuna-epilogue-koda',
+    revision: '?rev=3',
     captions: 'takuna-epilogue-pt-BR.vtt?rev=46',
     loading: 'Carregando o epílogo…',
     resumeLabel: 'Continuar epílogo'
   });
 }
 
-async function playCinematic({ mobile, music, effects, title, file, revision = '', captions: captionsFile, loading, resumeLabel, beforeReveal, endAt }) {
+async function playCinematic({ mobile, music, effects, title, file, revision = '', captions: captionsFile, loading, resumeLabel, beforeReveal }) {
   const overlay = document.createElement('dialog');
   overlay.className = 'takuna-intro';
   overlay.setAttribute('aria-label', title);
@@ -189,7 +189,6 @@ async function playCinematic({ mobile, music, effects, title, file, revision = '
       on(video, 'error', event => { if (event.target === video) finish(); });
       let lastTime = -1;
       on(video, 'timeupdate', () => {
-        if (endAt && video.currentTime >= endAt) return finish();
         if (lastTime !== video.currentTime) watchdog();
         lastTime = video.currentTime;
         renderActiveCues();

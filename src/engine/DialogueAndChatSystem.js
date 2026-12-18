@@ -2,7 +2,7 @@
 import { VILLAGE_NPCS, getNPCData } from './CharacterRegistry.js';
 import { ModularAvatarRenderer } from './animation/ModularAvatarRenderer.js';
 import { getTalkingMouthForCharacter, withTalkingMouth } from './animation/NPCAppearanceGenerator.js';
-import { getReactiveMasterGreeting, getMasterLessonPitch, getReturningNpcGreeting, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
+import { getReactiveMasterGreeting, getSiblingSearchDialogue, getMasterLessonPitch, getReturningNpcGreeting, HERO_POST_GAME_GREETINGS, HERO_SIDE_QUEST_DIALOGUES } from './StoryNarrativeScript.js';
 import { soundFX } from './SoundFX.js';
 
 // Paleta predominante oficial por personagem (roupa / identidade visual)
@@ -1046,6 +1046,15 @@ export class DialogueAndChatSystem {
     const storyManager = callbacks.storyManager || (typeof window !== 'undefined' ? window.game?.storyManager : null);
     const dragonManager = callbacks.dragonManager || (typeof window !== 'undefined' ? window.game?.dragonManager : null);
     const gameRef = (typeof window !== 'undefined' ? window.game : null);
+    const addSiblingClue = pages => {
+      const clueId = `sibling_clue_${npcData.id}`;
+      if (storyManager?.hasSeenStoryBeat(clueId)) return;
+      const clue = getSiblingSearchDialogue(npcData.id, storyManager);
+      if (!clue) return;
+      pages.splice(1, 0, clue);
+      storyManager.markStoryBeatSeen(clueId);
+      gameRef?.triggerAutoSave?.();
+    };
     const playerName = gameRef?.getLocalPlayerName?.() || gameRef?.player?.customAvatarConfig?.name || 'Aventureiro';
     const isNight = Boolean(gameRef?.dayNightSystem?.getAmbientLight?.()?.alpha >= 0.25);
     const prevTalkCount = this._npcTalkCounts.get(npcData.id) || 0;
@@ -1108,6 +1117,7 @@ export class DialogueAndChatSystem {
         ? returningFinished
         : (reactiveFinishedGreeting || returningFinished || fullNpcData.masterDialogue || fullNpcData.greeting || 'Você já dominou tudo que eu tinha pra ensinar por aqui!');
       const pages = [finishedLine];
+      addSiblingClue(pages);
 
       const choices = [];
       if (npcData.id === 'npc_chameleon_magician' && callbacks.onOpenShop) {
@@ -1195,6 +1205,7 @@ export class DialogueAndChatSystem {
             : [fullNpcData.greeting || 'Olá!', sqRes.message];
         }
 
+        addSiblingClue(pages);
         const celebration = HERO_POST_GAME_GREETINGS[npcData.id];
         if (storyManager?.krekaDefeated && celebration && (!alreadyMet || talkCount === 1)) {
           pages.unshift(celebration);
@@ -1259,6 +1270,7 @@ export class DialogueAndChatSystem {
           getReturningNpcGreeting(npcData.id, { playerName, isNight, missionLabel, talkCount })
         ];
       }
+      addSiblingClue(pages);
       markMetIfNeeded();
 
       const choices = [

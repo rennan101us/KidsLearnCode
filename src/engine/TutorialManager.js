@@ -148,6 +148,7 @@ export class TutorialManager {
             </svg>
             <span class="quest-tracker-badge">Missões</span>
           </div>
+          <p id="quest-tracker-story" class="quest-tracker-story" hidden></p>
           <p id="quest-tracker-text" class="quest-tracker-text"></p>
         </aside>`;
       document.body.appendChild(layer);
@@ -198,6 +199,15 @@ export class TutorialManager {
     }
 
     const obj = this.game?.getCurrentPlayerObjective?.() || null;
+    const storyGoal = obj?.storyObjective || '';
+    if (storyGoal !== this._lastQuestTrackerStory) {
+      this._lastQuestTrackerStory = storyGoal;
+      const storyEl = document.getElementById('quest-tracker-story');
+      if (storyEl) {
+        storyEl.textContent = storyGoal;
+        storyEl.hidden = !storyGoal;
+      }
+    }
     const shortText = String(obj?.title || 'Explorar a Ilha Lua').trim();
     if (shortText !== this._lastQuestTrackerTitle) {
       this._lastQuestTrackerTitle = shortText;

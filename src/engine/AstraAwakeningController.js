@@ -271,7 +271,7 @@ export class AstraAwakeningController {
     soundFX.playSuccess?.();
     this._spawnStarBurst(anchor.moonX, anchor.moonY, 18, 120);
 
-    const beat = getStoryBeatDialogue('beat_takuna_climax', this._getPlayerName());
+    const beat = getStoryBeatDialogue('beat_takuna_climax', this._getPlayerName(), this.game?.storyManager?.storyHero);
     if (!beat || !Array.isArray(beat.pages)) {
       this._finishIntoBattle();
       return true;
