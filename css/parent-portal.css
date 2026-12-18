@@ -222,26 +222,41 @@ body.parent-portal-body {
     padding: 12px 16px;
   }
   .camera-scanner-container {
-    height: 260px;
-    max-width: 100%;
+    max-width: 300px;
+    aspect-ratio: 3 / 4;
   }
 }
 
 /* Camera Scanner */
 .camera-scanner-container {
-  position: relative; width: 100%; max-width: 440px; height: 320px; margin: 0 auto;
+  position: relative; width: 100%; max-width: 340px; aspect-ratio: 3 / 4; margin: 0 auto;
   border-radius: 24px; overflow: hidden; background: #1e293b;
   border: 3px solid var(--animal-border-wood, #7a583e);
   display: flex; align-items: center; justify-content: center;
 }
 .camera-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .face-oval-guide {
-  position: absolute; width: 170px; height: 230px;
-  border: 3px dashed rgba(255, 255, 255, 0.75); border-radius: 50%;
-  pointer-events: none; display: flex; align-items: center; justify-content: center; transition: border-color 0.3s ease;
+  position: absolute; width: 62%; height: 64%;
+  border: 3px dashed rgba(255, 255, 255, 0.72); border-radius: 50%;
+  pointer-events: none; display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 .face-oval-guide.active-detected {
-  border: 3.5px solid var(--animal-primary, #19c8b9); box-shadow: 0 0 20px rgba(25, 200, 185, 0.6);
+  border: 3.5px solid var(--animal-primary, #19c8b9); box-shadow: 0 0 22px rgba(25, 200, 185, 0.55);
+}
+.face-oval-guide.warn-detected {
+  border: 3.5px solid #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+}
+.face-oval-progress-svg {
+  position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px);
+  pointer-events: none; transform: rotate(-90deg);
+}
+.face-oval-progress-track {
+  fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 4;
+}
+.face-oval-progress-bar {
+  fill: none; stroke: var(--animal-primary, #19c8b9); stroke-width: 5;
+  stroke-linecap: round; transition: stroke-dashoffset 0.22s ease, stroke 0.22s ease;
 }
 .camera-feedback-badge {
   position: absolute; bottom: 12px; left: 12px; right: 12px; text-align: center;

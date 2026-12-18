@@ -36,6 +36,79 @@ export class ParentFaceScanner {
     this.estimatedAge = null;
     this.faceMatchScore = null;
     this.livenessPassed = false;
+
+    this._lightCanvas = null;
+    this._lightCtx = null;
+    this._ringBar = null;
+    this._ringCircumference = 0;
+  }
+
+  ensureProgressRing() {
+    if (!this.guide || this._ringBar) return;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'face-oval-progress-svg');
+    svg.setAttribute('viewBox', '0 0 200 260');
+    svg.setAttribute('preserveAspectRatio', 'none');
+
+    const track = document.createElementNS(svgNS, 'ellipse');
+    track.setAttribute('class', 'face-oval-progress-track');
+    track.setAttribute('cx', '100');
+    track.setAttribute('cy', '130');
+    track.setAttribute('rx', '94');
+    track.setAttribute('ry', '124');
+
+    const bar = document.createElementNS(svgNS, 'ellipse');
+    bar.setAttribute('class', 'face-oval-progress-bar');
+    bar.setAttribute('cx', '100');
+    bar.setAttribute('cy', '130');
+    bar.setAttribute('rx', '94');
+    bar.setAttribute('ry', '124');
+
+    // Perimeter approximation for ellipse (Ramanujan)
+    const a = 94;
+    const b = 124;
+    const h = Math.pow(a - b, 2) / Math.pow(a + b, 2);
+    const circumference = Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+    this._ringCircumference = circumference;
+    bar.style.strokeDasharray = `${circumference}`;
+    bar.style.strokeDashoffset = `${circumference}`;
+
+    svg.appendChild(track);
+    svg.appendChild(bar);
+    this.guide.appendChild(svg);
+    this._ringBar = bar;
+  }
+
+  setProgressRing(percent, color = null) {
+    this.ensureProgressRing();
+    if (!this._ringBar || !this._ringCircumference) return;
+    const clamped = Math.max(0, Math.min(100, percent));
+    const offset = this._ringCircumference * (1 - clamped / 100);
+    this._ringBar.style.strokeDashoffset = `${offset}`;
+    if (color) this._ringBar.style.stroke = color;
+  }
+
+  measureFaceBrightness(video, box) {
+    try {
+      if (!this._lightCanvas) {
+        this._lightCanvas = document.createElement('canvas');
+        this._lightCanvas.width = 32;
+        this._lightCanvas.height = 32;
+        this._lightCtx = this._lightCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      const [bx, by, bw, bh] = box || [0, 0, video.videoWidth || 480, video.videoHeight || 640];
+      if (bw <= 0 || bh <= 0) return 128;
+      this._lightCtx.drawImage(video, bx, by, bw, bh, 0, 0, 32, 32);
+      const data = this._lightCtx.getImageData(0, 0, 32, 32).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      }
+      return sum / (data.length / 4);
+    } catch {
+      return 128;
+    }
   }
 
   setFeedback(text, tone = 'neutral') {
@@ -96,13 +169,19 @@ export class ParentFaceScanner {
     try {
       this.setFeedback('Solicitando acesso à câmera...', 'neutral');
       this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        video: {
+          facingMode: 'user',
+          aspectRatio: { ideal: 0.75 },
+          width: { ideal: 480 },
+          height: { ideal: 640 }
+        },
         audio: false
       });
 
       this.video.srcObject = this.stream;
       await this.video.play();
       this.isActive = true;
+      this.setProgressRing(5, '#19c8b9');
       onProgress({ percent: 100, label: 'Câmera ativa — posicione seu rosto na moldura' });
       this.setFeedback('Centralize seu rosto dentro da moldura oval', 'neutral');
 
@@ -134,12 +213,16 @@ export class ParentFaceScanner {
 
     let centeredFrames = 0;
     const requiredCenteredFrames = 5;
-    let phase = 'center'; // 'center' -> 'liveness' -> 'done'
+    let verifyFrames = 0;
+    const requiredVerifyFrames = 5;
+    let phase = 'center'; // 'center' -> 'liveness' -> 'verify' -> 'done'
     let baselineYaw = null;
     let baselinePitch = null;
     let livenessMotionDetected = false;
     let livenessStartedAt = 0;
-    const LIVENESS_TIMEOUT_MS = 18000;
+    let verifyStartedAt = 0;
+    const LIVENESS_TIMEOUT_MS = 22000;
+    const VERIFY_TIMEOUT_MS = 10000;
 
     // Limiar equilibrado para tolerar fotos 3x4 antigas de RG/CNH comparadas com webcam ao vivo
     const FACE_MATCH_MIN_SCORE = 42;
@@ -216,15 +299,39 @@ export class ParentFaceScanner {
 
         const yaw = face.rotation?.angle?.yaw ?? 0;
         const pitch = face.rotation?.angle?.pitch ?? 0;
+        const isFrontal = Math.abs(yaw) < 0.22 && Math.abs(pitch) < 0.22;
+        const brightness = this.measureFaceBrightness(this.video, face.box);
 
-        // Fase 1: Estabilizar rosto na moldura
+        // Fase 1: Estabilizar rosto na moldura com boa iluminação e ângulo frontal
         if (phase === 'center') {
+          if (brightness < 50) {
+            centeredFrames = Math.max(0, centeredFrames - 1);
+            if (this.guide) {
+              this.guide.classList.remove('active-detected');
+              this.guide.classList.add('warn-detected');
+            }
+            this.setFeedback('Ambiente escuro: melhore a iluminação do rosto', 'warn');
+            return;
+          }
+
+          if (!isFrontal) {
+            centeredFrames = Math.max(0, centeredFrames - 1);
+            if (this.guide) {
+              this.guide.classList.remove('active-detected');
+              this.guide.classList.add('warn-detected');
+            }
+            this.setFeedback('Olhe diretamente para a câmera', 'warn');
+            return;
+          }
+
+          if (this.guide) this.guide.classList.remove('warn-detected');
           centeredFrames++;
           if (baselineYaw === null) {
             baselineYaw = yaw;
             baselinePitch = pitch;
           }
           const pct = Math.min(100, Math.round((centeredFrames / requiredCenteredFrames) * 100));
+          this.setProgressRing(10 + Math.round((centeredFrames / requiredCenteredFrames) * 25), '#19c8b9');
           this.setFeedback(`Rosto localizado! Mantenha firme (${pct}%)`, 'active');
 
           if (centeredFrames >= requiredCenteredFrames) {
@@ -232,7 +339,8 @@ export class ParentFaceScanner {
             livenessStartedAt = Date.now();
             onCheckUpdate('centered', 'pass');
             onCheckUpdate('liveness', 'loading');
-            this.setFeedback('Prova de vida: vire levemente a cabeça para o lado ou pisque os olhos', 'active');
+            this.setProgressRing(45, '#19c8b9');
+            this.setFeedback('Prova de vida: pisque os olhos ou vire levemente a cabeça', 'active');
           }
           return;
         }
@@ -253,11 +361,48 @@ export class ParentFaceScanner {
           if (!livenessMotionDetected) {
             if (Date.now() - livenessStartedAt > LIVENESS_TIMEOUT_MS) {
               this.stop();
+              this.setProgressRing(0, '#991b1b');
               onCheckUpdate('liveness', 'fail');
-              const msg = 'Prova de vida não concluída a tempo. Clique em Tentar Novamente e vire levemente a cabeça ou pisque.';
+              const msg = 'Prova de vida não concluída a tempo. Clique em Tentar Novamente e pisque ou vire levemente a cabeça.';
               this.setFeedback(msg, 'error');
               onFailure(msg);
             }
+            return;
+          }
+
+          // Transição suave para estabilização frontal antes de avaliar Face Match e Idade
+          phase = 'verify';
+          verifyStartedAt = Date.now();
+          verifyFrames = 0;
+          this.livenessPassed = true;
+          onCheckUpdate('liveness', 'pass');
+          onCheckUpdate('faceMatch', 'loading');
+          this.setProgressRing(65, '#19c8b9');
+          this.setFeedback('Ótimo! Agora olhe para frente para confirmar sua identidade...', 'active');
+          return;
+        }
+
+        // Fase 3: Coleta de frames frontais limpos e avaliação com tolerância
+        if (phase === 'verify') {
+          const elapsedVerify = Date.now() - verifyStartedAt;
+
+          if (!isFrontal || !isCentered) {
+            if (elapsedVerify <= VERIFY_TIMEOUT_MS) {
+              if (this.guide) this.guide.classList.add('warn-detected');
+              this.setFeedback('Olhe diretamente para a câmera e centralize o rosto', 'warn');
+              return;
+            }
+          } else if (brightness < 48 && elapsedVerify <= VERIFY_TIMEOUT_MS) {
+            if (this.guide) this.guide.classList.add('warn-detected');
+            this.setFeedback('Melhore um pouco a iluminação do rosto...', 'warn');
+            return;
+          } else {
+            if (this.guide) this.guide.classList.remove('warn-detected');
+            verifyFrames++;
+            this.setProgressRing(65 + Math.min(30, Math.round((verifyFrames / requiredVerifyFrames) * 30)), '#19c8b9');
+          }
+
+          if (verifyFrames < requiredVerifyFrames && elapsedVerify <= VERIFY_TIMEOUT_MS) {
             return;
           }
 
@@ -267,7 +412,12 @@ export class ParentFaceScanner {
           const antiSpoofOk = avgReal >= 0.35 || avgLive >= 0.35;
 
           if (!antiSpoofOk) {
+            if (elapsedVerify <= VERIFY_TIMEOUT_MS) {
+              this.setFeedback('Mantenha o rosto firme e evite reflexos na câmera...', 'warn');
+              return;
+            }
             this.stop();
+            this.setProgressRing(0, '#991b1b');
             onCheckUpdate('liveness', 'fail');
             const msg = 'Não foi possível confirmar um rosto real ao vivo. Evite reflexos ou fotos na tela e tente novamente.';
             this.setFeedback(msg, 'error');
@@ -275,11 +425,7 @@ export class ParentFaceScanner {
             return;
           }
 
-          this.livenessPassed = true;
-          onCheckUpdate('liveness', 'pass');
-
           // Avaliação do Face Match contra foto 3x4 do documento
-          onCheckUpdate('faceMatch', 'loading');
           let matchScorePct = 100;
           let faceMatchOk = true;
 
@@ -291,13 +437,19 @@ export class ParentFaceScanner {
 
           this.faceMatchScore = matchScorePct;
           if (!faceMatchOk) {
+            if (elapsedVerify <= VERIFY_TIMEOUT_MS) {
+              this.setFeedback('Ajuste a iluminação e olhe para frente para confirmar...', 'warn');
+              return;
+            }
             this.stop();
+            this.setProgressRing(0, '#991b1b');
             onCheckUpdate('faceMatch', 'fail');
             const msg = `Compatibilidade facial baixa (${matchScorePct}%) com a foto 3x4 do documento. Melhore a iluminação do rosto e tente novamente.`;
             this.setFeedback(msg, 'error');
             onFailure(msg);
             return;
           }
+          this.setProgressRing(100, '#166534');
           onCheckUpdate('faceMatch', 'pass');
 
           // Avaliação da Idade Real (Regra Inteligente Combinada)
