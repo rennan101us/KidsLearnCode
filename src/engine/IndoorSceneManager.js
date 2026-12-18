@@ -641,7 +641,7 @@ export class IndoorSceneManager {
       this.activeSceneMeta = tpl;
 
       if (typeof onEntered === 'function') onEntered(tpl);
-    }, { message: tpl.name });
+    });
   }
 
   exitIndoor(tileMap, player, onExited = null) {
