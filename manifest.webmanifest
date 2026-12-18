@@ -1,7 +1,7 @@
 {
-  "name": "Takuna",
+  "name": "Takuna — Monte blocos, voe com dragões e aprenda a programar em Lua",
   "short_name": "Takuna",
-  "description": "Aventura 2D RPG onde crianças aprendem programação com dragões e magia.",
+  "description": "Takuna — Monte blocos, voe com dragões e aprenda a programar em Lua. Aventura 2D RPG onde crianças aprendem programação com dragões e magia.",
   "start_url": "/play.html",
   "scope": "/",
   "display": "standalone",

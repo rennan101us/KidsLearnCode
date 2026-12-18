@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin-dashboard.html
+Disallow: /redefinir-senha.html
+Disallow: /redefinir-senha
+Disallow: /api/
+Disallow: /backups/
+Disallow: /state/
+
+Sitemap: https://takuna.com.br/sitemap.xml
