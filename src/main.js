@@ -311,6 +311,11 @@ class RPGApplication {
           this.battleArena.fleeBattle(this.player, this.dragonManager);
         }
         this.cromosShop?.loseEquippedClothes(this.player?.customAvatarConfig);
+        const respawnOrigin = this.indoorSceneManager?.isIndoor
+          ? (this.indoorSceneManager.savedReturnPos || this.player)
+          : this.player;
+        const island = this.tutorialManager?.getPlayerIsland?.(respawnOrigin);
+        const isLuaIsland = island === 'ilha_lua';
         this.indoorSceneManager?.playFadeTransition(() => {
           if (this.indoorSceneManager?.isIndoor) {
             if (this.indoorSceneManager.activeSceneId) {
@@ -327,22 +332,25 @@ class RPGApplication {
             this.updateHouseExpansionHUD?.();
             this.updateInventoryUI?.();
           }
-          // Retorna ao cais (Barnabé) da ilha em que o jogador está atualmente
-          const nearestDock = this.tutorialManager?.findNearestEntityOrTile?.('npc_alligator_ferryman', this.player, false);
-          const sp = nearestDock
-            ? { x: nearestDock.x - 32, y: nearestDock.y + 32 }
-            : (this.tileMap?.spawnPoint || { x: 1280, y: -192 });
-          this.player.x = sp.x;
-          this.player.y = sp.y;
+          if (isLuaIsland) {
+            this.spawnPlayerAtLuaDock();
+          } else {
+            const nearestDock = this.tutorialManager?.findNearestEntityOrTile?.('npc_alligator_ferryman', respawnOrigin, false, island);
+            const sp = nearestDock
+              ? { x: nearestDock.x - 32, y: nearestDock.y + 32 }
+              : (this.tileMap?.spawnPoint || { x: 1280, y: -192 });
+            this.player.x = sp.x;
+            this.player.y = sp.y;
+          }
           this.player.isFainting = false;
           this._indoorAutoEnterCooldownUntil = performance.now() + 2500;
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.triggerAutoSave();
         }, {
-          message: 'Você desmaiou! Retornando em segurança para o cais da ilha...',
+          message: 'Você desmaiou! Retornando a um local seguro da ilha...',
           holdSeconds: 0.75,
           onComplete: () => {
-            this.showToast('Você acordou no cais da ilha! Passe no Empório do Cromos para trocar de roupa.', 4500);
+            this.showToast('Você acordou em segurança! Passe no Empório do Cromos para trocar de roupa.', 4500);
           }
         });
       };
@@ -7171,6 +7179,7 @@ class RPGApplication {
         !this.indoorSceneManager?.isInIndoorScene?.() &&
         !this.player?.isDialogueActive &&
         this.storyManager?.astraAwakened &&
+        this.dragonManager?.getActiveDragon?.() &&
         !this.storyManager?.krekaDefeated &&
         performance.now() > (this._krekaAutoEntryCooldownUntil || 0)
       ) {
@@ -11007,6 +11016,10 @@ class RPGApplication {
     if (!npcData || !this.battleArena) return;
     const npcId = npcData.id || npcData.tileId;
     if (!isHeroNpcId(npcId)) return;
+    if (!this.dragonManager?.getActiveDragon?.()) {
+      this.showToast('Você precisa de um dragão para entrar em batalha!', 3200);
+      return;
+    }
 
     if (this.battleArena.isNpcOnCooldown(npcId)) {
       const rem = this.battleArena.getNpcCooldownRemainingSec(npcId);

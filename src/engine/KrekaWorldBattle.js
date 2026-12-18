@@ -735,6 +735,10 @@ export class KrekaWorldBattle {
 
   async start(isRematch = false, onVictory = null) {
     if (this.active) return;
+    if (!this.game.dragonManager?.getActiveDragon?.()) {
+      this.game.showToast?.('Você precisa de um dragão para entrar em batalha!', 3200);
+      return;
+    }
     this.isRematch = Boolean(isRematch);
     this.onVictoryCallback = onVictory;
     this._victoryTriggered = false;

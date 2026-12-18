@@ -91,6 +91,54 @@ test.describe('Plataforma & Jogo — Fluxos Interativos E2E', () => {
     await context.close();
   });
 
+  test('Batalhas exigem dragão e o desmaio na Ilha Lua usa o spawn da introdução', async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.goto('/play', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.app?.isGameLoaded && app.dragonManager, null, { timeout: 60_000 });
+
+    const result = await page.evaluate(async () => {
+      const game = window.app;
+      const player = game.player;
+      const dragons = game.dragonManager;
+      const arena = game.battleArena;
+      dragons.dragonParty = [];
+      dragons.activeDragonId = null;
+      game.triggerAutoSave = () => {};
+      const wild = { x: 0, y: 0, hp: 100 };
+      const npc = { id: 'char_wolf_hunter_m', x: 0, y: 0 };
+      const blocked = [
+        arena.startWildBattle(wild, player, dragons),
+        arena.startNpcHeroBattle(npc, player, dragons),
+        arena.startAstraTrialBattle(wild, player, dragons)
+      ];
+      await game.krekaBattle.start();
+      const battleActive = arena.isActive() || game.krekaBattle.isActive();
+
+      game.spawnPlayerAtLuaDock();
+      const arrival = { x: player.x, y: player.y };
+      player.x = arrival.x - 640;
+      player.y = arrival.y + 320;
+      player.isFainting = true;
+      game.indoorSceneManager.playFadeTransition = midpoint => midpoint();
+      dragons.onPlayerFaint();
+      const respawn = { x: player.x, y: player.y };
+      const fainting = player.isFainting;
+      const colliding = player.checkCollision(player.x, player.y, game.tileMap, game.assetLoader, game.npcManager);
+
+      dragons.adoptHatchedDragon('dragon_land_forest');
+      const canBattle = arena.startWildBattle({ ...wild, x: player.x - 128, y: player.y }, player, dragons);
+      if (canBattle) arena.fleeBattle(player, dragons);
+      return { blocked, battleActive, arrival, respawn, fainting, colliding, canBattle };
+    });
+
+    expect(result.blocked).toEqual([false, false, false]);
+    expect(result.battleActive).toBe(false);
+    expect(result.respawn).toEqual(result.arrival);
+    expect(result.fainting).toBe(false);
+    expect(result.colliding).toBe(false);
+    expect(result.canBattle).toBe(true);
+  });
+
   test('/play aceita inputs de teclado e ativa proteção contextmenu no canvas sem erros', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

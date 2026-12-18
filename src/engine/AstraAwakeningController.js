@@ -372,6 +372,10 @@ export class AstraAwakeningController {
   startAstraBattle() {
     const game = this.game;
     if (!game?.battleArena || !game?.player || !game?.dragonManager) return false;
+    if (!game.dragonManager.getActiveDragon?.()) {
+      game.showToast?.('Você precisa de um dragão para entrar em batalha!', 3200);
+      return false;
+    }
     const anchor = this.resolveAltarAnchor();
     const spawnX = (anchor?.x ?? (game.player.x + 32)) - 32;
     const spawnY = (anchor?.y ?? (game.player.y - 128)) - 42;

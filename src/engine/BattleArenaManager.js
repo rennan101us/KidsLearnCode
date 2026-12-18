@@ -181,7 +181,7 @@ export class BattleArenaManager {
   }
 
   startWildBattle(wildEntity, player, dragonManager, camera = null) {
-    if (this.active || !wildEntity || !player) return false;
+    if (this.active || !wildEntity || !player || !dragonManager?.getActiveDragon?.()) return false;
     if (wildEntity.fsmState === 'respawning' || (wildEntity.hp !== undefined && wildEntity.hp <= 0)) return false;
 
     this.active = true;
@@ -242,7 +242,7 @@ export class BattleArenaManager {
   }
 
   startNpcHeroBattle(npcEntity, player, dragonManager, camera = null) {
-    if (this.active || !npcEntity || !player) return false;
+    if (this.active || !npcEntity || !player || !dragonManager?.getActiveDragon?.()) return false;
     const loadout = getHeroDragonLoadout(npcEntity.id);
     if (!loadout) return false;
 
@@ -346,7 +346,7 @@ export class BattleArenaManager {
    * Auto-heals the player's active dragon before the test and scales Astra's level to the player (+2, min 12).
    */
   startAstraTrialBattle(spawnPos, player, dragonManager, camera = null) {
-    if (this.active || !player) return false;
+    if (this.active || !player || !dragonManager?.getActiveDragon?.()) return false;
     const catalogDragon = DRAGON_CATALOG.find(d => d.id === 'dragon_mythic_lua') || DRAGON_CATALOG[0];
 
     // Auto-heal player's active dragon (or first dragon in party) before the Guardian Test
