@@ -142,11 +142,11 @@ export class TutorialManager {
         </div>
         <aside id="quest-tracker-hud" class="quest-tracker-hud" aria-live="polite" aria-hidden="true">
           <div class="quest-tracker-header">
-            <svg class="quest-tracker-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <polygon points="15.8 8.2 13.7 13.7 8.2 15.8 10.3 10.3 15.8 8.2" fill="currentColor"></polygon>
+            <svg class="quest-tracker-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
+              <polygon points="12,2 21,12 12,22 3,12" fill="#f59e0b" stroke="#b45309" stroke-width="2" stroke-linejoin="round"></polygon>
+              <polygon points="12,5 17,12 12,12 7,12" fill="#fde047" opacity="0.75"></polygon>
             </svg>
-            <span class="quest-tracker-badge">Missão Atual</span>
+            <span class="quest-tracker-badge">Missões</span>
           </div>
           <p id="quest-tracker-text" class="quest-tracker-text"></p>
         </aside>`;
