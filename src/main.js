@@ -3109,13 +3109,21 @@ class RPGApplication {
       }
     };
 
+    const searchInput = document.getElementById('input-asset-search');
+    let activeCategory = 'All';
+
     const renderGrid = (filterCat = 'All') => {
+      activeCategory = filterCat;
       grid.innerHTML = '';
+      const query = (searchInput?.value || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
       const tiles = this.assetLoader.overworldTiles.filter(
         (tile) => {
           const isLiquid = tile.category === 'Water' || tile.isMagma;
-          return !tile.editorHidden && (filterCat === 'All' ||
-            (isLiquid ? filterCat === 'Liquids' : tile.category === filterCat));
+          if (tile.editorHidden) return false;
+          if (!(filterCat === 'All' || (isLiquid ? filterCat === 'Liquids' : tile.category === filterCat))) return false;
+          if (!query) return true;
+          const haystack = `${tile.name || ''} ${tile.id || ''} ${tile.src || ''}`.toLowerCase().replace(/[\s_-]+/g, '');
+          return haystack.includes(query);
         }
       );
 
@@ -3146,6 +3154,9 @@ class RPGApplication {
         }
         img.alt = tile.name;
         img.draggable = false;
+        if (!tile.waterfall && tile.src && !tile.src.startsWith('data:')) {
+          card.title = `${tile.name} — ${String(tile.src).split('/').pop()}`;
+        }
         previewBox.appendChild(img);
 
         const name = document.createElement('div');
@@ -3212,6 +3223,8 @@ class RPGApplication {
 
     // Category Tabs click
     tabsContainer.querySelectorAll('.cat-tab').forEach((tab) => {
+      if (tab.dataset.tabBound) return;
+      tab.dataset.tabBound = '1';
       tab.addEventListener('click', () => {
         tabsContainer.querySelectorAll('.cat-tab').forEach((t) => t.classList.remove('active'));
         tab.classList.add('active');
@@ -3219,6 +3232,10 @@ class RPGApplication {
         checkDragonSelectorVisibility(this.editorController.selectedTileId);
       });
     });
+
+    if (searchInput) {
+      searchInput.oninput = () => renderGrid(activeCategory);
+    }
 
     renderGrid('All');
     checkDragonSelectorVisibility(this.editorController.selectedTileId);

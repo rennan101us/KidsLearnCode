@@ -266,6 +266,30 @@ canvas#game-canvas {
   box-shadow: 0 3px 0 0 var(--animal-primary-dark, #0f8e83);
 }
 
+.drawer-asset-search {
+  padding: 8px 14px;
+  background: var(--animal-bg, #f8f8f0);
+  border-bottom: 2px solid var(--animal-border, #c4b89e);
+}
+
+.drawer-asset-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border-radius: 50px;
+  border: 2px solid var(--animal-border, #c4b89e);
+  background: var(--animal-bg-card, #fdfbf7);
+  color: var(--animal-text, #794f27);
+  font-family: var(--animal-font, 'Nunito', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.drawer-asset-search input:focus {
+  border-color: var(--animal-primary, #19c8b9);
+}
+
 /* Dragon Level Placement Configurator */
 .dragon-level-selector {
   display: flex;
