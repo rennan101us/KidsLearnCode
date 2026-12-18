@@ -920,10 +920,12 @@ export class DragonManager {
       const astra = this.getAstraDragon();
       if (!astra) return { success: false, reason: 'Astra ainda não se juntou à sua equipe!' };
       if (this.activeDragonId === astra.id) {
+        this._ensureActiveDragonMode();
         return { success: true, alreadyActive: true, dragon: astra };
       }
       this.spawnSummonParticles(this.x, this.y, astra);
       this.activeDragonId = astra.id;
+      this._ensureActiveDragonMode();
       return { success: true, switched: true, dragon: astra };
     }
 
@@ -932,6 +934,7 @@ export class DragonManager {
     if (!targetId) return { success: false, reason: 'Nenhum dragão neste slot da formação!' };
     
     if (this.activeDragonId === targetId) {
+      this._ensureActiveDragonMode();
       return { success: true, alreadyActive: true, dragon: this.getActiveDragon() };
     }
 
@@ -942,6 +945,7 @@ export class DragonManager {
     this.spawnSummonParticles(this.x, this.y, dragon);
 
     this.activeDragonId = targetId;
+    this._ensureActiveDragonMode();
     return { success: true, switched: true, dragon };
   }
 
@@ -975,14 +979,76 @@ export class DragonManager {
     const dragon = this.dragonParty.find(d => d.id === dragonId);
     if (dragon) {
       this.activeDragonId = dragon.id;
+      this._ensureActiveDragonMode();
       return { success: true, dragon };
     }
     return { success: false, reason: 'Dragão não encontrado na Bag B!' };
   }
 
+  /**
+   * Garante que um dragão ativo apareça no mundo mesmo depois de todos os
+   * dragões anteriores terem virado ovo (modo 'none').
+   */
+  _ensureActiveDragonMode() {
+    if (!this.activeDragonId || this.mode !== 'none') return;
+    this.mode = 'follow';
+    this.state = 'follow';
+    const player = (typeof window !== 'undefined') ? window.game?.player : null;
+    if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+      const followDist = 76;
+      this.x = player.x - followDist;
+      this.y = player.y + 4;
+      this.targetX = this.x;
+      this.targetY = this.y;
+      this.direction = player.direction || this.direction || 'south';
+    }
+  }
+
+  /**
+   * Adiciona XP ao dragão ativo e aplica os level ups necessários.
+   * Fonte principal de XP: vitórias em batalhas contra dragões selvagens.
+   */
+  addExperienceToActive(amount = 0) {
+    const dragon = this.getActiveDragon();
+    const gain = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!dragon || gain <= 0) {
+      return { success: false, gained: 0, leveledUp: false, levelsGained: 0 };
+    }
+
+    if (!Number.isFinite(dragon.level) || dragon.level < 1) dragon.level = 1;
+    if (!Number.isFinite(dragon.xp) || dragon.xp < 0) dragon.xp = 0;
+    if (!Number.isFinite(dragon.maxXp) || dragon.maxXp <= 0) {
+      dragon.maxXp = Math.round(100 * Math.pow(1.3, dragon.level - 1));
+    }
+
+    dragon.xp += gain;
+    let levelsGained = 0;
+    while (dragon.xp >= dragon.maxXp) {
+      dragon.xp -= dragon.maxXp;
+      dragon.level += 1;
+      dragon.maxXp = Math.round(dragon.maxXp * 1.4);
+      dragon.maxHp = (dragon.maxHp || 100) + 20;
+      dragon.hp = dragon.maxHp;
+      levelsGained += 1;
+    }
+
+    const game = (typeof window !== 'undefined') ? window.game : null;
+    if (levelsGained > 0) {
+      const shortName = String(dragon.name || 'Seu dragão').split(',')[0];
+      game?.showToast?.(`${shortName} subiu para o Nível ${dragon.level}! (+${levelsGained * 20} HP máximo)`, 3600);
+      game?.soundSystem?.playSuccess?.();
+      game?.updateDragonQuickHUD?.();
+      game?.updateDragonSkillBar?.();
+      game?.triggerAutoSave?.();
+    }
+
+    return { success: true, dragon, gained: gain, leveledUp: levelsGained > 0, levelsGained };
+  }
+
   setMode(mode) {
     if (['follow', 'mounted', 'none'].includes(mode)) {
-      this.mode = mode;
+      // Se existe dragão ativo, nunca deixe o modo preso em 'none' (dragão invisível no mundo).
+      this.mode = (mode === 'none' && this.activeDragonId) ? 'follow' : mode;
       return true;
     }
     return false;
@@ -1584,7 +1650,8 @@ export class DragonManager {
             this.battleArena?.triggerHitstop(0.14);
             if (camera?.shake) camera.shake(0.42, 14, kx, ky);
             if (typeof this.addExperienceToActive === 'function') {
-              this.addExperienceToActive(60);
+              const wildXpGain = Math.max(60, 40 + (wild.level || 1) * 20);
+              this.addExperienceToActive(wildXpGain);
             }
             if (typeof this.onWildDragonDefeated === 'function') {
               this.onWildDragonDefeated(wild, dragon);
@@ -2071,6 +2138,7 @@ export class DragonManager {
       this.switchActiveDragonFromSlot(nextSlotIndex);
     } else if (this.dragonParty.length > 0) {
       this.activeDragonId = this.dragonParty[0].id;
+      this._ensureActiveDragonMode();
     } else {
       this.activeDragonId = null;
       this.mode = 'none';
@@ -2372,14 +2440,7 @@ export class DragonManager {
 
           // Gain XP on victory
           if (target.hp <= 0) {
-            dragon.xp += 40;
-            if (dragon.xp >= dragon.maxXp) {
-              dragon.level++;
-              dragon.xp -= dragon.maxXp;
-              dragon.maxXp = Math.round(dragon.maxXp * 1.4);
-              dragon.maxHp += 20;
-              dragon.hp = dragon.maxHp;
-            }
+            this.addExperienceToActive(40);
           }
         }
       }
