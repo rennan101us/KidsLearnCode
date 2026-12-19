@@ -29,8 +29,8 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
         <img class="whale-open" data-mouth="open" src="/assets/videos/destino/baleio-inteiro-aberto.webp" alt="" draggable="false">
       </div>
       <div class="destiny-jaw" aria-hidden="true">
-        <img data-mouth="half" src="/assets/videos/destino/baleio-mandibula-entreaberta.webp" alt="" draggable="false">
-        <img data-mouth="open" src="/assets/videos/destino/baleio-mandibula-aberta.webp" alt="" draggable="false">
+        <img data-mouth="half" src="/assets/videos/destino/baleio-frente-entreaberto.webp" alt="" draggable="false">
+        <img data-mouth="open" src="/assets/videos/destino/baleio-frente-aberto.webp" alt="" draggable="false">
       </div>
       <h1>Escolha seu Destino</h1>
       <p class="destiny-caption" aria-live="polite"></p>
@@ -65,8 +65,9 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     for (const button of heroes) button.setAttribute('aria-pressed', String(button.dataset.hero === id));
   }
 
-  // The lower jaw is a foreground layer above the hero, so the chosen one
-  // visibly slides into the mouth instead of disappearing behind the whale.
+  // The whale front layer (whole whale with the mouth opening cut out) sits
+  // above the hero: the chosen one is only visible through the mouth, and
+  // the whale head covers them as it advances, so they are truly swallowed.
   function setMouth(frame) {
     for (const img of dialog.querySelectorAll('[data-mouth]')) {
       img.style.opacity = img.dataset.mouth === frame ? '1' : '0';
@@ -140,19 +141,14 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       after(4030, () => {
         hero.animate([
           { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-          { transform: 'translate(-50%,-50%) translate(4cqw,.4cqw) scale(.58) rotate(-6deg)', opacity: 1, offset: .5 },
-          { transform: 'translate(-50%,-50%) translate(7.5cqw,.7cqw) scale(.36) rotate(-9deg)', opacity: .55, offset: .72 },
-          { transform: 'translate(-50%,-50%) translate(9cqw,.9cqw) scale(.24) rotate(-11deg)', opacity: 0, offset: .88 },
-          { transform: 'translate(-50%,-50%) translate(9.5cqw,.9cqw) scale(.2) rotate(-11deg)', opacity: 0, offset: 1 }
+          { transform: 'translate(-50%,-50%) translate(1.5cqw,.4cqw) scale(.62) rotate(-6deg)', opacity: 1, offset: .5 },
+          { transform: 'translate(-50%,-50%) translate(3.5cqw,.7cqw) scale(.45) rotate(-9deg)', opacity: .9, offset: .72 },
+          { transform: 'translate(-50%,-50%) translate(5cqw,.9cqw) scale(.34) rotate(-11deg)', opacity: 0, offset: .88 },
+          { transform: 'translate(-50%,-50%) translate(5.5cqw,.9cqw) scale(.28) rotate(-11deg)', opacity: 0, offset: 1 }
         ], { duration: 1500, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
         particles.trail(.42, .58, 18);
       });
-      after(4950, () => {
-        setMouth('half');
-        // From here the hero is inside: behind the whale body, never in
-        // front of it while the mouth closes.
-        hero.style.zIndex = '3';
-      });
+      after(4950, () => setMouth('half'));
       after(5300, () => { setMouth('closed'); particles.burst(.34, .54, 34); });
     });
     after(8500, () => {
