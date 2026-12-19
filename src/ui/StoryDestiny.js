@@ -29,6 +29,7 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
         <img class="whale-open" data-mouth="open" src="/assets/videos/destino/baleio-inteiro-aberto.webp" alt="" draggable="false">
       </div>
       <div class="destiny-jaw" aria-hidden="true">
+        <div class="destiny-mouth-shadow"></div>
         <img data-mouth="half" src="/assets/videos/destino/baleio-frente-entreaberto.webp" alt="" draggable="false">
         <img data-mouth="open" src="/assets/videos/destino/baleio-frente-aberto.webp" alt="" draggable="false">
       </div>
@@ -72,6 +73,8 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     for (const img of dialog.querySelectorAll('[data-mouth]')) {
       img.style.opacity = img.dataset.mouth === frame ? '1' : '0';
     }
+    const shadow = dialog.querySelector('.destiny-mouth-shadow');
+    if (shadow) shadow.style.opacity = frame === 'open' ? '.55' : frame === 'half' ? '.35' : '0';
   }
 
   function confirmChoice() {
@@ -140,10 +143,10 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       after(2700, () => setMouth('open'));
       after(4030, () => {
         hero.animate([
-          { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-          { transform: 'translate(-50%,-50%) translate(1.5cqw,.4cqw) scale(.62) rotate(-6deg)', opacity: 1, offset: .5 },
-          { transform: 'translate(-50%,-50%) translate(3.5cqw,.7cqw) scale(.45) rotate(-9deg)', opacity: .9, offset: .72 },
-          { transform: 'translate(-50%,-50%) translate(5cqw,.9cqw) scale(.34) rotate(-11deg)', opacity: 0, offset: .88 },
+          { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)', offset: 0 },
+          { transform: 'translate(-50%,-50%) translate(1.5cqw,.4cqw) scale(.62) rotate(-6deg)', opacity: 1, filter: 'brightness(.88)', offset: .5 },
+          { transform: 'translate(-50%,-50%) translate(3.5cqw,.7cqw) scale(.45) rotate(-9deg)', opacity: .9, filter: 'brightness(.72) blur(.4px)', offset: .72 },
+          { transform: 'translate(-50%,-50%) translate(5cqw,.9cqw) scale(.34) rotate(-11deg)', opacity: 0, filter: 'brightness(.6) blur(.8px)', offset: .88 },
           { transform: 'translate(-50%,-50%) translate(5.5cqw,.9cqw) scale(.28) rotate(-11deg)', opacity: 0, offset: 1 }
         ], { duration: 1500, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
         particles.trail(.42, .58, 18);

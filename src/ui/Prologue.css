@@ -142,3 +142,19 @@ dialog.takuna-intro {
 .sibling-letter-signature { text-align: right; font-weight: 800; }
 .sibling-letter button { width: 100%; border: 0; border-radius: 26px; padding: 12px; color: #fff; background: #139d90; box-shadow: 0 4px 0 #0f766e; font: 800 15px Nunito, sans-serif; cursor: pointer; }
 .sibling-letter button:focus-visible { outline: 3px solid #794f27; outline-offset: 3px; }
+
+/* Depth inside the mouth: soft shadow over the hero, under the whale front */
+.destiny-mouth-shadow {
+  position: absolute; left: 62%; top: 30%; width: 36%; height: 44%;
+  background: radial-gradient(ellipse at 62% 50%, rgba(4,10,38,.85), rgba(4,10,38,.35) 55%, transparent 75%);
+  opacity: 0; transition: opacity .35s; pointer-events: none;
+}
+/* Whale body undulation while swimming */
+.destiny-whale img, .destiny-jaw img { animation: whaleUndulate 2.8s ease-in-out infinite alternate; }
+@keyframes whaleUndulate {
+  from { transform: skewY(.55deg) scaleY(.992); }
+  to { transform: skewY(-.55deg) scaleY(1.008); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .destiny-whale img, .destiny-jaw img { animation: none; }
+}
