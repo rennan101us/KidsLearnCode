@@ -5,7 +5,7 @@ export async function playPrologue(options) {
     ...options,
     title: 'Prólogo de Takuna',
     file: 'takuna-destino-intro',
-    revision: '?rev=5',
+    revision: '?rev=6',
     captions: 'takuna-destino-intro-pt-BR.vtt',
     loading: 'Carregando aventura…',
     resumeLabel: 'Continuar introdução'
