@@ -9,6 +9,13 @@
 import {
   firebaseAuth,
   firestoreDb,
+  FIREBASE_CONFIG,
+  initializeApp,
+  deleteApp,
+  getAuth,
+  createUserWithEmailAndPassword,
+  updateProfile,
+  deleteDoc,
   BOOTSTRAP_ADMIN_EMAILS,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -178,6 +185,28 @@ class AdminDashboard {
     if (this.alertBox) this.alertBox.style.display = 'none';
   }
 
+  // Confirmação dentro da página (substitui o confirm() nativo do navegador)
+  askConfirm(message, confirmLabel = 'Confirmar') {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('admin-confirm-modal');
+      const msgEl = document.getElementById('admin-confirm-message');
+      const okBtn = document.getElementById('btn-admin-confirm-ok');
+      const cancelBtn = document.getElementById('btn-admin-confirm-cancel');
+      if (!modal || !msgEl || !okBtn || !cancelBtn) return resolve(false);
+      msgEl.textContent = message;
+      okBtn.textContent = confirmLabel;
+      modal.style.display = 'flex';
+      const done = (value) => {
+        modal.style.display = 'none';
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+        resolve(value);
+      };
+      okBtn.onclick = () => done(true);
+      cancelBtn.onclick = () => done(false);
+    });
+  }
+
   bindEvents() {
     const emailInput = document.getElementById('admin-email');
     const rememberCheckbox = document.getElementById('admin-remember-me');
@@ -301,6 +330,7 @@ class AdminDashboard {
     document.getElementById('btn-mark-unpaid')?.addEventListener('click', () => this.handleSetPaymentStatus(false));
     document.getElementById('btn-save-detail-limit')?.addEventListener('click', () => this.handleSaveDailyLimit());
     document.getElementById('btn-reset-save')?.addEventListener('click', () => this.handleResetSave());
+    document.getElementById('btn-convert-to-parent')?.addEventListener('click', () => this.handleConvertToParent());
     document.getElementById('btn-toggle-ban')?.addEventListener('click', () => {
       if (this.selectedAccount) this.handleToggleAccountActive(this.selectedAccount);
     });
@@ -414,7 +444,7 @@ class AdminDashboard {
       }
     });
 
-    this.players = rawPlayers.map((p) => {
+    this.players = rawPlayers.filter((p) => p.role !== 'parent').map((p) => {
       const emailLower = String(p.email || '').trim().toLowerCase();
       const isAdmin = AUTHORIZED_ADMIN_EMAILS.has(emailLower);
       const payDoc = this.paymentsById.get(p.id);
@@ -813,6 +843,16 @@ class AdminDashboard {
     const limitInput = document.getElementById('detail-daily-limit');
     if (limitInput) limitInput.value = Number(account.dailyLimitMinutes || 0);
 
+    const convertBox = document.getElementById('detail-convert-box');
+    if (convertBox) {
+      const canConvert = account.accountType !== 'parent' && !account.isAdmin && !account.inferredParent;
+      convertBox.style.display = canConvert ? 'block' : 'none';
+      if (canConvert) {
+        const nickInput = document.getElementById('convert-child-nickname');
+        if (nickInput && !nickInput.value) nickInput.value = account.nickname || '';
+      }
+    }
+
     const btnBan = document.getElementById('btn-toggle-ban');
     if (btnBan) {
       btnBan.textContent = account.banned ? 'Ativar Conta' : 'Desativar Conta';
@@ -902,7 +942,7 @@ class AdminDashboard {
       ? `MARCAR COMO PAGO (${planLabel}) e liberar acesso`
       : 'MARCAR COMO NÃO PAGO (pendente)';
 
-    if (!confirm(`Confirmar ${actionText} para ${acc.nickname || acc.email}?`)) return;
+    if (!(await this.askConfirm(`Confirmar ${actionText} para ${acc.nickname || acc.email}?`))) return;
 
     try {
       const nowIso = new Date().toISOString();
@@ -1120,7 +1160,7 @@ class AdminDashboard {
 
   async handleResetSave() {
     if (!this.selectedAccount || this.selectedAccount.accountType === 'parent') return;
-    if (!confirm(`ATENÇÃO: Isso vai zerar todo o progresso, nível, moedas e inventário de ${this.selectedAccount.nickname}, desconectar a sessão dele e fazê-lo recomeçar da cutscene de introdução no próximo login. Deseja continuar?`)) return;
+    if (!(await this.askConfirm(`ATENÇÃO: Isso vai zerar todo o progresso, nível, moedas e inventário de ${this.selectedAccount.nickname}, desconectar a sessão dele e fazê-lo recomeçar da cutscene de introdução no próximo login. Deseja continuar?`, 'Resetar Progresso'))) return;
     try {
       const resetNonce = Date.now();
       // Save limpo de primeiro login: sem história/escolha, onboarding e tutorial
@@ -1180,11 +1220,181 @@ class AdminDashboard {
     }
   }
 
+  async handleConvertToParent() {
+    const acc = this.selectedAccount;
+    if (!acc || acc.accountType === 'parent' || acc.isAdmin || acc.inferredParent) return;
+
+    const parentName = document.getElementById('convert-parent-name')?.value.trim() || '';
+    const childNickname = document.getElementById('convert-child-nickname')?.value.trim() || 'Aventureiro';
+    const childEmail = document.getElementById('convert-child-email')?.value.trim().toLowerCase() || '';
+    const childPassword = document.getElementById('convert-child-password')?.value || '';
+    const parentEmail = String(acc.email || '').trim().toLowerCase();
+
+    if (!childEmail.includes('@') || childEmail === parentEmail) {
+      this.showAlert('Informe um e-mail válido para o filho, diferente do e-mail do pai.', true);
+      return;
+    }
+    if (childPassword.length < 6) {
+      this.showAlert('A senha inicial do filho precisa ter pelo menos 6 caracteres.', true);
+      return;
+    }
+
+    const ok = await this.askConfirm(
+      `Converter ${parentEmail} em Pai/Responsável e criar a conta do filho ${childNickname} (${childEmail}) vinculada, já verificada e liberada pelo pagamento do pai (Plano Família ativo), sem pagar de novo? O progresso de jogador de ${acc.nickname || parentEmail} será descartado e o filho começa do zero.`,
+      'Converter e Criar Filho'
+    );
+    if (!ok) return;
+
+    const btn = document.getElementById('btn-convert-to-parent');
+    if (btn) btn.disabled = true;
+    let secondaryApp = null;
+    try {
+      const nowIso = new Date().toISOString();
+      const subPayload = {
+        status: 'active',
+        plan: 'family_pack',
+        activatedByAdmin: true,
+        activatedAt: nowIso
+      };
+
+      // 1) Cria o login do filho num app Firebase secundário, sem derrubar a sessão do admin
+      secondaryApp = initializeApp(FIREBASE_CONFIG, `admin-create-child-${Date.now()}`);
+      const secondaryAuth = getAuth(secondaryApp);
+      const cred = await createUserWithEmailAndPassword(secondaryAuth, childEmail, childPassword);
+      const childUid = cred.user.uid;
+      await updateProfile(cred.user, { displayName: childNickname }).catch(() => {});
+      await fbSignOut(secondaryAuth).catch(() => {});
+
+      // 2) Perfil do filho: menor vinculado ao pai, já ativo pelo Plano Família
+      await setDoc(doc(firestoreDb, 'users', childUid), {
+        email: childEmail,
+        nickname: childNickname,
+        heroId: 'char_wolf_hunter_m',
+        role: 'player',
+        banned: false,
+        x: 320,
+        y: 320,
+        level: 1,
+        xp: 0,
+        gold: 100,
+        dragonsCount: 0,
+        challengesCompleted: 0,
+        isMinor: true,
+        age: null,
+        birthDate: null,
+        parentEmail,
+        parentConsent: true,
+        parentLocked: false,
+        dailyLimitMinutes: 120,
+        playtimeTodayMinutes: 0,
+        totalPlaytimeMinutes: 0,
+        subscription: subPayload,
+        isOnline: false,
+        loginCount: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      // 3) Verificação já aprovada pelo responsável (conta criada pelo admin a pedido do pai)
+      await setDoc(doc(firestoreDb, 'email_verifications', childUid), {
+        uid: childUid,
+        email: childEmail,
+        parentEmail,
+        verified: true,
+        parentVerified: true,
+        verifiedByAdmin: true,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      // 4) Acesso do filho liberado pelo pagamento do pai, sem cobrança nova
+      await setDoc(doc(firestoreDb, 'payments', childUid), {
+        uid: childUid,
+        userId: childUid,
+        userEmail: childEmail,
+        userNickname: childNickname,
+        status: 'active',
+        plan: 'family_pack',
+        method: 'admin_family_parent',
+        billingId: 'admin_family_override',
+        amountCents: 0,
+        activatedAt: nowIso,
+        paidAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      const emailHash = await hashEmailSha256(childEmail);
+      if (emailHash) {
+        await setDoc(doc(firestoreDb, 'family_grants', emailHash), {
+          email: childEmail,
+          emailHash,
+          status: 'active',
+          plan: 'family_pack',
+          buyerUid: acc.id,
+          buyerEmail: parentEmail,
+          billingId: 'admin_family_override',
+          activatedAt: nowIso,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+
+      // 5) Conta do pai: perfil de responsável com o pagamento já feito valendo como Família ativo
+      await setDoc(doc(firestoreDb, 'parent_profiles', acc.id), {
+        email: parentEmail,
+        displayName: parentName,
+        managedChildEmails: [childEmail],
+        subscription: subPayload,
+        banned: false,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      await setDoc(doc(firestoreDb, 'payments', acc.id), {
+        uid: acc.id,
+        userId: acc.id,
+        userEmail: parentEmail,
+        status: 'active',
+        plan: 'family_pack',
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      // 6) Remove o perfil de jogador do pai (progresso descartado; filho começa do zero).
+      // Se a exclusão for negada pelas regras, marca role='parent' para sair da lista de jogadores.
+      try {
+        await deleteDoc(doc(firestoreDb, 'game_saves', acc.id));
+        await deleteDoc(doc(firestoreDb, 'users', acc.id));
+      } catch (_) {
+        await setDoc(doc(firestoreDb, 'users', acc.id), {
+          role: 'parent',
+          isOnline: false,
+          activeSession: {
+            sessionId: `admin-convert-${Date.now()}`,
+            deviceType: 'admin',
+            platform: 'Conversao Admin',
+            heartbeatAt: 0,
+            updatedAt: Date.now()
+          },
+          updatedAt: serverTimestamp()
+        }, { merge: true }).catch(() => {});
+      }
+
+      const passInput = document.getElementById('convert-child-password');
+      if (passInput) passInput.value = '';
+      this.showAlert(`${parentEmail} agora é Pai/Responsável e o filho ${childNickname} (${childEmail}) foi criado vinculado, verificado e liberado pelo Plano Família, sem pagar de novo.`);
+      if (this.detailModal) this.detailModal.style.display = 'none';
+      this.selectedAccount = null;
+      await this.loadAccounts();
+    } catch (err) {
+      this.showAlert(`Erro ao converter conta: ${err?.message || err}`, true);
+    } finally {
+      if (secondaryApp) await deleteApp(secondaryApp).catch(() => {});
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async handleToggleAccountActive(account) {
     if (!account || account.isAdmin || account.inferredParent) return;
     const nextBanned = !account.banned;
     const label = nextBanned ? 'DESATIVAR' : 'ATIVAR';
-    if (!confirm(`Deseja ${label} a conta de ${account.nickname || account.email}? (Esta ação é independente do pagamento.)`)) return;
+    if (!(await this.askConfirm(`Deseja ${label} a conta de ${account.nickname || account.email}? (Esta ação é independente do pagamento.)`))) return;
     try {
       const targetCol = account.collection === 'parent_profiles' ? 'parent_profiles' : 'users';
       await setDoc(doc(firestoreDb, targetCol, account.id), {

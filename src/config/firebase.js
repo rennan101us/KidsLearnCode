@@ -6,7 +6,7 @@
  * - Nenhuma API Key fica hardcoded no repositório Git.
  */
 
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
+import { initializeApp, getApps, getApp, deleteApp } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js';
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -132,6 +132,9 @@ setPersistence(firebaseAuth, browserLocalPersistence).catch(() => {});
 
 // Re-exporta utilitários do SDK para consumo centralizado no projeto
 export {
+  initializeApp,
+  deleteApp,
+  getAuth,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   fbSignOut,
