@@ -21,9 +21,13 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
           <img class="destiny-character-art" src="/assets/videos/destino/${id}.webp?rev=3" alt="" draggable="false">
         </button>`).join('')}
       <div class="destiny-whale" aria-hidden="true">
-        <img class="whale-closed" src="/assets/videos/destino/baleio-inteiro-fechado.webp" alt="" draggable="false">
-        <img class="whale-half" src="/assets/videos/destino/baleio-inteiro-entreaberto.webp" alt="" draggable="false">
-        <img class="whale-open" src="/assets/videos/destino/baleio-inteiro-aberto.webp" alt="" draggable="false">
+        <img class="whale-closed" data-mouth="closed" src="/assets/videos/destino/baleio-inteiro-fechado.webp" alt="" draggable="false">
+        <img class="whale-half" data-mouth="half" src="/assets/videos/destino/baleio-inteiro-entreaberto.webp" alt="" draggable="false">
+        <img class="whale-open" data-mouth="open" src="/assets/videos/destino/baleio-inteiro-aberto.webp" alt="" draggable="false">
+      </div>
+      <div class="destiny-jaw" aria-hidden="true">
+        <img data-mouth="half" src="/assets/videos/destino/baleio-mandibula-entreaberta.webp" alt="" draggable="false">
+        <img data-mouth="open" src="/assets/videos/destino/baleio-mandibula-aberta.webp" alt="" draggable="false">
       </div>
       <h1>Escolha seu Destino</h1>
       <p class="destiny-caption" aria-live="polite"></p>
@@ -32,6 +36,7 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
   const stage = dialog.querySelector('.destiny-stage');
   const heroes = [...dialog.querySelectorAll('.destiny-hero')];
   const whale = dialog.querySelector('.destiny-whale');
+  const jaw = dialog.querySelector('.destiny-jaw');
   const caption = dialog.querySelector('.destiny-caption');
   const audio = dialog.querySelector('audio');
   const buses = [music, effects].filter(Boolean);
@@ -56,8 +61,12 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     for (const button of heroes) button.setAttribute('aria-pressed', String(button.dataset.hero === id));
   }
 
+  // The lower jaw is a foreground layer above the hero, so the chosen one
+  // visibly slides into the mouth instead of disappearing behind the whale.
   function setMouth(frame) {
-    for (const img of whale.children) img.style.opacity = img.classList.contains(frame) ? '1' : '0';
+    for (const img of dialog.querySelectorAll('[data-mouth]')) {
+      img.style.opacity = img.dataset.mouth === frame ? '1' : '0';
+    }
   }
 
   function confirmChoice() {
@@ -96,51 +105,54 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       { transform: 'translateY(-.6cqw) rotate(-.8deg)' },
       { transform: 'translateY(.6cqw) rotate(.8deg)' }
     ], { duration: 2600, direction: 'alternate', iterations: 2, easing: 'ease-in-out' });
-    // The whale swims in whole from the right, mouth opening on the way, and
+    // The whale is far bigger than the heroes: it swims in from the right
+    // with its body trailing out of frame, mouth opening on the way, and
     // swallows the chosen hero without stopping; then a gulp, bubbles, exit.
-    after(2600, () => {
+    hero.style.zIndex = '5';
+    after(2000, () => {
+      const swim = [
+        { transform: 'translate(118cqw,4.8cqw) scaleX(-1) rotate(1.2deg)', offset: 0 },
+        { transform: 'translate(88cqw,4cqw) scaleX(-1) rotate(-1.2deg)', offset: .2 },
+        { transform: 'translate(54cqw,4.6cqw) scaleX(-1) rotate(.9deg)', offset: .4 },
+        { transform: 'translate(25.8cqw,4.8cqw) scaleX(-1) rotate(.4deg)', offset: .56 },
+        { transform: 'translate(12cqw,4.4cqw) scaleX(-1) rotate(-.8deg) scale(1.015)', offset: .68 },
+        { transform: 'translate(9cqw,4.8cqw) scaleX(-1) rotate(0deg) scale(1.04)', offset: .74 },
+        { transform: 'translate(-52cqw,4cqw) scaleX(-1) rotate(-1.4deg)', offset: .87 },
+        { transform: 'translate(-118cqw,3.4cqw) scaleX(-1) rotate(-2deg)', offset: 1 }
+      ];
       // Linear easing on purpose: speed lives in the keyframe spacing, so the
       // mouth reaches the hero exactly when the swallow animation starts.
-      whale.animate([
-        { transform: 'translate(108cqw,15.4cqw) scaleX(-1) rotate(1.5deg)', offset: 0 },
-        { transform: 'translate(82cqw,14.7cqw) scaleX(-1) rotate(-1.5deg)', offset: .18 },
-        { transform: 'translate(55cqw,15.2cqw) scaleX(-1) rotate(1.2deg)', offset: .36 },
-        { transform: 'translate(34.1cqw,15.4cqw) scaleX(-1) rotate(.6deg)', offset: .52 },
-        { transform: 'translate(22cqw,15cqw) scaleX(-1) rotate(-1deg) scale(1.015)', offset: .64 },
-        { transform: 'translate(20.5cqw,15.4cqw) scaleX(-1) rotate(0deg) scale(1.04)', offset: .7 },
-        { transform: 'translate(-26cqw,14.4cqw) scaleX(-1) rotate(-1.6deg)', offset: .85 },
-        { transform: 'translate(-80cqw,13.8cqw) scaleX(-1) rotate(-2deg)', offset: 1 }
-      ], { duration: 6600, easing: 'linear', fill: 'forwards' });
+      for (const layer of [whale, jaw]) {
+        layer.animate(swim, { duration: 7200, easing: 'linear', fill: 'forwards' });
+      }
       const trail = setInterval(() => {
         const rect = whale.getBoundingClientRect();
         const box = stage.getBoundingClientRect();
-        particles.trail((rect.right - box.left) / box.width, (rect.top + rect.height * .38 - box.top) / box.height, 2);
+        particles.trail(Math.min(.98, (rect.right - box.left) / box.width), (rect.top + rect.height * .34 - box.top) / box.height, 2);
       }, 180);
-      after(6200, () => clearInterval(trail));
-      after(1500, () => setMouth('whale-half'));
-      after(2300, () => setMouth('whale-open'));
-      after(3430, () => {
-        hero.style.zIndex = '5';
+      after(6800, () => clearInterval(trail));
+      after(1800, () => setMouth('half'));
+      after(2700, () => setMouth('open'));
+      after(4030, () => {
         hero.animate([
           { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-          { transform: 'translate(-50%,-50%) translate(2.6cqw,.3cqw) scale(.62) rotate(-6deg)', opacity: 1, offset: .35 },
-          { transform: 'translate(-50%,-50%) translate(5.2cqw,.5cqw) scale(.34) rotate(-10deg)', opacity: 1, offset: .72 },
-          { transform: 'translate(-50%,-50%) translate(6.8cqw,.6cqw) scale(.24) rotate(-12deg)', opacity: 0, offset: 1 }
-        ], { duration: 950, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
-        particles.trail(.44, .58, 18);
+          { transform: 'translate(-50%,-50%) translate(4.5cqw,.5cqw) scale(.62) rotate(-6deg)', opacity: 1, offset: .62 },
+          { transform: 'translate(-50%,-50%) translate(8cqw,.8cqw) scale(.5) rotate(-9deg)', opacity: 0, offset: 1 }
+        ], { duration: 1350, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
+        particles.trail(.42, .58, 18);
       });
-      after(4250, () => setMouth('whale-half'));
-      after(4550, () => { setMouth('whale-closed'); particles.burst(.38, .56, 30); });
+      after(4950, () => setMouth('half'));
+      after(5300, () => { setMouth('closed'); particles.burst(.34, .54, 34); });
     });
-    after(8400, () => {
+    after(8500, () => {
       const fade = setInterval(() => {
         audio.volume = Math.max(0, audio.volume - .08);
         if (audio.volume <= 0) clearInterval(fade);
       }, 90);
       timers.push(fade);
     });
-    after(8800, () => dialog.classList.add('closing'));
-    after(9400, () => { onRescued?.(chosen); stop(); });
+    after(8900, () => dialog.classList.add('closing'));
+    after(9500, () => { onRescued?.(chosen); stop(); });
   }
 
   try {
