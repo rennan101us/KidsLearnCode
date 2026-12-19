@@ -2003,6 +2003,52 @@ class RPGApplication {
     };
     this.canvas.addEventListener('mousedown', handleCanvasMouseDown);
 
+    // Editor no mobile (admin): um dedo pinta/seleciona, dois dedos movem a câmera.
+    // preventDefault evita o clique sintético do navegador pintar duas vezes.
+    const editorTouchEvent = (touch, button = 0) => ({
+      clientX: touch.clientX,
+      clientY: touch.clientY,
+      button,
+      preventDefault: () => {}
+    });
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (this.mode !== 'edit' || !this.isAdminUser()) return;
+      e.preventDefault();
+      if (e.touches.length >= 2) {
+        const mid = {
+          clientX: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          clientY: (e.touches[0].clientY + e.touches[1].clientY) / 2
+        };
+        this.editorController.handleMouseUp(editorTouchEvent(mid));
+        this.editorController.handleMouseDown(editorTouchEvent(mid, 1), this.canvas);
+      } else if (e.touches.length === 1) {
+        this.editorController.handleMouseDown(editorTouchEvent(e.touches[0]), this.canvas);
+      }
+    }, { passive: false });
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (this.mode !== 'edit' || !this.isAdminUser()) return;
+      e.preventDefault();
+      if (e.touches.length >= 2) {
+        const mid = {
+          clientX: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          clientY: (e.touches[0].clientY + e.touches[1].clientY) / 2
+        };
+        this.editorController.handleMouseMove(editorTouchEvent(mid, 1), this.canvas);
+      } else if (e.touches.length === 1) {
+        this.editorController.handleMouseMove(editorTouchEvent(e.touches[0]), this.canvas);
+      }
+    }, { passive: false });
+    const endEditorTouch = (e) => {
+      if (this.mode !== 'edit' || !this.isAdminUser()) return;
+      e.preventDefault();
+      if (e.touches.length === 0) {
+        const last = e.changedTouches?.[0] || { clientX: 0, clientY: 0 };
+        this.editorController.handleMouseUp(editorTouchEvent(last));
+      }
+    };
+    this.canvas.addEventListener('touchend', endEditorTouch, { passive: false });
+    this.canvas.addEventListener('touchcancel', endEditorTouch, { passive: false });
+
     // Impede menu de contexto do navegador ao clicar com botão direito durante posicionamento
     this.canvas.addEventListener('contextmenu', (e) => {
       if (this.mode === 'play' && this.playModeInteraction.activeMode) {
@@ -2548,11 +2594,6 @@ class RPGApplication {
     });
 
     btnEdit.addEventListener('click', () => {
-      if (this.mobileEnv?.isMobile) {
-        soundFX?.playPop(0.7);
-        this.showToast('O Modo de Edição fica indisponível em smartphones.');
-        return;
-      }
       if (!this.isAdminUser()) {
         soundFX?.playPop(0.7);
         this.showToast('O Modo de Edição é exclusivo para os Administradores da ilha.');
@@ -3626,6 +3667,18 @@ class RPGApplication {
         } else if (isUserLoggedIn && data?.userId && data.userId === currentUid) {
           // Existe progresso local para esta conta ainda não enviado à nuvem
           localNewerThanCloud = true;
+        } else if (isUserLoggedIn && cloudLoadOk && data?.userId && data.userId !== currentUid) {
+          // Conta nova sem save na nuvem não herda o save local de outro jogador
+          // neste navegador — era isso que pulava cutscene, diálogos e tutorial.
+          data = null;
+          this.storyManager?.importState?.({});
+          if (this.tutorialManager) this.tutorialManager.isCompleted = false;
+          try {
+            localStorage.removeItem('kidslearncode_tutorial_completed');
+            localStorage.removeItem('kidslearncode_coding_tour_done');
+            localStorage.removeItem('kidslearn_custom_avatar');
+            localStorage.removeItem('kidslearn_active_hero');
+          } catch (_) {}
         }
       } else {
         defaultMap = await defaultMapPromise;
@@ -3922,6 +3975,10 @@ class RPGApplication {
         if (data.storyProgress && this.storyManager) {
           this.storyManager.importState(data.storyProgress);
           this.astraAwakening?.syncAltarStateWithStory?.();
+        } else if (this.storyManager && data.player?.onboardingCompleted === false) {
+          // Save resetado/novo sem história: limpa flags em memória de outra sessão,
+          // senão bússola/eclipse antigos pulam os diálogos de chegada.
+          this.storyManager.importState({});
         }
         if (this.cromosShop) {
           this.cromosShop.importState(data.ownedOutfits, data.player?.wardrobeVersion);
@@ -4077,10 +4134,12 @@ class RPGApplication {
   updateAdminAndModeUI() {
     const isEdit = this.mode === 'edit';
     const isAdmin = this.isAdminUser();
-    const isMobile = Boolean(this.mobileEnv?.isMobile);
-    const allowEditor = isAdmin && !isMobile;
+    // Editor liberado para admin também no mobile; o CSS usa esta classe para
+    // abrir as exceções do bloqueio mobile só para contas admin.
+    const allowEditor = isAdmin;
+    document.body.classList.toggle('admin-editor-allowed', isAdmin);
 
-    // Se o usuário não for admin ou estiver no mobile e de alguma forma estiver em modo edit, força retorno imediato para play mode
+    // Se o usuário não for admin e de alguma forma estiver em modo edit, força retorno imediato para play mode
     if (!allowEditor && this.mode === 'edit') {
       this.mode = 'play';
       const btnPlay = document.getElementById('btn-mode-play');
@@ -4093,7 +4152,7 @@ class RPGApplication {
 
     document.body.classList.toggle('edit-mode-active', this.mode === 'edit');
 
-    // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores no Desktop
+    // 0. Seletor de Modo (Jogar / Editor): Visível APENAS para administradores (desktop e mobile)
     const modeToggle = document.getElementById('mode-toggle') || document.querySelector('.mode-toggle');
     if (modeToggle) {
       modeToggle.style.display = allowEditor ? 'flex' : 'none';
@@ -4125,7 +4184,7 @@ class RPGApplication {
     this.updateMinimapVisibility();
 
     // 2. Opções admin / desenvolvedor (Colliders, Save JSON, Load JSON, Clear Map)
-    // Só devem aparecer no modo de edição para administradores autorizados no Desktop
+    // Só devem aparecer no modo de edição para administradores autorizados
     const adminButtons = [
       'btn-toggle-colliders',
       'btn-vfx-settings',
@@ -13033,7 +13092,9 @@ class RPGApplication {
       this.onboardingSequenceActive = true;
       this.spawnPlayerAtLuaDock();
       const startTutorial = () => {
-        this.player.tutorialCompleted = true;
+        // Só finishTutorial() marca como concluído. Marcar aqui fazia qualquer
+        // rechecagem de login esconder o tutorial recém-iniciado e nunca retomá-lo.
+        this.player.tutorialCompleted = false;
         this.saveGameToStorage(true);
         this.onboardingSequenceActive = false;
         this.isOnboardingRevealLocked = false;
@@ -13289,6 +13350,11 @@ class RPGApplication {
           return;
         }
         this.onboardingSequenceActive = true;
+        if (forceNewAccount) {
+          // Conta recém-criada começa da cutscene: nenhuma flag de história de
+          // outra conta no mesmo navegador/página pode pular escolha e diálogos.
+          this.storyManager?.importState?.({});
+        }
         if (userId) {
           try {
             localStorage.removeItem(`kidslearn_onboarding_done_${userId}`);
@@ -13349,13 +13415,18 @@ class RPGApplication {
           !story.hasSeenStoryBeat('prologue_eclipse')) {
         if (!this.onboardingSequenceActive) this.finishStoryArrival();
       } else if (this.player?.tutorialCompleted === false) {
-        try {
-          this.tutorialManager?.startTutorial?.(true);
-        } catch (tutErr) {
-          console.warn('TutorialManager resume error:', tutErr);
+        // Retoma no login de quem ainda não concluiu, sem reiniciar um tutorial ativo
+        // a cada evento de autenticação.
+        if (!this.tutorialManager?.isTutorialActive?.()) {
+          try {
+            this.tutorialManager?.startTutorial?.(true);
+          } catch (tutErr) {
+            console.warn('TutorialManager resume error:', tutErr);
+          }
         }
-      } else {
-        // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros
+      } else if (!this.tutorialManager?.isTutorialActive?.()) {
+        // Tutorial só aparece no primeiro login após criar a conta; nunca reabrir em logins futuros.
+        // Rechecagem de login também nunca esconde um tutorial em andamento.
         this.tutorialManager?.hideTutorial?.();
         if (story?.siblingLetterReceived && !story.siblingLetterRead) this.ensureHomeMailbox();
         void this.resumeKrekaEpilogue();

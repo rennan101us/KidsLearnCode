@@ -500,6 +500,10 @@ export class TutorialManager {
     this.checkMovementStepCompletion();
   }
 
+  isTutorialActive() {
+    return !this.isCompleted && this.currentStep >= 1 && this.currentStep <= 4;
+  }
+
   startTutorial(forceRestart = false) {
     if (forceRestart) {
       this.isCompleted = false;

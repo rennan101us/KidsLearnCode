@@ -1120,13 +1120,17 @@ class AdminDashboard {
 
   async handleResetSave() {
     if (!this.selectedAccount || this.selectedAccount.accountType === 'parent') return;
-    if (!confirm(`ATENÇÃO: Isso vai zerar todo o progresso, nível, moedas e inventário de ${this.selectedAccount.nickname}. Deseja continuar?`)) return;
+    if (!confirm(`ATENÇÃO: Isso vai zerar todo o progresso, nível, moedas e inventário de ${this.selectedAccount.nickname}, desconectar a sessão dele e fazê-lo recomeçar da cutscene de introdução no próximo login. Deseja continuar?`)) return;
     try {
       const resetNonce = Date.now();
+      // Save limpo de primeiro login: sem história/escolha, onboarding e tutorial
+      // falsos — é isso que faz o próximo login abrir na cutscene de introdução.
       await setDoc(doc(firestoreDb, 'game_saves', this.selectedAccount.id), {
         userId: this.selectedAccount.id,
         resetNonce,
         savedAt: resetNonce,
+        map: null,
+        mapDiff: null,
         player: {
           level: 1,
           xp: 0,
@@ -1135,15 +1139,18 @@ class AdminDashboard {
           tutorialCompleted: false,
           clothingState: 'naked'
         },
-        inventory: { slots: Array(20).fill(null), questItems: [], eggs: [], gold: 0 },
-        dragons: { party: [], storage: [], activeDragonId: null },
-        codingProgress: { completedLessons: [], unlockedAssets: [] },
+        inventory: { items: [], slots: Array(20).fill(null), questItems: [], eggs: [], gold: 0 },
+        dragons: { owned: [], party: [], storage: [], activeDragonId: null },
+        codingProgress: { completedLessons: [], unlockedAssets: [], unlockedRecipes: [], playerXP: 0, playerGold: 0 },
+        luaPuzzles: { solvedIds: [], efficiencyStars: [] },
+        unlockedFeatures: [],
         ownedOutfits: [],
         placedObjects: [],
         indoorMaps: {},
         storyProgress: null,
         farming: null,
         customAvatar: null,
+        activeHero: 'char_wolf_hunter_m',
         updatedAt: serverTimestamp()
       });
       await updateDoc(doc(firestoreDb, 'users', this.selectedAccount.id), {
@@ -1153,9 +1160,20 @@ class AdminDashboard {
         dragonsCount: 0,
         challengesCompleted: 0,
         customAvatar: null,
+        // Derruba a sessão online do jogador: sem isso, o autosave da sessão
+        // aberta sobrescreve o reset e ele nunca volta para a cutscene.
+        // heartbeatAt 0 evita o modal de conflito de sessão no próximo login.
+        activeSession: {
+          sessionId: `admin-reset-${resetNonce}`,
+          deviceType: 'admin',
+          platform: 'Reset Admin',
+          heartbeatAt: 0,
+          updatedAt: resetNonce
+        },
+        isOnline: false,
         updatedAt: serverTimestamp()
       });
-      this.showAlert(`Progresso de ${this.selectedAccount.nickname} resetado com sucesso.`);
+      this.showAlert(`Progresso de ${this.selectedAccount.nickname} resetado. No próximo login ele recomeça da cutscene de introdução.`);
       await this.loadAccounts();
     } catch (err) {
       this.showAlert(`Erro ao resetar progresso: ${err?.message || err}`, true);

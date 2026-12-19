@@ -110,7 +110,12 @@ test(`game arrival, passport and final letter follow ${heroName}`, async ({ page
       window.completeBeat = done;
     };
     game.tutorialManager.playCompassRevealAnimation = done => done();
-    game.tutorialManager.startTutorial = () => { window.tutorialStarted = true; };
+    game.tutorialManager.startTutorial = () => {
+      window.tutorialStarted = true;
+      window.tutorialStartCount = (window.tutorialStartCount || 0) + 1;
+      window.tutorialCompletedAtStart = game.player.tutorialCompleted;
+      game.tutorialManager.isTutorialActive = () => true;
+    };
     game.checkAndRunOnboardingOrTutorial();
   }, storyHero);
 
@@ -130,6 +135,11 @@ test(`game arrival, passport and final letter follow ${heroName}`, async ({ page
   await page.evaluate(() => window.completeBeat());
   await expect.poll(() => page.evaluate(() => window.tutorialStarted)).toBe(true);
   expect(await page.evaluate(() => [app.storyManager.storyHero, app.storyManager.compassReceived])).toEqual([storyHero, true]);
+  // O tutorial só é concluído ao terminar: marcar antes fazia a rechecagem de
+  // login esconder o tutorial recém-iniciado e o jogador cair no jogo livre.
+  expect(await page.evaluate(() => window.tutorialCompletedAtStart)).toBe(false);
+  await page.evaluate(() => app.checkAndRunOnboardingOrTutorial(false));
+  expect(await page.evaluate(() => window.tutorialStartCount)).toBe(1);
 
   await page.evaluate(() => {
     app.storyManager.astraAwakened = true;

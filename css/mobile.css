@@ -83,6 +83,55 @@ body.is-mobile-device footer.status-bar {
   display: none !important;
 }
 
+/* Exceção: conta admin acessa o editor também no mobile.
+   A classe admin-editor-allowed só entra com login admin (updateAdminAndModeUI),
+   então jogador comum continua sem ver nada do editor. */
+body.is-mobile-device.admin-editor-allowed #mode-toggle {
+  display: flex !important;
+  pointer-events: auto;
+}
+body.is-mobile-device.admin-editor-allowed #btn-mode-edit {
+  display: inline-flex !important;
+}
+body.is-mobile-device.admin-editor-allowed .mode-toggle .mode-btn {
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  gap: 4px;
+}
+body.is-mobile-device.admin-editor-allowed.editor-mode-active #editor-tools {
+  display: flex !important;
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  left: 8px;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+body.is-mobile-device.admin-editor-allowed.editor-mode-active #asset-drawer:not(.collapsed) {
+  display: flex !important;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(86vw, 360px);
+  min-width: 0;
+  z-index: 480;
+}
+body.is-mobile-device.admin-editor-allowed.editor-mode-active #btn-toggle-drawer {
+  display: flex !important;
+  z-index: 481;
+}
+/* Ações admin do header (JSON/colisores/VFX) não cabem no header mobile;
+   o painel do editor é o toggle + toolbar + drawer. */
+body.is-mobile-device.admin-editor-allowed #header-admin-actions {
+  display: none !important;
+}
+/* No editor, joystick e HUDs de jogo saem da frente do toque de pintura. */
+body.is-mobile-device.admin-editor-allowed.editor-mode-active .mobile-joystick-zone,
+body.is-mobile-device.admin-editor-allowed.editor-mode-active .mobile-joystick-base,
+body.is-mobile-device.admin-editor-allowed.editor-mode-active #btn-mobile-backpack {
+  display: none !important;
+}
+
 /* ==========================================================================
    3. Header Superior Compacto & Safe-Area (Notch / Dynamic Island)
    ========================================================================== */
