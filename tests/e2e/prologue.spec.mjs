@@ -33,9 +33,11 @@ test('desktop intro offers a mandatory choice even when skipped', async ({ page 
   await page.keyboard.down('Space');
   await expect(page.getByRole('heading', { name: 'Escolha seu Destino' })).toBeVisible();
   await page.keyboard.up('Space');
+  await expect(page.locator('.destiny-whale img')).toHaveCount(3);
   await page.getByRole('button', { name: 'Misty' }).click();
   await expect.poll(() => page.evaluate(() => window.chosen)).toBe('misty');
   await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'misty');
+  await expect.poll(() => page.locator('.whale-open').evaluate(img => img.style.opacity), { timeout: 10_000 }).toBe('1');
   await expect(page.locator('.destiny-caption')).toHaveText('Desperte, viajante.');
   await expect.poll(() => page.locator('.destiny-scene audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => window.rescued), { timeout: 15_000 }).toBe('misty');
