@@ -158,3 +158,9 @@ dialog.takuna-intro {
 @media (prefers-reduced-motion: reduce) {
   .destiny-whale img, .destiny-jaw img { animation: none; }
 }
+
+.destiny-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; opacity: 0; pointer-events: none; z-index: 6;
+}
+.destiny-video.playing { opacity: 1; }

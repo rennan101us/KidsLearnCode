@@ -33,6 +33,8 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
         <img data-mouth="half" src="/assets/videos/destino/baleio-frente-entreaberto.webp" alt="" draggable="false">
         <img data-mouth="open" src="/assets/videos/destino/baleio-frente-aberto.webp" alt="" draggable="false">
       </div>
+      <video class="destiny-video" data-video="koda" src="/assets/videos/destino/escolha-koda.mp4" preload="auto" muted playsinline aria-hidden="true"></video>
+      <video class="destiny-video" data-video="misty" src="/assets/videos/destino/escolha-misty.mp4" preload="auto" muted playsinline aria-hidden="true"></video>
       <h1>Escolha seu Destino</h1>
       <p class="destiny-caption" aria-live="polite"></p>
     </div>
@@ -88,72 +90,14 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     const hero = heroes.find(button => button.dataset.hero === chosen);
     const sibling = heroes.find(button => button.dataset.hero !== chosen);
     drifts.forEach(drift => drift.cancel());
-    stage.style.setProperty('--beam-x', chosen === 'koda' ? '26.5%' : '72.5%');
-    requestAnimationFrame(() => stage.style.setProperty('--beam-x', '46%'));
     audio.volume = Math.min(1, (music?.isMuted ? 0 : music?.volume || 0) +
       (effects?.isMuted ? 0 : effects?.volume || 0) * .2);
     audio.play().catch(() => {});
-    after(400, () => { caption.textContent = 'Desperte, viajante.'; });
-    after(2200, () => { caption.textContent = 'A Lua escolheu você.'; });
-    after(3400, () => { caption.textContent = ''; });
-    // The sibling sinks away while the moonbeam still holds the chosen one,
-    // who drifts up into the light at the center of the frame.
-    after(600, () => {
-      sibling.animate([
-        { transform: 'translate(-50%,-50%)', opacity: 1 },
-        { transform: `translate(-50%,-50%) translate(${chosen === 'koda' ? 2 : -2}cqw,34cqw) rotate(${chosen === 'koda' ? 6 : -6}deg) scale(.6)`, opacity: 0 }
-      ], { duration: 3800, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' });
-      particles.trail(chosen === 'koda' ? .72 : .27, .68, 14);
-    });
-    hero.animate([
-      { left: chosen === 'koda' ? '26.5%' : '72.5%', top: '69%' },
-      { left: '46%', top: '59%' }
-    ], { duration: 2600, delay: 700, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
-    hero.firstElementChild.animate([
-      { transform: 'translateY(-.6cqw) rotate(-.8deg)' },
-      { transform: 'translateY(.6cqw) rotate(.8deg)' }
-    ], { duration: 2600, direction: 'alternate', iterations: 2, easing: 'ease-in-out' });
-    // The whale is far bigger than the heroes: it swims in from the right
-    // with its body trailing out of frame, mouth opening on the way, and
-    // swallows the chosen hero without stopping; then a gulp, bubbles, exit.
-    hero.style.zIndex = '5';
-    after(2000, () => {
-      const swim = [
-        { transform: 'translate(150cqw,-2.6cqw) scaleX(-1) rotate(1.2deg)', offset: 0 },
-        { transform: 'translate(112cqw,-3.6cqw) scaleX(-1) rotate(-1.2deg)', offset: .2 },
-        { transform: 'translate(66cqw,-2.9cqw) scaleX(-1) rotate(.9deg)', offset: .4 },
-        { transform: 'translate(20.8cqw,-3.2cqw) scaleX(-1) rotate(.4deg)', offset: .56 },
-        { transform: 'translate(6cqw,-3.5cqw) scaleX(-1) rotate(-.8deg) scale(1.015)', offset: .68 },
-        { transform: 'translate(2cqw,-3.2cqw) scaleX(-1) rotate(0deg) scale(1.04)', offset: .74 },
-        { transform: 'translate(-72cqw,-3.8cqw) scaleX(-1) rotate(-1.4deg)', offset: .87 },
-        { transform: 'translate(-148cqw,-4.4cqw) scaleX(-1) rotate(-2deg)', offset: 1 }
-      ];
-      // Linear easing on purpose: speed lives in the keyframe spacing, so the
-      // mouth reaches the hero exactly when the swallow animation starts.
-      for (const layer of [whale, jaw]) {
-        layer.animate(swim, { duration: 7200, easing: 'linear', fill: 'forwards' });
-      }
-      const trail = setInterval(() => {
-        const rect = whale.getBoundingClientRect();
-        const box = stage.getBoundingClientRect();
-        particles.trail(Math.min(.98, (rect.right - box.left) / box.width), (rect.top + rect.height * .34 - box.top) / box.height, 2);
-      }, 180);
-      after(6800, () => clearInterval(trail));
-      after(1800, () => setMouth('half'));
-      after(2700, () => setMouth('open'));
-      after(4030, () => {
-        hero.animate([
-          { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)', offset: 0 },
-          { transform: 'translate(-50%,-50%) translate(1.5cqw,.4cqw) scale(.62) rotate(-6deg)', opacity: 1, filter: 'brightness(.88)', offset: .5 },
-          { transform: 'translate(-50%,-50%) translate(3.5cqw,.7cqw) scale(.45) rotate(-9deg)', opacity: .9, filter: 'brightness(.72) blur(.4px)', offset: .72 },
-          { transform: 'translate(-50%,-50%) translate(5cqw,.9cqw) scale(.34) rotate(-11deg)', opacity: 0, filter: 'brightness(.6) blur(.8px)', offset: .88 },
-          { transform: 'translate(-50%,-50%) translate(5.5cqw,.9cqw) scale(.28) rotate(-11deg)', opacity: 0, offset: 1 }
-        ], { duration: 1500, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
-        particles.trail(.42, .58, 18);
-      });
-      after(4950, () => setMouth('half'));
-      after(5300, () => { setMouth('closed'); particles.burst(.34, .54, 34); });
-    });
+    // Provisional: the rescue plays as a pre-rendered clip per hero (the
+    // whale takes whoever was chosen) until the image-to-video clips land.
+    const clip = dialog.querySelector(`[data-video="${chosen}"]`);
+    clip.classList.add('playing');
+    clip.play().catch(() => {});
     after(8500, () => {
       const fade = setInterval(() => {
         audio.volume = Math.max(0, audio.volume - .08);
@@ -161,8 +105,8 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       }, 90);
       timers.push(fade);
     });
-    after(8900, () => dialog.classList.add('closing'));
-    after(9500, () => { onRescued?.(chosen); stop(); });
+    after(9100, () => dialog.classList.add('closing'));
+    after(9700, () => { onRescued?.(chosen); stop(); });
   }
 
   try {
