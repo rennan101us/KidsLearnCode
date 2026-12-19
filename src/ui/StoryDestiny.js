@@ -167,6 +167,12 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
 
   try {
     document.body.append(dialog);
+    // Preload and decode every layer before the first frame is shown, so
+    // the heroes never appear with rig parts still missing.
+    await Promise.race([
+      Promise.all([...dialog.querySelectorAll('img')].map(img => img.decode().catch(() => {}))),
+      new Promise(resolve => setTimeout(resolve, 2500))
+    ]);
     dialog.showModal();
     particles.start();
     for (const bus of buses) bus.setCinematicMuted(true);
