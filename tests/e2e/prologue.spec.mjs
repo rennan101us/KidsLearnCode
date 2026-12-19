@@ -31,13 +31,9 @@ test('desktop intro offers a mandatory choice even when skipped', async ({ page 
   await page.keyboard.press('Space', { delay: 200 });
   await expect(video).toBeVisible();
   await page.keyboard.down('Space');
-  await expect(page.getByRole('heading', { name: 'Escolha o seu Destino' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Escolha seu Destino' })).toBeVisible();
   await page.keyboard.up('Space');
-  await expect(page.getByRole('button', { name: 'Escolher' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Koda' }).click();
-  await expect(page.getByRole('button', { name: 'Koda' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Misty' }).click();
-  await page.getByRole('button', { name: 'Escolher' }).click();
   await expect.poll(() => page.evaluate(() => window.chosen)).toBe('misty');
   await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'misty');
   await expect(page.locator('.destiny-caption')).toHaveText('Desperte, viajante.');
@@ -59,7 +55,7 @@ test('mobile intro requests 720p and offers selection on a long press', async ({
   await expect(page.locator('.destiny-scene')).toBeVisible();
   await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.getByRole('button', { name: 'Koda' }).tap();
-  await expect(page.getByRole('button', { name: 'Escolher' })).toBeEnabled();
+  await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'koda');
   await page.close();
 });
 
@@ -67,14 +63,14 @@ test('missing media still requires selection', async ({ page }) => {
   await page.route('**/takuna-destino-intro-*.mp4*', route => route.abort());
   await cinematicHarness(page);
   await expect(page.locator('.destiny-scene')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Escolher' })).toBeDisabled();
+  await expect(page.getByRole('heading', { name: 'Escolha seu Destino' })).toBeVisible();
 });
 
 test('a saved choice resumes the correct rescue without replaying the intro', async ({ page }) => {
   await cinematicHarness(page, { selected: 'koda' });
   await expect(page.locator('.takuna-intro video')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Misty' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Escolher' }).click();
+  await page.getByRole('button', { name: 'Koda' }).click();
   await expect(page.locator('.destiny-scene')).toHaveAttribute('data-chosen', 'koda');
   await expect.poll(() => page.evaluate(() => window.rescued), { timeout: 16_000 }).toBe('koda');
   await expect(page.locator('.destiny-scene')).toHaveCount(0);

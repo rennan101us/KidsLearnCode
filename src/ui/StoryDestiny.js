@@ -4,7 +4,7 @@ import { STORY_HEROES } from '../engine/StoryHeroes.js';
 export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, selected = null, rescue = true }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'takuna-intro destiny-scene';
-  dialog.setAttribute('aria-label', 'Escolha o seu Destino');
+  dialog.setAttribute('aria-label', 'Escolha seu Destino');
   dialog.innerHTML = `
     <div class="destiny-water" aria-hidden="true"></div>
     <svg width="0" height="0" class="destiny-current" aria-hidden="true">
@@ -15,7 +15,7 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
         <feDisplacementMap in="SourceGraphic" in2="current" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
     </svg>
-    <h1>Escolha o seu Destino</h1>
+    <h1>Escolha seu Destino</h1>
     <div class="destiny-heroes">
       ${Object.entries(STORY_HEROES).map(([id, hero]) => `
         <button class="destiny-hero" data-hero="${id}" aria-pressed="false">
@@ -23,7 +23,6 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
           <span>${hero.name}</span>
         </button>`).join('')}
     </div>
-    <button class="destiny-confirm" disabled>Escolher</button>
     <div class="destiny-beam" aria-hidden="true"></div>
     <div class="destiny-whale" aria-hidden="true">
       <img class="destiny-whale-open" alt="" src="/assets/videos/destino/baleio.webp">
@@ -41,7 +40,6 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     bubble.style.setProperty('--delay', `-${index % 9}s`);
     water.append(bubble);
   }
-  const confirm = dialog.querySelector('.destiny-confirm');
   const caption = dialog.querySelector('.destiny-caption');
   const audio = dialog.querySelector('audio');
   const buses = [music, effects].filter(Boolean);
@@ -64,7 +62,6 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     for (const button of heroes) {
       button.setAttribute('aria-pressed', String(button.dataset.hero === id));
     }
-    confirm.disabled = false;
   }
   function confirmChoice() {
     if (confirmed || !chosen) return;
@@ -74,7 +71,6 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     dialog.dataset.chosen = chosen;
     updateAnchor();
     dialog.classList.add('destiny-rescue');
-    confirm.disabled = true;
     for (const button of heroes) button.disabled = true;
     audio.volume = Math.min(1, (music?.isMuted ? 0 : music?.volume || 0) +
       (effects?.isMuted ? 0 : effects?.volume || 0) * .2);
@@ -94,15 +90,14 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     dialog.addEventListener('cancel', event => event.preventDefault());
     window.addEventListener('resize', updateAnchor);
     for (const button of heroes) {
-      button.addEventListener('click', () => select(button.dataset.hero));
+      button.addEventListener('click', () => { select(button.dataset.hero); confirmChoice(); });
     }
-    confirm.addEventListener('click', confirmChoice);
     return await new Promise(resolve => {
       finish = resolve;
       if (chosen) {
         select(chosen);
         for (const button of heroes) button.disabled = button.dataset.hero !== chosen;
-        confirm.focus();
+        heroes.find(hero => hero.dataset.hero === chosen)?.focus();
       } else {
         heroes[0].focus();
       }

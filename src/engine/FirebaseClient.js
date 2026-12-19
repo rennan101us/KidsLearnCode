@@ -362,8 +362,11 @@ export class FirebaseClient {
     try {
       const profile = pending?.profile || await this._loadOrEnsureUserProfile(fbUser);
       const isMinor = Boolean(profile?.isMinor);
-      const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
-      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
+      // Independent reads: run together instead of stacking round-trips on login.
+      const [fsVerify, paymentRec] = await Promise.all([
+        this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile),
+        this._checkFirestorePaymentActive(fbUser.uid, fbUser.email)
+      ]);
       if (paymentRec?.data && profile) {
         profile.subscription = {
           ...(profile.subscription || {}),
@@ -392,7 +395,7 @@ export class FirebaseClient {
       const requiresConfirmation = !isAdmin && !emailVerified;
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
-      await this.claimActiveSession(fbUser.uid);
+      const claimSession = this.claimActiveSession(fbUser.uid);
       updateDoc(doc(this.db, 'users', fbUser.uid), {
         loginCount: increment(1),
         lastLoginAt: serverTimestamp(),
@@ -400,7 +403,7 @@ export class FirebaseClient {
         isOnline: true,
         updatedAt: serverTimestamp()
       }).catch(() => {});
-      const playtimeStatus = await this.fetchPlaytimeStatus();
+      const [playtimeStatus] = await Promise.all([this.fetchPlaytimeStatus(), claimSession]);
       this.notifyAuthChange('SIGNED_IN', {
         user: this.user,
         profile: this.profile,
@@ -527,7 +530,7 @@ export class FirebaseClient {
             };
 
             // Registra sessão ativa neste aparelho + heartbeat + listener em tempo real
-            await this.claimActiveSession(fbUser.uid);
+            const claimSession = this.claimActiveSession(fbUser.uid);
             this.notifyAuthChange('SIGNED_IN', { user: this.user, profile: this.profile });
 
             if (!resolved) {
@@ -944,8 +947,11 @@ export class FirebaseClient {
       }
 
       const isMinor = Boolean(profile?.isMinor);
-      const fsVerify = await this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile);
-      const paymentRec = await this._checkFirestorePaymentActive(fbUser.uid, fbUser.email);
+      // Independent reads: run together instead of stacking round-trips on login.
+      const [fsVerify, paymentRec] = await Promise.all([
+        this._checkFirestoreEmailVerification(fbUser.uid, isMinor, profile),
+        this._checkFirestorePaymentActive(fbUser.uid, fbUser.email)
+      ]);
       if (paymentRec?.data && profile) {
         profile.subscription = {
           ...(profile.subscription || {}),
@@ -973,7 +979,7 @@ export class FirebaseClient {
       const requiresConfirmation = !isAdmin && !emailVerified;
       const requiresPayment = !requiresConfirmation && this.needsPaymentActivation(fbUser, profile);
 
-      await this.claimActiveSession(fbUser.uid);
+      const claimSession = this.claimActiveSession(fbUser.uid);
       updateDoc(doc(this.db, 'users', fbUser.uid), {
         loginCount: increment(1),
         lastLoginAt: serverTimestamp(),
@@ -981,7 +987,7 @@ export class FirebaseClient {
         isOnline: true,
         updatedAt: serverTimestamp()
       }).catch(() => {});
-      const playtimeStatus = await this.fetchPlaytimeStatus();
+      const [playtimeStatus] = await Promise.all([this.fetchPlaytimeStatus(), claimSession]);
       this.notifyAuthChange('SIGNED_IN', {
         user: this.user,
         profile: this.profile,

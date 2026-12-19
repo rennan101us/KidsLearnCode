@@ -46,7 +46,7 @@ dialog.takuna-intro {
   background: #04132a url('/assets/videos/destino/water.webp') center / cover no-repeat !important;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   isolation: isolate;
-  animation: destiny-reveal .35s ease-out;
+  /* Same image as the cutscene frame at 1:45: no visible seam. */
   --destiny-whale-width: min(80vw, 960px);
 }
 @keyframes destiny-reveal { from { opacity: 0; } to { opacity: 1; } }
@@ -55,31 +55,34 @@ dialog.takuna-intro {
 .destiny-water { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .destiny-water i { position: absolute; left: var(--x); bottom: -25px; width: var(--size); height: var(--size); border: 1px solid #b8eeff8c; border-radius: 50%; box-shadow: inset 1px 1px 3px #b8eeff88; animation: destiny-bubble var(--duration) var(--delay) linear infinite; }
 @keyframes destiny-bubble { to { transform: translate(22px, -110vh); opacity: .05; } }
-.destiny-heroes { position: relative; display: flex; width: min(92%, 790px); align-items: center; justify-content: space-evenly; gap: 12px; min-height: 0; flex: 1; z-index: 2; }
-.destiny-scene .destiny-hero { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; background: transparent; border: 2px solid transparent; overflow: visible; border-radius: 24px; padding: 8px; flex: 1; max-width: 330px; height: min(100%, 400px); max-height: 100%; color: #d3e9fa; min-width: 0; min-height: 0; transition: opacity .5s, transform 4s; }
-.destiny-character-art { width: 100%; height: 100%; min-height: 0; object-fit: contain; animation: destiny-float 3.6s ease-in-out infinite; filter: url(#destiny-current-filter) brightness(.7) drop-shadow(0 10px 18px #0007); transition: filter 1s; }
+.destiny-heroes { position: absolute; inset: 0; z-index: 2; }
+.destiny-scene .destiny-hero { position: absolute; top: 55%; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; background: transparent; border: 2px solid transparent; overflow: visible; border-radius: 24px; padding: 8px; width: min(34vw, 620px); height: min(58vh, 620px); color: #d3e9fa; transition: opacity .5s, transform 4s; }
+.destiny-hero[data-hero="koda"] { left: 31.5%; transform: translate(-50%, -50%); }
+.destiny-hero[data-hero="misty"] { left: 68.5%; transform: translate(-50%, -50%); }
+.destiny-hero:hover .destiny-character-art, .destiny-hero:focus-visible .destiny-character-art { filter: url(#destiny-current-filter) brightness(1.12) drop-shadow(0 0 22px #b7eaff99); }
+.destiny-character-art { width: 100%; height: 100%; min-height: 0; object-fit: contain; animation: destiny-float 3.6s ease-in-out infinite; filter: url(#destiny-current-filter) brightness(1) drop-shadow(0 10px 18px #0007); transition: filter 1s; }
 .destiny-hero:nth-child(2) .destiny-character-art { animation-delay: -1.5s; }
 .destiny-hero span { font-size: clamp(16px, 3vw, 26px); font-weight: 900; }
 .destiny-rescue .destiny-hero[aria-pressed="true"] .destiny-character-art { filter: url(#destiny-current-filter) brightness(1.15) drop-shadow(0 0 18px #b7eaff8c); }
 .destiny-hero[aria-pressed="true"] { border-color: #d3e9fa; background: #c5e9fa12; }
-@keyframes destiny-float { 0%,100% { transform: translateY(-8px) rotate(-8deg); } 50% { transform: translateY(9px) rotate(5deg); } }
+@keyframes destiny-float { 0%,100% { transform: translateY(-5px) rotate(-1.5deg); } 50% { transform: translateY(6px) rotate(1.5deg); } }
 .destiny-scene .destiny-confirm { z-index: 3; margin: 8px 0 max(22px, env(safe-area-inset-bottom)); min-width: min(250px, 80vw); background: #e6c980; color: #182733; border: 1px solid #fff2bb; font-size: 20px; font-weight: 900; }
 .destiny-confirm:disabled { opacity: .45; cursor: default; }
 .destiny-beam { position: absolute; z-index: 1; top: -10%; width: min(50vw, 425px); height: 110%; filter: blur(10px); opacity: 0; transition: opacity 1s; left: 50%; transform: translateX(-50%); }
 .destiny-beam::before { content:""; position:absolute; inset:0; background: linear-gradient(180deg, #dcf5ffbf, #9fdfff46 55%, #9fdfff00); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
 .destiny-rescue .destiny-beam { left: var(--destiny-selected-x, 50%); }
 .destiny-rescue .destiny-beam { opacity: 1; }
-.destiny-rescue h1, .destiny-rescue .destiny-confirm, .destiny-rescue .destiny-hero span { visibility: hidden; }
+.destiny-rescue h1, .destiny-rescue .destiny-hero span { visibility: hidden; }
 .destiny-rescue .destiny-hero { border-color: transparent; background: none; }
-.destiny-sinking .destiny-hero[aria-pressed="false"] { transform: translateY(65vh) scale(.6); opacity: 0; transition: opacity 3.7s, transform 4s; }
-.destiny-whale { position: absolute; width: var(--destiny-whale-width); aspect-ratio: 1752 / 897; z-index: 3; left: -100%; top: 48%; transform: translate(-50%, -50%); transition: left 4.6s ease-in-out; pointer-events: none; }
-.destiny-sinking[data-chosen] .destiny-whale { left: calc(var(--destiny-selected-x) - var(--destiny-whale-width) * .36); }
+.destiny-sinking .destiny-hero[aria-pressed="false"] { transform: translate(-50%, 40vh) scale(.6); opacity: 0; transition: opacity 3.7s, transform 4s; }
+.destiny-whale { position: absolute; width: var(--destiny-whale-width); aspect-ratio: 1752 / 897; z-index: 3; left: 160%; top: 48%; transform: translate(-50%, -50%) scaleX(-1); transition: left 4.6s ease-in-out; pointer-events: none; }
+.destiny-sinking[data-chosen] .destiny-whale { left: calc(var(--destiny-selected-x) + var(--destiny-whale-width) * .36); }
 .destiny-swallow .destiny-hero[aria-pressed="true"] { opacity: 0; }
 .destiny-whale img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .35s; }
 .destiny-whale-closed { opacity: 0; }
 .destiny-swallow .destiny-whale-open { opacity: 0; }
 .destiny-swallow .destiny-whale-closed { opacity: 1; }
-.destiny-depart[data-chosen] .destiny-whale { left: 150%; }
+.destiny-depart[data-chosen] .destiny-whale { left: -60%; }
 .destiny-caption { position: absolute; bottom: 7%; left: 10%; width: 80%; margin: 0; font-size: clamp(19px, 3vw, 31px); text-align: center; z-index: 4; text-shadow: 0 2px 8px #000; pointer-events: none; }
 @media (orientation: portrait) and (max-width: 550px) { .destiny-scene .destiny-hero { max-height: 275px; } }
 @media (max-height: 500px) { .destiny-scene h1 { margin-top: 12px; font-size: clamp(19px, 4vw, 32px); } .destiny-scene .destiny-confirm { margin-bottom: 12px; font-size: 17px; } .destiny-hero span { font-size: 18px; } }
