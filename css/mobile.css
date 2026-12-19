@@ -1290,6 +1290,49 @@ body.is-mobile-device .rpg-toast {
   top: var(--rpg-toast-top, calc(42px + env(safe-area-inset-top, 0px))) !important;
 }
 
+/* Toast do tutorial compacto no mobile: nao cobre a tela do jogo */
+body.is-mobile-device .rpg-toast {
+  padding: 4px 12px !important;
+  font-size: 0.7rem !important;
+  border-width: 1.5px !important;
+  max-width: min(320px, 72vw) !important;
+}
+body.is-mobile-device .tutorial-card {
+  top: calc(46px + env(safe-area-inset-top, 0px)) !important;
+  padding: 6px 12px 6px 8px !important;
+  gap: 8px !important;
+  border-width: 2px !important;
+  border-radius: 28px !important;
+  max-width: min(86vw, 340px) !important;
+  box-shadow: 0 6px 16px rgba(80, 50, 20, 0.3) !important;
+}
+body.is-mobile-device .tutorial-mentor-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  border-width: 2px !important;
+}
+body.is-mobile-device .tutorial-mentor-avatar svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+body.is-mobile-device .tutorial-title-row {
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+body.is-mobile-device .tutorial-badge {
+  font-size: 0.58rem !important;
+  padding: 1px 7px !important;
+  white-space: nowrap !important;
+}
+body.is-mobile-device .tutorial-step-counter {
+  font-size: 0.62rem !important;
+  white-space: nowrap !important;
+}
+body.is-mobile-device .tutorial-text {
+  font-size: 0.74rem !important;
+  line-height: 1.25 !important;
+}
+
 body.is-mobile-device .home-toast {
   top: calc(42px + env(safe-area-inset-top, 0px)) !important;
   padding: 4px 12px !important;

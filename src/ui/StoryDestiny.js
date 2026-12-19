@@ -18,7 +18,10 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       <div class="destiny-beam" aria-hidden="true"></div>
       ${Object.entries(STORY_HEROES).map(([id, hero]) => `
         <button class="destiny-hero" data-hero="${id}" aria-label="${hero.name}" aria-pressed="false">
-          <img class="destiny-character-art" src="/assets/videos/destino/${id}.webp?rev=3" alt="" draggable="false">
+          <span class="destiny-rig" aria-hidden="true">${RIG[id].map(part => `
+            <img class="rig-part" data-part="${part.name}" src="/assets/videos/destino/${id}.webp?rev=3" alt="" draggable="false"
+              style="clip-path:polygon(${part.clip});transform-origin:${part.origin}">`).join('')}
+          </span>
         </button>`).join('')}
       <div class="destiny-whale" aria-hidden="true">
         <img class="whale-closed" data-mouth="closed" src="/assets/videos/destino/baleio-inteiro-fechado.webp" alt="" draggable="false">
@@ -54,6 +57,7 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     { transform: `translate(${index ? -.5 : .5}cqw,1.1cqw) rotate(1.1deg)` }
   ], { duration: index ? 6400 : 5200, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }));
   if (reduced) drifts.forEach(drift => drift.pause());
+  heroes.forEach((hero, index) => animateRig(hero, index, reduced));
 
   function select(id) {
     if (confirmed || (selected && id !== selected)) return;
@@ -182,6 +186,54 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     dialog.remove();
     for (const bus of buses) bus.setCinematicMuted(false);
   }
+}
+
+
+/**
+ * Cutout rig over the approved artwork: each layer is the same image clipped
+ * to one body part or garment, rotating around its joint. Head, arms and legs
+ * sway in the current while shirt and shorts ripple like cloth underwater.
+ */
+const RIG = {
+  koda: [
+    { name: 'leg-left', clip: '38% 76%,52% 78%,50% 92%,42% 100%,34% 97%,36% 84%', origin: '46% 78%' },
+    { name: 'leg-right', clip: '54% 72%,70% 74%,84% 88%,80% 96%,64% 90%,54% 82%', origin: '60% 76%' },
+    { name: 'arm-left', clip: '42% 50%,30% 52%,14% 60%,13% 68%,24% 70%,40% 62%', origin: '40% 54%' },
+    { name: 'arm-right', clip: '60% 46%,72% 38%,84% 40%,83% 50%,70% 58%,60% 56%', origin: '62% 50%' },
+    { name: 'shorts', clip: '36% 64%,68% 62%,72% 80%,58% 84%,52% 76%,46% 84%,36% 82%', origin: '52% 66%' },
+    { name: 'shirt', clip: '34% 44%,62% 42%,70% 52%,66% 68%,38% 70%,30% 56%', origin: '50% 45%' },
+    { name: 'head', clip: '10% 30%,18% 8%,42% 2%,60% 14%,62% 36%,50% 48%,28% 50%,14% 44%', origin: '42% 46%' }
+  ],
+  misty: [
+    { name: 'leg-left', clip: '40% 78%,54% 80%,46% 98%,34% 100%,28% 92%,34% 82%', origin: '46% 82%' },
+    { name: 'leg-right', clip: '52% 78%,66% 80%,70% 96%,58% 100%,50% 90%', origin: '58% 82%' },
+    { name: 'arm-left', clip: '46% 56%,34% 58%,24% 66%,27% 73%,40% 72%,48% 64%', origin: '45% 60%' },
+    { name: 'arm-right', clip: '72% 58%,86% 60%,95% 68%,90% 76%,76% 74%,70% 66%', origin: '74% 63%' },
+    { name: 'shorts', clip: '38% 70%,70% 70%,74% 86%,58% 90%,52% 82%,46% 90%,38% 86%', origin: '54% 72%' },
+    { name: 'shirt', clip: '42% 52%,72% 52%,80% 64%,74% 76%,42% 76%,36% 62%', origin: '56% 54%' },
+    { name: 'head', clip: '24% 34%,34% 8%,62% 2%,84% 14%,98% 42%,92% 66%,78% 58%,76% 44%,60% 56%,38% 54%,26% 62%,18% 48%', origin: '56% 52%' }
+  ]
+};
+
+const RIG_MOTION = {
+  'head': { frames: ['rotate(-2deg) translateY(.4%)', 'rotate(2.2deg) translateY(-.4%)'], duration: 4600 },
+  'arm-left': { frames: ['rotate(5deg)', 'rotate(-4deg)'], duration: 3800 },
+  'arm-right': { frames: ['rotate(-4deg)', 'rotate(5deg)'], duration: 4200 },
+  'leg-left': { frames: ['rotate(-4deg)', 'rotate(4deg)'], duration: 4400 },
+  'leg-right': { frames: ['rotate(4deg)', 'rotate(-4deg)'], duration: 4000 },
+  'shirt': { frames: ['skewX(-1.4deg) scaleY(1)', 'skewX(1.4deg) scaleY(1.028)'], duration: 3400 },
+  'shorts': { frames: ['skewX(.9deg) translateY(0)', 'skewX(-.9deg) translateY(.5%)'], duration: 3600 }
+};
+
+function animateRig(hero, heroIndex, reduced) {
+  hero.querySelectorAll('.rig-part').forEach((part, index) => {
+    const motion = RIG_MOTION[part.dataset.part];
+    const animation = part.animate(
+      motion.frames.map(transform => ({ transform })),
+      { duration: motion.duration, delay: -(heroIndex * 1700 + index * 430),
+        direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    if (reduced) animation.pause();
+  });
 }
 
 /** Living water: rising bubbles, glowing plankton and soft foreground bubbles. */

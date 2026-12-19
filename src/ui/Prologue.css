@@ -84,13 +84,16 @@ dialog.takuna-intro {
 }
 .destiny-hero[data-hero="koda"] { left: 26.5%; }
 .destiny-hero[data-hero="misty"] { left: 72.5%; }
-.destiny-character-art {
-  display: block; width: 100%; height: auto; pointer-events: none;
+.destiny-rig {
+  position: relative; display: block; width: 100%; pointer-events: none;
   filter: drop-shadow(0 1.2cqw 1.8cqw rgba(0,8,28,.55));
   transition: filter .35s;
 }
-.destiny-hero:hover .destiny-character-art,
-.destiny-hero:focus-visible .destiny-character-art {
+.destiny-hero[data-hero="koda"] .destiny-rig { aspect-ratio: 1331 / 1181; }
+.destiny-hero[data-hero="misty"] .destiny-rig { aspect-ratio: 1286 / 1223; }
+.rig-part { position: absolute; inset: 0; width: 100%; height: 100%; }
+.destiny-hero:hover .destiny-rig,
+.destiny-hero:focus-visible .destiny-rig {
   filter: brightness(1.08) drop-shadow(0 0 1.8cqw rgba(160,230,255,.55));
 }
 .destiny-scene .destiny-hero:focus-visible { outline: none; }
