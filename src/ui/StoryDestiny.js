@@ -115,14 +115,14 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
     hero.style.zIndex = '5';
     after(2000, () => {
       const swim = [
-        { transform: 'translate(118cqw,4.8cqw) scaleX(-1) rotate(1.2deg)', offset: 0 },
-        { transform: 'translate(88cqw,4cqw) scaleX(-1) rotate(-1.2deg)', offset: .2 },
-        { transform: 'translate(54cqw,4.6cqw) scaleX(-1) rotate(.9deg)', offset: .4 },
-        { transform: 'translate(25.8cqw,4.8cqw) scaleX(-1) rotate(.4deg)', offset: .56 },
-        { transform: 'translate(12cqw,4.4cqw) scaleX(-1) rotate(-.8deg) scale(1.015)', offset: .68 },
-        { transform: 'translate(9cqw,4.8cqw) scaleX(-1) rotate(0deg) scale(1.04)', offset: .74 },
-        { transform: 'translate(-52cqw,4cqw) scaleX(-1) rotate(-1.4deg)', offset: .87 },
-        { transform: 'translate(-118cqw,3.4cqw) scaleX(-1) rotate(-2deg)', offset: 1 }
+        { transform: 'translate(150cqw,-2.6cqw) scaleX(-1) rotate(1.2deg)', offset: 0 },
+        { transform: 'translate(112cqw,-3.6cqw) scaleX(-1) rotate(-1.2deg)', offset: .2 },
+        { transform: 'translate(66cqw,-2.9cqw) scaleX(-1) rotate(.9deg)', offset: .4 },
+        { transform: 'translate(20.8cqw,-3.2cqw) scaleX(-1) rotate(.4deg)', offset: .56 },
+        { transform: 'translate(6cqw,-3.5cqw) scaleX(-1) rotate(-.8deg) scale(1.015)', offset: .68 },
+        { transform: 'translate(2cqw,-3.2cqw) scaleX(-1) rotate(0deg) scale(1.04)', offset: .74 },
+        { transform: 'translate(-72cqw,-3.8cqw) scaleX(-1) rotate(-1.4deg)', offset: .87 },
+        { transform: 'translate(-148cqw,-4.4cqw) scaleX(-1) rotate(-2deg)', offset: 1 }
       ];
       // Linear easing on purpose: speed lives in the keyframe spacing, so the
       // mouth reaches the hero exactly when the swallow animation starts.
@@ -140,12 +140,19 @@ export async function chooseStoryDestiny({ music, effects, onChosen, onRescued, 
       after(4030, () => {
         hero.animate([
           { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1, offset: 0 },
-          { transform: 'translate(-50%,-50%) translate(4.5cqw,.5cqw) scale(.62) rotate(-6deg)', opacity: 1, offset: .62 },
-          { transform: 'translate(-50%,-50%) translate(8cqw,.8cqw) scale(.5) rotate(-9deg)', opacity: 0, offset: 1 }
-        ], { duration: 1350, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
+          { transform: 'translate(-50%,-50%) translate(4cqw,.4cqw) scale(.58) rotate(-6deg)', opacity: 1, offset: .5 },
+          { transform: 'translate(-50%,-50%) translate(7.5cqw,.7cqw) scale(.36) rotate(-9deg)', opacity: .55, offset: .72 },
+          { transform: 'translate(-50%,-50%) translate(9cqw,.9cqw) scale(.24) rotate(-11deg)', opacity: 0, offset: .88 },
+          { transform: 'translate(-50%,-50%) translate(9.5cqw,.9cqw) scale(.2) rotate(-11deg)', opacity: 0, offset: 1 }
+        ], { duration: 1500, easing: 'cubic-bezier(.45,0,.7,.7)', fill: 'forwards' });
         particles.trail(.42, .58, 18);
       });
-      after(4950, () => setMouth('half'));
+      after(4950, () => {
+        setMouth('half');
+        // From here the hero is inside: behind the whale body, never in
+        // front of it while the mouth closes.
+        hero.style.zIndex = '3';
+      });
       after(5300, () => { setMouth('closed'); particles.burst(.34, .54, 34); });
     });
     after(8500, () => {
