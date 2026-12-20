@@ -853,6 +853,21 @@ export class MobileTouchControls {
     if (now - this._lastSyncTime < 120) return;
     this._lastSyncTime = now;
 
+    // Chat só com alguém para conversar: convidado/amigo na ilha
+    // (jogador remoto presente) ou responsável visitando a ilha.
+    const btnChat = document.getElementById('btn-mobile-chat');
+    if (btnChat) {
+      const hasRemote = (this.app?.multiplayerClient?.remotePlayers?.size || 0) > 0;
+      const showChat = hasRemote || Boolean(this.app?.isParentVisitorMode);
+      btnChat.style.display = showChat ? '' : 'none';
+      if (!showChat) {
+        const chatEl = document.getElementById('game-chat-bar');
+        chatEl?.classList.remove('mobile-chat-open');
+        if (chatEl) chatEl.style.display = 'none';
+        btnChat.classList.remove('active');
+      }
+    }
+
     const blocked = this._isUiBlocked();
     if (this.layerEl) {
       this.layerEl.style.display = blocked ? 'none' : 'block';

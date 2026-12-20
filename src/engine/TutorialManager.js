@@ -185,6 +185,7 @@ export class TutorialManager {
     if (!this.hasCompassUnlocked()) return false;
     if (this.shouldHideFieldGadgets() || this.game?.isAnyModalOpen?.()) return false;
     this.ensureCompassDOM();
+    this.guideArrow?.classList.remove('is-tutorial-pulse');
     const nextOpen = typeof forceState === 'boolean' ? forceState : !this.isQuestTrackerOpen;
     this.isQuestTrackerOpen = nextOpen;
     soundFX.playPop?.(nextOpen ? 1.22 : 0.92);
@@ -585,7 +586,12 @@ export class TutorialManager {
 
     if (counter) counter.innerText = 'Passo 2 de 4';
     if (text) text.innerText = 'Excelente! Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!';
-    if (arrow) arrow.style.display = 'flex';
+    if (arrow) {
+      arrow.style.display = 'flex';
+      // Bússola pulsa chamando atenção; clicar nela abre as missões e
+      // para o pulso. O cartão pedindo para seguir a bússola fica.
+      arrow.classList.add('is-tutorial-pulse');
+    }
     this.updateSafeOverlayPositions();
     this.game?.syncToastPosition?.();
     this.updateGuideArrowDirection(this.game?.player);
@@ -594,7 +600,10 @@ export class TutorialManager {
   onNPCDialogueOpened(npcId) {
     if (this.currentStep === 2) {
       const arrow = document.getElementById('tutorial-guide-arrow');
-      if (arrow) arrow.style.display = 'none';
+      if (arrow) {
+        arrow.style.display = 'none';
+        arrow.classList.remove('is-tutorial-pulse');
+      }
 
       const text = document.getElementById('tutorial-text');
       if (text) text.innerText = 'Ouça as orientações do mentor e aceite a primeira missão para abrir o Estúdio!';

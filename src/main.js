@@ -4201,20 +4201,18 @@ class RPGApplication {
       }
     });
 
-    // 3. Atualiza botão de login / sair no header (sem exibir o nome do usuário após logar)
+    // 3. Header só mostra "Entrar" deslogado. Logado, nada ao lado do
+    // perfil: o Sair fica dentro do modal do perfil do jogador.
     const cloudBtn = document.getElementById('btn-cloud-account');
-    const headerLogoutBtn = document.getElementById('btn-header-logout');
     const labelEl = document.getElementById('cloud-account-label');
     const user = this.supabaseClient?.user;
     const isLogged = user && !user.isGuest;
 
     if (isLogged) {
       if (cloudBtn) cloudBtn.style.display = 'none';
-      if (headerLogoutBtn) headerLogoutBtn.style.display = 'inline-flex';
     } else {
       if (cloudBtn) cloudBtn.style.display = 'inline-flex';
       if (labelEl) labelEl.innerText = 'Entrar';
-      if (headerLogoutBtn) headerLogoutBtn.style.display = 'none';
     }
 
     // 4. Asset Drawer & Editor controls strictly hidden in Play Mode or for non-admins
@@ -5954,7 +5952,6 @@ class RPGApplication {
   setupAuthUI() {
     const modal = document.getElementById('auth-modal');
     const triggerBtn = document.getElementById('btn-cloud-account');
-    const headerLogoutBtn = document.getElementById('btn-header-logout');
     const closeBtn = document.getElementById('btn-close-auth');
     const labelEl = document.getElementById('cloud-account-label');
 
@@ -6458,7 +6455,6 @@ class RPGApplication {
       this.openAuthModal('login');
     });
 
-    headerLogoutBtn?.addEventListener('click', () => this.exitToHome());
 
     // Controles de tempo de tela dos pais (dismiss de 5min e saída ao esgotar)
     document.getElementById('btn-dismiss-playtime-warning')?.addEventListener('click', () => {
