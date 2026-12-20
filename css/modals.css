@@ -6275,3 +6275,13 @@ body.talk-focus-active .tutorial-card {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Admin: seletor Jogar/Editor acima do escuro do tutorial, sempre clicável. */
+body.admin-editor-allowed #mode-toggle {
+  position: relative;
+  z-index: 3200;
+}
+body.edit-mode-active .tutorial-card,
+body.edit-mode-active #tutorial-hud-container {
+  display: none !important;
+}

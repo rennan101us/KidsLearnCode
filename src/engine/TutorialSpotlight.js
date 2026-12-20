@@ -106,6 +106,7 @@ export class TutorialSpotlight {
     window.addEventListener('keydown', (e) => {
       const spec = this.spec;
       if (!spec || spec.inputMode !== 'pc') return;
+      if (this.game?.mode === 'edit' && this.game?.isAdminUser?.()) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (/^F\d+$/.test(e.key)) return;
       const tag = e.target?.tagName;
@@ -123,6 +124,12 @@ export class TutorialSpotlight {
 
   _isAllowed(e) {
     if (e.target?.closest?.('#tutorial-card')) return true;
+    // Conta admin nunca fica presa no tutorial: o seletor Jogar/Editor
+    // sempre responde e, dentro do editor, nada do tutorial trava.
+    if (this.game?.isAdminUser?.()) {
+      if (this.game.mode === 'edit') return true;
+      if (e.target?.closest?.('#mode-toggle')) return true;
+    }
     const spec = this.spec;
     if (!spec) return true;
     if ((spec.allowEls || []).some(el => el && (el === e.target || el.contains(e.target)))) return true;
@@ -157,6 +164,13 @@ export class TutorialSpotlight {
 
   // Chamado a cada frame pelo TutorialManager.update()
   sync() {
+    if (this.game?.mode === 'edit' && this.game?.isAdminUser?.()) {
+      this.spec = null;
+      this._key = '';
+      if (this.root && this.root.style.display !== 'none') this.root.style.display = 'none';
+      document.body.classList.remove('tut-spotlight-active');
+      return;
+    }
     const spec = resolveTutorialSpotlightSpec(this);
     this.spec = spec;
     if (!spec) {
