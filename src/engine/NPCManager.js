@@ -244,8 +244,33 @@ export class NPCManager {
       }
     }
 
+    // NPC em evidência para falar (botão Falar no mobile / prompt E no PC):
+    // o mais próximo dentro do alcance para, olha para o jogador e o toast
+    // some da frente do botão enquanto ele estiver em evidência.
+    const isMobileDevice = typeof document !== 'undefined' &&
+      document.body.classList.contains('is-mobile-device');
+    const talkRange = isMobileDevice ? 84 : 110;
+    let talkFocus = null;
+    if (player) {
+      let bestDist = talkRange;
+      for (const [, npc] of this.entities) {
+        if (!npc || npc.inBattle || npc.state === 'talking' || npc.state === 'approaching') continue;
+        const d = Math.hypot((player.x + 32) - (npc.x + 32), (player.y + 32) - (npc.y + 32));
+        if (d < bestDist) { bestDist = d; talkFocus = npc; }
+      }
+    }
+    this.talkFocusNpc = talkFocus;
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('talk-focus-active', Boolean(talkFocus));
+    }
+
     for (const [, npc] of this.entities) {
       if (npc.inBattle) continue;
+      if (npc === talkFocus) {
+        npc.animTimer += dt;
+        npc.direction = this.getDirectionTowards(npc.x, npc.y, player.x, player.y, npc.direction);
+        continue;
+      }
       // Culling de animação e IA: pausa NPCs fora da tela (+4 tiles), exceto se estiver em diálogo ou se aproximando
       if (activeBounds && npc.state !== 'talking' && npc.state !== 'approaching') {
         if (npc.x < activeBounds.minX || npc.x > activeBounds.maxX || npc.y < activeBounds.minY || npc.y > activeBounds.maxY) {

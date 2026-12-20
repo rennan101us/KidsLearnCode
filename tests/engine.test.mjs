@@ -34,6 +34,7 @@ import {
 } from '../src/engine/StoryNarrativeScript.js';
 import { getMobileDialogueCameraFraming, SPEAKER_BODY } from '../src/engine/DialogueAndChatSystem.js';
 import { pointInRects, roundedRectPath, spotlightPath } from '../src/engine/TutorialSpotlight.js';
+import { NPCManager, NPCEntity } from '../src/engine/NPCManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -832,4 +833,24 @@ test('Moradia tenda->casa: migração, estrutura no lote e interiores menores', 
   const bambu2 = LUA_LESSONS.find(l => l.id === 'bambu_02_table');
   assert.equal(bambu1.unlockedAssetId, 'prop_tent_adventurer');
   assert.deepEqual(bambu2.extraUnlockedAssetIds, ['prop_chair_wood']);
+});
+
+test('NPC em evidência para falar: para, olha para o jogador e libera ao afastar', () => {
+  const mgr = new NPCManager(null, null);
+  const npc = new NPCEntity('npc_monkey_builder', 10, 10);
+  npc.state = 'wander';
+  npc.targetX = npc.x + 200;
+  npc.targetY = npc.y;
+  npc.direction = 'east';
+  mgr.entities.set(npc.id, npc);
+  const player = { x: npc.x - 64, y: npc.y, getFeetBox: () => ({ x: npc.x - 46, y: npc.y + 48, w: 28, h: 16 }) };
+  const before = { x: npc.x, y: npc.y };
+  mgr.update(100, player);
+  assert.equal(mgr.talkFocusNpc, npc);
+  assert.equal(npc.x, before.x);
+  assert.equal(npc.y, before.y);
+  assert.equal(npc.direction, 'west');
+  player.x = npc.x + 600;
+  mgr.update(100, player);
+  assert.equal(mgr.talkFocusNpc, null);
 });
