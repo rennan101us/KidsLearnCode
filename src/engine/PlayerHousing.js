@@ -1,14 +1,17 @@
 /**
  * PlayerHousing.js - Takuna (Ilha Lua)
  * Moradia do jogador: área amarela -> tenda -> tenda reforçada -> casa.
- * A estrutura fica sempre no mesmo lote, ao sul da praça do Bambu.
+ * A estrutura fica sempre no mesmo lote: o da casa atual, ao norte da
+ * praça (19-22 x -11..-8, entre as jardineiras e atrás da caixa de
+ * correio). É a estrutura que o código já tratava como casa do jogador
+ * (isPlayerHouse inclui struct_cromos_shop, porta frontal em 20,-8).
  * O estágio mora no storyProgress (housingStage); os interiores são
  * cenas separadas (player_tent / player_tent_reinforced / house), então
  * o interior salvo da casa nunca é apagado pelo caminho da tenda.
  */
 
-export const HOUSING_PLOT = { tx: 19, ty: 1, w: 4, h: 3 };
-export const HOUSING_TENT_ROOT = { tx: HOUSING_PLOT.tx + 1, ty: HOUSING_PLOT.ty };
+export const HOUSING_PLOT = { tx: 19, ty: -11, w: 4, h: 4 };
+export const HOUSING_TENT_ROOT = { tx: HOUSING_PLOT.tx + 1, ty: HOUSING_PLOT.ty + 1 };
 export const HOUSING_STAGES = ['none', 'tent', 'tent_reinforced', 'house'];
 
 const STAGE_STRUCTURE = {
@@ -56,7 +59,11 @@ export function isHousingPlotTile(tx, ty) {
     ty >= HOUSING_PLOT.ty && ty < HOUSING_PLOT.ty + HOUSING_PLOT.h;
 }
 
-const HOUSING_TILE_IDS = new Set(['prop_tent_adventurer', 'prop_house_cottage', 'house-1']);
+// struct_cromos_shop é a estrutura atual da casa ao norte da praça:
+// ela sai do lote enquanto o estágio não é a casa expandida.
+const HOUSING_TILE_IDS = new Set(['prop_tent_adventurer', 'prop_house_cottage', 'house-1', 'struct_cromos_shop']);
+// Lote sul usado só na primeira versão desta branch; limpa resíduo dele.
+const LEGACY_PLOT = { tx: 19, ty: 1, w: 4, h: 3 };
 
 /**
  * Garante que o lote mostra a estrutura do estágio (ou nada, em 'none').
@@ -67,6 +74,17 @@ export function syncHousingStructure(tileMap, stage) {
   if (!tileMap?.layers?.solid) return false;
   const want = STAGE_STRUCTURE[stage] || null;
   let changed = false;
+  for (let dy = 0; dy < LEGACY_PLOT.h; dy++) {
+    for (let dx = 0; dx < LEGACY_PLOT.w; dx++) {
+      const tx = LEGACY_PLOT.tx + dx;
+      const ty = LEGACY_PLOT.ty + dy;
+      const cell = tileMap.getTile('solid', tx, ty);
+      if (cell?.extraProps?.playerHousing) {
+        tileMap.layers.solid.delete(tileMap.getKey(tx, ty));
+        changed = true;
+      }
+    }
+  }
   for (let dy = 0; dy < HOUSING_PLOT.h; dy++) {
     for (let dx = 0; dx < HOUSING_PLOT.w; dx++) {
       const tx = HOUSING_PLOT.tx + dx;

@@ -809,10 +809,16 @@ test('Moradia tenda->casa: migração, estrutura no lote e interiores menores', 
     },
     invalidateSpatialCaches() {}
   };
+  // Lote da casa atual, ao norte da praça (19-22 x -11..-8): a estrutura
+  // struct_cromos_shop que estava lá sai enquanto não é a casa expandida
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+    cells.set(`${19 + i},${-11 + j}`, { tileId: 'struct_cromos_shop', rootX: 19, rootY: -11 });
+  }
   syncHousingStructure(map, 'tent');
-  assert.equal(cells.get('20,1').tileId, 'prop_tent_adventurer');
+  assert.equal(cells.get('20,-10').tileId, 'prop_tent_adventurer');
+  assert.equal([...cells.values()].some(c => c.tileId === 'struct_cromos_shop'), false);
   syncHousingStructure(map, 'house');
-  assert.equal(cells.get('19,1').tileId, 'prop_house_cottage');
+  assert.equal(cells.get('19,-11').tileId, 'prop_house_cottage');
   assert.equal(cells.size, 12);
   syncHousingStructure(map, 'none');
   assert.equal(cells.size, 0);
