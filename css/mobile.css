@@ -453,8 +453,10 @@ body.is-mobile-device #backpack-modal.state-compact {
   top: auto !important;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
   transform: translateX(-50%) !important;
-  width: min(560px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
-  max-width: calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  /* 4 slots visíveis: estreita para andar com a bolsa aberta sem
+     cobrir o analógico nem o botão contextual (resto rola na faixa) */
+  width: min(336px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  max-width: min(336px, calc(100dvw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
   margin: 0 !important;
   z-index: 2600 !important;
   pointer-events: none !important;
@@ -516,9 +518,8 @@ body.is-mobile-device #backpack-modal.state-compact .ac-dock-minimize-btn {
   border-radius: 50% !important;
 }
 
-/* Oculta controles touch enquanto a mochila 1x estiver aberta para dar largura confortável */
-body.is-mobile-device.mobile-backpack-open #mobile-touch-layer,
-body.is-mobile-device.mobile-backpack-open #mobile-touch-controls,
+/* Bolsa aberta não trava o andar: analógico e botão contextual ficam.
+   Só o HUD de dragão sai para liberar espaço nas laterais. */
 body.is-mobile-device.mobile-backpack-open #dragon-quick-hud,
 body.is-mobile-device.mobile-backpack-open #dragon-skill-bar {
   opacity: 0 !important;

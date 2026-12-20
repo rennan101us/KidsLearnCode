@@ -276,7 +276,8 @@ export class TutorialSpotlight {
       : { at: centerOf(rects[0]) });
     return {
       mode: 'lock', key, rects, hand, text, counter,
-      keys: opts.keys || [], allowMovement: Boolean(opts.allowMovement)
+      keys: opts.keys || [], allowMovement: Boolean(opts.allowMovement),
+      allowEls: (opts.allowEls || []).filter(Boolean)
     };
   }
 
