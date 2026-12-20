@@ -2517,3 +2517,12 @@ body.is-mobile-device #farm-lua-automation-panel {
   -webkit-overflow-scrolling: touch;
   z-index: 3200 !important;
 }
+
+/* iPhone: o Safari não permite tela cheia de site, então o botão de
+   expandir não faz nada — esconde no iOS e mantém no Android, onde a
+   Fullscreen API funciona. O aviso de adicionar à tela de início
+   continua aparecendo sozinho uma vez. */
+body.is-mobile-device.is-ios-device #btn-mobile-fullscreen,
+body.is-mobile-device.is-ios-device #btn-mobile-rotate-landscape {
+  display: none !important;
+}
