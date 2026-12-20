@@ -35,6 +35,8 @@ import {
 import { getMobileDialogueCameraFraming, SPEAKER_BODY } from '../src/engine/DialogueAndChatSystem.js';
 import { pointInRects, roundedRectPath, spotlightPath } from '../src/engine/TutorialSpotlight.js';
 import { NPCManager, NPCEntity } from '../src/engine/NPCManager.js';
+import { centeredHoverTile } from '../src/engine/TileMap.js';
+import { TutorialManager } from '../src/engine/TutorialManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -853,4 +855,36 @@ test('NPC em evidência para falar: para, olha para o jogador e libera ao afasta
   player.x = npc.x + 600;
   mgr.update(100, player);
   assert.equal(mgr.talkFocusNpc, null);
+});
+
+test('Arrastar item: hover centrado no meio da mão (cursor/dedo)', () => {
+  // Item 1x1 com o ponteiro no centro do tile 5,-3
+  assert.deepEqual(centeredHoverTile(5.5 * 64, -2.5 * 64, 64, 1, 1), { tx: 5, ty: -3 });
+  // Tenda 2x2 centrada na raiz 20,-10: ponteiro no centro da pegada
+  assert.deepEqual(centeredHoverTile(21 * 64, -9 * 64, 64, 2, 2), { tx: 20, ty: -10 });
+  // Casa 4x3: centro da pegada devolve a raiz
+  assert.deepEqual(centeredHoverTile(21 * 64, -9.5 * 64, 64, 4, 3), { tx: 19, ty: -11 });
+});
+
+test('Tutorial passo 4: auto-walk até ao sul da área amarela e para olhando norte', () => {
+  const tm = Object.create(TutorialManager.prototype);
+  tm.currentStep = 4;
+  tm.game = { storyManager: { housingStage: 'none' }, tileMap: { tileSize: 64 }, isAnyModalOpen: () => false };
+  tm._tentAutoWalk = { startedAt: performance.now(), lastAt: performance.now() - 100 };
+  const player = { x: 18 * 64, y: -3 * 64, direction: 'south', isMoving: false, baseSpeed: 200, moveStack: [], keys: {} };
+  for (let i = 0; i < 200 && tm._tentAutoWalk; i++) {
+    tm._tentAutoWalk.lastAt = performance.now() - 50;
+    tm.updateTentAutoWalk(player);
+  }
+  assert.equal(tm._tentAutoWalk, null);
+  assert.equal(player.x, 20 * 64);
+  assert.equal(player.y, -6 * 64);
+  assert.equal(player.direction, 'north');
+  assert.equal(player.isMoving, false);
+  // Input manual cancela sem prender o jogador
+  tm._tentAutoWalk = { startedAt: performance.now(), lastAt: performance.now() };
+  player.moveStack = ['west'];
+  tm.updateTentAutoWalk(player);
+  assert.equal(tm._tentAutoWalk, null);
+  assert.equal(player._tutorialAutoWalk, false);
 });

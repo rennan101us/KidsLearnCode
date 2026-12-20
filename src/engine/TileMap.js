@@ -17,6 +17,15 @@ import { getIslandItemImage } from './IslandArt.js';
 export const TILE_SIZE = 64;
 export const CHUNK_SIZE = 16;
 
+// Tile de destino com o objeto centrado no cursor/dedo: o centro da
+// pegada (gridW x gridH) fica sob a mão, não o canto superior esquerdo.
+export function centeredHoverTile(worldX, worldY, tileSize, gridW = 1, gridH = 1) {
+  return {
+    tx: Math.round(worldX / tileSize - (gridW || 1) / 2),
+    ty: Math.round(worldY / tileSize - (gridH || 1) / 2)
+  };
+}
+
 export class TileMap {
   constructor() {
     this.tileSize = TILE_SIZE;
@@ -2053,7 +2062,7 @@ export class TileMap {
 
     // Ambiente de Obra (estilo Animal Pokopia) enquanto uma construção grande está sendo erguida!
     const constructionSite = cell.extraProps?.constructionSite;
-    if (constructionSite && Date.now() < constructionSite.finishAt) {
+    if (constructionSite && Date.now() < (constructionSite.revealAt || constructionSite.finishAt)) {
       if (!isReflection) {
         this.drawConstructionSiteVisual(ctx, destX, destY, rawW, rawH, constructionSite);
       }

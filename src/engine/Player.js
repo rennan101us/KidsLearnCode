@@ -321,6 +321,13 @@ export class Player {
       }
     }
 
+    // Auto-walk do tutorial (passo da tenda): a posição anda no
+    // TutorialManager; aqui só mantém a animação de caminhada.
+    if (this._tutorialAutoWalk && this.moveStack.length === 0 && !this.analogDir) {
+      this.isMoving = true;
+      return;
+    }
+
     // Se estiver em diálogo com NPC ou desmaiando, trava o movimento imediatamente
     if (this.isDialogueActive || this.isFainting) {
       this.isMoving = false;

@@ -9,6 +9,7 @@ import { ring } from './KrekaRing.js';
 
 import { soundFX } from './SoundFX.js';
 import { TutorialSpotlight } from './TutorialSpotlight.js';
+import { HOUSING_PLOT } from './PlayerHousing.js';
 
 export class TutorialManager {
   constructor(game) {
@@ -699,6 +700,59 @@ export class TutorialManager {
       : 'Bambu: Agora vai até o norte da praça e insere sua Tenda na área amarela! Pressione [B] para abrir sua Bolsa.';
     if (counter) counter.innerText = 'Passo 4 de 4';
     this.game?.syncToastPosition?.();
+    // Anda sozinho até em frente à área amarela (ao sul do lote, olhando
+    // para o norte) para a criança saber onde a tenda encaixa.
+    const stage = this.game?.storyManager?.housingStage;
+    if (!stage || stage === 'none') {
+      this._tentAutoWalk = { startedAt: performance.now(), lastAt: performance.now() };
+    }
+  }
+
+  // Auto-walk do passo 4: reto até o tile ao sul do lote da tenda.
+  // Qualquer input manual (tecla/analógico), abrir modal grande ou
+  // começar a posicionar a tenda cancela/pausa sem prender o jogador.
+  updateTentAutoWalk(player) {
+    const walk = this._tentAutoWalk;
+    if (!walk || !player) return;
+    const stage = this.game?.storyManager?.housingStage;
+    const manual = (player.moveStack?.length > 0) || player.analogDir ||
+      player.keys?.w || player.keys?.a || player.keys?.s || player.keys?.d ||
+      player.keys?.ArrowUp || player.keys?.ArrowDown || player.keys?.ArrowLeft || player.keys?.ArrowRight;
+    if (this.currentStep !== 4 || (stage && stage !== 'none') || manual ||
+        this.game?.playModeInteraction?.activeMode ||
+        performance.now() - walk.startedAt > 15000) {
+      this._tentAutoWalk = null;
+      player._tutorialAutoWalk = false;
+      if (manual) player.isMoving = false;
+      return;
+    }
+    const nowMs = performance.now();
+    const dt = Math.min(0.05, Math.max(0, (nowMs - walk.lastAt) / 1000));
+    walk.lastAt = nowMs;
+    if (this.game?.isAnyModalOpen?.()) return; // pausa com modal aberto
+    const ts = this.game?.tileMap?.tileSize || 64;
+    const targetX = (HOUSING_PLOT.tx + 1) * ts; // tile 20
+    const targetY = (HOUSING_PLOT.ty + HOUSING_PLOT.h + 1) * ts; // tile -6, ao sul do lote
+    const dx = targetX - player.x;
+    const dy = targetY - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 6) {
+      player.x = targetX;
+      player.y = targetY;
+      player.direction = 'north';
+      player.isMoving = false;
+      player._tutorialAutoWalk = false;
+      this._tentAutoWalk = null;
+      return;
+    }
+    const step = Math.min(dist, (player.baseSpeed || 200) * dt);
+    player.x += (dx / dist) * step;
+    player.y += (dy / dist) * step;
+    player.direction = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'east' : 'west')
+      : (dy > 0 ? 'south' : 'north');
+    player.isMoving = true;
+    player._tutorialAutoWalk = true;
   }
 
   onBackpackOpened() {
@@ -717,6 +771,7 @@ export class TutorialManager {
   }
 
   finishTutorial() {
+    this._tentAutoWalk = null;
     this.currentStep = 5;
     this.isCompleted = true;
     localStorage.setItem('kidslearncode_tutorial_completed', 'true');
@@ -1243,6 +1298,7 @@ export class TutorialManager {
   update(camera, player) {
     this.spotlight?.sync();
     if (!player) return;
+    this.updateTentAutoWalk(player);
     if (this.currentStep === 1 || this.currentStep === 2) {
       this.updateSafeOverlayPositions();
       if (this.currentStep === 2) {

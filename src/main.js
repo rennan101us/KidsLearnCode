@@ -11,7 +11,7 @@ initErrorMonitor();
 import { dragonPortraitPath } from './engine/DragonSprites.js';
 import { AssetLoader } from './engine/AssetLoader.js';
 import { getInventoryPlacementTile, getIslandItemImage, ISLAND_ART_DIR } from './engine/IslandArt.js';
-import { TileMap } from './engine/TileMap.js';
+import { TileMap, centeredHoverTile } from './engine/TileMap.js';
 import { Player } from './engine/Player.js';
 import { Camera } from './engine/Camera.js';
 import { EditorController } from './editor/EditorController.js';
@@ -2322,9 +2322,16 @@ class RPGApplication {
       this.playModeInteraction.worldX = worldPos.x;
       this.playModeInteraction.worldY = worldPos.y;
       const { tileSize } = this.tileMap;
-      const { activeMode, offsetX, offsetY } = this.playModeInteraction;
-      const targetTx = Math.floor(worldPos.x / tileSize) - (activeMode === 'move_object' ? Math.floor(offsetX / tileSize) : 0);
-      const targetTy = Math.floor(worldPos.y / tileSize) - (activeMode === 'move_object' ? Math.floor(offsetY / tileSize) : 0);
+      const { activeMode } = this.playModeInteraction;
+      // Objeto centrado no meio da mão (cursor/dedo), PC e mobile:
+      // o centro da pegada fica sob o ponteiro, não o canto.
+      const heldMeta = this.playModeInteraction.heldObject?.tileMeta ||
+        this.playModeInteraction.placingItem?.tileMeta;
+      const centered = activeMode
+        ? centeredHoverTile(worldPos.x, worldPos.y, tileSize, heldMeta?.gridW || 1, heldMeta?.gridH || 1)
+        : null;
+      const targetTx = centered ? centered.tx : Math.floor(worldPos.x / tileSize);
+      const targetTy = centered ? centered.ty : Math.floor(worldPos.y / tileSize);
 
       if (this.playModeInteraction.activeMode) {
         if (this.playModeInteraction.isDragging && !this.playModeInteraction.hasDragged) {
@@ -4580,7 +4587,7 @@ class RPGApplication {
     const now = Date.now();
     const isActive = item => {
       const site = item?.extraProps?.constructionSite;
-      return Boolean(site && (!site.finishAt || site.finishAt > now));
+      return Boolean(site && (!site.finishAt || (site.revealAt || site.finishAt) > now));
     };
     return isActive(cell) || isActive(root) || Boolean(root?.stack?.some(isActive));
   }
@@ -5086,8 +5093,8 @@ class RPGApplication {
     this.playModeInteraction.hoverTx = pTx + delta.dx;
     this.playModeInteraction.hoverTy = pTy + delta.dy;
     const tileSize = this.tileMap.tileSize || 64;
-    this.playModeInteraction.worldX = this.playModeInteraction.hoverTx * tileSize;
-    this.playModeInteraction.worldY = this.playModeInteraction.hoverTy * tileSize;
+    this.playModeInteraction.worldX = (this.playModeInteraction.hoverTx + (resolvedMeta.gridW || 1) / 2) * tileSize;
+    this.playModeInteraction.worldY = (this.playModeInteraction.hoverTy + (resolvedMeta.gridH || 1) / 2) * tileSize;
     this.playModeInteraction.isValidPlacement = this.isPlacementTileValid(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy);
 
     this.canvas.style.cursor = 'var(--animal-cursor-grabbing), grabbing';
@@ -5468,15 +5475,9 @@ class RPGApplication {
       const hasWorldMouse = typeof this.playModeInteraction.worldX === 'number' && !isNaN(this.playModeInteraction.worldX);
 
       if (hasWorldMouse) {
-        let cursorX = hx;
-        let cursorY = hy;
-        if (typeof this.playModeInteraction.offsetX === 'number' && !isNaN(this.playModeInteraction.offsetX)) {
-          cursorX = this.playModeInteraction.worldX - this.playModeInteraction.offsetX;
-          cursorY = this.playModeInteraction.worldY - this.playModeInteraction.offsetY;
-        } else {
-          cursorX = this.playModeInteraction.worldX - (drawW / 2);
-          cursorY = this.playModeInteraction.worldY - (drawH / 2);
-        }
+        // Sempre centrado no meio da mão (cursor/dedo), nunca pelo canto.
+        const cursorX = this.playModeInteraction.worldX - (drawW / 2);
+        const cursorY = this.playModeInteraction.worldY - (drawH / 2);
         // Renderiza o objeto sólido atrelado à mãozinha com sombra tátil
         drawObjectSprite(cursorX, cursorY, 1.0, true);
       }
@@ -7295,8 +7296,11 @@ class RPGApplication {
         this.dialogueSystem.updateDialoguePosition(this.camera, { x: targetWorldX, y: targetWorldY });
       } else {
         const baseZoom = this.getPlatformPlayCameraZoom();
-        if (Math.abs(this.camera.zoom - baseZoom) > 0.005) {
-          this.camera.zoom += (baseZoom - this.camera.zoom) * 0.08;
+        // Arrastando/posicionando item da bolsa: zoom out suave para
+        // enxergar onde encaixar; ao sair do modo volta pelo mesmo lerp.
+        const targetZoom = this.playModeInteraction?.activeMode ? baseZoom * 0.72 : baseZoom;
+        if (Math.abs(this.camera.zoom - targetZoom) > 0.005) {
+          this.camera.zoom += (targetZoom - this.camera.zoom) * 0.08;
         }
         const activeDragon = this.dragonManager?.getActiveDragon();
         const isMounted = this.dragonManager?.isMounted();
@@ -7519,7 +7523,7 @@ class RPGApplication {
           }
           // Atualiza canteiros de obra (estilo Animal Pokopia) e conclui construções cujo relógio zerou
           this._constructionTickAcc = (this._constructionTickAcc || 0) + deltaTime;
-          if (this._constructionTickAcc >= 0.5) {
+          if (this._constructionTickAcc >= 0.25) {
             this._constructionTickAcc = 0;
             this.updateConstructionSites();
           }
@@ -8151,6 +8155,11 @@ class RPGApplication {
         } catch (chestFxErr) {
           console.error('Error rendering chest opening FX:', chestFxErr);
         }
+      }
+      try {
+        this.renderConstructionPoofs(this.ctx);
+      } catch (poofErr) {
+        console.error('Error rendering construction poofs:', poofErr);
       }
 
       // Render Eclipse World FX (Altar da Lua vivo & Silhueta de Takuna no Ato 5)
@@ -9076,6 +9085,48 @@ class RPGApplication {
     }
   }
 
+  // Nuvemzinha de poof no local da construção (mesmo visual do poof de
+  // craft do jogador, mas ancorada na estrutura, não no jogador).
+  spawnConstructionPoof(centerX, centerY, gridW = 1, gridH = 1) {
+    this._constructionPoofs = this._constructionPoofs || [];
+    const spread = Math.max(gridW, gridH) * 22;
+    const particles = [];
+    for (let i = 0; i < 10; i++) {
+      particles.push({
+        dx: (Math.random() - 0.5) * spread * 2,
+        dy: (Math.random() - 0.5) * spread,
+        r: 12 + Math.random() * 16,
+        delay: Math.random() * 0.12,
+        maxLife: 0.55 + Math.random() * 0.35
+      });
+    }
+    this._constructionPoofs.push({ x: centerX, y: centerY, particles, startedAt: performance.now() });
+  }
+
+  renderConstructionPoofs(ctx) {
+    if (!this._constructionPoofs?.length) return;
+    const nowMs = performance.now();
+    this._constructionPoofs = this._constructionPoofs.filter(poof => nowMs - poof.startedAt < 1100);
+    ctx.save();
+    for (const poof of this._constructionPoofs) {
+      const age = (nowMs - poof.startedAt) / 1000;
+      for (const p of poof.particles) {
+        const life = age - p.delay;
+        if (life < 0 || life > p.maxLife) continue;
+        const t = life / p.maxLife;
+        const alpha = 0.92 * (1 - t);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.strokeStyle = `rgba(229, 216, 184, ${alpha})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(poof.x + p.dx * (1 + t * 0.7), poof.y + p.dy - 26 * t, p.r * (0.7 + t * 0.8), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   updateConstructionSites() {
     if (!this.tileMap || !this.tileMap.layers) return;
     const now = Date.now();
@@ -9084,16 +9135,34 @@ class RPGApplication {
     for (const layerName of ['solid', 'decor']) {
       const layer = this.tileMap.layers[layerName];
       if (!layer) continue;
-      for (const [, cell] of layer.entries()) {
+      for (const [key, cell] of layer.entries()) {
         if (!cell || cell.isRoot === false) continue;
         for (const item of [cell, ...(cell.stack || [])]) {
           const site = item.extraProps?.constructionSite;
           if (!site?.finishAt || now < site.finishAt) continue;
+          // Contador zerou agora: poof com nuvemzinha NO LOCAL e o objeto
+          // só aparece ~350ms depois (revealAt segura o canteiro no
+          // TileMap/isTileUnderConstruction até lá). Save antigo vencido
+          // há muito tempo revela direto, sem poof atrasado ao logar.
+          if (!site.revealAt && now - site.finishAt <= 2000) {
+            site.revealAt = now + 350;
+            const ts = this.tileMap.tileSize || 64;
+            const [keyTx, keyTy] = String(key).split(',').map(Number);
+            const rootTx = item.rootX ?? cell.rootX ?? keyTx ?? 0;
+            const rootTy = item.rootY ?? cell.rootY ?? keyTy ?? 0;
+            const gw = site.gridW || 1;
+            const gh = site.gridH || 1;
+            soundFX.playPoof?.();
+            this.spawnConstructionPoof((rootTx + gw / 2) * ts, (rootTy + gh / 2) * ts, gw, gh);
+            this.showToast(`Construção concluída: ${site.targetName || 'Estrutura'}!`, 4200);
+            continue;
+          }
+          if (site.revealAt && now < site.revealAt) continue;
           delete item.extraProps.constructionSite;
           completedAny = true;
-          soundFX.playPop(1.45);
-          this.player?.spawnCraftPoof?.();
-          this.showToast(`Construção concluída: ${site.targetName || 'Estrutura'}!`, 4200);
+          if (!site.revealAt) {
+            this.showToast(`Construção concluída: ${site.targetName || 'Estrutura'}!`, 4200);
+          }
         }
       }
     }
