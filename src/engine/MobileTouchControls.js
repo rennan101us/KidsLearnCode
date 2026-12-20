@@ -908,13 +908,13 @@ export class MobileTouchControls {
     }
 
     // Botão contextual flutuante sobre o alvo (Falar / Coletar / Interagir).
-    // Durante o tutorial mobile só o "Falar" do mentor aparece (passos 2-3);
+    // Durante o tutorial mobile só o "Falar" do mentor aparece (passos 3-4);
     // nos demais passos o spotlight manda e o botão não distrai nem desvia.
     this._nearbyTarget = inCombat ? null : this._findNearbyInteractiveTarget();
     const tutorial = this.app?.tutorialManager;
     if (this._nearbyTarget && tutorial?.isMobileTouchTutorialMode?.() && tutorial.isTutorialActive()) {
       const step = tutorial.currentStep;
-      const isMentorTalk = (step === 2 || step === 3) &&
+      const isMentorTalk = (step === 3 || step === 4) &&
         this._nearbyTarget.kind === 'npc' &&
         this._nearbyTarget.npc?.id === tutorial.targetNpcId;
       if (!isMentorTalk) this._nearbyTarget = null;

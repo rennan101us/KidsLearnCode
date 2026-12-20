@@ -50,8 +50,8 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro', storyHe
           `Ei, ${hero}! Acordou, finalmente! Por um segundo achei que o mar ia levar a gente embora.`,
           'Sorte que o velho Baleio passou por perto e encostou você aqui no cais. Seja bem-vindo à Ilha Lua.'
         ]),
-        'Olha o que eu achei no meio dos destroços do barco: esta bússola. Deve ser de alguém da tripulação — fica com ela pra se achar por aqui e devolve se cruzar com o dono.',
-        'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha.'
+        'Olha o que eu achei no meio dos destroços do barco: uma bússola mágica! Ela ajuda o portador a encontrar seu destino, então fica com ela — vai te guiar pela Ilha Lua.',
+        'Agora encontra o Bambu na praça central. Ele te ajuda a se ajeitar na ilha — e a bússola mágica vai te mostrar o caminho.'
       ],
       buttonLabel: 'Entendido!'
     },

@@ -866,9 +866,9 @@ test('Arrastar item: hover centrado no meio da mão (cursor/dedo)', () => {
   assert.deepEqual(centeredHoverTile(21 * 64, -9.5 * 64, 64, 4, 3), { tx: 19, ty: -11 });
 });
 
-test('Tutorial passo 4: auto-walk até ao sul da área amarela e para olhando norte', () => {
+test('Tutorial passo 5: auto-walk até ao sul da área amarela e para olhando norte', () => {
   const tm = Object.create(TutorialManager.prototype);
-  tm.currentStep = 4;
+  tm.currentStep = 5;
   tm.game = { storyManager: { housingStage: 'none' }, tileMap: { tileSize: 64 }, isAnyModalOpen: () => false };
   tm._tentAutoWalk = { startedAt: performance.now(), lastAt: performance.now() - 100 };
   const player = { x: 18 * 64, y: -3 * 64, direction: 'south', isMoving: false, baseSpeed: 200, moveStack: [], keys: {} };
@@ -887,4 +887,22 @@ test('Tutorial passo 4: auto-walk até ao sul da área amarela e para olhando no
   tm.updateTentAutoWalk(player);
   assert.equal(tm._tentAutoWalk, null);
   assert.equal(player._tutorialAutoWalk, false);
+});
+
+test('Tutorial passo 1: apertar a bússola abre missões e avança para movimentação', () => {
+  const tm = Object.create(TutorialManager.prototype);
+  tm.currentStep = 1;
+  tm.isCompleted = false;
+  tm.isQuestTrackerOpen = false;
+  tm.tutorialOverlay = null;
+  tm.guideArrow = null;
+  tm.game = {};
+  tm.hasCompassUnlocked = () => true;
+  tm.shouldHideFieldGadgets = () => false;
+  tm.ensureCompassDOM = () => null;
+  tm.updateQuestTrackerHUD = () => {};
+  assert.equal(tm.toggleQuestTracker(), true);
+  assert.equal(tm.isQuestTrackerOpen, true);
+  assert.equal(tm.currentStep, 2);
+  assert.equal(tm.isTutorialActive(), true);
 });

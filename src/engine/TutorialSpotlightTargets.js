@@ -50,27 +50,27 @@ function walkSpec(spot) {
         w, h, r: 22
       };
       return spot._lockRectSpec('walk-talk-pc', [hole],
-        'Você achou o Bambu! Aperte E ou clique nele!', 'Passo 2 de 4',
+        'Você achou o Bambu! Aperte E ou clique nele!', 'Passo 3 de 5',
         { keys: ['e'], hand: { at: { x: cx + 26, y: cy - 72 } } });
     }
     const compass = document.getElementById('tutorial-guide-arrow');
     return spot._guideSpec('walk-pc',
       [compass, document.getElementById('tutorial-card')], compass, null,
-      'Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!',
-      { counter: 'Passo 2 de 4', allowMovement: true });
+      'Siga a ponta vermelha da bússola para encontrar o Bambu na praça central!',
+      { counter: 'Passo 3 de 5', allowMovement: true });
   }
 
   const btn = document.getElementById('btn-mobile-interact');
   const target = spot.game?.mobileControls?._nearbyTarget;
   if (isShown(btn) && target?.kind === 'npc' && target.npc?.id === spot.tutorial.targetNpcId) {
     return spot._lockSpec('walk-talk', [btn],
-      'Você achou o Bambu! Toque no botão Falar acima dele.', 'Passo 2 de 4');
+      'Você achou o Bambu! Toque no botão Falar acima dele.', 'Passo 3 de 5');
   }
   const joystickZone = document.getElementById('mobile-joystick-zone');
   const compass = document.getElementById('tutorial-guide-arrow');
   return spot._guideSpec('walk', [joystickZone, compass], compass, null,
-    'Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!',
-    { counter: 'Passo 2 de 4' });
+    'Siga a ponta vermelha da bússola para encontrar o Bambu na praça central!',
+    { counter: 'Passo 3 de 5' });
 }
 
 function dialogueSpec(spot) {
@@ -80,20 +80,20 @@ function dialogueSpec(spot) {
   const accept = choices.find(b => /^(aceitar|iniciar)\b/i.test(b.innerText.trim()));
   if (accept) {
     return spot._lockSpec('dialogue-accept', [accept],
-      `${verb(spot)} em Aceitar para começar a primeira missão!`, 'Passo 2 de 4');
+      `${verb(spot)} em Aceitar para começar a primeira missão!`, 'Passo 3 de 5');
   }
   const box = document.getElementById('ac-dialogue-box');
   const next = choices.find(b => b.classList.contains('ac-continue-btn'));
   return spot._guideSpec('dialogue-read', [box], next, centerOf(elRect(next, 0)),
     `Ouça as orientações do Bambu e ${verb(spot).toLowerCase()} em Próximo.`,
-    { counter: 'Passo 2 de 4', keys: ['e', ' ', 'enter'] });
+    { counter: 'Passo 3 de 5', keys: ['e', ' ', 'enter'] });
 }
 
 function studioSpec(spot) {
   const modal = document.getElementById('coding-modal');
   if (!isShown(modal)) return walkSpec(spot);
   const progress = spot.game?.scratchEngine?.getAssemblyProgress?.();
-  const counter = 'Passo 3 de 4';
+  const counter = 'Passo 4 de 5';
   if (!progress || progress.nextAction?.kind === 'ready') {
     return spot._lockSpec('studio-run', [document.getElementById('btn-run-lua')],
       `Tudo encaixado! ${verb(spot)} em Executar & Fabricar!`, counter);
@@ -120,7 +120,7 @@ function tentItem(spot) {
 }
 
 function backpackSpec(spot) {
-  const counter = 'Passo 4 de 4';
+  const counter = 'Passo 5 de 5';
   const pc = isPc(spot);
   if (spot.game?.playModeInteraction?.activeMode) {
     const canvas = spot.game?.canvas;
@@ -219,7 +219,14 @@ export function resolveTutorialSpotlightSpec(spot) {
 
   let spec = null;
   switch (tutorial.currentStep) {
-    case 1:
+    case 1: {
+      const compass = document.getElementById('tutorial-guide-arrow');
+      spec = spot._lockSpec('compass-first', [compass],
+        `${verb(spot)} na bússola mágica para ver suas missões!`, 'Passo 1 de 5',
+        isPc(spot) ? { keys: ['tab'] } : {});
+      break;
+    }
+    case 2:
       if (isPc(spot)) {
         const keys = document.getElementById('tutorial-movement-keys');
         // Sem cursor sobre o WASD: o anel nas teclas já guia (pedido de Rennan)
@@ -232,13 +239,13 @@ export function resolveTutorialSpotlightSpec(spot) {
         spec = spot._guideSpec('move', [zone], base, centerOf(elRect(base, 0)));
       }
       break;
-    case 2:
+    case 3:
       spec = dialogueSpec(spot) || walkSpec(spot);
       break;
-    case 3:
+    case 4:
       spec = dialogueSpec(spot) || studioSpec(spot);
       break;
-    case 4:
+    case 5:
       spec = backpackSpec(spot);
       break;
     default:

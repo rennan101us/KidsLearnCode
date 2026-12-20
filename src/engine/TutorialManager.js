@@ -14,7 +14,7 @@ import { HOUSING_PLOT } from './PlayerHousing.js';
 export class TutorialManager {
   constructor(game) {
     this.game = game;
-    this.currentStep = 0; // 0 = not started, 1 = movement, 2 = mentor, 3 = coding, 4 = backpack, 5 = finished
+    this.currentStep = 0; // 0 = not started, 1 = compass, 2 = movement, 3 = mentor, 4 = coding, 5 = backpack, 6 = finished
     this.movementKeysPressed = { w: false, a: false, s: false, d: false };
     this.isCompleted = false;
     this.tutorialOverlay = null;
@@ -37,7 +37,7 @@ export class TutorialManager {
     const saved = localStorage.getItem('kidslearncode_tutorial_completed');
     if (saved === 'true') {
       this.isCompleted = true;
-      this.currentStep = 5;
+      this.currentStep = 6;
     }
 
     this.createTutorialDOM();
@@ -65,7 +65,7 @@ export class TutorialManager {
         <div class="tutorial-content">
           <div class="tutorial-title-row">
             <span class="tutorial-badge">Aprenda a Jogar</span>
-            <span id="tutorial-step-counter" class="tutorial-step-counter">Passo 1 de 4</span>
+            <span id="tutorial-step-counter" class="tutorial-step-counter">Passo 1 de 5</span>
           </div>
           <p id="tutorial-text" class="tutorial-text">Use as teclas [W] [A] [S] [D] ou as Setas do teclado para caminhar pela Ilha!</p>
         </div>
@@ -187,10 +187,15 @@ export class TutorialManager {
     if (this.shouldHideFieldGadgets() || this.game?.isAnyModalOpen?.()) return false;
     this.ensureCompassDOM();
     this.guideArrow?.classList.remove('is-tutorial-pulse');
-    const nextOpen = typeof forceState === 'boolean' ? forceState : !this.isQuestTrackerOpen;
+    const isCompassStep = this.currentStep === 1 && !this.isCompleted;
+    const nextOpen = isCompassStep ? true
+      : (typeof forceState === 'boolean' ? forceState : !this.isQuestTrackerOpen);
     this.isQuestTrackerOpen = nextOpen;
     soundFX.playPop?.(nextOpen ? 1.22 : 0.92);
     this.updateQuestTrackerHUD();
+    // Passo 1: apertar a bússola abre as missões e só então ensina a andar.
+    // As missões ficam abertas até o primeiro movimento, aí fecham sozinhas.
+    if (isCompassStep) this.advanceToStep2Movement();
     return this.isQuestTrackerOpen;
   }
 
@@ -399,9 +404,9 @@ export class TutorialManager {
   }
 
   setupListeners() {
-    // Movement key listeners for Step 1
+    // Movement key listeners for Step 2
     window.addEventListener('keydown', (e) => {
-      if (this.currentStep === 1) {
+      if (this.currentStep === 2) {
         if (e.repeat) return; // segurar a tecla não deve repetir efeitos/sons
         if (this.game?.isAnyModalOpen?.()) return;
         const key = e.key.toLowerCase();
@@ -426,9 +431,10 @@ export class TutorialManager {
         }
 
         if (changed) {
+          if (this.isQuestTrackerOpen) this.toggleQuestTracker(false);
           if (document.body.classList.contains('is-mobile-device') && !this._mobileHardwareKeyboardDetected) {
             this._mobileHardwareKeyboardDetected = true;
-            this.syncStep1InputModeUI();
+            this.syncMovementInputModeUI();
           }
           this.checkMovementStepCompletion();
         }
@@ -475,7 +481,7 @@ export class TutorialManager {
     );
   }
 
-  syncStep1InputModeUI() {
+  syncMovementInputModeUI() {
     const text = document.getElementById('tutorial-text');
     const keysVisualizer = document.getElementById('tutorial-movement-keys');
     const joystickBase = document.getElementById('mobile-joystick-base');
@@ -501,11 +507,12 @@ export class TutorialManager {
   }
 
   onAnalogMove(direction) {
-    if (this.currentStep !== 1 || !direction) return;
+    if (this.currentStep !== 2 || !direction) return;
     if (this.game?.isAnyModalOpen?.()) return;
     const map = { north: 'w', south: 's', west: 'a', east: 'd' };
     const key = map[direction];
     if (!key || this.movementKeysPressed[key]) return;
+    if (this.isQuestTrackerOpen) this.toggleQuestTracker(false);
     this.movementKeysPressed[key] = true;
     document.getElementById(`tut-key-${key}`)?.classList.add('pressed');
     document.getElementById(`tut-joy-arrow-${direction}`)?.classList.add('is-done');
@@ -513,7 +520,7 @@ export class TutorialManager {
   }
 
   isTutorialActive() {
-    return !this.isCompleted && this.currentStep >= 1 && this.currentStep <= 4;
+    return !this.isCompleted && this.currentStep >= 1 && this.currentStep <= 5;
   }
 
   startTutorial(forceRestart = false) {
@@ -533,10 +540,45 @@ export class TutorialManager {
     }
     if (this.isCompleted) return;
     this.currentStep = 1;
-    this.showStep1Movement();
+    this.showStep1Compass();
   }
 
-  showStep1Movement() {
+  showStep1Compass() {
+    if (!this.tutorialOverlay) return;
+    this.ensureCompassDOM();
+    this.tutorialOverlay.style.transition = 'opacity 0.45s ease';
+    this.tutorialOverlay.style.opacity = '0';
+    this.tutorialOverlay.style.display = 'block';
+    const card = document.getElementById('tutorial-card');
+    const text = document.getElementById('tutorial-text');
+    const counter = document.getElementById('tutorial-step-counter');
+    const keysVisualizer = document.getElementById('tutorial-movement-keys');
+    const arrow = document.getElementById('tutorial-guide-arrow');
+    if (card) card.style.display = 'flex';
+    if (counter) counter.innerText = 'Passo 1 de 5';
+    if (text) text.innerText = this.isMobileTouchTutorialMode()
+      ? 'Esta é a sua bússola mágica! Toque nela para ver as missões que você precisa fazer!'
+      : 'Esta é a sua bússola mágica! Clique nela para ver as missões que você precisa fazer!';
+    if (keysVisualizer) keysVisualizer.style.display = 'none';
+    document.getElementById('mobile-joystick-base')?.classList.remove('tutorial-guide-active');
+    if (arrow) {
+      arrow.style.display = 'flex';
+      arrow.style.visibility = 'visible';
+      arrow.classList.add('is-tutorial-pulse');
+    }
+    this.updateSafeOverlayPositions();
+    this.game?.syncToastPosition?.();
+    requestAnimationFrame(() => {
+      if (this.tutorialOverlay) this.tutorialOverlay.style.opacity = '1';
+    });
+  }
+
+  advanceToStep2Movement() {
+    this.currentStep = 2;
+    this.showStep2Movement();
+  }
+
+  showStep2Movement() {
     if (!this.tutorialOverlay) return;
     this.tutorialOverlay.style.transition = 'opacity 0.45s ease';
     this.tutorialOverlay.style.opacity = '0';
@@ -549,10 +591,10 @@ export class TutorialManager {
     const arrow = document.getElementById('tutorial-guide-arrow');
 
     if (card) card.style.display = 'flex';
-    if (counter) counter.innerText = 'Passo 1 de 4';
-    this.syncStep1InputModeUI();
-    const hasCompass = Boolean(this.game?.storyManager?.compassReceived || this.game?.storyManager?.hasSeenStoryBeat?.('prologue_eclipse'));
-    if (arrow && !hasCompass) arrow.style.display = 'none';
+    if (counter) counter.innerText = 'Passo 2 de 5';
+    this.syncMovementInputModeUI();
+    // Bússola recém-apresentada continua visível durante a movimentação
+    if (arrow) arrow.style.display = 'flex';
     this.updateSafeOverlayPositions();
     this.game?.syncToastPosition?.();
     requestAnimationFrame(() => {
@@ -574,19 +616,19 @@ export class TutorialManager {
       document.getElementById('mobile-joystick-base')?.classList.remove('tutorial-guide-active');
 
       setTimeout(() => {
-        this.advanceToStep2NPC();
+        this.advanceToStep3NPC();
       }, 600);
     }
   }
 
-  advanceToStep2NPC() {
-    this.currentStep = 2;
+  advanceToStep3NPC() {
+    this.currentStep = 3;
     const text = document.getElementById('tutorial-text');
     const counter = document.getElementById('tutorial-step-counter');
     const arrow = document.getElementById('tutorial-guide-arrow');
 
-    if (counter) counter.innerText = 'Passo 2 de 4';
-    if (text) text.innerText = 'Excelente! Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!';
+    if (counter) counter.innerText = 'Passo 3 de 5';
+    if (text) text.innerText = 'Excelente! Siga a ponta vermelha da bússola para encontrar o Bambu na praça central!';
     if (arrow) {
       arrow.style.display = 'flex';
       // Bússola pulsa chamando atenção; clicar nela abre as missões e
@@ -599,7 +641,7 @@ export class TutorialManager {
   }
 
   onNPCDialogueOpened(npcId) {
-    if (this.currentStep === 2) {
+    if (this.currentStep === 3) {
       const arrow = document.getElementById('tutorial-guide-arrow');
       if (arrow) {
         arrow.style.display = 'none';
@@ -615,8 +657,8 @@ export class TutorialManager {
   onCodingModalOpened() {
     // O Estúdio de Códigos agora é 100% autoexplicativo (slots fantasma + pulso na próxima peça)
     localStorage.setItem('kidslearncode_coding_tour_done', 'true');
-    if (this.currentStep === 2 || this.currentStep === 3) {
-      this.currentStep = 3;
+    if (this.currentStep === 3 || this.currentStep === 4) {
+      this.currentStep = 4;
     }
   }
 
@@ -688,8 +730,8 @@ export class TutorialManager {
     this.closeCodingStudioTour();
     document.querySelectorAll('.tut-highlight').forEach(el => el.classList.remove('tut-highlight'));
 
-    // Advance to Step 4: Backpack
-    this.currentStep = 4;
+    // Advance to Step 5: Backpack
+    this.currentStep = 5;
     const card = document.getElementById('tutorial-card');
     const text = document.getElementById('tutorial-text');
     const counter = document.getElementById('tutorial-step-counter');
@@ -698,7 +740,7 @@ export class TutorialManager {
     if (text) text.innerText = this.isMobileTouchTutorialMode()
       ? 'Bambu: Agora vai até o norte da praça e insere sua Tenda na área amarela! Toque na mochila para abrir.'
       : 'Bambu: Agora vai até o norte da praça e insere sua Tenda na área amarela! Pressione [B] para abrir sua Bolsa.';
-    if (counter) counter.innerText = 'Passo 4 de 4';
+    if (counter) counter.innerText = 'Passo 5 de 5';
     this.game?.syncToastPosition?.();
     // Anda sozinho até em frente à área amarela (ao sul do lote, olhando
     // para o norte) para a criança saber onde a tenda encaixa.
@@ -708,7 +750,7 @@ export class TutorialManager {
     }
   }
 
-  // Auto-walk do passo 4: reto até o tile ao sul do lote da tenda.
+  // Auto-walk do passo 5: reto até o tile ao sul do lote da tenda.
   // Qualquer input manual (tecla/analógico), abrir modal grande ou
   // começar a posicionar a tenda cancela/pausa sem prender o jogador.
   updateTentAutoWalk(player) {
@@ -718,7 +760,7 @@ export class TutorialManager {
     const manual = (player.moveStack?.length > 0) || player.analogDir ||
       player.keys?.w || player.keys?.a || player.keys?.s || player.keys?.d ||
       player.keys?.ArrowUp || player.keys?.ArrowDown || player.keys?.ArrowLeft || player.keys?.ArrowRight;
-    if (this.currentStep !== 4 || (stage && stage !== 'none') || manual ||
+    if (this.currentStep !== 5 || (stage && stage !== 'none') || manual ||
         this.game?.playModeInteraction?.activeMode ||
         performance.now() - walk.startedAt > 15000) {
       this._tentAutoWalk = null;
@@ -756,7 +798,7 @@ export class TutorialManager {
   }
 
   onBackpackOpened() {
-    if (this.currentStep === 4) {
+    if (this.currentStep === 5) {
       const text = document.getElementById('tutorial-text');
       if (text) text.innerText = this.isMobileTouchTutorialMode()
         ? 'Toque na Tenda dentro da mochila e ande até o norte da praça!'
@@ -765,14 +807,14 @@ export class TutorialManager {
   }
 
   onItemPlacedOnGround() {
-    if (this.currentStep === 4) {
+    if (this.currentStep === 5) {
       this.finishTutorial();
     }
   }
 
   finishTutorial() {
     this._tentAutoWalk = null;
-    this.currentStep = 5;
+    this.currentStep = 6;
     this.isCompleted = true;
     localStorage.setItem('kidslearncode_tutorial_completed', 'true');
     if (this.game?.player) {
@@ -864,7 +906,7 @@ export class TutorialManager {
     const isMobileDevice = document.body.classList.contains('is-mobile-device');
 
     const positionMovementKeys = (compassTop = null) => {
-      // Step 1: WASD onboarding keys sit centered directly above the compass / inventory dock
+      // Step 2: WASD onboarding keys sit centered directly above the compass / inventory dock
       const keysVisualizer = document.getElementById('tutorial-movement-keys');
       if (!keysVisualizer || keysVisualizer.style.display === 'none') return;
       if (dock.visible && dock.expanded) {
@@ -1299,9 +1341,9 @@ export class TutorialManager {
     this.spotlight?.sync();
     if (!player) return;
     this.updateTentAutoWalk(player);
-    if (this.currentStep === 1 || this.currentStep === 2) {
+    if (this.currentStep >= 1 && this.currentStep <= 3) {
       this.updateSafeOverlayPositions();
-      if (this.currentStep === 2) {
+      if (this.currentStep === 3) {
         this.updateGuideArrowDirection(player);
       } else {
         this.updateSmartObjectiveArrow(player);
