@@ -214,9 +214,10 @@ export function resolveTutorialSpotlightSpec(spot) {
     case 1:
       if (isPc(spot)) {
         const keys = document.getElementById('tutorial-movement-keys');
+        // Sem cursor sobre o WASD: o anel nas teclas já guia (pedido de Rennan)
         spec = spot._guideSpec('move-pc',
           [document.getElementById('tutorial-card')], keys,
-          centerOf(elRect(keys, 0)), null, { allowMovement: true });
+          null, null, { allowMovement: true });
       } else {
         const zone = document.getElementById('mobile-joystick-zone');
         const base = document.getElementById('mobile-joystick-base');
