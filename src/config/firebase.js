@@ -19,11 +19,13 @@ import {
   updatePassword as fbUpdatePassword,
   updateProfile,
   onAuthStateChanged,
+  connectAuthEmulator,
   setPersistence,
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   setDoc,
@@ -41,7 +43,8 @@ import {
   serverTimestamp,
   increment,
   writeBatch,
-  Timestamp
+  Timestamp,
+  connectFirestoreEmulator
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 
 export const AUTHORIZED_APP_ORIGINS = [
@@ -125,7 +128,18 @@ export const FIREBASE_CONFIG = await resolveFirebaseConfig();
 // Inicialização singleton
 export const firebaseApp = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
 export const firebaseAuth = getAuth(firebaseApp);
-export const firestoreDb = getFirestore(firebaseApp);
+
+// Emuladores locais (só em localhost com ?emulator=1): teste do fluxo
+// completo sem tocar nos dados reais.
+const useEmulators = ['localhost', '127.0.0.1'].includes(location.hostname) &&
+  new URLSearchParams(location.search).has('emulator');
+export const firestoreDb = useEmulators
+  ? initializeFirestore(firebaseApp, { experimentalForceLongPolling: true })
+  : getFirestore(firebaseApp);
+if (useEmulators) {
+  connectAuthEmulator(firebaseAuth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(firestoreDb, '127.0.0.1', 8080);
+}
 
 // Garante persistência local da sessão
 setPersistence(firebaseAuth, browserLocalPersistence).catch(() => {});
@@ -162,5 +176,6 @@ export {
   serverTimestamp,
   increment,
   writeBatch,
-  Timestamp
+  Timestamp,
+  connectFirestoreEmulator
 };
