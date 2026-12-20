@@ -7,6 +7,8 @@
  * e bloqueia é o TutorialSpotlight.
  */
 
+import { HOUSING_PLOT } from './PlayerHousing.js';
+
 export const elRect = (el, pad = 8) => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
@@ -112,9 +114,9 @@ function studioSpec(spot) {
     'Ajuste a peça brilhando para encaixar certinho!', counter);
 }
 
-function chairItem(spot) {
+function tentItem(spot) {
   const items = spot.game?.inventorySystem?.getItems?.() || [];
-  return items.find(it => /chair|cadeira/i.test(`${it.id} ${it.name || ''}`));
+  return items.find(it => /tent|tenda/i.test(`${it.id} ${it.name || ''}`));
 }
 
 function backpackSpec(spot) {
@@ -128,15 +130,16 @@ function backpackSpec(spot) {
     let handAt = null;
     if (player && camera && canvas) {
       const rect = canvas.getBoundingClientRect();
-      const pos = camera.worldToScreen(player.x + 32, player.y + 32);
-      const cx = rect.left + pos.x;
-      const cy = rect.top + pos.y;
-      ring = { x: cx - 86, y: cy - 86, w: 172, h: 172, r: 86 };
-      handAt = { x: cx + 44, y: cy + 40 };
+      const ts = spot.game?.tileMap?.tileSize || 64;
+      const tl = camera.worldToScreen(HOUSING_PLOT.tx * ts, HOUSING_PLOT.ty * ts);
+      const br = camera.worldToScreen((HOUSING_PLOT.tx + HOUSING_PLOT.w) * ts, (HOUSING_PLOT.ty + HOUSING_PLOT.h) * ts);
+      ring = { x: rect.left + tl.x - 8, y: rect.top + tl.y - 8,
+        w: Math.max(60, br.x - tl.x + 16), h: Math.max(60, br.y - tl.y + 16), r: 22 };
+      handAt = { x: ring.x + ring.w / 2, y: ring.y + ring.h / 2 };
     }
     const allowEls = pc ? [canvas] : [canvas, document.getElementById('mobile-joystick-zone')];
     const spec = spot._guideSpec('place-ground', allowEls, null, handAt,
-      `${verb(spot)} no chão para colocar a Cadeira e decorar a Ilha!`,
+      `Ande até a área amarela e ${verb(spot).toLowerCase()} nela para montar sua Tenda!`,
       { allowCanvas: true, allowMovement: true, counter });
     if (spec && ring) spec.rects = [ring];
     return spec;
@@ -146,61 +149,61 @@ function backpackSpec(spot) {
     const placeBtn = document.getElementById('btn-pocket-place');
     if (isShown(placeBtn)) {
       return spot._lockSpec('place-ground-btn', [placeBtn],
-        'Clique em Colocar no Chão para posicionar a Cadeira!', counter);
+        'Clique em Colocar no Chão para posicionar a Tenda!', counter);
     }
   } else {
     const pillBtn = document.querySelector('#ac-mobile-action-pill.visible .ac-mobile-action-pill-btn');
     if (isShown(pillBtn)) {
       return spot._lockSpec('place-pill', [pillBtn],
-        'Toque em Colocar no mapa para posicionar a Cadeira!', counter);
+        'Toque em Colocar no mapa para posicionar a Tenda!', counter);
     }
   }
 
   const dock = document.getElementById('backpack-modal');
   const dockState = dock?.dataset.dockState;
   if (dockState === 'expanded') {
-    const chair = chairItem(spot);
-    const slot = (chair && document.querySelector(
-      `#backpack-items-grid .ac-pocket-slot[data-item-id="${chair.id}"]`)) ||
+    const tent = tentItem(spot);
+    const slot = (tent && document.querySelector(
+      `#backpack-items-grid .ac-pocket-slot[data-item-id="${tent.id}"]`)) ||
       document.querySelector('#backpack-items-grid .ac-pocket-slot.filled');
     if (slot && isShown(slot)) {
-      spot._ensureVisible(slot, 'backpack-chair');
-      return spot._lockSpec('backpack-chair', [slot],
-        `${verb(spot)} na Cadeira dentro da mochila!`, counter);
+      spot._ensureVisible(slot, 'backpack-tent');
+      return spot._lockSpec('backpack-tent', [slot],
+        `${verb(spot)} na Tenda dentro da mochila!`, counter);
     }
     const itemsTab = document.querySelector('.backpack-tab[data-tab="items"]');
     return spot._lockSpec('backpack-tab', [itemsTab],
-      `${verb(spot)} na aba Itens para achar a Cadeira!`, counter);
+      `${verb(spot)} na aba Itens para achar a Tenda!`, counter);
   }
   if (dockState === 'compact') {
     if (pc) {
       return spot._lockSpec('backpack-expand',
         [document.getElementById('btn-dock-toggle-expand')],
-        'Clique para expandir a mochila e achar a Cadeira!', counter,
+        'Clique para expandir a mochila e achar a Tenda!', counter,
         { keys: ['b', 'i'] });
     }
-    const chair = chairItem(spot);
-    const slot = (chair && document.querySelector(`.ac-dock-slot[data-item-id="${chair.id}"]`)) ||
+    const tent = tentItem(spot);
+    const slot = (tent && document.querySelector(`.ac-dock-slot[data-item-id="${tent.id}"]`)) ||
       document.querySelector('.ac-dock-slot.filled');
     if (slot) {
-      spot._ensureVisible(slot, 'backpack-chair');
-      return spot._lockSpec('backpack-chair', [slot],
-        'Toque na Cadeira dentro da mochila!', counter);
+      spot._ensureVisible(slot, 'backpack-tent');
+      return spot._lockSpec('backpack-tent', [slot],
+        'Toque na Tenda dentro da mochila!', counter);
     }
     return spot._lockSpec('backpack-tab', [document.getElementById('btn-dock-cycle-tab')],
-      'Toque para trocar de aba e achar a Cadeira!', counter);
+      'Toque para trocar de aba e achar a Tenda!', counter);
   }
 
   if (pc) {
     return spot._lockSpec('backpack-open-pc',
       [document.getElementById('ac-dock-collapsed-pill')],
-      'Você fabricou a Cadeira! Aperte B ou clique na mochila para abrir.',
+      'O Bambu te deu uma Tenda pronta! Aperte B ou clique na mochila para abrir.',
       counter, { keys: ['b', 'i'] });
   }
   const backpackBtn = document.getElementById('btn-mobile-backpack');
   const target = isShown(backpackBtn) ? backpackBtn : document.getElementById('ac-dock-collapsed-pill');
   return spot._lockSpec('backpack-open', [target],
-    'Você fabricou a Cadeira! Toque na mochila para abrir.', counter);
+    'O Bambu te deu uma Tenda pronta! Toque na mochila para abrir.', counter);
 }
 
 export function resolveTutorialSpotlightSpec(spot) {

@@ -786,3 +786,44 @@ test('Tutorial spotlight: recortes e área permitida do toque', () => {
   // Raio maior que a metade do alvo é limitado
   assert.ok(roundedRectPath(0, 0, 40, 20, 99).includes('A10,10'));
 });
+
+import { migrateHousingStage, syncHousingStructure } from '../src/engine/PlayerHousing.js';
+import { INDOOR_TEMPLATES } from '../src/engine/IndoorSceneManager.js';
+
+test('Moradia tenda->casa: migração, estrutura no lote e interiores menores', () => {
+  assert.equal(migrateHousingStage({ savedStage: null, completedLessons: new Set(), tutorialCompleted: false }), 'none');
+  // Save antigo com tutorial feito volta para a tenda até a última missão do Bambu
+  assert.equal(migrateHousingStage({ savedStage: null, completedLessons: new Set(['bambu_01_chair']), tutorialCompleted: true }), 'tent');
+  assert.equal(migrateHousingStage({ savedStage: 'tent', completedLessons: new Set(['bambu_05_tent']), tutorialCompleted: true }), 'tent_reinforced');
+  assert.equal(migrateHousingStage({ savedStage: 'tent', completedLessons: new Set(['bambu_06_cottage']), tutorialCompleted: true }), 'house');
+
+  const cells = new Map();
+  const map = {
+    layers: { solid: cells },
+    getKey: (x, y) => `${x},${y}`,
+    getTile: (layer, x, y) => cells.get(`${x},${y}`),
+    placeMultiTile: (layer, x, y, meta, rot, flip, collider, depth, extraProps) => {
+      for (let j = 0; j < meta.gridH; j++) for (let i = 0; i < meta.gridW; i++) {
+        cells.set(`${x + i},${y + j}`, { tileId: meta.id, rootX: x, rootY: y, extraProps });
+      }
+    },
+    invalidateSpatialCaches() {}
+  };
+  syncHousingStructure(map, 'tent');
+  assert.equal(cells.get('20,1').tileId, 'prop_tent_adventurer');
+  syncHousingStructure(map, 'house');
+  assert.equal(cells.get('19,1').tileId, 'prop_house_cottage');
+  assert.equal(cells.size, 12);
+  syncHousingStructure(map, 'none');
+  assert.equal(cells.size, 0);
+
+  assert.ok(INDOOR_TEMPLATES.player_tent.width < INDOOR_TEMPLATES.house.width);
+  assert.ok(INDOOR_TEMPLATES.player_tent.height < INDOOR_TEMPLATES.house.height);
+  assert.ok(INDOOR_TEMPLATES.player_tent_reinforced.width > INDOOR_TEMPLATES.player_tent.width);
+  assert.equal(INDOOR_TEMPLATES.player_tent.allowBuilding, true);
+
+  const bambu1 = LUA_LESSONS.find(l => l.id === 'bambu_01_chair');
+  const bambu2 = LUA_LESSONS.find(l => l.id === 'bambu_02_table');
+  assert.equal(bambu1.unlockedAssetId, 'prop_tent_adventurer');
+  assert.deepEqual(bambu2.extraUnlockedAssetIds, ['prop_chair_wood']);
+});

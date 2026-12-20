@@ -695,8 +695,8 @@ export class TutorialManager {
 
     if (card) card.style.display = 'flex';
     if (text) text.innerText = this.isMobileTouchTutorialMode()
-      ? 'Você fabricou a Cadeira! Toque na mochila para abrir.'
-      : 'Você fabricou a Cadeira! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
+      ? 'O Bambu te deu uma Tenda pronta! Toque na mochila para abrir.'
+      : 'O Bambu te deu uma Tenda pronta! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
     if (counter) counter.innerText = 'Passo 4 de 4';
     this.game?.syncToastPosition?.();
   }
@@ -705,8 +705,8 @@ export class TutorialManager {
     if (this.currentStep === 4) {
       const text = document.getElementById('tutorial-text');
       if (text) text.innerText = this.isMobileTouchTutorialMode()
-        ? 'Toque na Cadeira dentro da mochila!'
-        : 'Selecione o item no bolso e clique em "Colocar no Chão" para decorar a Ilha!';
+        ? 'Toque na Tenda dentro da mochila!'
+        : 'Selecione a Tenda no bolso e clique em "Colocar no Chão" para montar na área amarela!';
     }
   }
 

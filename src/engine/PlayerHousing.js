@@ -1,0 +1,137 @@
+/**
+ * PlayerHousing.js - Takuna (Ilha Lua)
+ * Moradia do jogador: área amarela -> tenda -> tenda reforçada -> casa.
+ * A estrutura fica sempre no mesmo lote, ao sul da praça do Bambu.
+ * O estágio mora no storyProgress (housingStage); os interiores são
+ * cenas separadas (player_tent / player_tent_reinforced / house), então
+ * o interior salvo da casa nunca é apagado pelo caminho da tenda.
+ */
+
+export const HOUSING_PLOT = { tx: 19, ty: 1, w: 4, h: 3 };
+export const HOUSING_TENT_ROOT = { tx: HOUSING_PLOT.tx + 1, ty: HOUSING_PLOT.ty };
+export const HOUSING_STAGES = ['none', 'tent', 'tent_reinforced', 'house'];
+
+const STAGE_STRUCTURE = {
+  tent: { tileId: 'prop_tent_adventurer', tx: HOUSING_TENT_ROOT.tx, ty: HOUSING_TENT_ROOT.ty, gridW: 2, gridH: 2 },
+  tent_reinforced: { tileId: 'prop_tent_adventurer', tx: HOUSING_TENT_ROOT.tx, ty: HOUSING_TENT_ROOT.ty, gridW: 2, gridH: 2 },
+  house: { tileId: 'prop_house_cottage', tx: HOUSING_PLOT.tx, ty: HOUSING_PLOT.ty, gridW: 4, gridH: 3 }
+};
+
+export function normalizeHousingStage(stage) {
+  return HOUSING_STAGES.includes(stage) ? stage : null;
+}
+
+/** Estágio derivado das missões do Bambu (fonte dos upgrades). */
+export function housingStageForLessons(completedLessons) {
+  const done = completedLessons instanceof Set ? completedLessons : new Set(completedLessons || []);
+  if (done.has('bambu_06_cottage')) return 'house';
+  if (done.has('bambu_05_tent')) return 'tent_reinforced';
+  return null;
+}
+
+/**
+ * Migração de save antigo (sem housingStage): quem já tinha passado do
+ * tutorial "volta para a tenda" (decisão de Rennan) até a última missão
+ * do Bambu; quem já concluiu bambu_05/06 entra no estágio equivalente.
+ */
+export function migrateHousingStage({ savedStage, completedLessons, tutorialCompleted }) {
+  const fromLessons = housingStageForLessons(completedLessons);
+  if (fromLessons) return fromLessons;
+  const saved = normalizeHousingStage(savedStage);
+  if (saved) return saved;
+  const done = completedLessons instanceof Set ? completedLessons : new Set(completedLessons || []);
+  if (tutorialCompleted || done.has('bambu_01_chair')) return 'tent';
+  return 'none';
+}
+
+export function housingSceneForStage(stage) {
+  if (stage === 'tent') return 'player_tent';
+  if (stage === 'tent_reinforced') return 'player_tent_reinforced';
+  if (stage === 'house') return 'house';
+  return null;
+}
+
+export function isHousingPlotTile(tx, ty) {
+  return tx >= HOUSING_PLOT.tx && tx < HOUSING_PLOT.tx + HOUSING_PLOT.w &&
+    ty >= HOUSING_PLOT.ty && ty < HOUSING_PLOT.ty + HOUSING_PLOT.h;
+}
+
+const HOUSING_TILE_IDS = new Set(['prop_tent_adventurer', 'prop_house_cottage', 'house-1']);
+
+/**
+ * Garante que o lote mostra a estrutura do estágio (ou nada, em 'none').
+ * Só mexe em células de moradia dentro do lote; objetos do jogador em
+ * outro lugar e o interior salvo da casa ficam intactos.
+ */
+export function syncHousingStructure(tileMap, stage) {
+  if (!tileMap?.layers?.solid) return false;
+  const want = STAGE_STRUCTURE[stage] || null;
+  let changed = false;
+  for (let dy = 0; dy < HOUSING_PLOT.h; dy++) {
+    for (let dx = 0; dx < HOUSING_PLOT.w; dx++) {
+      const tx = HOUSING_PLOT.tx + dx;
+      const ty = HOUSING_PLOT.ty + dy;
+      const cell = tileMap.getTile('solid', tx, ty);
+      if (!cell || !HOUSING_TILE_IDS.has(cell.tileId)) continue;
+      const isWanted = want && cell.tileId === want.tileId &&
+        cell.rootX === want.tx && cell.rootY === want.ty &&
+        cell.extraProps?.playerHousing === stage;
+      if (!isWanted) {
+        tileMap.layers.solid.delete(tileMap.getKey(tx, ty));
+        changed = true;
+      }
+    }
+  }
+  if (want) {
+    const root = tileMap.getTile('solid', want.tx, want.ty);
+    if (!root || root.tileId !== want.tileId || root.extraProps?.playerHousing !== stage) {
+      tileMap.placeMultiTile('solid', want.tx, want.ty,
+        { id: want.tileId, gridW: want.gridW, gridH: want.gridH },
+        0, false, null, null, { playerHousing: stage, placedByPlayer: true });
+      changed = true;
+    }
+  }
+  if (changed) tileMap.invalidateSpatialCaches?.();
+  return changed;
+}
+
+/** Área amarela no chão enquanto a tenda não foi colocada. */
+export function drawHousingPlot(ctx, tileSize = 64, timeMs = 0) {
+  const x = HOUSING_PLOT.tx * tileSize;
+  const y = HOUSING_PLOT.ty * tileSize;
+  const w = HOUSING_PLOT.w * tileSize;
+  const h = HOUSING_PLOT.h * tileSize;
+  const pulse = 0.5 + 0.5 * Math.sin(timeMs / 320);
+  ctx.save();
+  ctx.fillStyle = `rgba(250, 204, 21, ${0.22 + pulse * 0.14})`;
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 10]);
+  ctx.lineDashOffset = -(timeMs / 40) % 24;
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 18);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+    ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+  }
+  ctx.setLineDash([]);
+  ctx.font = '900 15px Nunito, Outfit, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const label = 'Área da sua tenda';
+  const labelW = ctx.measureText(label).width + 28;
+  ctx.fillStyle = '#fef9c3';
+  ctx.strokeStyle = '#a16207';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x + w / 2 - labelW / 2, y - 18, labelW, 30, 15);
+  else ctx.rect(x + w / 2 - labelW / 2, y - 18, labelW, 30);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#854d0e';
+  ctx.fillText(label, x + w / 2, y - 2);
+  ctx.restore();
+}

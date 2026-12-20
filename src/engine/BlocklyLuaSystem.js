@@ -11,23 +11,23 @@ export const LUA_LESSONS = [
   {
     id: 'bambu_01_chair',
     npcId: 'npc_monkey_builder',
-    title: 'Bambu 1: Cadeira de Madeira Rústica',
+    title: 'Bambu 1: Sua Tenda na Ilha',
     concept: 'Variáveis (local)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
-    unlockedAssetId: 'prop_chair_wood',
-    unlockedAssetName: 'Cadeira de Madeira Rústica',
+    unlockedAssetId: 'prop_tent_adventurer',
+    unlockedAssetName: 'Tenda de Acampamento',
     unlockedCategory: 'furniture',
-    description: "Passo 1: Encaixe o bloco `local material = \"carvalho\"`.\nPasso 2: Encaixe abaixo o bloco `fabricar_movel` para criar sua primeira Cadeira de Madeira!",
+    description: "Passo 1: Encaixe o bloco `local material = \"carvalho\"`.\nPasso 2: Encaixe abaixo o bloco `fabricar_movel` e o Bambu entrega sua Tenda pronta para morar na Ilha!",
     starterBlocks: [
       { type: 'set_var', name: 'material', value: 'carvalho' },
-      { type: 'call_action', action: 'fabricar_movel', param: '"prop_chair_wood", material' }
+      { type: 'call_action', action: 'fabricar_movel', param: '"prop_tent_adventurer", material' }
     ],
-    starterLua: '-- Bambu 1: Declare o material e fabrique a cadeira\nlocal material = "carvalho"\nfabricar_movel("prop_chair_wood", material)',
-    expectedOutput: ['movel_fabricado:prop_chair_wood:carvalho'],
+    starterLua: '-- Bambu 1: Declare o material e receba sua tenda\nlocal material = "carvalho"\nfabricar_movel("prop_tent_adventurer", material)',
+    expectedOutput: ['movel_fabricado:prop_tent_adventurer:carvalho'],
     rewardXP: 100,
     rewardGold: 50,
-    rewardDesc: '+100 XP, +50 Moedas e Receita: Cadeira de Madeira Rústica'
+    rewardDesc: '+100 XP, +50 Moedas e sua Tenda de Acampamento pronta'
   },
   {
     id: 'bambu_02_table',
@@ -38,6 +38,7 @@ export const LUA_LESSONS = [
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_table_crafting',
     unlockedAssetName: 'Mesa de Trabalho / Estudos',
+    extraUnlockedAssetIds: ['prop_chair_wood'],
     unlockedCategory: 'furniture',
     description: "Passo 1: Encaixe o bloco `local tampo = \"madeira_macica\"`.\nPasso 2: Encaixe abaixo o bloco `fabricar_mesa(tampo, 4)` para montar a Mesa de Estudos!",
     starterBlocks: [
@@ -48,7 +49,7 @@ export const LUA_LESSONS = [
     expectedOutput: ['mesa_fabricada:madeira_macica:4'],
     rewardXP: 120,
     rewardGold: 60,
-    rewardDesc: '+120 XP, +60 Moedas e Receita: Mesa de Trabalho / Estudos'
+    rewardDesc: '+120 XP, +60 Moedas e Receitas: Mesa de Trabalho e Cadeira de Madeira'
   },
   {
     id: 'bambu_03_straw_bed',
@@ -93,44 +94,44 @@ export const LUA_LESSONS = [
   {
     id: 'bambu_05_tent',
     npcId: 'npc_monkey_builder',
-    title: 'Bambu 5: Tenda de Acampamento',
+    title: 'Bambu 5: Reforço da Sua Tenda',
     concept: 'Laço de Repetição (for / do)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_tent_adventurer',
     unlockedAssetName: 'Tenda de Acampamento',
     unlockedCategory: 'furniture',
-    description: "Passo 1: Encaixe o laço `for i = 1, 4 do`.\nPasso 2: Encaixe `fixar_estaca(i)` dentro do `for`.\nPasso 3: Encaixe `erguer_lona()` logo abaixo para montar a Tenda de Acampamento!",
+    description: "Passo 1: Encaixe o laço `for i = 1, 4 do`.\nPasso 2: Encaixe `fixar_estaca(i)` dentro do `for`.\nPasso 3: Encaixe `erguer_lona()` logo abaixo para reforçar sua tenda e ganhar mais espaço dentro dela!",
     starterBlocks: [
       { type: 'for_loop', count: 4, action: 'fixar_estaca(i)' },
       { type: 'call_action', action: 'erguer_lona', param: '""' }
     ],
-    starterLua: '-- Bambu 5: Fixe as 4 estacas e erga a lona\nfor i = 1, 4 do\n  fixar_estaca(i)\nend\nerguer_lona()',
+    starterLua: '-- Bambu 5: Fixe as 4 estacas e reforce sua tenda\nfor i = 1, 4 do\n  fixar_estaca(i)\nend\nerguer_lona()',
     expectedOutput: ['estaca_fixada:1', 'estaca_fixada:2', 'estaca_fixada:3', 'estaca_fixada:4', 'tenda_erguida:prop_tent_adventurer'],
     rewardXP: 250,
     rewardGold: 120,
-    rewardDesc: '+250 XP, +120 Moedas e Receita: Tenda de Acampamento'
+    rewardDesc: '+250 XP, +120 Moedas, tenda reforçada com mais espaço e Receita: Tenda de Acampamento'
   },
   {
     id: 'bambu_06_cottage',
     npcId: 'npc_monkey_builder',
-    title: 'Bambu 6: Casa Pequena de Enxaimel',
+    title: 'Bambu 6: Expandir a Tenda para Casa',
     concept: 'Função Modular (function / end)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
     unlockedAssetId: 'prop_house_cottage',
     unlockedAssetName: 'Casa Pequena de Enxaimel',
     unlockedCategory: 'furniture',
-    description: "Passo 1: Encaixe o bloco `function construir_casa(estilo)`.\nPasso 2: Encaixe dentro dela `erguer_fundacao()`, `assentar_tijolos()` e `montar_telhado(estilo)`.\nPasso 3: Encaixe abaixo a chamada `construir_casa(\"enxaimel\")`!",
+    description: "Passo 1: Encaixe o bloco `function construir_casa(estilo)`.\nPasso 2: Encaixe dentro dela `erguer_fundacao()`, `assentar_tijolos()` e `montar_telhado(estilo)`.\nPasso 3: Encaixe abaixo a chamada `construir_casa(\"enxaimel\")` para expandir sua tenda e virar uma casa de verdade!",
     starterBlocks: [
       { type: 'def_func', name: 'construir_casa', param: 'estilo' },
       { type: 'call_func', name: 'construir_casa', param: '"enxaimel"' }
     ],
-    starterLua: '-- Bambu 6: A grande construção de uma casa medieval\nfunction construir_casa(estilo)\n  erguer_fundacao()\n  assentar_tijolos()\n  montar_telhado(estilo)\nend\n\nconstruir_casa("enxaimel")',
+    starterLua: '-- Bambu 6: Expanda sua tenda para uma casa de verdade\nfunction construir_casa(estilo)\n  erguer_fundacao()\n  assentar_tijolos()\n  montar_telhado(estilo)\nend\n\nconstruir_casa("enxaimel")',
     expectedOutput: ['fundacao_erguida', 'tijolos_assentados', 'casa_concluida:prop_house_cottage'],
     rewardXP: 350,
     rewardGold: 180,
-    rewardDesc: '+350 XP, +180 Moedas e Receita: Casa Pequena de Enxaimel'
+    rewardDesc: '+350 XP, +180 Moedas e sua tenda vira a Casa Pequena de Enxaimel'
   },
 
   // =========================================================================
@@ -1033,6 +1034,7 @@ export class BlocklyLuaSystem {
       if (lesson?.unlockedAssetId) {
         this.unlockedAssets.add(lesson.unlockedAssetId);
       }
+      (lesson?.extraUnlockedAssetIds || []).forEach(id => this.unlockedAssets.add(id));
     });
   }
 
@@ -1387,6 +1389,7 @@ export class BlocklyLuaSystem {
         if (lesson.unlockedAssetId) {
           this.unlockedAssets.add(lesson.unlockedAssetId);
         }
+        (lesson.extraUnlockedAssetIds || []).forEach(id => this.unlockedAssets.add(id));
         this.playerXP += lesson.rewardXP;
         this.playerGold += lesson.rewardGold;
 
@@ -1419,7 +1422,8 @@ export class BlocklyLuaSystem {
         rewardGold: lesson.rewardGold,
         unlockedAssetId: lesson.unlockedAssetId,
         unlockedAssetName: lesson.unlockedAssetName,
-        unlockedCategory: lesson.unlockedCategory
+        unlockedCategory: lesson.unlockedCategory,
+        extraUnlockedAssetIds: lesson.extraUnlockedAssetIds || []
       };
     } catch (err) {
       const friendlyMessage = this.translateErrorMessage(err, scriptCode);

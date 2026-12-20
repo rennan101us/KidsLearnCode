@@ -1,4 +1,5 @@
 import { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, buildFixedStructure } from './engine/FixedWorldStructures.js';
+import { HOUSING_TENT_ROOT, migrateHousingStage, housingStageForLessons, housingSceneForStage, syncHousingStructure, drawHousingPlot } from './engine/PlayerHousing.js';
 import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
@@ -1777,7 +1778,7 @@ class RPGApplication {
           }
 
           // 1b. Drag & Drop de móveis originais dentro da própria casa (segurar e arrastar > 8px)
-          const inOwnHouse = Boolean(this.indoorSceneManager?.isInIndoorScene?.() && this.indoorSceneManager.activeSceneId === 'house');
+          const inOwnHouse = Boolean(this.indoorSceneManager?.isInIndoorScene?.() && ['house', 'player_tent', 'player_tent_reinforced'].includes(this.indoorSceneManager.activeSceneId));
           if (!deferredWorldPos && inOwnHouse && this.tileMap && !movable) {
             const tsHouse = this.tileMap.tileSize || 64;
             const hTx = Math.floor(worldPos.x / tsHouse);
@@ -3930,6 +3931,7 @@ class RPGApplication {
               if (lesson?.unlockedAssetId && lesson.unlockedAssetId !== 'dragon_mythic_lua') {
                 this.craftingSystem.unlockRecipe(lesson.unlockedAssetId);
               }
+              (lesson?.extraUnlockedAssetIds || []).forEach(id => this.craftingSystem.unlockRecipe(id));
             });
           }
           if (data.codingProgress.unlockedAssets && Array.isArray(data.codingProgress.unlockedAssets)) {
@@ -4006,6 +4008,8 @@ class RPGApplication {
           this.storyManager.mapReceived = true;
         }
         this.updateMinimapVisibility?.();
+        // Moradia tenda->casa: migra save antigo e sincroniza a estrutura do lote
+        this.syncPlayerHousing?.();
         // Migração automática: se havia ovo/item legado da Astra ou se Astra já despertou, garante Astra na aba Dragões
         if (
           this.dragonManager &&
@@ -4603,6 +4607,10 @@ class RPGApplication {
       if (top.cellData?.extraProps?.placedByPlayer !== true) {
         continue;
       }
+      // Moradia do jogador (tenda/casa do lote) não se move nem recolhe
+      if (top.cellData?.extraProps?.playerHousing) {
+        continue;
+      }
 
       // Apenas obras em andamento não podem ser recolhidas antes de concluir
       if (this.isTileUnderConstruction(layerName, rootX, rootY, top.cellData)) {
@@ -4621,6 +4629,16 @@ class RPGApplication {
 
   isPlacementTileValid(tx, ty) {
     if (!Number.isInteger(tx) || !Number.isInteger(ty)) return false;
+    // Tenda de moradia (antes de colocada) só entra na área amarela
+    const placingId = this.playModeInteraction.placingItem?.tileId ||
+      this.playModeInteraction.placingItem?.inventoryItem?.id;
+    if (placingId === 'prop_tent_adventurer' &&
+        (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none') &&
+        !this.indoorSceneManager?.isIndoor) {
+      if (tx !== HOUSING_TENT_ROOT.tx || ty !== HOUSING_TENT_ROOT.ty) return false;
+      const d = Math.hypot((tx + 1) * 64 - (this.player.x + 32), (ty + 1) * 64 - (this.player.y + 32));
+      return d <= this.playModeInteraction.maxInteractionDistancePx + 96;
+    }
     // Bloqueia posicionar/mover qualquer objeto sobre as 3 ilhas elementais em Play Mode
     if (this.isInProtectedElementalIsland(tx, ty)) return false;
     const size = this.tileMap.tileSize;
@@ -5197,8 +5215,12 @@ class RPGApplication {
             : { ...existingGround };
         }
       }
+      const isHousingTent = tileId === 'prop_tent_adventurer' &&
+        (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none') &&
+        targetTx === HOUSING_TENT_ROOT.tx && targetTy === HOUSING_TENT_ROOT.ty;
       const extraProps = {
         placedByPlayer: true,
+        ...(isHousingTent ? { playerHousing: 'tent' } : {}),
         inventoryItem: item,
         ...(constructionSite ? { constructionSite } : {}),
         ...(originalGroundCell ? { originalGroundCell } : {})
@@ -5212,6 +5234,11 @@ class RPGApplication {
         return;
       }
       this.inventorySystem.removeItem(inventoryItem.id, 1);
+      if (isHousingTent) {
+        this.storyManager.housingStage = 'tent';
+        this.syncPlayerHousing();
+        this.showToast('Sua tenda está montada! Chegue na frente dela para entrar.', 5200);
+      }
       if (constructionSite) {
         const secs = Math.round(constructionSite.durationMs / 1000);
         this.showToast(`Canteiro de obra montado: ${constructionSite.targetName}! Conclui em ${secs}s.`, 4200);
@@ -8064,6 +8091,12 @@ class RPGApplication {
             console.error('Error rendering mechanism [E] prompt:', promptErr);
           }
         }
+      }
+
+      // Área amarela da moradia enquanto a tenda não foi colocada
+      if (this.mode === 'play' && !this.indoorSceneManager?.isIndoor &&
+          (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none')) {
+        try { drawHousingPlot(this.ctx, this.tileMap?.tileSize || 64, performance.now()); } catch (_) {}
       }
 
       // Render Play Mode Interactive Object Placement & Move Silhouette (Animal Island UI)
@@ -11370,6 +11403,33 @@ class RPGApplication {
     }
   }
 
+  syncPlayerHousing({ announce = false } = {}) {
+    if (!this.storyManager || !this.tileMap) return null;
+    const completed = this.blocklySystem?.completedLessons;
+    const stage = migrateHousingStage({
+      savedStage: this.storyManager.housingStage,
+      completedLessons: completed,
+      tutorialCompleted: Boolean(this.player?.tutorialCompleted)
+    });
+    const previous = this.storyManager.housingStage;
+    this.storyManager.housingStage = stage;
+    // Reforço herda a decoração da tenda pequena (interior só ganha espaço)
+    if (stage === 'tent_reinforced' && this.indoorSceneManager &&
+        !this.indoorSceneManager.savedIndoorMaps.has('player_tent_reinforced') &&
+        this.indoorSceneManager.savedIndoorMaps.has('player_tent')) {
+      this.indoorSceneManager.savedIndoorMaps.set('player_tent_reinforced',
+        JSON.parse(JSON.stringify(this.indoorSceneManager.savedIndoorMaps.get('player_tent'))));
+    }
+    const overworld = this.indoorSceneManager?.isIndoor
+      ? null : this.tileMap;
+    if (overworld) syncHousingStructure(overworld, stage);
+    if (announce && previous && previous !== stage) {
+      if (stage === 'tent_reinforced') this.showToast('Sua tenda foi reforçada e ganhou mais espaço por dentro!', 5200);
+      if (stage === 'house') this.showToast('Sua tenda virou uma casa de verdade! Entre para ver seu interior restaurado.', 6200);
+    }
+    return stage;
+  }
+
   resolveTentSceneForTile(tx, ty, isIgloo = false) {
     // Match tent/igloo to the closest NPC so each NPC has a personalized interior!
     const npcToScene = {
@@ -11565,9 +11625,12 @@ class RPGApplication {
     if (doorCol && (doorCol.tileId === 'collider_door_house' || doorCol.tileId === 'collider_door_tent')) {
       if (this.isTileUnderConstruction('solid', ptx, pty) || this.isTileUnderConstruction('solid', ptx, pty - 1)) return;
       const nearIgloo = this.tileMap.getTile('solid', ptx, pty - 1)?.tileId === 'struct_polar_igloo';
-      const targetScene = doorCol.tileId === 'collider_door_tent'
-        ? this.resolveTentSceneForTile(ptx, pty, nearIgloo)
-        : 'house';
+      const housingScene = housingSceneForStage(this.storyManager?.housingStage);
+      const nearHousing = Math.abs(ptx - HOUSING_TENT_ROOT.tx) <= 2 && Math.abs(pty - HOUSING_TENT_ROOT.ty) <= 3;
+      const targetScene = (housingScene && nearHousing) ? housingScene
+        : doorCol.tileId === 'collider_door_tent'
+          ? this.resolveTentSceneForTile(ptx, pty, nearIgloo)
+          : 'house';
       this._indoorAutoEnterCooldownUntil = now + 2000;
       soundFX.playPop(1.05);
       this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
@@ -11605,7 +11668,9 @@ class RPGApplication {
           ? (ptx === rx + 1 && (pty - 1) === ry + 2)
           : ((ptx === rx || ptx === rx + 1) && (pty - 1) >= ry + 1);
         if (isFrontDoor) {
-          const targetScene = (isTent || isIgloo) ? this.resolveTentSceneForTile(ptx, pty - 1, isIgloo) : 'house';
+          const targetScene = cellNorth.extraProps?.playerHousing
+          ? (housingSceneForStage(cellNorth.extraProps.playerHousing) || 'player_tent')
+          : (isTent || isIgloo) ? this.resolveTentSceneForTile(ptx, pty - 1, isIgloo) : 'house';
           this._indoorAutoEnterCooldownUntil = now + 2000;
           soundFX.playPop(1.05);
           this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
@@ -15336,6 +15401,10 @@ class RPGApplication {
             }
           }
 
+          if (completedLessonId === 'bambu_05_tent' || completedLessonId === 'bambu_06_cottage') {
+            this.storyManager.housingStage = housingStageForLessons(this.blocklySystem.completedLessons);
+            this.syncPlayerHousing({ announce: true });
+          }
           this.featureUnlockManager?.onLessonCompleted(completedLessonId, {
             storyManager: this.storyManager,
             blocklySystem: this.blocklySystem,
@@ -15383,6 +15452,7 @@ class RPGApplication {
         const addedItems = [];
         if (res.unlockedAssetId && res.unlockedAssetId !== 'dragon_mythic_lua') {
           this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
+          (res.extraUnlockedAssetIds || []).forEach(id => this.craftingSystem?.unlockRecipe(id));
           const addRes = this.inventorySystem.addItem(res.unlockedAssetId, 1, {
             name: res.unlockedAssetName || res.unlockedAssetId
           });

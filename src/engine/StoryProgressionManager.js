@@ -159,6 +159,7 @@ export class StoryProgressionManager {
     this.rescueCompleted = false;
     this.siblingLetterReceived = false;
     this.siblingLetterRead = false;
+    this.housingStage = null; // null = save antigo, migrar no load
   }
 
   hasSeenStoryBeat(beatId) {
@@ -510,7 +511,8 @@ export class StoryProgressionManager {
       storyHero: this.storyHero,
       rescueCompleted: this.rescueCompleted,
       siblingLetterReceived: this.siblingLetterReceived,
-      siblingLetterRead: this.siblingLetterRead
+      siblingLetterRead: this.siblingLetterRead,
+      housingStage: this.housingStage
     };
   }
 
@@ -544,6 +546,8 @@ export class StoryProgressionManager {
     this.lanternReceived = typeof data.lanternReceived === 'boolean' ? data.lanternReceived : hasLegacyLantern;
     const hasLegacyMap = this.seenStoryBeats.has('beat_sylva_awakened') || this.collectedCrystals.size > 0 || this.astraAwakened;
     this.mapReceived = typeof data.mapReceived === 'boolean' ? data.mapReceived : hasLegacyMap;
+    this.housingStage = ['none', 'tent', 'tent_reinforced', 'house'].includes(data.housingStage)
+      ? data.housingStage : null;
   }
 }
 

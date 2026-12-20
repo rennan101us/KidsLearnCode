@@ -51,7 +51,7 @@ export function getStoryBeatDialogue(beatId, playerName = 'Aventureiro', storyHe
           'Sorte que o velho Baleio passou por perto e encostou você aqui no cais. Seja bem-vindo à Ilha Lua.'
         ]),
         'Olha o que eu achei no meio dos destroços do barco: esta bússola. Deve ser de alguém da tripulação — fica com ela pra se achar por aqui e devolve se cruzar com o dono.',
-        'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha, e depois você conhece o Mestre Casco.'
+        'Quando firmar as pernas, dá um pulo na praça e fala com o Bambu. Ele te ajuda a se ajeitar na ilha.'
       ],
       buttonLabel: 'Entendido!'
     },
