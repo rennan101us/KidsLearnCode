@@ -7253,8 +7253,12 @@ class RPGApplication {
       } else if (this.player.isDialogueActive && this.activeDialogueNPC) {
         // Localiza a entidade viva mais atualizada no mundo
         const liveNpc = this.activeDialogueNPC.entityRef || (this.npcManager?.entities ? Array.from(this.npcManager.entities.values()).find(e => e.id === this.activeDialogueNPC.id || e.id === this.activeDialogueNPC.tileId || e.name === this.activeDialogueNPC.name) : null);
-        const targetWorldX = liveNpc ? liveNpc.x : (this.activeDialogueNPC.worldX ?? (this.activeDialogueNPC.tx ? this.activeDialogueNPC.tx * 64 : this.player.x));
-        const targetWorldY = liveNpc ? liveNpc.y : (this.activeDialogueNPC.worldY ?? (this.activeDialogueNPC.ty ? this.activeDialogueNPC.ty * 64 : this.player.y));
+        // Quem fala é o jogador: no mobile usa a posição viva dele, na mesma
+        // convenção (x, y) dos NPCs. A âncora salva já vem deslocada (+32, +12)
+        // e deslocaria o enquadramento de novo.
+        const isMobilePlayerSpeaker = this.mobileEnv?.isMobile && this.activeDialogueNPC.id === 'local_player';
+        const targetWorldX = isMobilePlayerSpeaker ? this.player.x : (liveNpc ? liveNpc.x : (this.activeDialogueNPC.worldX ?? (this.activeDialogueNPC.tx ? this.activeDialogueNPC.tx * 64 : this.player.x)));
+        const targetWorldY = isMobilePlayerSpeaker ? this.player.y : (liveNpc ? liveNpc.y : (this.activeDialogueNPC.worldY ?? (this.activeDialogueNPC.ty ? this.activeDialogueNPC.ty * 64 : this.player.y)));
 
         // Ajusta a câmera dinamicamente para enquadrar o personagem e o balão de fala completo acima dele
         const framing = this.dialogueSystem.getDialogueCameraFraming(

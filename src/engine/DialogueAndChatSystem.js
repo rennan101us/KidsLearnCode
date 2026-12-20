@@ -26,6 +26,32 @@ const CHARACTER_THEME_COLORS = {
   char_cat_witch_f: '#7c3aed'
 };
 
+// Corpo visível do avatar modular em coordenadas de mundo, relativo a (x, y) da
+// entidade: cabeça perto de y-41 e pés em y+60, com margem para cabelo e sombra.
+export const SPEAKER_BODY = { centerX: 32, top: -48, bottom: 64 };
+
+// Mobile: o balão fica ancorado embaixo, então quem fala é centralizado na área
+// livre acima dele. O zoom atual é o teto; ele só recua o necessário para o
+// corpo inteiro caber quando o balão cresce (texto longo ou escolhas).
+export function getMobileDialogueCameraFraming({
+  speakerX, speakerY, viewportHeight, canvasTop = 0, freeTop, balloonTop, baseZoom = 1.48
+}) {
+  const bodyHeight = SPEAKER_BODY.bottom - SPEAKER_BODY.top;
+  const bodyCenterY = speakerY + (SPEAKER_BODY.top + SPEAKER_BODY.bottom) / 2;
+  // A fita com o nome sobressai acima do balão; ela também fica fora do corpo.
+  const freeBottom = balloonTop - 16;
+  const freeHeight = Math.max(48, freeBottom - freeTop);
+  const fittedZoom = (freeHeight - 16) / bodyHeight;
+  const zoom = Math.max(0.45, Math.min(baseZoom, fittedZoom));
+  const desiredBodyCenterScreenY = (freeTop + freeBottom) / 2;
+
+  return {
+    x: speakerX + SPEAKER_BODY.centerX,
+    y: bodyCenterY + (canvasTop + viewportHeight / 2 - desiredBodyCenterScreenY) / zoom,
+    zoom
+  };
+}
+
 export class DialogueAndChatSystem {
   constructor(options = {}) {
     this.speechBubbles = new Map(); // entityId -> [{ id, text, createdAt, expiresAt, element }]
@@ -779,6 +805,24 @@ export class DialogueAndChatSystem {
     const { canvasRect, safeLeft, safeRight, safeTop, safeBottom } = bounds;
     const vw = (cam?.viewportWidth > 0) ? cam.viewportWidth : (canvasRect.width || 800);
     const vh = (cam?.viewportHeight > 0) ? cam.viewportHeight : (canvasRect.height || 600);
+
+    // No mobile o CSS ancora o balão embaixo: o enquadramento de balão acima da
+    // cabeça empurraria quem fala para trás dele. Centraliza só quem fala.
+    if (typeof document !== 'undefined' && document.body.classList.contains('is-mobile-device')) {
+      const boxRect = boxEl?.getBoundingClientRect();
+      const balloonTop = (boxRect && boxRect.height > 0)
+        ? boxRect.top
+        : canvasRect.top + canvasRect.height - boxHeight - 8;
+      return getMobileDialogueCameraFraming({
+        speakerX: worldX,
+        speakerY: worldY,
+        viewportHeight: vh,
+        canvasTop: canvasRect.top,
+        freeTop: safeTop,
+        balloonTop,
+        baseZoom
+      });
+    }
 
     const safeHeight = Math.max(120, safeBottom - safeTop);
     // Space below head anchor to keep the speaking character's body clearly visible above the dock

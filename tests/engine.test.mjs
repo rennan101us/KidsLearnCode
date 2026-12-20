@@ -32,6 +32,7 @@ import {
   getReactiveMasterGreeting,
   HERO_SIDE_QUEST_DIALOGUES,
 } from '../src/engine/StoryNarrativeScript.js';
+import { getMobileDialogueCameraFraming, SPEAKER_BODY } from '../src/engine/DialogueAndChatSystem.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -742,4 +743,29 @@ test('Story heroes keep the selected sibling separate from customization and per
   legacy.importState({ crystals: [], seenStoryBeats: ['prologue_eclipse'] });
   assert.equal(legacy.storyHero, null);
   assert.equal(legacy.siblingLetterReceived, false);
+});
+
+test('Mobile dialogue framing centers the speaker above the bottom balloon', () => {
+  const screenY = (framing, speakerY, offset, viewportHeight = 390) =>
+    viewportHeight / 2 + (speakerY + offset - framing.y) * framing.zoom;
+
+  // Balão curto: mantém o zoom atual (1.48) como teto.
+  const short = getMobileDialogueCameraFraming({
+    speakerX: 1000, speakerY: 2000, viewportHeight: 390, freeTop: 72, balloonTop: 272
+  });
+  assert.equal(short.x, 1032);
+  assert.equal(short.zoom, 1.48);
+  assert.ok(screenY(short, 2000, SPEAKER_BODY.top) >= 72);
+  assert.ok(screenY(short, 2000, SPEAKER_BODY.bottom) <= 272 - 16);
+  const shortCenter = screenY(short, 2000, (SPEAKER_BODY.top + SPEAKER_BODY.bottom) / 2);
+  assert.ok(Math.abs(shortCenter - (72 + 272 - 16) / 2) < 0.001);
+
+  // Balão alto (escolhas): o zoom recua só o necessário e o corpo segue inteiro.
+  const tall = getMobileDialogueCameraFraming({
+    speakerX: 500, speakerY: 800, viewportHeight: 390, freeTop: 72, balloonTop: 232
+  });
+  assert.equal(tall.x, 532);
+  assert.ok(tall.zoom < 1.48);
+  assert.ok(screenY(tall, 800, SPEAKER_BODY.top) >= 72);
+  assert.ok(screenY(tall, 800, SPEAKER_BODY.bottom) <= 232 - 16);
 });
