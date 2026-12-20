@@ -4561,19 +4561,21 @@ body:has(#auth-modal[style*="block"]) #compass-hud-layer {
   transform: translateY(2px) scale(0.97);
 }
 
-/* MMORPG Compact Quest Tracker HUD (Left side, dynamically below minimap) */
+/* Painel lateral de missões: abre/fecha clicando na bússola (PC e mobile) */
 .quest-tracker-hud {
   position: fixed;
   left: 16px;
   top: 76px;
   z-index: 3040;
-  max-width: 244px;
-  padding: 4px 2px;
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  width: 248px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  background: rgba(253, 251, 247, 0.96);
+  border: 3px solid #7a583e;
+  border-radius: 18px;
+  box-shadow: 0 6px 0 0 rgba(92, 60, 38, 0.35), 0 14px 28px rgba(60, 35, 10, 0.25);
   font-family: var(--animal-font, 'Nunito', 'Outfit', sans-serif);
-  color: #fdfbf7;
+  color: #794f27;
   pointer-events: none;
   opacity: 0;
   transform: translateX(-10px);
@@ -4603,20 +4605,18 @@ body:has(#auth-modal[style*="block"]) #compass-hud-layer {
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fde047;
+  color: #b45309;
   background: transparent;
   border: none;
   padding: 0;
   line-height: 1.2;
-  text-shadow: 0 2px 4px rgba(24, 15, 8, 0.9), 0 1px 1px rgba(24, 15, 8, 0.95);
 }
 
 .quest-tracker-story {
   margin: 0 0 5px;
   font-size: 0.8rem;
   font-weight: 900;
-  color: #fce8a7;
-  text-shadow: 0 2px 4px rgba(24, 15, 8, 0.92);
+  color: #0f8e83;
 }
 
 .quest-tracker-text {
@@ -4624,8 +4624,7 @@ body:has(#auth-modal[style*="block"]) #compass-hud-layer {
   font-size: 0.86rem;
   font-weight: 800;
   line-height: 1.32;
-  color: #fdfbf7;
-  text-shadow: 0 2px 4px rgba(24, 15, 8, 0.92), 0 1px 1px rgba(24, 15, 8, 0.96);
+  color: #794f27;
 }
 
 .tutorial-guide-arrow.is-gliding {

@@ -172,7 +172,13 @@ export class TutorialManager {
 
   hasCompassUnlocked() {
     const sm = this.game?.storyManager;
-    return Boolean(sm?.compassReceived || sm?.hasSeenStoryBeat?.('prologue_eclipse'));
+    // Bússola visível na tela é clicável: abre/fecha as missões na lateral,
+    // no PC e no mobile, inclusive durante o tutorial (passo de andar até
+    // o mentor) e em contas resetadas que ainda não receberam a bússola
+    // pela história.
+    const arrowVisible = this.guideArrow && this.guideArrow.style.display !== 'none';
+    return Boolean(sm?.compassReceived || sm?.hasSeenStoryBeat?.('prologue_eclipse') ||
+      arrowVisible || this.isTutorialActive() || this.isCompleted);
   }
 
   toggleQuestTracker(forceState = null) {
