@@ -13581,6 +13581,7 @@ class RPGApplication {
         const slotEl = document.createElement('div');
         slotEl.className = `ac-pocket-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''} ${isDisabledInBattle ? 'battle-disabled' : ''} ${isBattleMode && isHealingItem ? 'battle-heal-ready' : ''}`;
         slotEl.dataset.slot = slotIndex;
+        if (item?.id) slotEl.dataset.itemId = item.id;
 
         if (item) {
           const iconHtml = this.getInventoryItemVisual(item);

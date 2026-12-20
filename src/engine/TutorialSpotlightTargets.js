@@ -1,9 +1,10 @@
 /**
  * TutorialSpotlightTargets.js - KidsLearnCode
  *
- * Resolve, a cada frame, qual é o alvo travado/guiado do tutorial mobile
- * conforme o passo atual. Separado do overlay para manter os arquivos
- * enxutos; quem desenha e bloqueia é o TutorialSpotlight.
+ * Resolve, a cada frame, qual é o alvo travado/guiado do tutorial
+ * conforme o passo atual, no mobile (toque) e no PC (mouse/teclado).
+ * Separado do overlay para manter os arquivos enxutos; quem desenha
+ * e bloqueia é o TutorialSpotlight.
  */
 
 export const elRect = (el, pad = 8) => {
@@ -15,7 +16,48 @@ export const elRect = (el, pad = 8) => {
 export const centerOf = (rect) => rect ? { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 } : null;
 export const isShown = (el) => Boolean(el && el.getClientRects().length && el.style.display !== 'none');
 
+const isPc = (spot) => spot.mode === 'pc';
+const verb = (spot) => isPc(spot) ? 'Clique' : 'Toque';
+
+function mentorNpc(spot) {
+  const entities = spot.game?.npcManager?.entities;
+  if (!entities) return null;
+  for (const npc of entities.values()) {
+    if (npc?.id === spot.tutorial.targetNpcId) return npc;
+  }
+  return null;
+}
+
 function walkSpec(spot) {
+  if (isPc(spot)) {
+    const npc = mentorNpc(spot);
+    const player = spot.game?.player;
+    const camera = spot.game?.camera;
+    const canvas = spot.game?.canvas;
+    if (npc && player && camera && canvas &&
+        Math.hypot(npc.x - player.x, npc.y - player.y) <= 76) {
+      const rect = canvas.getBoundingClientRect();
+      const pos = camera.worldToScreen(npc.x + 32, npc.y + 16);
+      const cx = rect.left + pos.x;
+      const cy = rect.top + pos.y;
+      const w = 156;
+      const h = 206;
+      const hole = {
+        x: Math.max(4, Math.min(window.innerWidth - w - 4, cx - w / 2)),
+        y: Math.max(4, Math.min(window.innerHeight - h - 4, cy - h / 2)),
+        w, h, r: 22
+      };
+      return spot._lockRectSpec('walk-talk-pc', [hole],
+        'Você achou o Bambu! Aperte E ou clique nele!', 'Passo 2 de 4',
+        { keys: ['e'], hand: { at: { x: cx + 26, y: cy - 72 } } });
+    }
+    const compass = document.getElementById('tutorial-guide-arrow');
+    return spot._guideSpec('walk-pc',
+      [compass, document.getElementById('tutorial-card')], compass, null,
+      'Siga a ponta vermelha da bússola para encontrar o Bambu na ilha!',
+      { counter: 'Passo 2 de 4', allowMovement: true });
+  }
+
   const btn = document.getElementById('btn-mobile-interact');
   const target = spot.game?.mobileControls?._nearbyTarget;
   if (isShown(btn) && target?.kind === 'npc' && target.npc?.id === spot.tutorial.targetNpcId) {
@@ -36,12 +78,13 @@ function dialogueSpec(spot) {
   const accept = choices.find(b => /^(aceitar|iniciar)\b/i.test(b.innerText.trim()));
   if (accept) {
     return spot._lockSpec('dialogue-accept', [accept],
-      'Toque em Aceitar para começar a primeira missão!', 'Passo 2 de 4');
+      `${verb(spot)} em Aceitar para começar a primeira missão!`, 'Passo 2 de 4');
   }
   const box = document.getElementById('ac-dialogue-box');
   const next = choices.find(b => b.classList.contains('ac-continue-btn'));
   return spot._guideSpec('dialogue-read', [box], next, centerOf(elRect(next, 0)),
-    'Ouça as orientações do Bambu e toque em Próximo.', { counter: 'Passo 2 de 4' });
+    `Ouça as orientações do Bambu e ${verb(spot).toLowerCase()} em Próximo.`,
+    { counter: 'Passo 2 de 4', keys: ['e', ' ', 'enter'] });
 }
 
 function studioSpec(spot) {
@@ -51,7 +94,7 @@ function studioSpec(spot) {
   const counter = 'Passo 3 de 4';
   if (!progress || progress.nextAction?.kind === 'ready') {
     return spot._lockSpec('studio-run', [document.getElementById('btn-run-lua')],
-      'Tudo encaixado! Toque em Executar & Fabricar!', counter);
+      `Tudo encaixado! ${verb(spot)} em Executar & Fabricar!`, counter);
   }
   const action = progress.nextAction;
   const slot = document.querySelector('.codekit-ghost-slot.is-next-slot') ||
@@ -60,7 +103,7 @@ function studioSpec(spot) {
     const piece = document.querySelector('.palette-block.is-next-piece');
     spot._ensureVisible(piece, `studio-piece-${action.template?.id}`);
     return spot._lockSpec(`studio-piece-${action.template?.id}`, [piece, slot],
-      'Toque ou arraste a peça brilhando até o encaixe brilhando!', counter);
+      `${verb(spot)} ou arraste a peça brilhando até o encaixe brilhando!`, counter);
   }
   const blockEl = action.block
     ? document.querySelector(`#scratch-workspace [data-instance-id="${action.block.instanceId}"]`)
@@ -69,8 +112,14 @@ function studioSpec(spot) {
     'Ajuste a peça brilhando para encaixar certinho!', counter);
 }
 
+function chairItem(spot) {
+  const items = spot.game?.inventorySystem?.getItems?.() || [];
+  return items.find(it => /chair|cadeira/i.test(`${it.id} ${it.name || ''}`));
+}
+
 function backpackSpec(spot) {
   const counter = 'Passo 4 de 4';
+  const pc = isPc(spot);
   if (spot.game?.playModeInteraction?.activeMode) {
     const canvas = spot.game?.canvas;
     const player = spot.game?.player;
@@ -85,25 +134,52 @@ function backpackSpec(spot) {
       ring = { x: cx - 86, y: cy - 86, w: 172, h: 172, r: 86 };
       handAt = { x: cx + 44, y: cy + 40 };
     }
-    const spec = spot._guideSpec('place-ground',
-      [canvas, document.getElementById('mobile-joystick-zone')], null, handAt,
-      'Toque no chão para colocar a Cadeira e decorar a Ilha!');
+    const allowEls = pc ? [canvas] : [canvas, document.getElementById('mobile-joystick-zone')];
+    const spec = spot._guideSpec('place-ground', allowEls, null, handAt,
+      `${verb(spot)} no chão para colocar a Cadeira e decorar a Ilha!`,
+      { allowCanvas: true, allowMovement: true, counter });
     if (spec && ring) spec.rects = [ring];
-    if (spec) spec.counter = counter;
     return spec;
   }
 
-  const pillBtn = document.querySelector('#ac-mobile-action-pill.visible .ac-mobile-action-pill-btn');
-  if (isShown(pillBtn)) {
-    return spot._lockSpec('place-pill', [pillBtn],
-      'Toque em Colocar no mapa para posicionar a Cadeira!', counter);
+  if (pc) {
+    const placeBtn = document.getElementById('btn-pocket-place');
+    if (isShown(placeBtn)) {
+      return spot._lockSpec('place-ground-btn', [placeBtn],
+        'Clique em Colocar no Chão para posicionar a Cadeira!', counter);
+    }
+  } else {
+    const pillBtn = document.querySelector('#ac-mobile-action-pill.visible .ac-mobile-action-pill-btn');
+    if (isShown(pillBtn)) {
+      return spot._lockSpec('place-pill', [pillBtn],
+        'Toque em Colocar no mapa para posicionar a Cadeira!', counter);
+    }
   }
 
   const dock = document.getElementById('backpack-modal');
-  const dockOpen = dock?.dataset.dockState === 'compact' || dock?.dataset.dockState === 'expanded';
-  if (dockOpen) {
-    const items = spot.game?.inventorySystem?.getItems?.() || [];
-    const chair = items.find(it => /chair|cadeira/i.test(`${it.id} ${it.name || ''}`));
+  const dockState = dock?.dataset.dockState;
+  if (dockState === 'expanded') {
+    const chair = chairItem(spot);
+    const slot = (chair && document.querySelector(
+      `#backpack-items-grid .ac-pocket-slot[data-item-id="${chair.id}"]`)) ||
+      document.querySelector('#backpack-items-grid .ac-pocket-slot.filled');
+    if (slot && isShown(slot)) {
+      spot._ensureVisible(slot, 'backpack-chair');
+      return spot._lockSpec('backpack-chair', [slot],
+        `${verb(spot)} na Cadeira dentro da mochila!`, counter);
+    }
+    const itemsTab = document.querySelector('.backpack-tab[data-tab="items"]');
+    return spot._lockSpec('backpack-tab', [itemsTab],
+      `${verb(spot)} na aba Itens para achar a Cadeira!`, counter);
+  }
+  if (dockState === 'compact') {
+    if (pc) {
+      return spot._lockSpec('backpack-expand',
+        [document.getElementById('btn-dock-toggle-expand')],
+        'Clique para expandir a mochila e achar a Cadeira!', counter,
+        { keys: ['b', 'i'] });
+    }
+    const chair = chairItem(spot);
     const slot = (chair && document.querySelector(`.ac-dock-slot[data-item-id="${chair.id}"]`)) ||
       document.querySelector('.ac-dock-slot.filled');
     if (slot) {
@@ -115,6 +191,12 @@ function backpackSpec(spot) {
       'Toque para trocar de aba e achar a Cadeira!', counter);
   }
 
+  if (pc) {
+    return spot._lockSpec('backpack-open-pc',
+      [document.getElementById('ac-dock-collapsed-pill')],
+      'Você fabricou a Cadeira! Aperte B ou clique na mochila para abrir.',
+      counter, { keys: ['b', 'i'] });
+  }
   const backpackBtn = document.getElementById('btn-mobile-backpack');
   const target = isShown(backpackBtn) ? backpackBtn : document.getElementById('ac-dock-collapsed-pill');
   return spot._lockSpec('backpack-open', [target],
@@ -123,22 +205,36 @@ function backpackSpec(spot) {
 
 export function resolveTutorialSpotlightSpec(spot) {
   const tutorial = spot.tutorial;
-  if (!tutorial.isMobileTouchTutorialMode() || !tutorial.isTutorialActive()) return null;
+  if (!tutorial.isTutorialActive()) return null;
   if (spot.game?.mode !== 'play') return null;
+  spot.mode = tutorial.isMobileTouchTutorialMode() ? 'touch' : 'pc';
 
+  let spec = null;
   switch (tutorial.currentStep) {
-    case 1: {
-      const zone = document.getElementById('mobile-joystick-zone');
-      const base = document.getElementById('mobile-joystick-base');
-      return spot._guideSpec('move', [zone], base, centerOf(elRect(base, 0)));
-    }
+    case 1:
+      if (isPc(spot)) {
+        const keys = document.getElementById('tutorial-movement-keys');
+        spec = spot._guideSpec('move-pc',
+          [document.getElementById('tutorial-card')], keys,
+          centerOf(elRect(keys, 0)), null, { allowMovement: true });
+      } else {
+        const zone = document.getElementById('mobile-joystick-zone');
+        const base = document.getElementById('mobile-joystick-base');
+        spec = spot._guideSpec('move', [zone], base, centerOf(elRect(base, 0)));
+      }
+      break;
     case 2:
-      return dialogueSpec(spot) || walkSpec(spot);
+      spec = dialogueSpec(spot) || walkSpec(spot);
+      break;
     case 3:
-      return dialogueSpec(spot) || studioSpec(spot);
+      spec = dialogueSpec(spot) || studioSpec(spot);
+      break;
     case 4:
-      return backpackSpec(spot);
+      spec = backpackSpec(spot);
+      break;
     default:
-      return null;
+      spec = null;
   }
+  if (spec) spec.inputMode = spot.mode;
+  return spec;
 }

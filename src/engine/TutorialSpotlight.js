@@ -1,17 +1,17 @@
 /**
  * TutorialSpotlight.js - KidsLearnCode
  *
- * Tutorial agressivo do mobile: nas ações obrigatórias o resto da tela
- * escurece (~70%) com recorte iluminado, anel pulsante e mãozinha animada,
- * e só o alvo aceita toque. No deslocamento (analógico / andar até o mentor)
- * o mundo continua visível, mas botões que desviam do tutorial ficam
- * bloqueados. Sem botão de pular: só avança fazendo a ação.
- * Desktop não usa este módulo.
+ * Tutorial agressivo (mobile e PC): nas ações obrigatórias o resto da tela
+ * escurece (~70%) com recorte iluminado, anel pulsante e indicador animado
+ * (mãozinha no toque, cursor no PC), e só o alvo aceita toque/clique.
+ * No deslocamento o mundo continua visível, mas botões e atalhos que
+ * desviam do tutorial ficam bloqueados. Sem botão de pular.
  */
 
 import { soundFX } from './SoundFX.js';
 import { resolveTutorialSpotlightSpec, elRect, centerOf } from './TutorialSpotlightTargets.js';
 
+const CURSOR_SVG = `<svg viewBox="0 0 24 24" fill="#fdfbf7" stroke="#7a583e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7.5 17 2.3-7.2L21 10.5z"></path></svg>`;
 const HAND_SVG = `<svg viewBox="0 0 24 24" fill="#fdfbf7" stroke="#7a583e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>`;
 
 export function pointInRects(x, y, rects, pad = 0) {
@@ -99,6 +99,26 @@ export class TutorialSpotlight {
     window.addEventListener('contextmenu', (e) => {
       if (this.spec) e.preventDefault();
     }, { capture: true });
+
+    // PC: atalhos que desviam do tutorial (Esc, B fora de hora, F...) não
+    // passam; WASD/setas só nos passos de deslocamento e a tecla do momento
+    // (E para falar, B para a mochila) só quando ela é o alvo.
+    window.addEventListener('keydown', (e) => {
+      const spec = this.spec;
+      if (!spec || spec.inputMode !== 'pc') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^F\d+$/.test(e.key)) return;
+      const tag = e.target?.tagName;
+      if ((tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) && e.key !== 'Escape') return;
+      const key = e.key.toLowerCase();
+      const movement = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+      if (spec.allowMovement && movement.includes(key)) return;
+      if ((spec.keys || []).includes(key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      this._feedback();
+    }, { capture: true });
   }
 
   _isAllowed(e) {
@@ -147,6 +167,12 @@ export class TutorialSpotlight {
     }
     document.body.classList.add('tut-spotlight-active');
     this.root.style.display = 'block';
+    const isCursor = spec.inputMode === 'pc';
+    if (this._indicatorIsCursor !== isCursor) {
+      this._indicatorIsCursor = isCursor;
+      this.handEl.innerHTML = isCursor ? CURSOR_SVG : HAND_SVG;
+      this.handEl.classList.toggle('is-cursor', isCursor);
+    }
     this.root.classList.toggle('is-guide', spec.mode === 'guide');
 
     if (spec.key !== this._key) {
@@ -224,8 +250,9 @@ export class TutorialSpotlight {
       return;
     }
     this.handEl.style.opacity = String(opacity);
+    const anchor = this._indicatorIsCursor ? 'translate(-12%, -6%)' : 'translate(-32%, -18%)';
     this.handEl.style.transform =
-      `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-32%, -18%) scale(${scale.toFixed(3)})`;
+      `translate(${Math.round(x)}px, ${Math.round(y)}px) ${anchor} scale(${scale.toFixed(3)})`;
   }
 
   _ensureVisible(el, key) {
@@ -237,13 +264,20 @@ export class TutorialSpotlight {
     }
   }
 
-  _lockSpec(key, els, text, counter = null) {
+  _lockSpec(key, els, text, counter = null, opts = {}) {
     const rects = els.map(el => elRect(el)).filter(Boolean);
+    return this._lockRectSpec(key, rects, text, counter, opts);
+  }
+
+  _lockRectSpec(key, rects, text, counter = null, opts = {}) {
     if (!rects.length) return null; // alvo sumiu: nunca prender a criança
-    const hand = rects.length > 1
+    const hand = opts.hand || (rects.length > 1
       ? { from: centerOf(rects[0]), to: centerOf(rects[1]) }
-      : { at: centerOf(rects[0]) };
-    return { mode: 'lock', key, rects, hand, text, counter };
+      : { at: centerOf(rects[0]) });
+    return {
+      mode: 'lock', key, rects, hand, text, counter,
+      keys: opts.keys || [], allowMovement: Boolean(opts.allowMovement)
+    };
   }
 
   _guideSpec(key, allowEls, ringEl, handAt, text = null, opts = {}) {
@@ -255,6 +289,8 @@ export class TutorialSpotlight {
       mode: 'guide', key, allowRects, allowEls: els,
       allowCanvas: Boolean(opts.allowCanvas),
       counter: opts.counter || null,
+      keys: opts.keys || [],
+      allowMovement: Boolean(opts.allowMovement),
       rects: ring ? [ring] : [],
       hand: handAt ? { at: handAt } : null,
       text
