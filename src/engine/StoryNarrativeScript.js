@@ -388,12 +388,12 @@ export const HERO_SIDE_QUEST_DIALOGUES = {
  */
 export const MASTER_LESSON_PITCHES = {
   // Bambu — empolgado, prático, gírias leves de oficina
-  bambu_01_chair: 'Vamos começar pelo básico da marcenaria: uma cadeira firme pra você descansar depois de andar pela ilha. Bora montar?',
+  bambu_01_chair: 'Você chegou sem teto, então vamos resolver isso: montei uma tenda pronta pra você! Depois da missão, vai até o norte da praça e insere ela na área amarela. Bora?',
   bambu_02_table: 'Agora sim! Toda oficina precisa de uma boa mesa de trabalho. Vamos riscar essa planta no código?',
   bambu_03_straw_bed: 'Dormir no chão não dá, né? Vamos montar uma cama simples de palha pra dar aquele descanso caprichado.',
   bambu_04_canopy_bed: 'Que tal subir o nível? Tenho o projeto de uma cama com dossel que é puro conforto. Topa o desafio?',
-  bambu_05_tent: 'Pra quem gosta de acampar pela ilha, uma tenda firme salva demais! Bora prender essas estacas no código?',
-  bambu_06_cottage: 'Chegou a hora do projeto grande: levantar uma casa inteirinha do zero! Mão na massa?',
+  bambu_05_tent: 'Sua tenda já aguentou bem, mas dá pra reforçar as estacas e ganhar mais espaço dentro. Bora prender tudo no código?',
+  bambu_06_cottage: 'Chegou a hora do projeto grande: expandir sua tenda para uma casa inteirinha no mesmo lugar! Mão na massa?',
 
   // Brutus — durão de poucas palavras, coração mole
   brutus_01_training_dummy: 'Treino sem alvo não presta. Vamos forjar um boneco de ferro que aguente pancada.',

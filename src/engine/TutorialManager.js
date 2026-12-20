@@ -695,8 +695,8 @@ export class TutorialManager {
 
     if (card) card.style.display = 'flex';
     if (text) text.innerText = this.isMobileTouchTutorialMode()
-      ? 'O Bambu te deu uma Tenda pronta! Toque na mochila para abrir.'
-      : 'O Bambu te deu uma Tenda pronta! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
+      ? 'Bambu: Agora vai até o norte da praça e insere sua Tenda na área amarela! Toque na mochila para abrir.'
+      : 'Bambu: Agora vai até o norte da praça e insere sua Tenda na área amarela! Pressione [B] para abrir sua Bolsa.';
     if (counter) counter.innerText = 'Passo 4 de 4';
     this.game?.syncToastPosition?.();
   }
@@ -705,8 +705,8 @@ export class TutorialManager {
     if (this.currentStep === 4) {
       const text = document.getElementById('tutorial-text');
       if (text) text.innerText = this.isMobileTouchTutorialMode()
-        ? 'Toque na Tenda dentro da mochila!'
-        : 'Selecione a Tenda no bolso e clique em "Colocar no Chão" para montar na área amarela!';
+        ? 'Toque na Tenda dentro da mochila e ande até o norte da praça!'
+        : 'Selecione a Tenda no bolso e clique em "Colocar no Chão" para montar na área amarela ao norte da praça!';
     }
   }
 

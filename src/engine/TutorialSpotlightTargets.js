@@ -139,7 +139,7 @@ function backpackSpec(spot) {
     }
     const allowEls = pc ? [canvas] : [canvas, document.getElementById('mobile-joystick-zone')];
     const spec = spot._guideSpec('place-ground', allowEls, null, handAt,
-      `Ande até a área amarela e ${verb(spot).toLowerCase()} nela para montar sua Tenda!`,
+      `Ande até a área amarela ao norte da praça e ${verb(spot).toLowerCase()} nela para montar sua Tenda!`,
       { allowCanvas: true, allowMovement: true, counter });
     if (spec && ring) spec.rects = [ring];
     return spec;
@@ -155,7 +155,7 @@ function backpackSpec(spot) {
     const pillBtn = document.querySelector('#ac-mobile-action-pill.visible .ac-mobile-action-pill-btn');
     if (isShown(pillBtn)) {
       return spot._lockSpec('place-pill', [pillBtn],
-        'Ande até a área amarela e toque em Colocar no mapa para posicionar a Tenda!', counter,
+        'Ande até a área amarela ao norte da praça e toque em Colocar no mapa para posicionar a Tenda!', counter,
         { allowEls: [document.getElementById('mobile-joystick-zone')], allowMovement: true });
     }
   }
@@ -193,7 +193,7 @@ function backpackSpec(spot) {
     if (slot) {
       spot._ensureVisible(slot, 'backpack-tent');
       return spot._lockSpec('backpack-tent', [slot],
-        'Toque na Tenda dentro da mochila! Você pode andar com a bolsa aberta.', counter, walkOpts);
+        'Toque na Tenda e ande até o norte da praça! Você pode andar com a bolsa aberta.', counter, walkOpts);
     }
     return spot._lockSpec('backpack-tab', [document.getElementById('btn-dock-cycle-tab')],
       'Toque para trocar de aba e achar a Tenda!', counter, walkOpts);
