@@ -13,6 +13,12 @@
 import { getDragonSkillIconSvg } from '../ui/DragonSkillIcons.js';
 import { getDragonAvatarSvg } from './DragonManager.js';
 
+// Ícones SVG do botão contextual flutuante (um por ação, sem emoji).
+const INTERACT_ICONS = {
+  npc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"></path><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>'
+};
+
 export class MobileTouchControls {
   constructor(app) {
     this.app = app;
@@ -28,6 +34,8 @@ export class MobileTouchControls {
     this.btnFlyDown = document.getElementById('btn-mobile-fly-down');
     this.btnInteract = document.getElementById('btn-mobile-interact');
     this.interactLabelEl = document.getElementById('mobile-interact-label');
+    this.interactIconEl = document.getElementById('mobile-interact-icon');
+    this._interactIconKind = '';
     this.btnMount = document.getElementById('btn-mobile-mount');
     this.mountLabelEl = document.getElementById('mobile-mount-label');
     this.skillButtons = Array.from(document.querySelectorAll('#mobile-skill-arc .mobile-skill-btn'));
@@ -70,6 +78,12 @@ export class MobileTouchControls {
     this._bindActionButtons();
     this._bindCanvasGestures();
     this._bindMobileHeaderQuickButtons();
+
+    // O botão contextual flutua sobre o alvo no mundo: sai do cluster fixo
+    // do canto inferior e passa a ser posicionado em coordenadas de tela.
+    if (this.layerEl && this.btnInteract && this.btnInteract.parentElement !== this.layerEl) {
+      this.layerEl.appendChild(this.btnInteract);
+    }
 
     if (this.layerEl) {
       this.layerEl.style.display = 'block';
@@ -369,9 +383,18 @@ export class MobileTouchControls {
       return;
     }
 
-    // 2. Se houver alvo interativo próximo (NPC / Baú / Objeto), dispara clique no mundo sobre ele
+    // 2. Mecanismo/baú/placa: mesmo fluxo da tecla E do desktop
+    if (this._nearbyTarget?.kind === 'mechanism') {
+      this.app.tryInteractWithWorldStructure?.();
+      return;
+    }
+
+    // 3. NPC: dispara clique no mundo sobre ele (posição viva, ele pode andar)
     if (this._nearbyTarget && this.app.camera && this.app.canvas) {
-      const screenPos = this.app.camera.worldToScreen(this._nearbyTarget.worldX, this._nearbyTarget.worldY);
+      const npc = this._nearbyTarget.npc;
+      const worldX = npc ? npc.x + 32 : this._nearbyTarget.worldX;
+      const worldY = npc ? npc.y + 32 : this._nearbyTarget.worldY;
+      const screenPos = this.app.camera.worldToScreen(worldX, worldY);
       const rect = this.app.canvas.getBoundingClientRect();
       const clientX = rect.left + screenPos.x;
       const clientY = rect.top + screenPos.y;
@@ -717,30 +740,34 @@ export class MobileTouchControls {
     const px = player.x + 32;
     const py = player.y + 44;
 
-    // 1. Itens caídos no chão (precisa estar encostado — escolhe o estritamente mais próximo)
-    const groundDrops = tileMap.groundItems || tileMap.groundDrops || [];
+    // 1. Itens caídos no chão (precisa estar encostado — escolhe o mais próximo).
+    // groundItems é um Map id -> item; aceitar também array por segurança.
+    const groundRaw = tileMap.groundItems || tileMap.groundDrops || [];
+    const groundDrops = groundRaw instanceof Map ? groundRaw.values() : groundRaw;
     let bestDrop = null;
     let bestDropDist = 72;
-    for (let i = 0; i < groundDrops.length; i++) {
-      const item = groundDrops[i];
+    for (const item of groundDrops) {
       if (!item) continue;
       const ix = (item.x ?? (item.tx * (tileMap.tileSize || 64) + 32));
       const iy = (item.y ?? (item.ty * (tileMap.tileSize || 64) + 32));
       const d = Math.hypot(ix - px, iy - py);
       if (d <= bestDropDist) {
         bestDropDist = d;
-        bestDrop = { kind: 'pickup', label: 'Coletar', worldX: ix, worldY: iy };
+        bestDrop = {
+          kind: 'pickup', label: 'Coletar', item,
+          worldX: ix, worldY: iy, anchorX: ix, anchorY: iy - 26
+        };
       }
     }
     if (bestDrop) return bestDrop;
 
-    // 2. NPCs vivos encostados (estritamente mais próximo)
+    // 2. NPCs vivos encostados (o mais próximo; âncora onde ficava o [E])
     const npcEntities = this.app.npcManager?.entities;
     if (npcEntities) {
       let bestNpc = null;
       let bestDist = 74;
       for (const npc of npcEntities.values()) {
-        if (!npc) continue;
+        if (!npc || npc.state === 'talking' || npc.inBattle) continue;
         const d = Math.hypot((npc.x + 32) - px, (npc.y + 32) - py);
         if (d < bestDist) {
           bestDist = d;
@@ -748,11 +775,72 @@ export class MobileTouchControls {
         }
       }
       if (bestNpc) {
-        return { kind: 'npc', label: 'Falar', worldX: bestNpc.x + 32, worldY: bestNpc.y + 32 };
+        return {
+          kind: 'npc', label: 'Falar', npc: bestNpc,
+          worldX: bestNpc.x + 32, worldY: bestNpc.y + 32,
+          anchorX: bestNpc.x + 32, anchorY: bestNpc.y - 86
+        };
+      }
+    }
+
+    // 3. Mecanismo/baú/placa encostado: o render do prompt [E] do desktop
+    // já calcula o alvo mais próximo a cada frame; no mobile ele só não desenha.
+    const mech = this.app._lastMechanismPromptBest;
+    if (mech && !this.app.luaPuzzleManager?.isActive?.()) {
+      const d = Math.hypot(mech.cx - px, (mech.topY + 38) - py);
+      if (d <= 130) {
+        return {
+          kind: 'mechanism', label: 'Interagir',
+          worldX: mech.cx, worldY: mech.topY + 38,
+          anchorX: mech.cx, anchorY: mech.topY - 16
+        };
       }
     }
 
     return null;
+  }
+
+  // Âncora viva do alvo (NPC anda; item/mecanismo são fixos no mundo)
+  _interactAnchorWorld(target) {
+    if (!target) return null;
+    if (target.kind === 'npc' && target.npc) {
+      return { x: target.npc.x + 32, y: target.npc.y - 86 };
+    }
+    if (target.kind === 'pickup' && target.item) {
+      return { x: target.item.x ?? target.anchorX, y: (target.item.y ?? target.anchorY + 26) - 26 };
+    }
+    return { x: target.anchorX, y: target.anchorY };
+  }
+
+  // Posiciona o botão flutuante sobre o alvo; chamado a cada frame para
+  // acompanhar câmera e NPC sem o atraso do throttle de 120ms do syncUI.
+  _positionInteractButton() {
+    const btn = this.btnInteract;
+    const target = this._nearbyTarget;
+    if (!btn || !target || btn.style.display === 'none') return;
+    const camera = this.app?.camera;
+    const canvas = this.app?.canvas;
+    if (!camera || !canvas) return;
+
+    const anchor = this._interactAnchorWorld(target);
+    if (!anchor) return;
+    const screen = camera.worldToScreen(anchor.x, anchor.y);
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(34, Math.min(window.innerWidth - 34, rect.left + screen.x));
+    const y = Math.max(70, Math.min(window.innerHeight - 8, rect.top + screen.y));
+    btn.style.left = `${Math.round(x)}px`;
+    btn.style.top = `${Math.round(y)}px`;
+  }
+
+  _syncInteractButtonContent(target) {
+    if (!target) return;
+    if (this.interactLabelEl) this.interactLabelEl.textContent = target.label;
+    if (this.btnInteract) this.btnInteract.setAttribute('aria-label', target.label);
+    const iconKind = target.kind === 'npc' ? 'npc' : 'hand';
+    if (this.interactIconEl && this._interactIconKind !== iconKind) {
+      this._interactIconKind = iconKind;
+      this.interactIconEl.innerHTML = INTERACT_ICONS[iconKind];
+    }
   }
 
   /**
@@ -761,6 +849,7 @@ export class MobileTouchControls {
    */
   syncUI(now = performance.now()) {
     if (!this.enabled) return;
+    this._positionInteractButton();
     if (now - this._lastSyncTime < 120) return;
     this._lastSyncTime = now;
 
@@ -803,14 +892,23 @@ export class MobileTouchControls {
       this.flightControlsEl.style.display = (canFly && !inCombat) ? 'flex' : 'none';
     }
 
-    // Botão contextual de Interagir / Coletar
+    // Botão contextual flutuante sobre o alvo (Falar / Coletar / Interagir).
+    // Durante o tutorial mobile só o "Falar" do mentor aparece (passos 2-3);
+    // nos demais passos o spotlight manda e o botão não distrai nem desvia.
     this._nearbyTarget = inCombat ? null : this._findNearbyInteractiveTarget();
+    const tutorial = this.app?.tutorialManager;
+    if (this._nearbyTarget && tutorial?.isMobileTouchTutorialMode?.() && tutorial.isTutorialActive()) {
+      const step = tutorial.currentStep;
+      const isMentorTalk = (step === 2 || step === 3) &&
+        this._nearbyTarget.kind === 'npc' &&
+        this._nearbyTarget.npc?.id === tutorial.targetNpcId;
+      if (!isMentorTalk) this._nearbyTarget = null;
+    }
     if (this.btnInteract) {
       if (this._nearbyTarget) {
+        this._syncInteractButtonContent(this._nearbyTarget);
         this.btnInteract.style.display = 'flex';
-        if (this.interactLabelEl) {
-          this.interactLabelEl.textContent = this._nearbyTarget.label;
-        }
+        this._positionInteractButton();
       } else {
         this.btnInteract.style.display = 'none';
       }

@@ -937,26 +937,51 @@ body.is-mobile-device .mobile-primary-btn.is-mounted {
   box-shadow: 0 4px 0 0 #7c2d12;
 }
 
-/* Botão Contextual Interagir / Coletar */
+/* Botão contextual flutuante: fica sobre o alvo (NPC/item/mecanismo),
+   no lugar onde o desktop mostra as teclas E/F. A posição (left/top)
+   é atualizada a cada frame pelo MobileTouchControls. */
 body.is-mobile-device .mobile-interact-btn {
-  right: 76px;
-  bottom: 6px;
-  width: 54px;
-  height: 54px;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 56px;
+  height: 56px;
   background: #f59e0b;
   color: #fdfbf7;
   border-color: #b45309;
-  box-shadow: 0 4px 0 0 #92400e;
+  box-shadow: 0 4px 0 0 #92400e, 0 0 0 0 rgba(245, 158, 11, 0.55);
   gap: 1px;
+  transform: translate(-50%, calc(-100% - 6px));
+  animation: mobileInteractPulse 1.6s ease-in-out infinite;
+  z-index: 5;
+}
+
+body.is-mobile-device .mobile-interact-btn.pressed {
+  transform: translate(-50%, calc(-100% - 3px)) scale(0.95);
+  box-shadow: 0 1px 0 0 #92400e;
+  animation: none;
+}
+
+@keyframes mobileInteractPulse {
+  0%, 100% { box-shadow: 0 4px 0 0 #92400e, 0 0 0 0 rgba(245, 158, 11, 0.55); }
+  50% { box-shadow: 0 4px 0 0 #92400e, 0 0 0 9px rgba(245, 158, 11, 0); }
+}
+
+body.is-mobile-device .mobile-interact-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
 
 body.is-mobile-device .mobile-interact-btn svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
-body.is-mobile-device .mobile-interact-btn span {
-  font-size: 0.56rem;
+body.is-mobile-device .mobile-interact-btn > span:last-child {
+  font-size: 0.58rem;
   line-height: 1;
 }
 
@@ -2491,4 +2516,81 @@ body.is-mobile-device #farm-lua-automation-panel {
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
   z-index: 3200 !important;
+}
+
+/* ==========================================================================
+   Tutorial agressivo mobile: spotlight travado (escuro + recorte + anel + mão)
+   ========================================================================== */
+body.is-mobile-device.tut-spotlight-active .tutorial-hud-container {
+  z-index: 3200 !important;
+}
+
+body.is-mobile-device .tutorial-spotlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body.is-mobile-device .tut-spotlight-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body.is-mobile-device .tut-spotlight-svg path {
+  fill: rgba(12, 10, 24, 0.7);
+}
+
+body.is-mobile-device .tutorial-spotlight.is-guide .tut-spotlight-svg {
+  display: none;
+}
+
+body.is-mobile-device .tut-spotlight-ring {
+  position: absolute;
+  border: 3px solid #19c8b9;
+  border-radius: 20px;
+  box-shadow: 0 0 0 0 rgba(25, 200, 185, 0.55), inset 0 0 18px rgba(25, 200, 185, 0.25);
+  animation: tutSpotlightPulse 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tutSpotlightPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(25, 200, 185, 0.55), inset 0 0 18px rgba(25, 200, 185, 0.25); }
+  50% { box-shadow: 0 0 0 10px rgba(25, 200, 185, 0), inset 0 0 26px rgba(25, 200, 185, 0.4); }
+}
+
+body.is-mobile-device .tutorial-spotlight.is-nudge .tut-spotlight-ring {
+  animation: tutSpotlightNudge 0.45s ease-in-out;
+  border-color: #f59e0b;
+}
+
+@keyframes tutSpotlightNudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+
+body.is-mobile-device .tut-spotlight-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(60, 35, 10, 0.45));
+  will-change: transform, opacity;
+}
+
+body.is-mobile-device .tut-spotlight-hand svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+body.is-mobile-device.tut-spotlight-active .tutorial-card {
+  z-index: 2;
 }

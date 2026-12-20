@@ -8,6 +8,7 @@ import { ring } from './KrekaRing.js';
  */
 
 import { soundFX } from './SoundFX.js';
+import { TutorialSpotlight } from './TutorialSpotlight.js';
 
 export class TutorialManager {
   constructor(game) {
@@ -39,6 +40,8 @@ export class TutorialManager {
     }
 
     this.createTutorialDOM();
+    // Spotlight travado do tutorial mobile (desktop não usa)
+    this.spotlight = new TutorialSpotlight(game, this);
     this.setupListeners();
     this.setupCodingStudioTourEvents();
   }
@@ -446,6 +449,7 @@ export class TutorialManager {
   }
 
   hideTutorial() {
+    this.spotlight?.hide();
     if (this.tutorialOverlay) {
       this.tutorialOverlay.style.display = 'none';
     }
@@ -675,7 +679,9 @@ export class TutorialManager {
     const counter = document.getElementById('tutorial-step-counter');
 
     if (card) card.style.display = 'flex';
-    if (text) text.innerText = 'Você fabricou a Cadeira! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
+    if (text) text.innerText = this.isMobileTouchTutorialMode()
+      ? 'Você fabricou a Cadeira! Toque na mochila para abrir.'
+      : 'Você fabricou a Cadeira! Pressione [B] para abrir sua Bolsa e ver seu novo item!';
     if (counter) counter.innerText = 'Passo 4 de 4';
     this.game?.syncToastPosition?.();
   }
@@ -683,7 +689,9 @@ export class TutorialManager {
   onBackpackOpened() {
     if (this.currentStep === 4) {
       const text = document.getElementById('tutorial-text');
-      if (text) text.innerText = 'Selecione o item no bolso e clique em "Colocar no Chão" para decorar a Ilha!';
+      if (text) text.innerText = this.isMobileTouchTutorialMode()
+        ? 'Toque na Cadeira dentro da mochila!'
+        : 'Selecione o item no bolso e clique em "Colocar no Chão" para decorar a Ilha!';
     }
   }
 
@@ -1218,6 +1226,7 @@ export class TutorialManager {
   }
 
   update(camera, player) {
+    this.spotlight?.sync();
     if (!player) return;
     if (this.currentStep === 1 || this.currentStep === 2) {
       this.updateSafeOverlayPositions();

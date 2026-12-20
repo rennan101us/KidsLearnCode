@@ -826,6 +826,10 @@ export class NPCManager {
       // Quest indicator (! dourado flutuante para mestres com desafios pendentes)
       const hasQuest = hasAvailableQuestForNpc(npc.id, blocklySystem);
 
+      // No mobile não há tecla: o botão flutuante "Falar" substitui o [E]
+      const isMobileDevice = typeof document !== 'undefined' &&
+        document.body.classList.contains('is-mobile-device');
+
       // Distância do jogador para exibir prompt de interação [E]
       let isPlayerNearby = false;
       if (player) {
@@ -836,7 +840,7 @@ export class NPCManager {
       if (hasQuest) {
         const bounce = Math.sin(npc.animTimer * 4) * 3;
         // Se o [E] estiver ativo, o "!" fica deslocado à esquerda (-14px)
-        const questX = isPlayerNearby ? (npc.x + 32 - 14) : (npc.x + 32);
+        const questX = (!isMobileDevice && isPlayerNearby) ? (npc.x + 32 - 14) : (npc.x + 32);
         const questY = badgeY - 14 + bounce;
 
         ctx.fillStyle = '#f59e0b';
@@ -864,7 +868,7 @@ export class NPCManager {
         (pressFx && (nowMs - pressFx.startedAt) < (pressFx.duration + 450))
       );
 
-      if (isPressAnimating || (isPlayerNearby && !isSuppressingPrompt)) {
+      if (!isMobileDevice && (isPressAnimating || (isPlayerNearby && !isSuppressingPrompt))) {
         let pressProgress = 0;
         let alpha = 1;
         let scale = 1;

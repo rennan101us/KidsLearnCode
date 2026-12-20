@@ -33,6 +33,7 @@ import {
   HERO_SIDE_QUEST_DIALOGUES,
 } from '../src/engine/StoryNarrativeScript.js';
 import { getMobileDialogueCameraFraming, SPEAKER_BODY } from '../src/engine/DialogueAndChatSystem.js';
+import { pointInRects, roundedRectPath, spotlightPath } from '../src/engine/TutorialSpotlight.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -768,4 +769,20 @@ test('Mobile dialogue framing centers the speaker above the bottom balloon', () 
   assert.ok(tall.zoom < 1.48);
   assert.ok(screenY(tall, 800, SPEAKER_BODY.top) >= 72);
   assert.ok(screenY(tall, 800, SPEAKER_BODY.bottom) <= 232 - 16);
+});
+
+test('Tutorial spotlight: recortes e área permitida do toque', () => {
+  const piece = { x: 40, y: 80, w: 180, h: 52, r: 16 };
+  const slot = { x: 420, y: 120, w: 220, h: 52, r: 16 };
+  // Toque na peça e no encaixe passa; toque no escuro não passa
+  assert.equal(pointInRects(100, 100, [piece, slot], 6), true);
+  assert.equal(pointInRects(500, 140, [piece, slot], 6), true);
+  assert.equal(pointInRects(320, 300, [piece, slot], 6), false);
+  // Path cobre a tela e abre os dois recortes arredondados
+  const d = spotlightPath(844, 390, [piece, slot]);
+  assert.ok(d.startsWith('M0,0 H844 V390 H0 Z '));
+  assert.ok(d.includes(roundedRectPath(40, 80, 180, 52, 16)));
+  assert.ok(d.includes(roundedRectPath(420, 120, 220, 52, 16)));
+  // Raio maior que a metade do alvo é limitado
+  assert.ok(roundedRectPath(0, 0, 40, 20, 99).includes('A10,10'));
 });

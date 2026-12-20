@@ -9143,6 +9143,7 @@ class RPGApplication {
 
     // Prompt flutuante Animal Island UI quando o jogador voa sobre a Arena de Kreka
     if (!this.krekaActive && !this.indoorSceneManager?.isInIndoorScene?.() && ringDistance(px, py, ts) <= 1.05) {
+      this._lastMechanismPromptBest = null;
       const sm = this.storyManager;
       const isMobile = Boolean(this.mobileEnv?.isMobile);
       const label = !sm?.astraAwakened
@@ -9243,6 +9244,10 @@ class RPGApplication {
     }
 
     this._lastMechanismPromptBest = best;
+
+    // No mobile a tecla [E] não é desenhada: o botão flutuante "Interagir"
+    // do MobileTouchControls usa este mesmo alvo calculado acima.
+    if (this.mobileEnv?.isMobile) return;
 
     const nowMs = performance.now();
     const pressFx = this._mechanismKeyPressFx;
@@ -14649,6 +14654,7 @@ class RPGApplication {
         const slotEl = document.createElement('div');
         slotEl.className = `ac-dock-slot ${item ? 'filled' : 'empty'} ${selectedItem?.id === item?.id && item ? 'selected' : ''}`;
         slotEl.dataset.slot = slotIndex;
+        if (item?.id) slotEl.dataset.itemId = item.id;
 
         if (item) {
           const iconHtml = this.getInventoryItemVisual(item);

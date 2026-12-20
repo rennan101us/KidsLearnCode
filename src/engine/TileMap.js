@@ -1136,8 +1136,11 @@ export class TileMap {
       }
 
       // 3. Proximity Interactive Pill Indicator (Animal Island UI Standard)
+      // No mobile a pílula [F] não aparece: o botão flutuante "Coletar" fica sobre o item.
+      const isMobileDevice = typeof document !== 'undefined' &&
+        document.body.classList.contains('is-mobile-device');
       const distToPlayer = Math.hypot(item.x - px, item.y - py);
-      if (distToPlayer <= 64) {
+      if (!isMobileDevice && distToPlayer <= 64) {
         const pillY = drawY - 26;
         const text = `Pegar ${item.name}`;
 
