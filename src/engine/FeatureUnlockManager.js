@@ -2,7 +2,7 @@
  * FeatureUnlockManager.js - Takuna (Ilha Lua)
  * Controla o desbloqueio progressivo das funcionalidades e elementos da HUD durante o Ato 1:
  * Novo jogador começa apenas com movimento (WASD) e interação (E), destravando gradualmente
- * Mochila, Bancada DIY/Moedas, Loja do Cromos, Formação de Dragões e Convidar Amigos.
+ * Mochila, Impressora 3D/Moedas, Loja do Cromos, Formação de Dragões e Convidar Amigos.
  */
 
 export const FEATURE_MILESTONES = [
@@ -14,9 +14,9 @@ export const FEATURE_MILESTONES = [
   },
   {
     id: 'crafting',
-    name: 'Bancada DIY & Moedas',
+    name: 'Impressora 3D & Moedas',
     lessonId: 'bambu_02_table',
-    toast: 'Nova Funcionalidade: Bancada DIY e Moedas da Ilha desbloqueadas! Pressione [C].'
+    toast: 'Nova Funcionalidade: Impressora 3D e Moedas da Ilha desbloqueadas! Insira a impressora fora da moradia e interaja com ela para criar.'
   },
   {
     id: 'shop',

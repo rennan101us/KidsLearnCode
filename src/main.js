@@ -1,5 +1,10 @@
 import { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, buildFixedStructure } from './engine/FixedWorldStructures.js';
-import { HOUSING_TENT_ROOT, migrateHousingStage, housingStageForLessons, housingSceneForStage, syncHousingStructure, drawHousingPlot } from './engine/PlayerHousing.js';
+import { HOUSING_TENT_ROOT, HOUSING_PLOT, migrateHousingStage, housingStageForLessons, housingSceneForStage, syncHousingStructure, drawHousingPlot } from './engine/PlayerHousing.js';
+import {
+  PRINTER_ASSET_ID, PRINTER_NAME, OWN_DWELLING_SCENES,
+  purposeForLesson, purposeForSideQuest, isPurposeZoneValid, purposeZoneCenter,
+  footprintInsideRooms, isAllowedIndoors, needsPrinterMigration, findInvalidIndoorObjects
+} from './engine/MissionPurpose.js';
 import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
 import { drawRing, ringDistance } from './engine/KrekaRing.js';
@@ -58,7 +63,7 @@ import { TallGrassSystem } from './engine/TallGrassSystem.js';
 import { CloudShadowsOverlay } from './engine/CloudShadowsOverlay.js';
 import { VFXSettingsController } from './engine/VFXSettingsController.js';
 import { BiomeWeatherController } from './engine/BiomeWeatherController.js';
-import { IndoorSceneManager } from './engine/IndoorSceneManager.js';
+import { IndoorSceneManager, INDOOR_TEMPLATES } from './engine/IndoorSceneManager.js';
 import { FeatureUnlockManager } from './engine/FeatureUnlockManager.js';
 import { ChestOpeningFX } from './engine/ChestOpeningFX.js';
 import { LiveLuaWorldExecutor } from './engine/LiveLuaWorldExecutor.js';
@@ -2446,8 +2451,7 @@ class RPGApplication {
             return;
           }
           if (drag.active && (drag.hoverTx !== drag.rootX || drag.hoverTy !== drag.rootY)) {
-            const isValidFloor = !this.indoorSceneManager?.isTileInsideWalkableDiorama ||
-              this.indoorSceneManager.isTileInsideWalkableDiorama(drag.hoverTx, drag.hoverTy);
+            const isValidFloor = this.isHouseDragPlacementValid(drag);
             if (isValidFloor && !this.isTileUnderConstruction(drag.layerName, drag.rootX, drag.rootY)) {
               this.player.stopResting?.();
               this.tileMap.deleteTile(drag.rootX, drag.rootY, drag.layerName, this.assetLoader);
@@ -2461,8 +2465,9 @@ class RPGApplication {
               }
               this.tileMap.invalidateSpatialCaches?.();
               soundFX.playPop(1.2);
-              this.triggerAutoSave?.();
               this.showToast('Móvel reposicionado!', 2000);
+              this.checkPurposeByPlacement(drag.cell.tileId, drag.hoverTx, drag.hoverTy);
+              this.triggerAutoSave?.();
             } else {
               soundFX.playErrorBuzz?.();
               this.showToast('Posicione o móvel dentro do piso da casa!', 2200);
@@ -4017,6 +4022,8 @@ class RPGApplication {
         this.updateMinimapVisibility?.();
         // Moradia tenda->casa: migra save antigo e sincroniza a estrutura do lote
         this.syncPlayerHousing?.();
+        // Propósitos/impressora: migração sem retroagir progresso
+        this.runPurposeMigration?.();
         // Migração automática: se havia ovo/item legado da Astra ou se Astra já despertou, garante Astra na aba Dragões
         if (
           this.dragonManager &&
@@ -4634,6 +4641,331 @@ class RPGApplication {
     return null;
   }
 
+  /**
+   * Arrastar móvel dentro da moradia: a pegada INTEIRA precisa caber no
+   * piso (nunca parede/preto/saída), sem cair sobre outro móvel nem no
+   * tile do jogador. Era o furo que deixava móvel atravessar a parede.
+   */
+  isHouseDragPlacementValid(drag) {
+    if (!drag || !this.indoorSceneManager?.isIndoor) return false;
+    const meta = drag.meta || {};
+    const rotated = drag.cell?.rotation === 90 || drag.cell?.rotation === 270;
+    const w = (rotated ? meta.gridH : meta.gridW) || 1;
+    const h = (rotated ? meta.gridW : meta.gridH) || 1;
+    const { rooms, doorways } = this.indoorSceneManager.getActiveDioramaRooms();
+    const sceneMeta = this.indoorSceneManager.activeSceneMeta || {};
+    const exit = Number.isInteger(sceneMeta.exitTx)
+      ? { tx: sceneMeta.exitTx, ty: sceneMeta.exitTy, width: sceneMeta.exitWidth || 1 }
+      : null;
+    if (!footprintInsideRooms(rooms, doorways, exit, drag.hoverTx, drag.hoverTy, w, h)) return false;
+    const playerTx = Math.floor((this.player.x + 16) / 64);
+    const playerTy = Math.floor((this.player.y + 32) / 64);
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        const x = drag.hoverTx + dx;
+        const y = drag.hoverTy + dy;
+        if (x === playerTx && y === playerTy) return false;
+        for (const layerName of ['solid', 'decor']) {
+          const cell = this.tileMap.getTile(layerName, x, y);
+          if (!cell?.tileId) continue;
+          const ownCell = layerName === drag.layerName &&
+            (cell.rootX ?? x) === drag.rootX && (cell.rootY ?? y) === drag.rootY;
+          if (!ownCell) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // ==========================================================================
+  // Propósito obrigatório das missões: colocar/inserir/usar onde o mestre pediu
+  // ==========================================================================
+
+  purposeContext(npcId = null) {
+    const npc = npcId
+      ? Array.from(this.npcManager?.entities?.values() || []).find(e => e.id === npcId)
+      : null;
+    const scanRoots = (tileId) => {
+      const found = [];
+      for (const layerName of ['solid', 'decor']) {
+        for (const cell of this.tileMap?.layers?.[layerName]?.values() || []) {
+          if (cell?.tileId === tileId && cell.isRoot !== false &&
+              Number.isInteger(cell.rootX) && Number.isInteger(cell.rootY)) {
+            found.push({ tx: cell.rootX, ty: cell.rootY });
+          }
+        }
+      }
+      return found;
+    };
+    return {
+      isIndoor: Boolean(this.indoorSceneManager?.isIndoor),
+      sceneId: this.indoorSceneManager?.activeSceneId || null,
+      npcTile: npc ? { tx: Math.floor(npc.anchorX / 64), ty: Math.floor(npc.anchorY / 64) } : null,
+      incubatorTiles: scanRoots('prop_dragon_incubator'),
+      altarTile: scanRoots('struct_lunar_altar')[0] || null
+    };
+  }
+
+  pendingPurposeEntries() {
+    return (this.storyManager?.pendingPurposes || []).map(entry => {
+      const lesson = entry.kind === 'lesson'
+        ? this.blocklySystem.lessons.find(l => l.id === entry.id)
+        : null;
+      return {
+        ...entry,
+        lesson,
+        purpose: entry.kind === 'lesson' ? purposeForLesson(entry.id) : purposeForSideQuest(entry.id),
+        assetId: entry.assetId || lesson?.unlockedAssetId || null
+      };
+    }).filter(e => e.purpose);
+  }
+
+  startPendingPurpose(kind, id, assetId, masterName = '') {
+    const purpose = kind === 'lesson' ? purposeForLesson(id) : purposeForSideQuest(id);
+    if (!purpose) return false;
+    this.storyManager?.addPendingPurpose(kind, id, assetId);
+    const ask = masterName ? `${masterName}: ${purpose.objective}!` : `${purpose.objective}!`;
+    this.showToast(ask, 6000);
+    this.tutorialManager?.updateQuestTrackerHUD?.();
+    this.triggerAutoSave?.();
+    return true;
+  }
+
+  isNearPlacedPrinter() {
+    if (this.indoorSceneManager?.isIndoor) return false;
+    const ptx = Math.floor((this.player.x + 32) / 64);
+    const pty = Math.floor((this.player.y + 32) / 64);
+    for (const cell of this.tileMap?.layers?.solid?.values() || []) {
+      if (cell?.tileId === PRINTER_ASSET_ID && cell.isRoot !== false &&
+          Math.hypot((cell.rootX ?? ptx) - ptx, (cell.rootY ?? pty) - pty) <= 3) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  checkPurposeByPlacement(assetId, tx, ty) {
+    for (const entry of this.pendingPurposeEntries()) {
+      if (String(entry.assetId || '').toLowerCase() !== String(assetId || '').toLowerCase()) continue;
+      const ctx = this.purposeContext(entry.lesson?.npcId || null);
+      if (isPurposeZoneValid(entry.purpose, tx, ty, ctx)) {
+        this.fulfillPurpose(entry);
+        return true;
+      }
+      this.showToast(`Quase! ${entry.purpose.objective}.`, 4200);
+      return false;
+    }
+    return false;
+  }
+
+  checkPurposeByAction(action) {
+    const entry = this.pendingPurposeEntries().find(e => e.purpose.action === action);
+    if (!entry) return false;
+    this.fulfillPurpose(entry);
+    return true;
+  }
+
+  fulfillPurpose(entry) {
+    this.storyManager?.removePendingPurpose(entry.kind, entry.id);
+    soundFX.playFanfare?.();
+    this.player?.spawnCraftPoof?.();
+    if (entry.kind === 'sidequest') {
+      this.showToast('Propósito cumprido! Missão do herói concluída de verdade.', 4800);
+      this.tutorialManager?.updateQuestTrackerHUD?.();
+      this.triggerAutoSave?.();
+      return;
+    }
+    const lesson = this.blocklySystem.finalizeLesson(entry.id);
+    if (!lesson) return;
+    this.craftingSystem?.unlockRecipe(lesson.unlockedAssetId);
+    (lesson.extraUnlockedAssetIds || []).forEach(id => this.craftingSystem?.unlockRecipe(id));
+    this.onLessonFullyCompleted(lesson.id);
+    this.grantReward({
+      xp: lesson.rewardXP,
+      gold: lesson.rewardGold,
+      alreadyCreditedCurrency: true,
+      alreadyAddedItems: []
+    });
+    this.showToast(`Missão concluída: ${lesson.title}! Próxima lição liberada.`, 5200);
+    this.tutorialManager?.updateQuestTrackerHUD?.();
+    this.triggerAutoSave?.();
+  }
+
+  /**
+   * Migração da entrega de propósitos (idempotente, sem retroagir):
+   * impressora na bolsa de quem já fez o Bambu 2 e objeto salvo em
+   * parede/preto/porta de interior volta para a bolsa com aviso.
+   */
+  runPurposeMigration() {
+    let changed = false;
+    const printerPlaced = Array.from(this.tileMap?.layers?.solid?.values() || [])
+      .some(cell => cell?.tileId === PRINTER_ASSET_ID);
+    if (needsPrinterMigration({
+      completedLessons: this.blocklySystem.completedLessons,
+      pendingIds: (this.storyManager?.pendingPurposes || []).map(e => e.id),
+      inventoryIds: (this.inventorySystem.getItems() || []).map(i => i.id),
+      printerPlaced
+    })) {
+      const addRes = this.inventorySystem.addItem(PRINTER_ASSET_ID, 1, { name: PRINTER_NAME });
+      if (addRes.success) {
+        this.storyManager.addPendingPurpose('lesson', 'bambu_02_table', PRINTER_ASSET_ID);
+        this.showToast('Novidade: sua Impressora 3D chegou na bolsa! Insira ela fora da moradia, onde quiser, e interaja para criar.', 6500);
+        changed = true;
+      }
+    }
+
+    const gridOf = (tileId) => {
+      const meta = this.assetLoader?.getTileMetadata?.(tileId);
+      return { w: meta?.gridW || 1, h: meta?.gridH || 1 };
+    };
+    let returned = 0;
+    for (const [sceneId, json] of this.indoorSceneManager?.savedIndoorMaps?.entries() || []) {
+      const tpl = INDOOR_TEMPLATES[sceneId];
+      if (!tpl?.isDiorama || !json?.layers) continue;
+      const layout = sceneId === 'house'
+        ? this.indoorSceneManager.getHouseRoomsLayout()
+        : { rooms: [{ x0: tpl.originX || 0, y0: tpl.originY || 0, w: tpl.width, h: tpl.height }], doorways: [] };
+      const exit = Number.isInteger(tpl.exitTx)
+        ? { tx: tpl.exitTx, ty: tpl.exitTy, width: tpl.exitWidth || 1 }
+        : null;
+      for (const bad of findInvalidIndoorObjects(json.layers, layout.rooms, layout.doorways, exit, gridOf)) {
+        // Só objetos do jogador voltam; mobília original da cena fica.
+        if (bad.cell.extraProps?.placedByPlayer !== true) continue;
+        const { w, h } = gridOf(bad.tileId);
+        const rotated = bad.cell.rotation === 90 || bad.cell.rotation === 270;
+        for (let dy = 0; dy < (rotated ? w : h); dy++) {
+          for (let dx = 0; dx < (rotated ? h : w); dx++) {
+            delete json.layers[bad.layerName][`${bad.tx + dx},${bad.ty + dy}`];
+          }
+        }
+        const item = bad.cell.extraProps?.inventoryItem || { id: bad.tileId, name: bad.tileId };
+        this.inventorySystem.addItem(item.id || bad.tileId, 1, { name: item.name || bad.tileId });
+        returned++;
+        changed = true;
+      }
+    }
+    if (returned > 0) {
+      this.showToast(`${returned} objeto(s) estavam em parede ou área inválida e voltaram para sua bolsa.`, 6000);
+    }
+    if (changed) this.triggerAutoSave?.();
+    return changed;
+  }
+
+  /** Efeitos que já existiam ao concluir uma lição (dragão, moradia, Ato 1). */
+  onLessonFullyCompleted(completedLessonId) {
+    if (completedLessonId === 'casco_01_incubator' && this.dragonManager) {
+      const alreadyHasForest = (this.dragonManager.getParty?.() || []).some(d => d.id === 'dragon_land_forest');
+      if (!alreadyHasForest && typeof this.dragonManager.adoptHatchedDragon === 'function') {
+        const adoptedSylva = this.dragonManager.adoptHatchedDragon('dragon_land_forest');
+        if (adoptedSylva) {
+          this.dragonManager.mode = 'follow';
+          this.dragonManager.x = this.player.x + 48;
+          this.dragonManager.y = this.player.y;
+          this.dragonManager.spawnSummonParticles?.(this.dragonManager.x, this.dragonManager.y, adoptedSylva);
+          soundFX.playFanfare?.();
+          this.updateDragonQuickHUD?.();
+          this.updateDragonSkillBar?.();
+          this.showToast('Seu 1º Dragão despertou: Sylva, a Guardiã da Floresta! Pressione [F] para montar ou [1]-[4] para usar habilidades!', 6000);
+          setTimeout(() => {
+            this.triggerStoryBeatOnce?.('beat_sylva_awakened', () => {
+              if (this.storyManager && !this.storyManager.mapReceived) {
+                this.storyManager.mapReceived = true;
+                this.triggerAutoSave?.();
+                if (typeof this.tutorialManager?.playMapRevealAnimation === 'function') {
+                  this.tutorialManager.playMapRevealAnimation(() => {
+                    this.updateMinimapVisibility?.();
+                  });
+                } else {
+                  this.updateMinimapVisibility?.();
+                }
+                this.showToast('Você recebeu o Mapa da Ilha do Mestre Casco! Clique no minimapa ou pressione [M] para expandir.', 5200);
+              }
+            });
+          }, 950);
+        }
+      }
+    }
+    if (completedLessonId === 'bambu_05_tent' || completedLessonId === 'bambu_06_cottage') {
+      this.storyManager.housingStage = housingStageForLessons(this.blocklySystem.completedLessons);
+      this.syncPlayerHousing({ announce: true });
+    }
+    this.featureUnlockManager?.onLessonCompleted(completedLessonId, {
+      storyManager: this.storyManager,
+      blocklySystem: this.blocklySystem,
+      dragonManager: this.dragonManager
+    });
+    this.featureUnlockManager?.applyToHUD(this.mode);
+    if (
+      completedLessonId !== 'casco_01_incubator' &&
+      this.storyManager?.isAct1Ready?.(this.blocklySystem, this.dragonManager)?.ready &&
+      !this.storyManager.hasSeenStoryBeat('beat_act1_ready')
+    ) {
+      setTimeout(() => {
+        this.triggerStoryBeatOnce?.('beat_act1_ready');
+      }, 950);
+    }
+    const liveRes = this.liveLuaExecutor?.executeForLesson(completedLessonId, {
+      tileMap: this.tileMap,
+      overworldJSON: this.indoorSceneManager?.isIndoor ? this.indoorSceneManager.savedOverworldJSON : null,
+      player: this.player,
+      soundFX,
+      onStep: () => this.player.spawnCraftPoof?.(),
+      onComplete: (ev) => {
+        if (ev?.lessonId === 'takuna_final_harmony' && this.storyManager) {
+          if (!this.storyManager.astraAwakened && !this.storyManager.astraTrialPending) {
+            setTimeout(() => {
+              this.astraAwakening?.startAwakeningSequence?.();
+            }, 450);
+          }
+        }
+        this.triggerAutoSave();
+      }
+    });
+    if (liveRes?.triggered && liveRes.description) {
+      this.showToast(liveRes.description, 4500);
+    }
+  }
+
+  /** Zona do propósito destacada no chão, no estilo da área amarela. */
+  drawPurposeZone(ctx) {
+    const pending = this.pendingPurposeEntries()[0];
+    if (!pending) return;
+    const ts = this.tileMap?.tileSize || 64;
+    const purposeCtx = this.purposeContext(pending.lesson?.npcId || null);
+    let rects = [];
+    if (purposeCtx.isIndoor && (pending.purpose.zone === 'moradia' || pending.purpose.zone === 'iglu')) {
+      const { rooms } = this.indoorSceneManager.getActiveDioramaRooms();
+      rects = rooms.map(r => ({ tx: r.x0, ty: r.y0, w: r.w, h: r.h }));
+    } else if (!purposeCtx.isIndoor) {
+      const rect = purposeZoneCenter(pending.purpose, purposeCtx);
+      if (rect) rects = [rect];
+    }
+    if (!rects.length) return;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 320);
+    ctx.save();
+    for (const rect of rects) {
+      const x = rect.tx * ts;
+      const y = rect.ty * ts;
+      const w = rect.w * ts;
+      const h = rect.h * ts;
+      ctx.fillStyle = `rgba(250, 204, 21, ${0.16 + pulse * 0.12})`;
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -(performance.now() / 40) % 24;
+      if (typeof ctx.roundRect === 'function') {
+        ctx.beginPath();
+        ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 18);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+        ctx.strokeRect(x + 4, y + 4, w - 8, h - 8);
+      }
+    }
+    ctx.restore();
+  }
+
   isPlacementTileValid(tx, ty) {
     if (!Number.isInteger(tx) || !Number.isInteger(ty)) return false;
     // Tenda de moradia (antes de colocada) só entra na área amarela
@@ -4651,7 +4983,7 @@ class RPGApplication {
     const size = this.tileMap.tileSize;
     // Permite inserir novas tiles SOMENTE na Ilha Lua (ou dentro da casa do jogador)
     if (this.biomeWeatherController) {
-      const isIndoorHouse = Boolean(this.indoorSceneManager?.isInIndoorScene() && this.indoorSceneManager.activeSceneId === 'house');
+      const isIndoorHouse = Boolean(this.indoorSceneManager?.isInIndoorScene());
       const held = this.playModeInteraction.heldObject;
       const tile = held?.tileMeta || this.playModeInteraction.placingItem?.tileMeta;
       const buildCheck = this.biomeWeatherController.canBuildAt(tx * size + 32, ty * size + 32, tile?.id, this.tileMap, isIndoorHouse);
@@ -4717,20 +5049,8 @@ class RPGApplication {
 
   isItemAllowedIndoors(itemOrTile) {
     if (!itemOrTile) return false;
-    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '').toLowerCase();
-    const cat = String(itemOrTile.category || '').toLowerCase();
-    const name = String(itemOrTile.name || '').toLowerCase();
-    // Bloqueia apenas grandes construções externas / árvores / terrenos de oceano dentro da casa
-    if (/(house|cottage|shop|ferry|boat|lighthouse|pier|bridge|cave|altar|water_well|fountain|floral_arch|tree|pine|palm|oak|water-wind-waker|magma)/i.test(id)) {
-      return false;
-    }
-    if (cat === 'egg' || id.includes('egg') || id.includes('incubator')) return true;
-    if (cat === 'furniture' || cat === 'decor' || cat === 'decoration' || cat === 'indoor') return true;
-    // Permite camas, escrivaninhas, cadeiras, mesas, sofás, cristais, tapetes, estantes, abajures, baús e plantas
-    if (/(bed|cama|desk|escrivaninha|chair|cadeira|stool|bench|sofa|table|mesa|rug|carpet|tapete|shelf|bookshelf|estante|wardrobe|armario|lamp|abajur|fireplace|lareira|plant|pot|vaso|planter|stove|fogao|chest|bau|crystal|cristal|gem|orb|mirror|espelho|barrel|dummy|stump)/i.test(id + ' ' + name)) {
-      return true;
-    }
-    return false;
+    const id = String(itemOrTile.assetId || itemOrTile.tileId || itemOrTile.id || '');
+    return isAllowedIndoors(id, itemOrTile.name || '', itemOrTile.category || '');
   }
 
   isPlacementCellValid(tx, ty, tile) {
@@ -4745,7 +5065,17 @@ class RPGApplication {
     // 1. Regras estritas dentro da Casa/Tenda: apenas móveis de casa e dentro dos cômodos (nunca nas paredes ou na saída!)
     if (this.indoorSceneManager?.isIndoor) {
       if (isBoatTile) return false; // Barcos só podem ser posicionados no mar
-      if (!this.indoorSceneManager.activeSceneMeta?.allowBuilding) return false;
+      if (tileIdLower === PRINTER_ASSET_ID) return false; // Impressora 3D é de fora da moradia
+      if (!this.indoorSceneManager.activeSceneMeta?.allowBuilding) {
+        // Tenda/iglu de NPC: só o objeto daquela missão, na cena marcada.
+        const sceneId = this.indoorSceneManager.activeSceneId;
+        const missionObject = (this.storyManager?.pendingPurposes || []).some(entry => {
+          const purpose = entry.kind === 'lesson' ? purposeForLesson(entry.id) : purposeForSideQuest(entry.id);
+          return purpose?.zone === 'iglu' && purpose.scene === sceneId &&
+            String(entry.assetId || '').toLowerCase() === tileIdLower;
+        });
+        if (!missionObject) return false;
+      }
       if (!this.isItemAllowedIndoors(tile)) return false;
       if (this.indoorSceneManager.activeSceneMeta?.isDiorama) {
         if (!this.indoorSceneManager.isTileInsideWalkableDiorama(tx, ty)) return false;
@@ -4770,7 +5100,7 @@ class RPGApplication {
     if (isBoatTile) {
       if (!isWaterTarget) return false; // Barcos SÓ podem ser posicionados na água/mar
     }
-    const canCoverWater = tile?.id.startsWith('struct_bridge_') || tile?.isWater || isBoatTile;
+    const canCoverWater = tile?.id.startsWith('struct_bridge_') || tile?.id === 'struct_wooden_pier' || tile?.isWater || isBoatTile;
     if (!canCoverWater && isWaterTarget) {
       return false;
     }
@@ -5164,6 +5494,7 @@ class RPGApplication {
 
       this.unlockObject(originTx, originTy);
       this.player.spawnCraftPoof();
+      this.checkPurposeByPlacement(tileMeta?.id || cellData.tileId, targetTx, targetTy);
       soundFX.playPop(1.1);
       const stackTotal = this.tileMap.getStackCount(targetLayer, targetTx, targetTy);
       if (stackTotal > 1) {
@@ -5179,7 +5510,7 @@ class RPGApplication {
       const { inventoryItem, tileId, tileMeta } = this.playModeInteraction.placingItem;
       const layer = this.inventoryPlacementLayer(tileMeta);
       if (this.biomeWeatherController) {
-        const isIndoorHouse = this.indoorSceneManager?.isInIndoorScene() && this.indoorSceneManager.activeSceneId === 'house';
+        const isIndoorHouse = this.indoorSceneManager?.isInIndoorScene();
         const buildCheck = this.biomeWeatherController.canBuildAt(targetTx * 64 + 32, targetTy * 64 + 32, tileId, this.tileMap, isIndoorHouse);
         if (!buildCheck.allowed) {
           soundFX.playErrorBuzz();
@@ -5260,6 +5591,7 @@ class RPGApplication {
         this.showToast(`${inventoryItem.name} colocado no chão da ilha!`);
       }
       this.tutorialManager?.onItemPlacedOnGround();
+      this.checkPurposeByPlacement(tileId, targetTx, targetTy);
       this.triggerAutoSave();
       if (this.supabaseClient) {
         this.supabaseClient.broadcastMapUpdate(this.tileMap.toJSON());
@@ -8103,6 +8435,11 @@ class RPGApplication {
         try { drawHousingPlot(this.ctx, this.tileMap?.tileSize || 64, performance.now()); } catch (_) {}
       }
 
+      // Zona destacada do propósito pendente da missão
+      if (this.mode === 'play') {
+        try { this.drawPurposeZone(this.ctx); } catch (_) {}
+      }
+
       // Render Play Mode Interactive Object Placement & Move Silhouette (Animal Island UI)
       if (this.mode === 'play' && this.playModeInteraction.activeMode) {
         try {
@@ -8119,8 +8456,7 @@ class RPGApplication {
         const ts = this.tileMap.tileSize || 64;
         const gw = drag.meta?.gridW || 1;
         const gh = drag.meta?.gridH || 1;
-        const isValidFloor = !this.indoorSceneManager?.isTileInsideWalkableDiorama ||
-          this.indoorSceneManager.isTileInsideWalkableDiorama(drag.hoverTx, drag.hoverTy);
+        const isValidFloor = this.isHouseDragPlacementValid(drag);
         this.ctx.save();
         this.ctx.fillStyle = isValidFloor ? 'rgba(25, 200, 185, 0.28)' : 'rgba(234, 88, 12, 0.28)';
         this.ctx.strokeStyle = isValidFloor ? '#19c8b9' : '#ea580c';
@@ -8722,6 +9058,7 @@ class RPGApplication {
         );
         if (altarAnyLayer) {
           soundFX.playPop(1.1);
+          if (this.checkPurposeByAction('altar')) return true;
           this.openLunarAltarModal();
           return true;
         }
@@ -8740,6 +9077,20 @@ class RPGApplication {
         if (tid === 'struct_lunar_altar') {
           soundFX.playPop(1.1);
           this.openLunarAltarModal();
+          return true;
+        }
+
+        // 3a. Impressora 3D colocada: único lugar de criar itens/tiles
+        if (tid === PRINTER_ASSET_ID) {
+          soundFX.playPop(1.1);
+          this.openCraftingModal?.();
+          return true;
+        }
+
+        // 3a2. Moradia do jogador: reforço/expansão do Bambu se cumprem aqui
+        if ((tid === 'prop_tent_adventurer' || tid === 'prop_house_cottage') &&
+            cell.extraProps?.playerHousing &&
+            this.checkPurposeByAction('moradia')) {
           return true;
         }
 
@@ -9302,7 +9653,8 @@ class RPGApplication {
 
         let isInteractive = false;
         let w = 1, h = 1;
-        if (tid === 'struct_lunar_altar') { isInteractive = true; w = 3; h = 3; }
+        if (tid === PRINTER_ASSET_ID) { isInteractive = true; w = 2; h = 2; }
+        else if (tid === 'struct_lunar_altar') { isInteractive = true; w = 3; h = 3; }
         else if (tid === 'struct_thunder_pillar' && (root.beamDir || root.beamDirs)) { isInteractive = true; w = 1; h = 2; }
         else if (tid === 'struct_storm_power_source') { isInteractive = true; }
         else if (tid === 'struct_volcanic_push_boulder' || tid === 'struct_volcanic_reset_totem') { isInteractive = true; }
@@ -9447,6 +9799,34 @@ class RPGApplication {
     const collected = sm?.collectedCrystals?.size || 0;
     const inserted = sm?.insertedCrystals?.size || 0;
 
+    // Propósito pendente manda no objetivo: a próxima missão só libera depois.
+    const pending = this.pendingPurposeEntries()[0];
+    if (pending) {
+      const ctx = this.purposeContext(pending.lesson?.npcId || null);
+      let rect = purposeZoneCenter(pending.purpose, ctx);
+      if (!rect && pending.purpose.action === 'moradia') {
+        rect = { tx: HOUSING_PLOT.tx, ty: HOUSING_PLOT.ty, w: HOUSING_PLOT.w, h: HOUSING_PLOT.h };
+      }
+      if (!rect && pending.purpose.action === 'altar' && ctx.altarTile) {
+        rect = { tx: ctx.altarTile.tx - 1, ty: ctx.altarTile.ty - 1, w: 3, h: 3 };
+      }
+      const indoorZone = pending.purpose.zone === 'moradia' || pending.purpose.zone === 'iglu';
+      return {
+        badge: 'Missão — Propósito do objeto',
+        title: pending.purpose.objective,
+        description: `${pending.purpose.objective}. A missão só conclui e a próxima só libera depois disso.`,
+        hint: 'Siga a seta guia e a zona destacada no chão.',
+        progress: inserted,
+        targetType: 'purpose',
+        targetId: pending.assetId,
+        targetName: pending.purpose.objective,
+        targetIsland: 'ilha_lua',
+        targetTx: rect ? rect.tx + rect.w / 2 : null,
+        targetTy: rect ? rect.ty + rect.h / 2 : null,
+        targetIndoor: indoorZone && ctx.isIndoor
+      };
+    }
+
     if (sm?.astraTrialPending && !sm?.astraAwakened) {
       return {
         badge: 'Ato 5 — Teste de Astra',
@@ -9483,7 +9863,7 @@ class RPGApplication {
         badge: 'Campanha Concluída',
         title: 'Guardião da Lua Plena',
         description: 'Você despertou Astra e restaurou a harmonia das 4 ilhas! Continue explorando, decorando sua casa, evoluindo seus dragões e completando side quests dos heróis.',
-        hint: 'Visite o Empório do Cromos ou a Bancada DIY para criar novos móveis e praças na Ilha Lua.',
+        hint: 'Visite o Empório do Cromos ou interaja com sua Impressora 3D para criar novos móveis e praças na Ilha Lua.',
         progress: 4
       };
     }
@@ -9526,7 +9906,7 @@ class RPGApplication {
         return {
           badge: 'Ato 1 — Ilha Lua',
           title: 'Falar com Bambu, o Engenheiro',
-          description: 'Complete as 2 primeiras lições com Bambu na praça da Ilha Lua para desbloquear sua Mochila, Bancada DIY e Moedas da Ilha.',
+          description: 'Complete as 2 primeiras lições com Bambu na praça da Ilha Lua para desbloquear sua Mochila, Impressora 3D e Moedas da Ilha.',
           hint: 'Siga a seta guia até Bambu, o Engenheiro, na Ilha Lua.',
           progress: inserted,
           targetType: 'npc',
@@ -11049,6 +11429,10 @@ class RPGApplication {
       soundFX.playFanfare?.();
       this.player?.spawnCraftPoof?.();
       this.updateGlobalWalletPills?.();
+      const quest = sideQuestResult.quest;
+      if (quest?.rewardItem && purposeForSideQuest(quest.id)) {
+        this.startPendingPurpose('sidequest', quest.id, quest.rewardItem.id, quest.heroName);
+      }
       this.triggerAutoSave();
     }
     return sideQuestResult;
@@ -11127,6 +11511,11 @@ class RPGApplication {
         dragonManager: this.dragonManager,
         sideQuestResult,
         onOpenLesson: (lessonId) => {
+          const pending = this.pendingPurposeEntries().find(e => e.kind === 'lesson' && e.id === lessonId);
+          if (pending) {
+            this.showToast(`${pending.lesson?.mentor || 'Mestre'}: ${pending.purpose.objective}! A próxima lição libera depois disso.`, 6000);
+            return;
+          }
           this.openCodingChallengeModal(lessonId);
         },
         onOpenCrafting: () => {
@@ -11757,6 +12146,7 @@ class RPGApplication {
   interactWithDragon(dragon) {
     // Apenas o dragão companheiro do próprio jogador pode ser interagido (clicando nele)
     if (!dragon || !dragon.isCompanion) return;
+    this.checkPurposeByAction('apito');
 
     const existing = document.getElementById('dragon-quick-action-menu');
     if (existing) existing.remove();
@@ -11913,6 +12303,7 @@ class RPGApplication {
           const ficon = btn.getAttribute('data-food-icon');
           overlay.remove();
           const res = this.dragonManager?.feedActiveDragon?.(fid, this.inventorySystem);
+          if (res?.success && fid === 'item_energy_berry') this.checkPurposeByAction('alimentar_dragao');
           if (res?.success) {
             this.dragonManager?.spawnFoodChompAnimation?.(fid, ficon);
             this.showToast(res.message, 3000);
@@ -12153,7 +12544,7 @@ class RPGApplication {
           : (activeDiyFilter === 'ready' ? 'Faltam Materiais' : 'Nada nesta categoria');
         const emptyHint = sortedUnlocked.length === 0
           ? 'Converse com os moradores da ilha para aprender receitas novas!'
-          : (activeDiyFilter === 'ready' ? 'Colete madeira, pedra ou ferro pela ilha para fabricar!' : 'Escolha outra aba acima para ver suas receitas.');
+          : (activeDiyFilter === 'ready' ? 'Colete madeira, pedra ou ferro pela ilha para imprimir!' : 'Escolha outra aba acima para ver suas receitas.');
         recipeList.innerHTML = `
           <div style="grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 36px 16px; gap: 10px; color: var(--animal-text-body, #725d42);">
             <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--animal-bg-content, #f7f3df); border: 2px solid var(--animal-border, #c4b89e); display: flex; align-items: center; justify-content: center;">
@@ -12188,7 +12579,7 @@ class RPGApplication {
         }).join('');
 
         const readyBadgeHtml = canCraft
-          ? `<span class="ac-diy-ready-badge"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Pronto para Criar!</span></span>`
+          ? `<span class="ac-diy-ready-badge"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Materiais prontos!</span></span>`
           : '';
 
         item.innerHTML = `
@@ -12201,69 +12592,38 @@ class RPGApplication {
           <div class="ac-diy-recipe-actions">
             <button type="button" class="ac-btn-diy-blocks" data-id="${rec.id}">
               <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              <span>Montar Blocos</span>
-            </button>
-            <button type="button" class="ac-btn-diy-quick" data-id="${rec.id}" ${canCraft ? '' : 'disabled'}>
-              <svg class="ui-icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
-              <span>Criar Rápido</span>
+              <span>Programar e Imprimir</span>
             </button>
           </div>
         `;
 
-        // "Montar com Blocos" -> Opens Scratch studio configured for this recipe
+        // Programar na impressora: materiais inseridos primeiro; o
+        // programa correto imprime 1 unidade e só então consome.
         item.querySelector('.ac-btn-diy-blocks')?.addEventListener('click', () => {
+          if (!hasAllMaterials(rec)) {
+            soundFX.playErrorBuzz();
+            const missing = (rec.materials || [])
+              .filter(({ item: id, count }) => this.craftingSystem.getMaterialCount(id) < count)
+              .map(({ item: id, count }) => `${CRAFTING_MATERIAL_NAMES[id] || id} ${this.craftingSystem.getMaterialCount(id)}/${count}`)
+              .join(', ');
+            this.showToast(`Faltam materiais para imprimir ${rec.name}: ${missing}. Nada foi consumido.`, 5200);
+            return;
+          }
           soundFX.playPop(1.08);
           craftingModal.style.display = 'none';
-          let actionCall = `fabricar_movel("${rec.assetId}", material)`;
-          if (rec.id === 'training_dummy_straw' || rec.id === 'item_portable_warmer' || rec.id === 'struct_magma_brazier') {
-            actionCall = `forjar_equipamento("${rec.assetId}", "ferro_puro")`;
-          } else if (rec.id.startsWith('nature_') || rec.assetId.startsWith('nature_')) {
-            actionCall = `plantar_arbusto("${rec.assetId}")`;
-          } else if (rec.id.startsWith('tile_') || rec.assetId.startsWith('tile_')) {
-            actionCall = `assentar_piso("${rec.assetId}")`;
-          }
-          const starterCode = `-- Criando ${rec.name}\nlocal material = "carvalho"\n${actionCall}`;
+          const starterCode = `-- Imprimindo ${rec.name}\nlocal material = "carvalho"\nfabricar_movel("${rec.assetId}", material)`;
           this.openCodingChallengeModal(null, {
-            title: `Bancada DIY: ${rec.name}`,
+            title: `Impressora 3D: ${rec.name}`,
             mentor: 'Bambu, o Engenheiro',
-            mentorRole: 'Oficina da Ilha',
-            description: `Vamos criar ${rec.name}! Toque ou arraste a peça brilhando.`,
-            reward: 'Item Pronto',
+            mentorRole: 'Impressora 3D da Ilha',
+            description: `Programe a impressora para imprimir ${rec.name}! Toque ou arraste a peça brilhando.`,
+            reward: 'Item Impresso',
             unlock: rec.name,
             unlockId: rec.assetId,
             recipeId: rec.id,
+            expectedOutput: [`movel_fabricado:${rec.assetId}:carvalho`],
             starterLua: starterCode
           });
-        });
-
-        // "Criar Rápido" (crédito único sem duplicação)
-        item.querySelector('.ac-btn-diy-quick')?.addEventListener('click', () => {
-          const res = this.craftingSystem.craftItem(rec.id, this.player);
-          if (!res.success) {
-            soundFX.playErrorBuzz();
-            this.showToast(res.reason || 'Materiais insuficientes!');
-            return;
-          }
-
-          const addRes = this.inventorySystem.addItem(rec.assetId, 1, { name: rec.name });
-          if (!addRes.success) {
-            this.craftingSystem.refundMaterials(rec);
-            soundFX.playErrorBuzz();
-            this.showToast(addRes.reason || 'Sua mochila está cheia! Materiais devolvidos.');
-            return;
-          }
-          craftingModal.style.display = 'none';
-          this.player.spawnCraftPoof();
-          this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-          this.showToast(`${rec.name} fabricado e guardado na sua Bolsa!`);
-
-          this.grantReward({
-            xp: 40,
-            gold: 0,
-            alreadyCreditedCurrency: false,
-            alreadyAddedItems: [addRes]
-          });
-          this.triggerAutoSave();
         });
 
         recipeList.appendChild(item);
@@ -12282,25 +12642,16 @@ class RPGApplication {
       if (!craftingModal || !recipeList) return;
       if (!this.featureUnlockManager?.isUnlocked?.('crafting')) return;
       if (this.isAnyModalOpen()) return;
+      if (this.indoorSceneManager?.isIndoor || !this.isNearPlacedPrinter()) {
+        this.showToast('Interaja com sua Impressora 3D colocada na ilha para criar. Ela fica fora da moradia!', 4800);
+        return;
+      }
       this.updateGlobalWalletPills();
       activeDiyFilter = 'all';
       craftingModal.style.display = 'flex';
       renderDiyRecipes();
     };
-
-    // Shortcut 'C' in Play Mode to open Crafting
-    window.addEventListener('keydown', (e) => {
-      if (e.target && e.target.tagName === 'INPUT') return;
-      if (this.mode === 'play' && (e.key === 'c' || e.key === 'C')) {
-        if (!this.featureUnlockManager?.isUnlocked?.('crafting')) return;
-        const isVisible = craftingModal.style.display !== 'none';
-        if (isVisible) {
-          craftingModal.style.display = 'none';
-        } else {
-          this.openCraftingModal();
-        }
-      }
-    });
+    // Sem atalho C e sem modal solto: criar é só na impressora colocada.
   }
 
   setupDragonPartyUI() {
@@ -12612,6 +12963,7 @@ class RPGApplication {
             return;
           }
           const res = this.dragonManager.feedActiveDragon(foundFood, this.inventorySystem);
+          if (res?.success && foundFood === 'item_energy_berry') this.checkPurposeByAction('alimentar_dragao');
           if (res?.success) {
             this.showToast(res.message, 3000);
             this.updateInventoryUI?.();
@@ -13728,6 +14080,7 @@ class RPGApplication {
             slotEl.addEventListener('click', () => {
               if (isBattleMode && isHealingItem) {
                 const res = this.dragonManager?.feedActiveDragon?.(item.id, this.inventorySystem);
+                if (res?.success && item.id === 'item_energy_berry') this.checkPurposeByAction('alimentar_dragao');
                 if (res?.success) {
                   this.showToast(res.message, 2600);
                   this.updateBattleArenaHUD?.();
@@ -14821,6 +15174,7 @@ class RPGApplication {
                   actionLabel: 'Usar',
                   onAction: () => {
                     const res = this.dragonManager?.feedActiveDragon?.(item.id, this.inventorySystem);
+                if (res?.success && item.id === 'item_energy_berry') this.checkPurposeByAction('alimentar_dragao');
                     if (res?.success) {
                       this.showToast(res.message, 2400);
                       renderCompactBar();
@@ -15060,10 +15414,11 @@ class RPGApplication {
     const codeEditor = document.getElementById('lua-code-editor');
     const mentorAvatarEl = document.getElementById('lesson-mentor-avatar');
 
+    this._codingCustomOptions = customOptions || null;
     if (customOptions) {
       const targetName = customOptions.unlock || 'Novo Item';
       this._currentCodingTargetName = targetName;
-      if (mentorNameEl) mentorNameEl.innerText = customOptions.mentor || 'Bancada DIY';
+      if (mentorNameEl) mentorNameEl.innerText = customOptions.mentor || 'Impressora 3D';
       if (pedagogyPillEl) pedagogyPillEl.style.display = 'none';
       if (xpTextEl) xpTextEl.innerText = '+100 XP';
       if (goldTextEl) goldTextEl.innerText = '+50 Moedas';
@@ -15086,7 +15441,7 @@ class RPGApplication {
           customOptions.starterLua || '',
           {
             id: customOptions.recipeId || 'diy_recipe',
-            title: customOptions.title || 'Bancada DIY',
+            title: customOptions.title || 'Impressora 3D',
             starterLua: customOptions.starterLua || '',
             unlockedAssetId: customOptions.unlockId || 'prop_chair_wood',
             unlockedAssetName: targetName
@@ -15104,6 +15459,14 @@ class RPGApplication {
 
       if (!lesson) {
         lesson = this.blocklySystem.setLesson(0);
+      }
+
+      const pendingPurpose = lesson
+        ? this.pendingPurposeEntries().find(e => e.kind === 'lesson' && e.id === lesson.id)
+        : null;
+      if (pendingPurpose) {
+        this.showToast(`${lesson.mentor}: ${pendingPurpose.purpose.objective}! A próxima lição libera depois disso.`, 6000);
+        return;
       }
 
       if (lesson) {
@@ -15402,7 +15765,14 @@ class RPGApplication {
     btnRun?.addEventListener('click', () => {
       if (isRunningCodingCraft) return;
       const code = codeEditor.value;
-      const res = this.blocklySystem.runScript(code);
+      const custom = this._codingCustomOptions;
+      const currentLesson = this.blocklySystem.getCurrentLesson();
+      const deferCompletion = !custom && Boolean(purposeForLesson(currentLesson?.id)) &&
+        !this.blocklySystem.completedLessons.has(currentLesson.id);
+      const res = this.blocklySystem.runScript(code, {}, {
+        deferCompletion,
+        expectedOutput: custom?.expectedOutput || null
+      });
 
       if (!res.success) {
         this._codingFailStreak = (this._codingFailStreak || 0) + 1;
@@ -15432,121 +15802,67 @@ class RPGApplication {
 
       playCodingPreviewCelebration(() => {
         isRunningCodingCraft = false;
-        this.showToast(res.message, 4500);
-        this.tutorialManager?.onCodingChallengeCompleted();
-        const completedLessonId = this.blocklySystem.getCurrentLesson()?.id;
-        if (completedLessonId) {
-          // Desbloqueio do 1º Dragão (Sylva - dragon_land_forest) ao concluir o Ninho Incubador do Mestre Casco!
-          if (completedLessonId === 'casco_01_incubator' && this.dragonManager) {
-            const alreadyHasForest = (this.dragonManager.getParty?.() || []).some(d => d.id === 'dragon_land_forest');
-            if (!alreadyHasForest && typeof this.dragonManager.adoptHatchedDragon === 'function') {
-              const adoptedSylva = this.dragonManager.adoptHatchedDragon('dragon_land_forest');
-              if (adoptedSylva) {
-                this.dragonManager.mode = 'follow';
-                this.dragonManager.x = this.player.x + 48;
-                this.dragonManager.y = this.player.y;
-                this.dragonManager.spawnSummonParticles?.(this.dragonManager.x, this.dragonManager.y, adoptedSylva);
-                soundFX.playFanfare?.();
-                this.updateDragonQuickHUD?.();
-                this.updateDragonSkillBar?.();
-                this.showToast('Seu 1º Dragão despertou: Sylva, a Guardiã da Floresta! Pressione [F] para montar ou [1]-[4] para usar habilidades!', 6000);
-                setTimeout(() => {
-                  this.triggerStoryBeatOnce?.('beat_sylva_awakened', () => {
-                    if (this.storyManager && !this.storyManager.mapReceived) {
-                      this.storyManager.mapReceived = true;
-                      this.triggerAutoSave?.();
-                      if (typeof this.tutorialManager?.playMapRevealAnimation === 'function') {
-                        this.tutorialManager.playMapRevealAnimation(() => {
-                          this.updateMinimapVisibility?.();
-                        });
-                      } else {
-                        this.updateMinimapVisibility?.();
-                      }
-                      this.showToast('Você recebeu o Mapa da Ilha do Mestre Casco! Clique no minimapa ou pressione [M] para expandir.', 5200);
-                    }
-                  });
-                }, 950);
-              }
-            }
-          }
+        if (modal.style.display !== 'none') modal.style.display = 'none';
+        this.scratchEngine?.removeGhostOverlay();
+        this.player.spawnCraftPoof();
+        this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
 
-          if (completedLessonId === 'bambu_05_tent' || completedLessonId === 'bambu_06_cottage') {
-            this.storyManager.housingStage = housingStageForLessons(this.blocklySystem.completedLessons);
-            this.syncPlayerHousing({ announce: true });
+        // Impressora 3D: programa certo consome os materiais e imprime
+        // 1 unidade de uso único. Erro não chega aqui e não consome nada.
+        if (custom?.recipeId) {
+          const recipe = this.craftingSystem.getRecipes().find(r => r.id === custom.recipeId);
+          const printed = recipe ? this.craftingSystem.craftItem(recipe.id, this.player) : { success: false };
+          if (!printed.success) {
+            soundFX.playErrorBuzz?.();
+            this.showToast(printed.reason || 'Materiais insuficientes! Nada foi consumido.', 4200);
+            return;
           }
-          this.featureUnlockManager?.onLessonCompleted(completedLessonId, {
-            storyManager: this.storyManager,
-            blocklySystem: this.blocklySystem,
-            dragonManager: this.dragonManager
-          });
-          this.featureUnlockManager?.applyToHUD(this.mode);
-
-          // Se concluiu o preparo do Ato 1 (e não acabou de disparar Sylva no mesmo instante), celebra a liberação da Balsa!
-          if (
-            completedLessonId !== 'casco_01_incubator' &&
-            this.storyManager?.isAct1Ready?.(this.blocklySystem, this.dragonManager)?.ready &&
-            !this.storyManager.hasSeenStoryBeat('beat_act1_ready')
-          ) {
-            setTimeout(() => {
-              this.triggerStoryBeatOnce?.('beat_act1_ready');
-            }, 950);
+          const addRes = this.inventorySystem.addItem(recipe.assetId, 1, { name: recipe.name });
+          if (!addRes.success) {
+            this.craftingSystem.refundMaterials(recipe);
+            this.showToast(addRes.reason || 'Sua mochila está cheia! Materiais devolvidos.', 4200);
+            return;
           }
-
-          const liveRes = this.liveLuaExecutor?.executeForLesson(completedLessonId, {
-            tileMap: this.tileMap,
-            overworldJSON: this.indoorSceneManager?.isIndoor ? this.indoorSceneManager.savedOverworldJSON : null,
-            player: this.player,
-            soundFX,
-            onStep: () => this.player.spawnCraftPoof?.(),
-            onComplete: (ev) => {
-              if (ev?.lessonId === 'takuna_final_harmony' && this.storyManager) {
-                if (!this.storyManager.astraAwakened && !this.storyManager.astraTrialPending) {
-                  setTimeout(() => {
-                    this.astraAwakening?.startAwakeningSequence?.();
-                  }, 450);
-                }
-              }
-              this.triggerAutoSave();
-            }
-          });
-          if (liveRes?.triggered && liveRes.description) {
-            this.showToast(liveRes.description, 4500);
-          }
+          this.showToast(`${recipe.name} impresso e guardado na sua Bolsa! É de uso único: colocou, consumiu.`, 4800);
+          this.grantReward({ xp: 40, gold: 0, alreadyCreditedCurrency: false, alreadyAddedItems: [addRes] });
+          this.triggerAutoSave();
+          return;
         }
 
-        const currentLesson = this.blocklySystem.getCurrentLesson();
-        const xpAmount = res.rewardXP !== undefined ? res.rewardXP : (currentLesson?.rewardXP || 0);
-        const goldAmount = res.rewardGold !== undefined ? res.rewardGold : (currentLesson?.rewardGold || 0);
-
+        const lesson = currentLesson;
         const addedItems = [];
         if (res.unlockedAssetId && res.unlockedAssetId !== 'dragon_mythic_lua') {
-          this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
-          (res.extraUnlockedAssetIds || []).forEach(id => this.craftingSystem?.unlockRecipe(id));
           const addRes = this.inventorySystem.addItem(res.unlockedAssetId, 1, {
             name: res.unlockedAssetName || res.unlockedAssetId
           });
-          if (addRes.success) {
-            addedItems.push(addRes);
-          } else {
-            this.showToast(addRes.reason || 'Sua mochila está cheia! XP e moedas foram creditados.', 4200);
-          }
+          if (addRes.success) addedItems.push(addRes);
+          else this.showToast(addRes.reason || 'Sua mochila está cheia!', 4200);
         }
 
-        if (modal.style.display !== 'none') {
-          modal.style.display = 'none';
+        if (res.pendingPurpose && lesson) {
+          // Objeto ganho; missão só conclui após o propósito. Tutorial da
+          // tenda avança para o passo de inserir na área amarela.
+          if (lesson.id === 'bambu_01_chair') this.tutorialManager?.onCodingChallengeCompleted();
+          this.grantReward({ xp: 0, gold: 0, alreadyCreditedCurrency: true, alreadyAddedItems: addedItems });
+          this.startPendingPurpose('lesson', lesson.id, res.unlockedAssetId, lesson.mentor);
+          this.triggerAutoSave();
+          return;
         }
-        this.scratchEngine?.removeGhostOverlay();
 
-        this.player.spawnCraftPoof();
-        this.triggerAutoSave();
-        this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
-
+        this.tutorialManager?.onCodingChallengeCompleted();
+        if (lesson) {
+          this.craftingSystem?.unlockRecipe(res.unlockedAssetId);
+          (res.extraUnlockedAssetIds || []).forEach(id => this.craftingSystem?.unlockRecipe(id));
+          this.onLessonFullyCompleted(lesson.id);
+        }
+        this.showToast(res.message, 4500);
         this.grantReward({
-          xp: xpAmount,
-          gold: goldAmount,
+          xp: res.rewardXP || 0,
+          gold: res.rewardGold || 0,
           alreadyCreditedCurrency: true,
           alreadyAddedItems: addedItems
         });
+        this.triggerAutoSave();
       });
     });
 

@@ -160,6 +160,8 @@ export class StoryProgressionManager {
     this.siblingLetterReceived = false;
     this.siblingLetterRead = false;
     this.housingStage = null; // null = save antigo, migrar no load
+    // Propósitos pendentes: objeto ganho, missão aguardando colocar/inserir/usar.
+    this.pendingPurposes = []; // [{ kind: 'lesson'|'sidequest', id, assetId }]
   }
 
   hasSeenStoryBeat(beatId) {
@@ -492,6 +494,18 @@ export class StoryProgressionManager {
     };
   }
 
+  addPendingPurpose(kind, id, assetId) {
+    if (!id || this.pendingPurposes.some(e => e.kind === kind && e.id === id)) return false;
+    this.pendingPurposes.push({ kind, id, assetId: assetId || null });
+    return true;
+  }
+
+  removePendingPurpose(kind, id) {
+    const before = this.pendingPurposes.length;
+    this.pendingPurposes = this.pendingPurposes.filter(e => !(e.kind === kind && e.id === id));
+    return this.pendingPurposes.length !== before;
+  }
+
   exportState() {
     return {
       crystals: Array.from(this.collectedCrystals),
@@ -512,7 +526,8 @@ export class StoryProgressionManager {
       rescueCompleted: this.rescueCompleted,
       siblingLetterReceived: this.siblingLetterReceived,
       siblingLetterRead: this.siblingLetterRead,
-      housingStage: this.housingStage
+      housingStage: this.housingStage,
+      pendingPurposes: this.pendingPurposes.map(e => ({ ...e }))
     };
   }
 
@@ -548,6 +563,9 @@ export class StoryProgressionManager {
     this.mapReceived = typeof data.mapReceived === 'boolean' ? data.mapReceived : hasLegacyMap;
     this.housingStage = ['none', 'tent', 'tent_reinforced', 'house'].includes(data.housingStage)
       ? data.housingStage : null;
+    this.pendingPurposes = (Array.isArray(data.pendingPurposes) ? data.pendingPurposes : [])
+      .filter(e => e && (e.kind === 'lesson' || e.kind === 'sidequest') && typeof e.id === 'string')
+      .map(e => ({ kind: e.kind, id: e.id, assetId: e.assetId || null }));
   }
 }
 

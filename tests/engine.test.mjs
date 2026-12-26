@@ -552,7 +552,7 @@ test('StoryNarrativeScript: all campaign beats, reactive greetings, side quest s
 // ============================================================================
 // 10. Authentic Lua Curriculum, Strict Loop/If Validation & Distractors
 // ============================================================================
-test('BlocklyLuaSystem & ScratchBlockEngine: all 42 lessons use authentic Lua and strict loop/conditional validation', () => {
+test('BlocklyLuaSystem & ScratchBlockEngine: all 41 lessons use authentic Lua and strict loop/conditional validation', () => {
   const sys = new BlocklyLuaSystem();
   const scratch = new ScratchBlockEngine();
 
@@ -696,7 +696,7 @@ test('Grimoire Mastery Report & Balanced Combat Tiers', () => {
   pm.efficiencyStars.add('ice_1_1');
 
   const report = sys.getLuaMasteryReport(pm);
-  assert.equal(report.totalLessons, 42);
+  assert.equal(report.totalLessons, 41);
   assert.equal(report.completedLessons, 4);
   assert.equal(report.pillars.length, 6);
   assert.equal(report.puzzles.solvedCount, 1);
@@ -834,7 +834,8 @@ test('Moradia tenda->casa: migração, estrutura no lote e interiores menores', 
   const bambu1 = LUA_LESSONS.find(l => l.id === 'bambu_01_chair');
   const bambu2 = LUA_LESSONS.find(l => l.id === 'bambu_02_table');
   assert.equal(bambu1.unlockedAssetId, 'prop_tent_adventurer');
-  assert.deepEqual(bambu2.extraUnlockedAssetIds, ['prop_chair_wood']);
+  assert.equal(bambu2.unlockedAssetId, 'prop_3d_printer');
+  assert.deepEqual(bambu2.extraUnlockedAssetIds, ['prop_table_crafting', 'prop_chair_wood']);
 });
 
 test('NPC em evidência para falar: para, olha para o jogador e libera ao afastar', () => {

@@ -53,7 +53,7 @@ const SHOP_CLOTHING_ITEMS = ARCOS_CLOTHING_FIELDS.flatMap(key => {
 export const SHOP_CATALOG = {
   outfits: SHOP_CLOTHING_ITEMS,
   materials: [
-    { id: 'wood_log', name: 'Tora de Madeira', price: 12, count: 2, minLevel: 1, minMissions: 0, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/wood_log.svg', desc: 'Madeira firme para receitas da Bancada DIY.' },
+    { id: 'wood_log', name: 'Tora de Madeira', price: 12, count: 2, minLevel: 1, minMissions: 0, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/wood_log.svg', desc: 'Madeira firme para receitas da Impressora 3D.' },
     { id: 'soft_hay', name: 'Palha Macia', price: 10, count: 2, minLevel: 1, minMissions: 0, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/soft_hay.svg', desc: 'Palha seca para camas, ninhos e frutas.' },
     { id: 'iron_ore', name: 'Minério de Ferro', price: 18, count: 2, minLevel: 2, minMissions: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/iron_ore.svg', desc: 'Ferro bruto para peças da forja do Brutus.' },
     { id: 'leather', name: 'Couro Curtido', price: 22, count: 2, minLevel: 2, minMissions: 2, category: 'resource', inventoryTarget: 'items', icon: 'assets/ilha-lua/icones/leather.svg', desc: 'Couro resistente para tendas e selas.' },

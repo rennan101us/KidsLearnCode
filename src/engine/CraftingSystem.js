@@ -190,7 +190,7 @@ export class CraftingSystem {
         description: 'Pinheiro coberto de neve típico da Ilha Glacial.'
       },
 
-      // 3. Estruturas & Pontes (Barnabé & Kai)
+      // 3. Estruturas (Barnabé & Kai)
       {
         id: 'struct_fence_wood_segment',
         assetId: 'struct_fence_wood_segment',
@@ -206,22 +206,6 @@ export class CraftingSystem {
         category: 'structures',
         materials: [{ item: 'wood_log', count: 2 }],
         description: 'Portão articulado com trinco para cercados.'
-      },
-      {
-        id: 'struct_bridge_wood_horiz',
-        assetId: 'struct_bridge_wood_horiz',
-        name: 'Ponte de Madeira (Horizontal)',
-        category: 'structures',
-        materials: [{ item: 'wood_log', count: 6 }],
-        description: 'Permite transposição segura sobre rios de leste a oeste.'
-      },
-      {
-        id: 'struct_bridge_wood_vert',
-        assetId: 'struct_bridge_wood_vert',
-        name: 'Ponte de Madeira (Vertical)',
-        category: 'structures',
-        materials: [{ item: 'wood_log', count: 6 }],
-        description: 'Conecta margens norte-sul sobre canais e riachos.'
       },
       {
         id: 'struct_lantern_post',
@@ -273,6 +257,41 @@ export class CraftingSystem {
         materials: [{ item: 'leather', count: 2 }, { item: 'bronze_buckle', count: 2 }],
         description: 'Apito esculpido para invocar seu companheiro dragão.'
       }
+,
+      // 5. Impressora 3D: tiles, plantas e estruturas das lições dos mestres.
+      // Cada impressão gera 1 unidade de uso único (colocou, consumiu).
+      { id: 'seed_wheat_packet', assetId: 'seed_wheat_packet', name: 'Saco de Sementes de Trigo', category: 'nature',
+        materials: [{ item: 'soft_hay', count: 2 }], description: 'Sementes douradas para plantar no canteiro.' },
+      { id: 'nature_berry_bush', assetId: 'nature_berry_bush', name: 'Arbusto com Frutas Vermelhas', category: 'nature',
+        materials: [{ item: 'soft_hay', count: 3 }, { item: 'wood_log', count: 1 }], description: 'Arbusto frutífero para o jardim.' },
+      { id: 'nature_oak_tree', assetId: 'nature_oak_tree', name: 'Carvalho Antigo', category: 'nature',
+        materials: [{ item: 'wood_log', count: 4 }, { item: 'soft_hay', count: 2 }], description: 'Árvore de sombra generosa.' },
+      { id: 'nature_pine_tree', assetId: 'nature_pine_tree', name: 'Pinheiro Nórdico', category: 'nature',
+        materials: [{ item: 'wood_log', count: 3 }, { item: 'soft_hay', count: 1 }], description: 'Pinheiro alto das colinas.' },
+      { id: 'nature_rock_boulder', assetId: 'nature_rock_boulder', name: 'Formação de Rocha Mineral', category: 'nature',
+        materials: [{ item: 'iron_ore', count: 3 }], description: 'Rocha mineral moldada na forja.' },
+      { id: 'struct_wooden_pier', assetId: 'struct_wooden_pier', name: 'Cais de Madeira', category: 'structures',
+        materials: [{ item: 'wood_log', count: 6 }], description: 'Cais firme para o Baleio atracar.' },
+      { id: 'tile_animated_water_flow', assetId: 'tile_animated_water_flow', name: 'Ladrilho de Água Cristalina', category: 'ground',
+        materials: [{ item: 'iron_ore', count: 1 }], description: 'Água cristalina em movimento.' },
+      { id: 'tile_ground_dirt_track', assetId: 'tile_ground_dirt_track', name: 'Trilha de Terra Batida', category: 'ground',
+        materials: [{ item: 'soft_hay', count: 1 }], description: 'Trilha rústica de terra.' },
+      { id: 'tile_ground_cobblestone', assetId: 'tile_ground_cobblestone', name: 'Caminho de Paralelepípedo', category: 'ground',
+        materials: [{ item: 'iron_ore', count: 1 }], description: 'Caminho clássico de vila.' },
+      { id: 'tile_ground_wood_planks', assetId: 'tile_ground_wood_planks', name: 'Tabuado de Madeira Rústica', category: 'ground',
+        materials: [{ item: 'wood_log', count: 2 }], description: 'Piso de tábuas aconchegante.' },
+      { id: 'tile_ground_flower_grass', assetId: 'tile_ground_flower_grass', name: 'Grama Florida Silvestre', category: 'ground',
+        materials: [{ item: 'soft_hay', count: 2 }], description: 'Grama salpicada de flores.' },
+      { id: 'tile_ground_sand_beach', assetId: 'tile_ground_sand_beach', name: 'Areia Dourada de Praia', category: 'ground',
+        materials: [{ item: 'soft_hay', count: 1 }], description: 'Areia dourada de praia.' },
+      { id: 'tile_ground_stone_mosaic', assetId: 'tile_ground_stone_mosaic', name: 'Mosaico Real de Pedra', category: 'ground',
+        materials: [{ item: 'iron_ore', count: 2 }], description: 'Mosaico digno de galeria.' },
+      { id: 'prop_animated_campfire', assetId: 'prop_animated_campfire', name: 'Fogueira de Acampamento', category: 'decor',
+        materials: [{ item: 'wood_log', count: 3 }, { item: 'fire_stone', count: 1 }], description: 'Fogueira estável para acampar.' },
+      { id: 'tile_animated_lava_bubble', assetId: 'tile_animated_lava_bubble', name: 'Ladrilho de Lava Vulcânica', category: 'ground',
+        materials: [{ item: 'fire_stone', count: 1 }, { item: 'iron_ore', count: 1 }], description: 'Lava borbulhante controlada.' },
+      { id: 'feature_lua_terminal', assetId: 'feature_lua_terminal', name: 'Terminal & Grimório Lua', category: 'furniture',
+        materials: [{ item: 'wood_log', count: 3 }, { item: 'iron_ore', count: 2 }], description: 'Terminal de estudos do Grimório Lua.' }
     ];
 
   }

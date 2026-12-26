@@ -15,7 +15,23 @@
       52,
       50
     ],
-    "icone": "icones/blue_pearl.svg"
+    "icone": "icones/blue_pearl.svg",
+    "cenario": [
+      {
+        "variante": "blue_pearl",
+        "arquivo": "icones/blue_pearl.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          6,
+          7,
+          52,
+          50
+        ]
+      }
+    ]
   },
   "bronze_buckle": {
     "areaVisivelIconePx": [
@@ -42,7 +58,23 @@
       52,
       51
     ],
-    "icone": "icones/celestial_essence.svg"
+    "icone": "icones/celestial_essence.svg",
+    "cenario": [
+      {
+        "variante": "celestial_essence",
+        "arquivo": "icones/celestial_essence.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          6,
+          6,
+          52,
+          51
+        ]
+      }
+    ]
   },
   "chest": {
     "areaVisivelIconePx": [
@@ -114,7 +146,23 @@
       34,
       41
     ],
-    "icone": "icones/dragon_egg_earth.svg"
+    "icone": "icones/dragon_egg_earth.svg",
+    "cenario": [
+      {
+        "variante": "dragon_egg_earth",
+        "arquivo": "icones/dragon_egg_earth.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          15,
+          11,
+          34,
+          41
+        ]
+      }
+    ]
   },
   "dragon_egg_tide": {
     "areaVisivelIconePx": [
@@ -123,7 +171,23 @@
       32,
       39
     ],
-    "icone": "icones/dragon_egg_tide.svg"
+    "icone": "icones/dragon_egg_tide.svg",
+    "cenario": [
+      {
+        "variante": "dragon_egg_tide",
+        "arquivo": "icones/dragon_egg_tide.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          16,
+          12,
+          32,
+          39
+        ]
+      }
+    ]
   },
   "dragon_egg_wind": {
     "areaVisivelIconePx": [
@@ -132,7 +196,23 @@
       30,
       37
     ],
-    "icone": "icones/dragon_egg_wind.svg"
+    "icone": "icones/dragon_egg_wind.svg",
+    "cenario": [
+      {
+        "variante": "dragon_egg_wind",
+        "arquivo": "icones/dragon_egg_wind.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          17,
+          13,
+          30,
+          37
+        ]
+      }
+    ]
   },
   "dragon_fly_solar": {
     "ovo": "icones/egg_solar_01.svg"
@@ -261,7 +341,23 @@
       20,
       19
     ],
-    "icone": "icones/feature_lua_terminal.svg"
+    "icone": "icones/feature_lua_terminal.svg",
+    "cenario": [
+      {
+        "variante": "feature_lua_terminal",
+        "arquivo": "icones/feature_lua_terminal.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          2,
+          2,
+          20,
+          19
+        ]
+      }
+    ]
   },
   "fire_stone": {
     "areaVisivelIconePx": [
@@ -495,7 +591,23 @@
       34,
       51
     ],
-    "icone": "icones/item_energy_berry.svg"
+    "icone": "icones/item_energy_berry.svg",
+    "cenario": [
+      {
+        "variante": "item_energy_berry",
+        "arquivo": "icones/item_energy_berry.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          15,
+          9,
+          34,
+          51
+        ]
+      }
+    ]
   },
   "item_obsidian_compass": {
     "areaVisivelIconePx": [
@@ -513,7 +625,23 @@
       36,
       52
     ],
-    "icone": "icones/item_portable_warmer.svg"
+    "icone": "icones/item_portable_warmer.svg",
+    "cenario": [
+      {
+        "variante": "item_portable_warmer",
+        "arquivo": "icones/item_portable_warmer.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          14,
+          8,
+          36,
+          52
+        ]
+      }
+    ]
   },
   "leather": {
     "areaVisivelIconePx": [
@@ -860,6 +988,32 @@
       }
     ],
     "icone": "icones/prop_bed_straw.svg"
+  },
+  "prop_3d_printer": {
+    "areaVisivelIconePx": [
+      8,
+      6,
+      48,
+      54
+    ],
+    "cenario": [
+      {
+        "areaVisivelPx": [
+          10,
+          14,
+          108,
+          104
+        ],
+        "arquivo": "cenario/prop_3d_printer.svg",
+        "grade": [
+          2,
+          2
+        ],
+        "variante": "prop_3d_printer"
+      }
+    ],
+    "icone": "icones/prop_3d_printer.svg",
+    "nome": "Impressora 3D da Ilha"
   },
   "prop_chair_wood": {
     "areaVisivelIconePx": [
@@ -1866,7 +2020,23 @@
       54,
       54
     ],
-    "icone": "icones/tile_animated_lava_bubble.svg"
+    "icone": "icones/tile_animated_lava_bubble.svg",
+    "cenario": [
+      {
+        "variante": "tile_animated_lava_bubble",
+        "arquivo": "icones/tile_animated_lava_bubble.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          5,
+          5,
+          54,
+          54
+        ]
+      }
+    ]
   },
   "tile_animated_water_flow": {
     "renderizador": "WebGLWaterShader / WaterWaveRenderer",
@@ -1877,7 +2047,23 @@
       54,
       54
     ],
-    "icone": "icones/tile_animated_water_flow.svg"
+    "icone": "icones/tile_animated_water_flow.svg",
+    "cenario": [
+      {
+        "variante": "tile_animated_water_flow",
+        "arquivo": "icones/tile_animated_water_flow.svg",
+        "grade": [
+          1,
+          1
+        ],
+        "areaVisivelPx": [
+          5,
+          5,
+          54,
+          54
+        ]
+      }
+    ]
   },
   "tile_animated_waterfall": {
     "animacoes": [

@@ -553,8 +553,9 @@ export class MobileTouchControls {
     const rect = canvas.getBoundingClientRect();
     const worldPos = camera.screenToWorld(clientX - rect.left, clientY - rect.top);
 
-    // Dentro da casa própria: qualquer móvel em solid/decor (exceto portas/paredes)
-    const inOwnHouse = Boolean(this.app.indoorSceneManager?.isInIndoorScene?.() && this.app.indoorSceneManager.activeSceneId === 'house');
+    // Dentro da moradia própria (casa ou tenda): qualquer móvel em solid/decor (exceto portas/paredes)
+    const ownScenes = ['house', 'player_tent', 'player_tent_reinforced'];
+    const inOwnHouse = Boolean(this.app.indoorSceneManager?.isInIndoorScene?.() && ownScenes.includes(this.app.indoorSceneManager.activeSceneId));
     if (inOwnHouse) {
       const ts = tileMap.tileSize || 64;
       const tx = Math.floor(worldPos.x / ts);

@@ -39,7 +39,7 @@ export class LiveLuaWorldExecutor {
     const baseTy = Math.floor((player.y + 32) / tileSize);
     const dir = this.getFacingOffset(player.direction || 'south');
 
-    // 1. Ponte do Barnabé (Loop 'para' constrói 4 segmentos ao vivo sobre o rio ou à frente)
+    // 1. Cais do Barnabé no ponto oficial da margem (o jogador insere ali no propósito)
     if (lessonId === LUA_PIER_LESSON_ID) {
       buildLuaPier(tileMap, overworldJSON);
       soundFX?.playPop?.(1.25);
@@ -47,47 +47,6 @@ export class LiveLuaWorldExecutor {
       onComplete?.({ lessonId });
       return { triggered: true, description: 'Seu código construiu o cais de madeira da Ilha Lua! O Baleio já pode atracar.' };
     }
-    if (lessonId === 'barnabe_04_bridge_v') {
-      const tileId = 'struct_bridge_wood_vert';
-      const stepDx = 0;
-      const stepDy = dir.dy !== 0 ? dir.dy : 1;
-
-      const placements = [];
-      for (let i = 1; i <= 4; i++) {
-        placements.push({ tx: baseTx + stepDx * i, ty: baseTy + stepDy * i });
-      }
-
-      placements.forEach((pos, idx) => {
-        const timer = setTimeout(() => {
-          tileMap.setTile('solid', pos.tx, pos.ty, tileId, true, pos.tx, pos.ty, 0, false, { enabled: false });
-          tileMap.invalidateSpatialCaches();
-          soundFX?.playPop?.(1.0 + idx * 0.12);
-          onStep?.({ lessonId, step: idx + 1, total: placements.length, tx: pos.tx, ty: pos.ty, tileId });
-          if (idx === placements.length - 1) onComplete?.({ lessonId, placements });
-        }, idx * 220);
-        this.activeTimers.push(timer);
-      });
-
-      return {
-        triggered: true,
-        description: 'Seu código Lua construiu a ponte de madeira ao vivo sobre o caminho!'
-      };
-    }
-
-    // 2. Ninho Incubador do Mestre Casco (materializa o ninho aquecido à frente do herói)
-    if (lessonId === 'casco_01_incubator') {
-      const tx = baseTx + dir.dx;
-      const ty = baseTy + dir.dy;
-      tileMap.setTile('solid', tx, ty, 'prop_dragon_incubator', true, tx, ty, 0, false);
-      tileMap.invalidateSpatialCaches();
-      soundFX?.playPop?.(1.25);
-      onComplete?.({ lessonId, tx, ty, tileId: 'prop_dragon_incubator' });
-      return {
-        triggered: true,
-        description: 'O Ninho Incubador surgiu aquecido diante de você!'
-      };
-    }
-
     // 3. Comporta de Lava do Arquimedes (resfria magma próximo em basalto transitável)
     if (lessonId === 'arquimedes_03_lava') {
       const cooled = [];
@@ -123,26 +82,6 @@ export class LiveLuaWorldExecutor {
       onStep?.({ lessonId, step: 1, total: 1 });
       onComplete?.({ lessonId, tx: GLACIAL_WELL.tx, ty: GLACIAL_WELL.ty });
       return { triggered: true, description: 'Seu código construiu o poço de pedra da Ilha Glacial!' };
-    }
-
-    // 5. Infraestrutura do Kai (Ato 4 — Poste, Escada e Rampa ao vivo)
-    if (lessonId === 'kai_01_lantern_post' || lessonId === 'kai_03_stairs_wood' || lessonId === 'kai_04_ramp_stone') {
-      const tx = baseTx + dir.dx;
-      const ty = baseTy + dir.dy;
-      if (lessonId === 'kai_01_lantern_post') {
-        tileMap.setTile('solid', tx, ty, 'struct_lantern_post', true, tx, ty, 0, false);
-      } else if (lessonId === 'kai_03_stairs_wood') {
-        tileMap.setTile('ground', tx, ty, 'struct_stairs_wood_north', true, tx, ty, 0, false);
-      } else {
-        tileMap.setTile('ground', tx, ty, 'struct_ramp_stone_east', true, tx, ty, 0, false);
-      }
-      tileMap.invalidateSpatialCaches();
-      soundFX?.playPop?.(1.2);
-      onComplete?.({ lessonId, tx, ty });
-      return {
-        triggered: true,
-        description: 'Estrutura de infraestrutura construída ao vivo pelo seu código Lua!'
-      };
     }
 
     // 6. Script Mestre da Lua Plena (Ato 5 — acende os 4 Cristais e desperta Astra)

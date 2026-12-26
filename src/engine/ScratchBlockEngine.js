@@ -100,6 +100,7 @@ export const PT_BR_DICTIONARY = {
   // Móveis & Estruturas
   prop_chair_wood: { name: 'Cadeira de Madeira', desc: 'Assento confortável de carvalho para interiores e jardins.' },
   prop_table_crafting: { name: 'Mesa de Estudos', desc: 'Mesa espaçosa de 4 pernas para projetos e alquimia.' },
+  prop_3d_printer: { name: 'Impressora 3D da Ilha', desc: 'Imprime criações programadas em Lua, uma unidade por vez.' },
   prop_bed_straw: { name: 'Cama Rústica de Palha', desc: 'Cama de palha e peles para descanso dos aventureiros.' },
   prop_bed_canopy: { name: 'Cama Real com Dossel', desc: 'Cama nobre ornada com cortinas de veludo.' },
   prop_tent_adventurer: { name: 'Tenda de Acampamento', desc: 'Abrigo de lona fixado com 4 estacas resistentes.' },

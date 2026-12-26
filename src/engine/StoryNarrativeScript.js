@@ -389,7 +389,7 @@ export const HERO_SIDE_QUEST_DIALOGUES = {
 export const MASTER_LESSON_PITCHES = {
   // Bambu — empolgado, prático, gírias leves de oficina
   bambu_01_chair: 'Você chegou sem teto, então vamos resolver isso: montei uma tenda pronta pra você! Depois da missão, vai até o norte da praça e insere ela na área amarela. Bora?',
-  bambu_02_table: 'Agora sim! Toda oficina precisa de uma boa mesa de trabalho. Vamos riscar essa planta no código?',
+  bambu_02_table: 'Agora sim! Vou te entregar uma Impressora 3D prontinha: você insere ela fora da moradia, onde quiser, e programa suas criações nela. Bora ligar no código?',
   bambu_03_straw_bed: 'Dormir no chão não dá, né? Vamos montar uma cama simples de palha pra dar aquele descanso caprichado.',
   bambu_04_canopy_bed: 'Que tal subir o nível? Tenho o projeto de uma cama com dossel que é puro conforto. Topa o desafio?',
   bambu_05_tent: 'Sua tenda já aguentou bem, mas dá pra reforçar as estacas e ganhar mais espaço dentro. Bora prender tudo no código?',
@@ -412,7 +412,6 @@ export const MASTER_LESSON_PITCHES = {
   barnabe_01_fence: 'Cerca bem alinhada evita dor de cabeça na vila. Vamos erguer uma do jeito certo?',
   barnabe_02_gate: 'Cerca sem portão não deixa ninguém passar. Bora encaixar esse fecho no código?',
   barnabe_03_bridge_h: 'Pra embarcar com segurança no Baleio, precisamos construir um cais de madeira bem firme. Vamos nessa?',
-  barnabe_04_bridge_v: 'Agora falta ligar a outra margem com uma ponte firme na vertical. Topa?',
 
   // Pingo — animado, tagarela e fofo do frio
   pingo_01_ice_tile: 'Bora deixar o chão bem geladinho?! Vou te mostrar como fazer um piso de gelo super brilhante!',

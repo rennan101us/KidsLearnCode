@@ -32,24 +32,24 @@ export const LUA_LESSONS = [
   {
     id: 'bambu_02_table',
     npcId: 'npc_monkey_builder',
-    title: 'Bambu 2: Mesa de Trabalho & Estudos',
+    title: 'Bambu 2: Impressora 3D da Ilha',
     concept: 'Variáveis e Parâmetros (local)',
     mentor: 'Bambu, o Engenheiro',
     mentorRole: 'Mestre Construtor',
-    unlockedAssetId: 'prop_table_crafting',
-    unlockedAssetName: 'Mesa de Trabalho / Estudos',
-    extraUnlockedAssetIds: ['prop_chair_wood'],
+    unlockedAssetId: 'prop_3d_printer',
+    unlockedAssetName: 'Impressora 3D da Ilha',
+    extraUnlockedAssetIds: ['prop_table_crafting', 'prop_chair_wood'],
     unlockedCategory: 'furniture',
-    description: "Passo 1: Encaixe o bloco `local tampo = \"madeira_macica\"`.\nPasso 2: Encaixe abaixo o bloco `fabricar_mesa(tampo, 4)` para montar a Mesa de Estudos!",
+    description: "Passo 1: Encaixe o bloco `local filamento = \"madeira_macica\"`.\nPasso 2: Encaixe abaixo o bloco `programar_impressora(filamento, 4)` para ligar a Impressora 3D! Depois insira ela fora da moradia, onde você quiser: é nela que você programa e imprime suas criações.",
     starterBlocks: [
-      { type: 'set_var', name: 'tampo', value: 'madeira_macica' },
-      { type: 'call_action', action: 'fabricar_mesa', param: 'tampo, 4' }
+      { type: 'set_var', name: 'filamento', value: 'madeira_macica' },
+      { type: 'call_action', action: 'programar_impressora', param: 'filamento, 4' }
     ],
-    starterLua: '-- Bambu 2: Configure o tampo e as pernas da mesa\nlocal tampo = "madeira_macica"\nfabricar_mesa(tampo, 4)',
-    expectedOutput: ['mesa_fabricada:madeira_macica:4'],
+    starterLua: '-- Bambu 2: Configure o filamento e ligue a Impressora 3D\nlocal filamento = "madeira_macica"\nprogramar_impressora(filamento, 4)',
+    expectedOutput: ['impressora_programada:madeira_macica:4'],
     rewardXP: 120,
     rewardGold: 60,
-    rewardDesc: '+120 XP, +60 Moedas e Receitas: Mesa de Trabalho e Cadeira de Madeira'
+    rewardDesc: '+120 XP, +60 Moedas, sua Impressora 3D pronta e Receitas: Mesa de Trabalho e Cadeira de Madeira'
   },
   {
     id: 'bambu_03_straw_bed',
@@ -329,7 +329,7 @@ export const LUA_LESSONS = [
   },
 
   // =========================================================================
-  // 4. BARNABÉ, O BARQUEIRO (npc_alligator_ferryman) - Cercados & Pontes
+  // 4. BARNABÉ, O BARQUEIRO (npc_alligator_ferryman) - Cercados, Portão & Cais
   // =========================================================================
   {
     id: 'barnabe_01_fence',
@@ -392,28 +392,6 @@ export const LUA_LESSONS = [
     rewardGold: 110,
     rewardDesc: '+220 XP, +110 Moedas e Estrutura: Cais de Madeira'
   },
-  {
-    id: 'barnabe_04_bridge_v',
-    npcId: 'npc_alligator_ferryman',
-    title: 'Barnabé 4: Ponte de Madeira (Vertical)',
-    concept: 'Função com Retorno (function / return)',
-    mentor: 'Barnabé, o Barqueiro',
-    mentorRole: 'Mestre dos Canais',
-    unlockedAssetId: 'struct_bridge_wood_vert',
-    unlockedAssetName: 'Ponte de Madeira (Vertical)',
-    unlockedCategory: 'structures',
-    description: "Passo 1: Encaixe o bloco `function calcular_vao_v(altura)`.\nPasso 2: Encaixe dentro dele `local res = altura` e `return res`.\nPasso 3: Encaixe abaixo `montar_ponte_v(\"struct_bridge_wood_vert\", calcular_vao_v(2))`!",
-    starterBlocks: [
-      { type: 'def_func', name: 'calcular_vao_v', param: 'altura' },
-      { type: 'call_action', action: 'montar_ponte_v', param: '"struct_bridge_wood_vert", calcular_vao_v(2)' }
-    ],
-    starterLua: '-- Barnabé 4: Conecte rios norte-sul com ponte vertical\nfunction calcular_vao_v(altura)\n  local res = altura\n  return res\nend\n\nmontar_ponte_v("struct_bridge_wood_vert", calcular_vao_v(2))',
-    expectedOutput: ['ponte_v_construida:struct_bridge_wood_vert:2'],
-    rewardXP: 280,
-    rewardGold: 140,
-    rewardDesc: '+280 XP, +140 Moedas e Estrutura: Ponte de Madeira (Vertical)'
-  },
-
   // =========================================================================
   // 5. PINGO DOS ICEBERGS (npc_penguin_angler) - Terreno Glacial & Águas
   // =========================================================================
@@ -1258,6 +1236,7 @@ export class BlocklyLuaSystem {
 
       fabricar_movel: (item, mat) => logs.push(`movel_fabricado:${item}:${mat}`),
       fabricar_mesa: (tampo, pernas) => logs.push(`mesa_fabricada:${tampo}:${pernas}`),
+      programar_impressora: (filamento, camadas) => logs.push(`impressora_programada:${filamento}:${camadas}`),
       fabricar_cama: (item) => logs.push(`cama_fabricada:${item}`),
       coletar_palha: () => logs.push('palha_insuficiente'),
       fabricar_cama_nobre: (item) => logs.push(`cama_nobre_fabricada:${item}`),
@@ -1286,7 +1265,6 @@ export class BlocklyLuaSystem {
       montar_portao: (item) => logs.push(`portao_montado:${item}`),
       ajustar_dobradica: () => logs.push('dobradica_ajustada'),
       montar_cais: (item, largura) => logs.push(`cais_construido:${item}:${largura}`),
-      montar_ponte_v: (item, vao) => logs.push(`ponte_v_construida:${item}:${vao}`),
 
       congelar_piso: (item, mat) => logs.push(`piso_congelado:${item}:${mat}`),
       plantar_pinheiro_nevado: (item, clima) => logs.push(`pinheiro_nevado_plantado:${item}:${clima}`),
@@ -1327,8 +1305,37 @@ export class BlocklyLuaSystem {
     };
   }
 
+  /**
+   * Conclui a lição de verdade (progresso, desbloqueios, XP/moedas).
+   * Com propósito obrigatório, isto só roda depois que o jogador
+   * coloca/insere/usa o objeto onde o mestre pediu.
+   */
+  finalizeLesson(lessonId) {
+    const lesson = this.lessons.find(l => l.id === lessonId);
+    if (!lesson || this.completedLessons.has(lesson.id)) return null;
+    this.completedLessons.add(lesson.id);
+    if (lesson.unlockedAssetId) this.unlockedAssets.add(lesson.unlockedAssetId);
+    (lesson.extraUnlockedAssetIds || []).forEach(id => this.unlockedAssets.add(id));
+    this.playerXP += lesson.rewardXP;
+    this.playerGold += lesson.rewardGold;
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('asset_unlocked', {
+        detail: {
+          lessonId: lesson.id,
+          npcId: lesson.npcId,
+          unlockedAssetId: lesson.unlockedAssetId,
+          unlockedAssetName: lesson.unlockedAssetName,
+          unlockedCategory: lesson.unlockedCategory,
+          rewardXP: lesson.rewardXP,
+          rewardGold: lesson.rewardGold
+        }
+      }));
+    }
+    return lesson;
+  }
+
   // Safe client-side evaluator for authentic Lua scripts (with multi-case conditional validation)
-  runScript(scriptCode, mockContext = {}) {
+  runScript(scriptCode, mockContext = {}, options = {}) {
     const logs = [];
     const lesson = this.getCurrentLesson();
 
@@ -1346,15 +1353,17 @@ export class BlocklyLuaSystem {
       fn(this._buildSandboxEnv(logs, mockContext));
 
       // Validate outputs against expected lesson requirements
+      // (ou da receita da impressora, quando options.expectedOutput vem)
+      const expectedOutput = options.expectedOutput || lesson.expectedOutput;
       let isSuccess = false;
-      if (lesson.expectedOutput && lesson.expectedOutput.length > 0) {
-        isSuccess = lesson.expectedOutput.every(expected => logs.includes(expected));
+      if (expectedOutput && expectedOutput.length > 0) {
+        isSuccess = expectedOutput.every(expected => logs.includes(expected));
       } else {
         isSuccess = true;
       }
 
       // Validação didática de 2º caso (falso) para lições de condicional `if`
-      const isConditionalLesson = Boolean(lesson?.starterLua && /\bif\s+.+\s+then\b/.test(lesson.starterLua) && lesson.id !== 'takuna_final_harmony');
+      const isConditionalLesson = !options.expectedOutput && Boolean(lesson?.starterLua && /\bif\s+.+\s+then\b/.test(lesson.starterLua) && lesson.id !== 'takuna_final_harmony');
       if (isSuccess && isConditionalLesson && Object.keys(mockContext).length === 0) {
         const falsyLogs = [];
         const falsyCtx = {
@@ -1384,28 +1393,16 @@ export class BlocklyLuaSystem {
         }
       }
 
-      if (isSuccess) {
-        this.completedLessons.add(lesson.id);
-        if (lesson.unlockedAssetId) {
-          this.unlockedAssets.add(lesson.unlockedAssetId);
-        }
-        (lesson.extraUnlockedAssetIds || []).forEach(id => this.unlockedAssets.add(id));
-        this.playerXP += lesson.rewardXP;
-        this.playerGold += lesson.rewardGold;
-
-        // Dispatch global notification event
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('asset_unlocked', {
-            detail: {
-              lessonId: lesson.id,
-              npcId: lesson.npcId,
-              unlockedAssetId: lesson.unlockedAssetId,
-              unlockedAssetName: lesson.unlockedAssetName,
-              unlockedCategory: lesson.unlockedCategory,
-              rewardXP: lesson.rewardXP,
-              rewardGold: lesson.rewardGold
-            }
-          }));
+      // Propósito obrigatório: código certo entrega o objeto, mas a
+      // missão só conclui (finalizeLesson) após colocar/inserir/usar.
+      const pendingPurpose = Boolean(
+        isSuccess && options.deferCompletion && !this.completedLessons.has(lesson.id)
+      );
+      if (isSuccess && !pendingPurpose && !options.expectedOutput) {
+        if (!this.finalizeLesson(lesson.id)) {
+          // Repetição de lição já concluída mantém o comportamento antigo.
+          this.playerXP += lesson.rewardXP;
+          this.playerGold += lesson.rewardGold;
         }
       }
 
@@ -1413,10 +1410,14 @@ export class BlocklyLuaSystem {
 
       return {
         success: isSuccess,
+        pendingPurpose,
+        lessonId: lesson.id,
         logs,
         diff,
-        message: isSuccess 
-          ? `Desafio concluído com sucesso! Recompensa: ${lesson.rewardDesc}` 
+        message: isSuccess
+          ? (pendingPurpose
+            ? `Código certo! Você ganhou ${lesson.unlockedAssetName}. Agora cumpra o pedido do mestre para concluir a missão.`
+            : `Desafio concluído com sucesso! Recompensa: ${lesson.rewardDesc}`)
           : (diff?.diagnosis || `O código foi executado, mas a receita não produziu o item esperado! Verifique se conectou todos os blocos necessários e se os valores estão corretos.`),
         rewardXP: lesson.rewardXP,
         rewardGold: lesson.rewardGold,

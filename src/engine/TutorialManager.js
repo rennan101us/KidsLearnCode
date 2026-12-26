@@ -1238,6 +1238,14 @@ export class TutorialManager {
 
     const size = this.game.tileMap?.tileSize || 64;
 
+    // Propósito de missão: aponta para o centro da zona destacada.
+    if (obj.targetType === 'purpose' && Number.isFinite(obj.targetTx) && Number.isFinite(obj.targetTy)) {
+      const indoorNow = Boolean(this.game.indoorSceneManager?.isInIndoorScene?.());
+      if (indoorNow === Boolean(obj.targetIndoor)) {
+        return { x: obj.targetTx * size, y: obj.targetTy * size, label: obj.targetName || 'Objetivo' };
+      }
+    }
+
     // Dentro de casa ou caverna com objetivo pendente fora: aponta para a saída
     if (this.game.indoorSceneManager?.isInIndoorScene?.()) {
       const meta = this.game.indoorSceneManager.activeSceneMeta;

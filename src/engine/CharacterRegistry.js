@@ -141,11 +141,10 @@ export const VILLAGE_NPCS = [
     questIds: [
       'barnabe_01_fence',
       'barnabe_02_gate',
-      'barnabe_03_bridge_h',
-      'barnabe_04_bridge_v'
+      'barnabe_03_bridge_h'
     ],
-    greeting: "Ora, chegou em boa hora. Sou Barnabé. Se o assunto for rio, ponte ou travessia, é comigo mesmo.",
-    masterDialogue: "Serviço limpo e firme, do jeito que eu gosto. Nosso cais e nossas pontes agora aguentam qualquer maré."
+    greeting: "Ora, chegou em boa hora. Sou Barnabé. Se o assunto for cerca, portão ou cais, é comigo mesmo.",
+    masterDialogue: "Serviço limpo e firme, do jeito que eu gosto. Nosso cais agora aguenta qualquer maré."
   },
   {
     id: "npc_penguin_angler",
