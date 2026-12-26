@@ -1677,6 +1677,27 @@ body.is-mobile-device .mobile-placement-btn:active {
    12. Estúdio de Códigos (#coding-modal) & Bancada DIY (#crafting-modal) Mobile
    Adaptado para Paisagem (Landscape) e Retrato (Portrait) com toque confortável
    ========================================================================== */
+/* Bancada e missões de programação um pouco menores que a tela no mobile,
+   centralizadas com respiro ao redor em vez de ocupar a viewport inteira. */
+body.is-mobile-device #crafting-modal,
+body.is-mobile-device #coding-modal {
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(5, 8, 15, 0.55) !important;
+}
+
+body.is-mobile-device #crafting-modal .crafting-card,
+body.is-mobile-device #coding-modal .crafting-card,
+body.is-mobile-device #coding-modal .coding-modal-card {
+  width: min(94dvw, calc(100dvw - 36px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  height: min(92dvh, calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))) !important;
+  max-width: calc(100dvw - 36px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+  margin: auto !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+}
+
 body.is-mobile-device #coding-modal .codekit-mission-bar {
   padding: 6px 10px !important;
   gap: 6px 10px !important;
