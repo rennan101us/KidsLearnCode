@@ -33,15 +33,20 @@ export function housingStageForLessons(completedLessons) {
 }
 
 /**
- * Migração de save antigo (sem housingStage): quem já tinha passado do
- * tutorial "volta para a tenda" (decisão de Rennan) até a última missão
- * do Bambu; quem já concluiu bambu_05/06 entra no estágio equivalente.
+ * Estágio derivado estritamente das missões (critério de Rennan,
+ * 26/12/2026): casa só com a última missão do Bambu concluída e tenda
+ * reforçada só com a missão 5 — sem exceção por save antigo. Save com
+ * housingStage 'house'/'tent_reinforced' sem a missão volta ao estágio
+ * que as missões dizem (o interior salvo não é apagado). Quem já tinha
+ * passado do tutorial "volta para a tenda" até a última missão.
  */
 export function migrateHousingStage({ savedStage, completedLessons, tutorialCompleted }) {
   const fromLessons = housingStageForLessons(completedLessons);
   if (fromLessons) return fromLessons;
   const saved = normalizeHousingStage(savedStage);
-  if (saved) return saved;
+  // Tenda colocada é evidência física válida; casa/reforço salvos sem a
+  // missão correspondente não são — a estrutura deriva das missões.
+  if (saved === 'tent') return 'tent';
   const done = completedLessons instanceof Set ? completedLessons : new Set(completedLessons || []);
   if (tutorialCompleted || done.has('bambu_01_chair')) return 'tent';
   return 'none';

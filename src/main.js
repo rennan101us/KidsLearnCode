@@ -3,7 +3,8 @@ import { HOUSING_TENT_ROOT, HOUSING_PLOT, migrateHousingStage, housingStageForLe
 import {
   PRINTER_ASSET_ID, PRINTER_NAME, OWN_DWELLING_SCENES,
   purposeForLesson, purposeForSideQuest, isPurposeZoneValid, purposeZoneCenter,
-  footprintInsideRooms, isAllowedIndoors, needsPrinterMigration, findInvalidIndoorObjects
+  footprintInsideRooms, isAllowedIndoors, needsPrinterMigration, findInvalidIndoorObjects,
+  pendingPurposeBlocksLesson
 } from './engine/MissionPurpose.js';
 import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
@@ -337,6 +338,7 @@ class RPGApplication {
             this.indoorSceneManager.activeSceneId = null;
             this.indoorSceneManager.activeSceneMeta = null;
             this.indoorSceneManager.savedOverworldJSON = null;
+            this.syncPlayerHousing?.();
             this.updateHouseExpansionHUD?.();
             this.updateInventoryUI?.();
           }
@@ -4046,6 +4048,9 @@ class RPGApplication {
     } catch (err) {
       console.warn('Failed to load game from StorageManager:', err);
     } finally {
+      // Moradia deriva das missões em qualquer caminho de load (conta
+      // nova, save antigo ou erro no meio): sem Bambu 6, sem casa.
+      try { this.syncPlayerHousing?.(); } catch (_) {}
       this.isGameLoaded = true;
     }
   }
@@ -4718,6 +4723,36 @@ class RPGApplication {
         assetId: entry.assetId || lesson?.unlockedAssetId || null
       };
     }).filter(e => e.purpose);
+  }
+
+  /**
+   * Propósito pendente desta lição bloqueia reabrir a programação?
+   * Só se o objeto já foi ganho (bolsa/cenário). Pendente sem objeto é
+   * estado inconsistente: descarta e libera o Estúdio (bug Bambu 1).
+   */
+  pendingPurposeBlockingLesson(lessonId) {
+    const entry = this.pendingPurposeEntries()
+      .find(e => e.kind === 'lesson' && e.id === lessonId);
+    if (!entry) return null;
+    const placedAssetIds = [];
+    for (const layerName of ['solid', 'decor', 'ground']) {
+      for (const cell of this.tileMap?.layers?.[layerName]?.values() || []) {
+        if (cell?.tileId && cell.isRoot !== false) placedAssetIds.push(cell.tileId);
+      }
+    }
+    const blocks = pendingPurposeBlocksLesson({
+      pending: entry,
+      lessonId,
+      assetId: entry.assetId || entry.lesson?.unlockedAssetId,
+      completedLessons: this.blocklySystem?.completedLessons,
+      inventoryIds: (this.inventorySystem?.getItems?.() || []).map(i => i.id),
+      placedAssetIds,
+      housingStage: this.storyManager?.housingStage
+    });
+    if (blocks) return entry;
+    this.storyManager?.removePendingPurpose('lesson', lessonId);
+    this.triggerAutoSave?.();
+    return null;
   }
 
   startPendingPurpose(kind, id, assetId, masterName = '') {
@@ -7897,6 +7932,7 @@ class RPGApplication {
         this.indoorSceneManager.update(deltaTime);
         if (this.indoorSceneManager.isInIndoorScene() && !this.indoorSceneManager.isTransitioning() && this.indoorSceneManager.isPlayerAtExit(this.player, this.tileMap.tileSize)) {
           this.indoorSceneManager.exitIndoor(this.tileMap, this.player, () => {
+            this.syncPlayerHousing?.();
             this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
             this.triggerAutoSave();
           });
@@ -11511,7 +11547,7 @@ class RPGApplication {
         dragonManager: this.dragonManager,
         sideQuestResult,
         onOpenLesson: (lessonId) => {
-          const pending = this.pendingPurposeEntries().find(e => e.kind === 'lesson' && e.id === lessonId);
+          const pending = this.pendingPurposeBlockingLesson(lessonId);
           if (pending) {
             this.showToast(`${pending.lesson?.mentor || 'Mestre'}: ${pending.purpose.objective}! A próxima lição libera depois disso.`, 6000);
             return;
@@ -12064,6 +12100,7 @@ class RPGApplication {
         soundFX.playPop(0.95);
         this.indoorSceneManager.exitIndoor(this.tileMap, this.player, () => {
           this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+          this.syncPlayerHousing?.();
           this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
           this.updateHouseExpansionHUD?.();
           this.updateInventoryUI?.();
@@ -15462,7 +15499,7 @@ class RPGApplication {
       }
 
       const pendingPurpose = lesson
-        ? this.pendingPurposeEntries().find(e => e.kind === 'lesson' && e.id === lesson.id)
+        ? this.pendingPurposeBlockingLesson(lesson.id)
         : null;
       if (pendingPurpose) {
         this.showToast(`${lesson.mentor}: ${pendingPurpose.purpose.objective}! A próxima lição libera depois disso.`, 6000);

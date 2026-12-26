@@ -167,6 +167,30 @@ export function isAllowedIndoors(assetId, name = '', category = '') {
 }
 
 /**
+ * Um propósito pendente só bloqueia reabrir a programação da lição se o
+ * jogador realmente já ganhou o objeto (bolsa ou cenário). Pendente sem
+ * objeto e sem lição concluída é estado inconsistente de save: não pode
+ * travar quem ainda nem programou (bug do Bambu 1, 26/12/2026) — o
+ * chamador descarta o pendente e abre o Estúdio normalmente.
+ */
+export function pendingPurposeBlocksLesson({
+  pending, lessonId, assetId, completedLessons,
+  inventoryIds, placedAssetIds, housingStage
+} = {}) {
+  if (!pending || pending.kind !== 'lesson' || pending.id !== lessonId) return false;
+  const done = completedLessons instanceof Set ? completedLessons : new Set(completedLessons || []);
+  if (done.has(lessonId)) return false;
+  const target = String(assetId || pending.assetId || '').toLowerCase();
+  if (!target) return false;
+  const has = (ids) => (ids || []).some(id => String(id || '').toLowerCase() === target);
+  if (has(inventoryIds) || has(placedAssetIds)) return true;
+  // Reforço/expansão: o "objeto" é a própria moradia já colocada.
+  if ((lessonId === 'bambu_05_tent' || lessonId === 'bambu_06_cottage') &&
+      ['tent', 'tent_reinforced', 'house'].includes(housingStage)) return true;
+  return false;
+}
+
+/**
  * Migração sem retroagir: quem já fez o Bambu 2 e não tem impressora
  * (nem na bolsa, nem colocada, nem propósito pendente dela) recebe uma
  * na bolsa com o objetivo de inserir fora da moradia.
