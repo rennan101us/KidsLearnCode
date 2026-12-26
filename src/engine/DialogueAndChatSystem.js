@@ -6,6 +6,47 @@ import { getReactiveMasterGreeting, getSiblingSearchDialogue, getMasterLessonPit
 import { soundFX } from './SoundFX.js';
 
 // Paleta predominante oficial por personagem (roupa / identidade visual)
+export const DIALOGUE_PAGE_MAX_CHARS = 118;
+
+export function splitDialoguePages(input, maxChars = DIALOGUE_PAGE_MAX_CHARS) {
+  const items = Array.isArray(input) ? input : [input];
+  const pages = [];
+  const pushChunked = (text) => {
+    let rest = text.trim();
+    while (rest.length > maxChars) {
+      let cut = rest.lastIndexOf(' ', maxChars);
+      if (cut < maxChars * 0.5) cut = maxChars;
+      pages.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) pages.push(rest);
+  };
+  for (const item of items) {
+    const raw = String(item || '').trim();
+    if (!raw) continue;
+    for (const para of raw.split(/\n\n+/).map(t => t.trim()).filter(Boolean)) {
+      if (para.length <= maxChars) { pages.push(para); continue; }
+      const sentences = para.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [para];
+      let chunk = '';
+      for (const sent of sentences) {
+        const trimmed = sent.trim();
+        if (!trimmed) continue;
+        if (trimmed.length > maxChars) {
+          if (chunk) { pages.push(chunk); chunk = ''; }
+          pushChunked(trimmed);
+        } else if ((chunk + ' ' + trimmed).trim().length <= maxChars) {
+          chunk = (chunk ? chunk + ' ' : '') + trimmed;
+        } else {
+          if (chunk) pages.push(chunk);
+          chunk = trimmed;
+        }
+      }
+      if (chunk) pages.push(chunk);
+    }
+  }
+  return pages.length > 0 ? pages : ['...'];
+}
+
 const CHARACTER_THEME_COLORS = {
   npc_alligator_ferryman: '#1d5fa7', // Barnabé — marinheiro azul
   npc_monkey_builder: '#d97706',     // Bambu — engenheiro âmbar/madeira
@@ -444,41 +485,11 @@ export class DialogueAndChatSystem {
     }
   }
 
-  // Splits long speeches into comfortable, readable pages
+  // Fala longa vira páginas legíveis: lista de falas também é quebrada,
+  // frase comprida quebra por palavras. Nada de fonte miúda nem rolagem
+  // escondida no balão — tocar avança para a próxima parte.
   splitIntoPages(input) {
-    if (Array.isArray(input)) {
-      return input.map(s => String(s).trim()).filter(Boolean);
-    }
-
-    const rawStr = String(input || '').trim();
-    if (!rawStr) return ['...'];
-
-    // Split by double line breaks first
-    const paragraphs = rawStr.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
-    const pages = [];
-
-    paragraphs.forEach(para => {
-      // If a single paragraph is too long for an overhead speech balloon, split by sentence boundary
-      if (para.length > 135) {
-        const sentences = para.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [para];
-        let currentChunk = '';
-
-        sentences.forEach(sent => {
-          const trimmedSent = sent.trim();
-          if ((currentChunk + ' ' + trimmedSent).trim().length <= 130) {
-            currentChunk = (currentChunk ? currentChunk + ' ' : '') + trimmedSent;
-          } else {
-            if (currentChunk) pages.push(currentChunk);
-            currentChunk = trimmedSent;
-          }
-        });
-        if (currentChunk) pages.push(currentChunk);
-      } else {
-        pages.push(para);
-      }
-    });
-
-    return pages.length > 0 ? pages : [rawStr];
+    return splitDialoguePages(input);
   }
 
   // Extrai a cor predominante do personagem (híbrida: paleta oficial / themeColor > roupa/detalhes do avatarConfig > fallback)
@@ -1352,28 +1363,6 @@ export class DialogueAndChatSystem {
             if (callbacks.onOpenLesson) {
               callbacks.onOpenLesson(lesson.id);
             }
-          }
-        },
-        {
-          label: 'Pedir uma dica',
-          action: () => {
-            const hintPages = [
-              `O segredo aqui é ${lesson.concept}. Encaixe os blocos na ordem certa na mesa e manda rodar pra testar!`
-            ];
-            this.startNPCDialogue(speakerMeta, hintPages, [
-              {
-                label: `Iniciar: ${lesson.unlockedAssetName}`,
-                action: () => {
-                  if (callbacks.onOpenLesson) {
-                    callbacks.onOpenLesson(lesson.id);
-                  }
-                }
-              },
-              {
-                label: 'Entendido!',
-                action: () => this.closeNPCDialogue()
-              }
-            ], null, npcData);
           }
         },
         {

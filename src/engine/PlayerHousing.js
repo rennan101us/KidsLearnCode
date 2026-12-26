@@ -59,6 +59,33 @@ export function housingSceneForStage(stage) {
   return null;
 }
 
+/**
+ * Área amarela só depois de ganhar a tenda no Bambu 1 (propósito
+ * pendente), até inserir no lote. Antes disso o lote fica limpo.
+ */
+export function shouldShowHousingPlot(stage, pendingPurposes = []) {
+  if (stage && stage !== 'none') return false;
+  return (pendingPurposes || []).some(e => e?.kind === 'lesson' && e?.id === 'bambu_01_chair');
+}
+
+/**
+ * Cena de entrada pela porta frontal da moradia do jogador, ou null.
+ * Só a frente (sul) entra; laterais e costas não.
+ */
+export function housingFrontDoorScene({ stage, playerTx, playerTy, cellNorth }) {
+  if (!cellNorth) return null;
+  const rx = cellNorth.rootX ?? playerTx;
+  const ry = cellNorth.rootY ?? (playerTy - 1);
+  const cellStage = cellNorth.extraProps?.playerHousing ||
+    (isHousingPlotTile(rx, ry) ? stage : null);
+  const scene = housingSceneForStage(cellStage);
+  if (!scene) return null;
+  const front = cellStage === 'house'
+    ? (playerTx === rx + 1 && (playerTy - 1) === ry + 2)
+    : ((playerTx === rx || playerTx === rx + 1) && (playerTy - 1) === ry + 1);
+  return front ? scene : null;
+}
+
 export function isHousingPlotTile(tx, ty) {
   return tx >= HOUSING_PLOT.tx && tx < HOUSING_PLOT.tx + HOUSING_PLOT.w &&
     ty >= HOUSING_PLOT.ty && ty < HOUSING_PLOT.ty + HOUSING_PLOT.h;
@@ -96,9 +123,10 @@ export function syncHousingStructure(tileMap, stage) {
       const ty = HOUSING_PLOT.ty + dy;
       const cell = tileMap.getTile('solid', tx, ty);
       if (!cell || !HOUSING_TILE_IDS.has(cell.tileId)) continue;
+      const rootCell = tileMap.getTile('solid', cell.rootX ?? tx, cell.rootY ?? ty);
       const isWanted = want && cell.tileId === want.tileId &&
         cell.rootX === want.tx && cell.rootY === want.ty &&
-        cell.extraProps?.playerHousing === stage;
+        rootCell?.extraProps?.playerHousing === stage;
       if (!isWanted) {
         tileMap.layers.solid.delete(tileMap.getKey(tx, ty));
         changed = true;
@@ -107,10 +135,27 @@ export function syncHousingStructure(tileMap, stage) {
   }
   if (want) {
     const root = tileMap.getTile('solid', want.tx, want.ty);
-    if (!root || root.tileId !== want.tileId || root.extraProps?.playerHousing !== stage) {
+    // Pegada inteira presente? Saves antigos podem ter só a raiz (a
+    // sincronização apagava as células não-raiz, que não têm extraProps)
+    // e aí a porta frontal não existia para entrar.
+    let footprintComplete = Boolean(root && root.tileId === want.tileId &&
+      root.extraProps?.playerHousing === stage);
+    for (let dy = 0; footprintComplete && dy < want.gridH; dy++) {
+      for (let dx = 0; dx < want.gridW; dx++) {
+        const cell = tileMap.getTile('solid', want.tx + dx, want.ty + dy);
+        if (!cell || cell.tileId !== want.tileId ||
+            cell.rootX !== want.tx || cell.rootY !== want.ty) {
+          footprintComplete = false;
+          break;
+        }
+      }
+    }
+    if (!footprintComplete) {
+      const extraProps = { ...(root?.extraProps || {}), playerHousing: stage, placedByPlayer: true };
+      delete extraProps.constructionSite;
       tileMap.placeMultiTile('solid', want.tx, want.ty,
         { id: want.tileId, gridW: want.gridW, gridH: want.gridH },
-        0, false, null, null, { playerHousing: stage, placedByPlayer: true });
+        0, false, null, null, extraProps);
       changed = true;
     }
   }

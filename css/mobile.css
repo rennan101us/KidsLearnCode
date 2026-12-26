@@ -1385,13 +1385,13 @@ body.is-mobile-device .npc-dialogue-box {
   top: auto !important;
   left: auto !important;
   transform: none !important;
-  width: min(440px, calc(78dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
+  width: min(500px, calc(88dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))) !important;
   min-width: 240px !important;
   max-width: calc(86dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
   min-height: 76px !important;
-  max-height: 33dvh !important;
+  max-height: 40dvh !important;
   overflow: visible !important;
-  padding: 18px 34px 14px 34px !important;
+  padding: 16px 30px 12px 30px !important;
   border-radius: 0 !important;
   background: transparent !important;
   border: none !important;
@@ -1425,11 +1425,11 @@ body.is-mobile-device .ac-dialogue-box .ac-bubble-text,
 body.is-mobile-device .ac-dialogue-box .ac-dialogue-text,
 body.is-mobile-device .npc-dialogue-box .ac-bubble-text,
 body.is-mobile-device .npc-dialogue-box .ac-dialogue-text {
-  max-height: 17dvh !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
-  font-size: 0.78rem !important;
-  line-height: 1.38 !important;
+  /* Fala longa pagina em partes; nada de rolagem escondida no balão. */
+  max-height: none !important;
+  overflow: visible !important;
+  font-size: 0.82rem !important;
+  line-height: 1.42 !important;
   min-height: 22px !important;
 }
 

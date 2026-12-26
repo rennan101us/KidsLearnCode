@@ -556,7 +556,7 @@ body.expanded-map-open footer.status-bar {
   min-width: 280px;
   max-width: 492px;
   min-height: 108px;
-  padding: 28px 48px 26px 48px;
+  padding: 24px 42px 20px 42px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -6272,6 +6272,14 @@ body.tut-spotlight-active .tutorial-card {
 }
 body.talk-focus-active #rpg-toast,
 body.talk-focus-active .tutorial-card {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Arrastando/inserindo objeto: toast e cartão do tutorial somem da
+   frente e voltam ao soltar ou cancelar. Zona e seta seguem visíveis. */
+body.placement-active #rpg-toast,
+body.placement-active .tutorial-card {
   opacity: 0 !important;
   pointer-events: none !important;
 }

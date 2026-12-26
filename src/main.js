@@ -1,5 +1,5 @@
 import { GLACIAL_WELL, GLACIAL_WELL_LESSON_ID, buildFixedStructure } from './engine/FixedWorldStructures.js';
-import { HOUSING_TENT_ROOT, HOUSING_PLOT, migrateHousingStage, housingStageForLessons, housingSceneForStage, syncHousingStructure, drawHousingPlot } from './engine/PlayerHousing.js';
+import { HOUSING_TENT_ROOT, HOUSING_PLOT, migrateHousingStage, housingStageForLessons, housingSceneForStage, syncHousingStructure, drawHousingPlot, shouldShowHousingPlot, housingFrontDoorScene } from './engine/PlayerHousing.js';
 import {
   PRINTER_ASSET_ID, PRINTER_NAME, OWN_DWELLING_SCENES,
   purposeForLesson, purposeForSideQuest, isPurposeZoneValid, purposeZoneCenter,
@@ -5559,7 +5559,11 @@ class RPGApplication {
         return;
       }
       const { count, ...item } = inventoryItem;
-      const isLargeBuild = this.isLargeFixedStructure(tileId, tileMeta);
+      const isHousingTent = tileId === 'prop_tent_adventurer' &&
+        (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none') &&
+        targetTx === HOUSING_TENT_ROOT.tx && targetTy === HOUSING_TENT_ROOT.ty;
+      // Tenda da moradia monta pronta: sem canteiro de obra bloqueando a porta.
+      const isLargeBuild = !isHousingTent && this.isLargeFixedStructure(tileId, tileMeta);
       let constructionSite = null;
       if (isLargeBuild) {
         const gw = tileMeta?.gridW || 1;
@@ -5588,9 +5592,6 @@ class RPGApplication {
             : { ...existingGround };
         }
       }
-      const isHousingTent = tileId === 'prop_tent_adventurer' &&
-        (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none') &&
-        targetTx === HOUSING_TENT_ROOT.tx && targetTy === HOUSING_TENT_ROOT.ty;
       const extraProps = {
         placedByPlayer: true,
         ...(isHousingTent ? { playerHousing: 'tent' } : {}),
@@ -8465,9 +8466,12 @@ class RPGApplication {
         }
       }
 
-      // Área amarela da moradia enquanto a tenda não foi colocada
+      // Área amarela só depois de ganhar a tenda no Bambu 1 (propósito
+      // pendente), até inserir no lote; antes disso o lote fica limpo.
+      document.body.classList.toggle('placement-active', Boolean(
+        this.playModeInteraction?.activeMode || this._pendingHouseDrag?.active || this._pendingWorldDrag));
       if (this.mode === 'play' && !this.indoorSceneManager?.isIndoor &&
-          (!this.storyManager?.housingStage || this.storyManager.housingStage === 'none')) {
+          shouldShowHousingPlot(this.storyManager?.housingStage, this.storyManager?.pendingPurposes)) {
         try { drawHousingPlot(this.ctx, this.tileMap?.tileSize || 64, performance.now()); } catch (_) {}
       }
 
@@ -12129,6 +12133,22 @@ class RPGApplication {
       this._indoorAutoEnterCooldownUntil = now + 2000;
       soundFX.playPop(1.05);
       this.indoorSceneManager?.enterIndoor(targetScene, this.tileMap, this.player, () => {
+        this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
+        this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
+        this.updateHouseExpansionHUD?.();
+        this.updateInventoryUI?.();
+      });
+      return;
+    }
+
+    const housingCellNorth = this.tileMap.getTile('solid', ptx, pty - 1);
+    const housingScene = housingFrontDoorScene({
+      stage: this.storyManager?.housingStage, playerTx: ptx, playerTy: pty, cellNorth: housingCellNorth
+    });
+    if (housingScene && !this.isTileUnderConstruction('solid', ptx, pty - 1, housingCellNorth)) {
+      this._indoorAutoEnterCooldownUntil = now + 2000;
+      soundFX.playPop(1.05);
+      this.indoorSceneManager?.enterIndoor(housingScene, this.tileMap, this.player, () => {
         this._indoorAutoEnterCooldownUntil = performance.now() + 1800;
         this.camera.follow(this.player.x + 32, this.player.y + 32, 1.0);
         this.updateHouseExpansionHUD?.();
