@@ -57,10 +57,10 @@ Capturas reais gravadas diretamente na engine do jogo:
 
 <div align="center">
 
-| Criador de Heróis Modular | Mentores Autônomos (IA Viva) | Dragões Companheiros |
+| Koda & Misty — Protagonistas | Mestres da Ilha Lua | Dragões Companheiros |
 | :---: | :---: | :---: |
-| <img src="assets/homepage/char-hero-rennan.png" alt="Herói Personalizável" width="220" /> | <img src="assets/homepage/char-npc-arquimedes.jpg" alt="Dr. Arquimedes" width="220" /> | <img src="assets/homepage/char-dragon-volt.jpg" alt="Dragão Volt" width="220" /> |
-| *Trajes, cores, expressões e animações por esqueleto SVG modular.* | *NPCs com memória de encontros, diálogos dinâmicos e missões.* | *Sistema de ovos, equipe, montaria, voo, habilidades e batalhas.* |
+| <img src="assets/readme/char-koda-misty.jpg" alt="Koda e Misty, protagonistas do Takuna" width="220" /> | <img src="assets/readme/char-mestre-casco.jpg" alt="Misty conversando com o Mestre Casco" width="220" /> | <img src="assets/readme/char-dragao-companheiro.jpg" alt="Dragão companheiro do Takuna" width="220" /> |
+| *Escolha seu destino entre Koda e Misty e personalize o visual do seu herói.* | *Aprenda com mestres como Bambu, Barnabé, Flora e Mestre Casco, cada um com suas missões.* | *Sistema de ovos, equipe, montaria, voo, habilidades e batalhas.* |
 
 </div>
 
