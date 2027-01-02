@@ -10,8 +10,12 @@ import {
   footprintInsideRooms,
   isAllowedIndoors,
   needsPrinterMigration,
-  findInvalidIndoorObjects
+  findInvalidIndoorObjects,
+  extractPlacedPrinters,
+  PRINTER_RETURN_BEAT
 } from '../src/engine/MissionPurpose.js';
+import { registerIslandArt, getIslandItemImage } from '../src/engine/IslandArt.js';
+import { readFileSync } from 'node:fs';
 import { BlocklyLuaSystem, LUA_LESSONS } from '../src/engine/BlocklyLuaSystem.js';
 import { CraftingSystem } from '../src/engine/CraftingSystem.js';
 import { InventorySystem } from '../src/engine/InventorySystem.js';
@@ -213,4 +217,58 @@ test('propósitos pendentes persistem no storyProgress', () => {
   ]);
   restored.removePendingPurpose('lesson', 'bambu_03_straw_bed');
   assert.equal(restored.pendingPurposes.length, 0);
+});
+
+test('impressora 1x1 com visual grande e ícone próprio na bolsa', () => {
+  const manifest = JSON.parse(readFileSync(
+    new URL('../assets/ilha-lua/manifesto.json', import.meta.url), 'utf8'));
+  const entry = manifest[PRINTER_ASSET_ID];
+  assert.deepEqual(entry.cenario[0].grade, [1, 1]);
+  assert.ok(entry.cenario[0].escala > 1);
+  assert.equal(entry.usarIconeNaBolsa, true);
+
+  const loader = {
+    islandPlacementIds: new Map(),
+    overworldTiles: [],
+    islandArt: {},
+    getTileMetadata(id) { return this.overworldTiles.find(t => t.id === id) || null; }
+  };
+  registerIslandArt(loader, { [PRINTER_ASSET_ID]: entry }, new Map());
+  const tile = loader.getTileMetadata(PRINTER_ASSET_ID);
+  assert.equal(tile.gridW, 1);
+  assert.equal(tile.gridH, 1);
+  assert.equal(tile.scale, entry.cenario[0].escala);
+  // bolsa mostra o ícone dedicado, não a arte do cenário encolhida
+  assert.equal(
+    getIslandItemImage(loader, { id: PRINTER_ASSET_ID }),
+    'assets/ilha-lua/icones/prop_3d_printer.svg');
+});
+
+test('migração devolve toda impressora colocada, incl. filhas 2x2 e pilha', () => {
+  const solid = new Map([
+    ['10,10', { tileId: PRINTER_ASSET_ID, rootX: 10, rootY: 10, isRoot: true }],
+    ['11,10', { tileId: PRINTER_ASSET_ID, rootX: 10, rootY: 10, isRoot: false }],
+    ['10,11', { tileId: PRINTER_ASSET_ID, rootX: 10, rootY: 10, isRoot: false }],
+    ['11,11', { tileId: PRINTER_ASSET_ID, rootX: 10, rootY: 10, isRoot: false }],
+    ['12,10', { tileId: 'prop_chair_wood', rootX: 12, rootY: 10, isRoot: true,
+      stack: [{ tileId: PRINTER_ASSET_ID }, { tileId: 'prop_table_crafting' }] }]
+  ]);
+  assert.equal(extractPlacedPrinters({ solid }), 2);
+  assert.equal(solid.size, 1);
+  assert.deepEqual(solid.get('12,10').stack, [{ tileId: 'prop_table_crafting' }]);
+  // segunda passagem é idempotente: nada mais colocado
+  assert.equal(extractPlacedPrinters({ solid }), 0);
+  // interior salvo (objeto simples) também sai
+  const indoor = { solid: { '2,2': { tileId: PRINTER_ASSET_ID, isRoot: true } }, decor: {} };
+  assert.equal(extractPlacedPrinters(indoor), 1);
+  assert.deepEqual(indoor.solid, {});
+});
+
+test('marca da migração da impressora persiste no storyProgress', () => {
+  const story = new StoryProgressionManager();
+  assert.equal(story.hasSeenStoryBeat(PRINTER_RETURN_BEAT), false);
+  story.markStoryBeatSeen(PRINTER_RETURN_BEAT);
+  const restored = new StoryProgressionManager();
+  restored.importState(story.exportState());
+  assert.equal(restored.hasSeenStoryBeat(PRINTER_RETURN_BEAT), true);
 });

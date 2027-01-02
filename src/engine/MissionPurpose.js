@@ -204,6 +204,39 @@ export function needsPrinterMigration({ completedLessons, pendingIds, inventoryI
   return true;
 }
 
+// Marca (seenStoryBeats) da migração única que devolve à bolsa toda
+// impressora colocada na pegada antiga 2x2 (correção de 02/01/2027).
+export const PRINTER_RETURN_BEAT = 'impressora_3d_1x1_retorno_bolsa';
+
+/**
+ * Remove toda impressora colocada das camadas dadas (Map do mundo ou
+ * objeto simples dos interiores salvos), incluindo as células filhas da
+ * pegada antiga 2x2 e entradas de pilha. Retorna quantas raízes saíram;
+ * célula filha órfã conta como uma impressora para não sumir com ela.
+ */
+export function extractPlacedPrinters(layers) {
+  let roots = 0;
+  let orphans = 0;
+  for (const layer of Object.values(layers || {})) {
+    if (!layer) continue;
+    const entries = layer instanceof Map ? [...layer.entries()] : Object.entries(layer);
+    for (const [key, cell] of entries) {
+      if (!cell) continue;
+      if (Array.isArray(cell.stack)) {
+        const before = cell.stack.length;
+        cell.stack = cell.stack.filter(item => item?.tileId !== PRINTER_ASSET_ID);
+        roots += before - cell.stack.length;
+      }
+      if (cell.tileId !== PRINTER_ASSET_ID) continue;
+      if (layer instanceof Map) layer.delete(key);
+      else delete layer[key];
+      if (cell.isRoot === false) orphans++;
+      else roots++;
+    }
+  }
+  return roots || (orphans ? 1 : 0);
+}
+
 /**
  * Objetos salvos num interior com a pegada fora do piso (parede/preto/
  * saída pelo bug antigo): devolve as raízes para voltar à bolsa.

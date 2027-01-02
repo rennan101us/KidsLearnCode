@@ -1,18 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img">
   <title>Impressora 3D da Ilha</title>
-  <ellipse cx="32" cy="58" rx="23" ry="3.5" fill="#513d3f" opacity=".23"/>
-  <rect x="12" y="44" width="40" height="8" rx="3" fill="#0f8e83" stroke="#5c3317" stroke-width="2.6"/>
-  <rect x="16" y="40" width="32" height="5" rx="2" fill="#fdfbf7" stroke="#5c3317" stroke-width="2"/>
-  <path d="M24 40v-4h16v4Z" fill="#f8bd4d" stroke="#9a5b2c" stroke-width="1.8" stroke-linejoin="round"/>
-  <path d="M27 36v-4h10v4Z" fill="#eda65a" stroke="#9a5b2c" stroke-width="1.8" stroke-linejoin="round"/>
-  <rect x="13" y="14" width="6" height="31" rx="2.5" fill="#19c8b9" stroke="#5c3317" stroke-width="2.6"/>
-  <rect x="45" y="14" width="6" height="31" rx="2.5" fill="#19c8b9" stroke="#5c3317" stroke-width="2.6"/>
-  <rect x="10" y="8" width="44" height="8" rx="4" fill="#0f8e83" stroke="#5c3317" stroke-width="2.6"/>
-  <rect x="15" y="22" width="34" height="4" rx="2" fill="#7a583e" stroke="#5c3317" stroke-width="1.6"/>
-  <rect x="26" y="19" width="12" height="10" rx="3" fill="#fdfbf7" stroke="#5c3317" stroke-width="2.2"/>
-  <path d="M29 29h6l-2 4h-2Z" fill="#f59e0b" stroke="#9a3412" stroke-width="1.6" stroke-linejoin="round"/>
-  <circle cx="32" cy="24" r="2.2" fill="#19c8b9" stroke="#0f8e83" stroke-width="1.2"/>
-  <path d="M48 16C42 12 36 14 33 19" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="51" cy="19" r="6" fill="#fef3c7" stroke="#5c3317" stroke-width="2.2"/>
-  <circle cx="51" cy="19" r="2.6" fill="#f59e0b" stroke="#9a3412" stroke-width="1.4"/>
+  <ellipse cx="31" cy="57" rx="24" ry="3.6" fill="#513d3f" opacity=".23"/>
+  <!-- pórtico -->
+  <rect x="11" y="15" width="7" height="34" rx="3" fill="#19c8b9" stroke="#5c3317" stroke-width="3"/>
+  <rect x="44" y="15" width="7" height="34" rx="3" fill="#19c8b9" stroke="#5c3317" stroke-width="3"/>
+  <rect x="7" y="7" width="48" height="10" rx="5" fill="#0f8e83" stroke="#5c3317" stroke-width="3"/>
+  <circle cx="31" cy="12" r="2.8" fill="#f8bd4d" stroke="#5c3317" stroke-width="1.8"/>
+  <!-- barra e cabeçote extrusor -->
+  <rect x="14" y="26" width="34" height="5" rx="2" fill="#7a583e" stroke="#5c3317" stroke-width="2.2"/>
+  <rect x="24" y="20" width="14" height="13" rx="3.5" fill="#fdfbf7" stroke="#5c3317" stroke-width="2.8"/>
+  <circle cx="31" cy="26.5" r="2.6" fill="#19c8b9" stroke="#0f8e83" stroke-width="1.6"/>
+  <path d="M27.5 33h7l-2.2 5.4h-2.6Z" fill="#f59e0b" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+  <!-- objeto sendo impresso, camada por camada -->
+  <path d="M21 46v-4.4h20V46Z" fill="#f8bd4d" stroke="#9a5b2c" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M24 41.6v-4h14v4Z" fill="#eda65a" stroke="#9a5b2c" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- filamento e carretel -->
+  <path d="M50 18C44 13 38 16 34 21" fill="none" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="53" cy="23" r="8" fill="#fef3c7" stroke="#5c3317" stroke-width="2.8"/>
+  <circle cx="53" cy="23" r="3.4" fill="#f59e0b" stroke="#9a3412" stroke-width="2"/>
+  <!-- mesa de impressão e base -->
+  <rect x="13" y="46" width="36" height="5" rx="2" fill="#fdfbf7" stroke="#5c3317" stroke-width="2.4"/>
+  <rect x="9" y="51" width="44" height="7" rx="3" fill="#0f8e83" stroke="#5c3317" stroke-width="2.8"/>
 </svg>

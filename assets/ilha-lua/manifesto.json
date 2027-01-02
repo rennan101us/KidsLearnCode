@@ -991,29 +991,31 @@
   },
   "prop_3d_printer": {
     "areaVisivelIconePx": [
-      8,
-      6,
-      48,
+      5,
+      5,
+      56,
       54
     ],
     "cenario": [
       {
         "areaVisivelPx": [
           10,
-          14,
-          108,
-          104
+          36,
+          44,
+          24
         ],
         "arquivo": "cenario/prop_3d_printer.svg",
+        "escala": 1.55,
         "grade": [
-          2,
-          2
+          1,
+          1
         ],
         "variante": "prop_3d_printer"
       }
     ],
     "icone": "icones/prop_3d_printer.svg",
-    "nome": "Impressora 3D da Ilha"
+    "nome": "Impressora 3D da Ilha",
+    "usarIconeNaBolsa": true
   },
   "prop_chair_wood": {
     "areaVisivelIconePx": [

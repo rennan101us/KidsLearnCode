@@ -4,7 +4,7 @@ import {
   PRINTER_ASSET_ID, PRINTER_NAME, OWN_DWELLING_SCENES,
   purposeForLesson, purposeForSideQuest, isPurposeZoneValid, purposeZoneCenter,
   footprintInsideRooms, isAllowedIndoors, needsPrinterMigration, findInvalidIndoorObjects,
-  pendingPurposeBlocksLesson
+  pendingPurposeBlocksLesson, PRINTER_RETURN_BEAT, extractPlacedPrinters
 } from './engine/MissionPurpose.js';
 import { WARDROBE_VERSION } from './engine/animation/ArcosWardrobe.js';
 import { drawPostGameDecorations } from './engine/PostGameDecorations.js';
@@ -2485,7 +2485,10 @@ class RPGApplication {
               this.confirmPlayModePlacement();
               this.spawnDockSparkles?.(e.clientX, e.clientY, '#19c8b9');
             } else {
+              const reason = this.placementInvalidReason(
+                this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy);
               this.cancelPlayModeInteraction();
+              this.showToast(reason, 4200);
             }
           } else if (this.playModeInteraction.isDragging) {
             if (isOverDock) {
@@ -2496,13 +2499,11 @@ class RPGApplication {
                 soundFX.playPlaceObject();
                 this.spawnDockSparkles?.(e.clientX, e.clientY, '#f59e0b');
               } else {
-                const placingTile = this.playModeInteraction.placingItem?.tileMeta || this.playModeInteraction.placingItem?.inventoryItem;
-                const blockedIndoorOnly = !this.indoorSceneManager?.isIndoor && this.isItemIndoorOnly(placingTile);
+                const reason = this.placementInvalidReason(
+                  this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy);
                 soundFX.playErrorBuzz();
                 this.cancelPlayModeInteraction();
-                if (blockedIndoorOnly) {
-                  this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
-                }
+                this.showToast(reason, 4200);
               }
             } else {
               this.playModeInteraction.isDragging = false;
@@ -4833,6 +4834,29 @@ class RPGApplication {
    */
   runPurposeMigration() {
     let changed = false;
+    // Correção da impressora (02/01/2027): na primeira entrada, toda
+    // impressora colocada na pegada antiga volta para a bolsa (exatamente
+    // uma), sem reabrir missão concluída nem apagar propósito pendente.
+    if (this.storyManager && !this.storyManager.hasSeenStoryBeat(PRINTER_RETURN_BEAT)) {
+      this.storyManager.markStoryBeatSeen(PRINTER_RETURN_BEAT);
+      changed = true;
+      let returnedPrinters = extractPlacedPrinters(this.tileMap?.layers);
+      for (const json of this.indoorSceneManager?.savedIndoorMaps?.values() || []) {
+        returnedPrinters += extractPlacedPrinters(json?.layers);
+      }
+      if (returnedPrinters > 0) {
+        this.tileMap?.invalidateSpatialCaches?.();
+        const inBag = this.inventorySystem.getItems()
+          .find(item => item.id === PRINTER_ASSET_ID);
+        if (!inBag) {
+          this.inventorySystem.addItem(PRINTER_ASSET_ID, 1, { name: PRINTER_NAME });
+        } else if ((inBag.count || 1) !== 1) {
+          inBag.count = 1;
+          this.inventorySystem.notify?.();
+        }
+        this.showToast('Sua Impressora 3D voltou para a bolsa com o visual novo! Insira ela fora da moradia, onde você quiser.', 6500);
+      }
+    }
     const printerPlaced = Array.from(this.tileMap?.layers?.solid?.values() || [])
       .some(cell => cell?.tileId === PRINTER_ASSET_ID);
     if (needsPrinterMigration({
@@ -5041,6 +5065,68 @@ class RPGApplication {
       }
     }
     return true;
+  }
+
+  /** Motivo legível da recusa de colocação, para nunca recusar em silêncio. */
+  placementInvalidReason(tx, ty) {
+    const held = this.playModeInteraction.heldObject;
+    const tile = held?.tileMeta || this.playModeInteraction.placingItem?.tileMeta;
+    const tileId = String(tile?.id || this.playModeInteraction.placingItem?.tileId || '');
+    const size = this.tileMap.tileSize || 64;
+    if (this.indoorSceneManager?.isIndoor) {
+      if (tileId === PRINTER_ASSET_ID) {
+        return 'A Impressora 3D fica fora da moradia: saia e insira ela em qualquer tile livre da Ilha Lua.';
+      }
+      return 'Aqui dentro não dá para colocar isso: escolha um tile livre do piso.';
+    }
+    if (this.isItemIndoorOnly(tile)) return 'Melhor colocar os móveis apenas dentro de casa.';
+    if (this.isInProtectedElementalIsland(tx, ty)) {
+      return 'Esta ilha é protegida: construções são exclusivas da Ilha Lua.';
+    }
+    if (this.biomeWeatherController) {
+      const check = this.biomeWeatherController.canBuildAt(
+        tx * size + 32, ty * size + 32, tile?.id, this.tileMap, false);
+      if (!check.allowed) return check.reason || 'Não é possível construir aqui.';
+    }
+    const distance = Math.hypot(
+      (tx + 0.5) * size - (this.player.x + 32),
+      (ty + 0.5) * size - (this.player.y + 32)
+    );
+    if (distance > this.playModeInteraction.maxInteractionDistancePx) {
+      return 'Longe demais: chegue mais perto do tile onde quer colocar.';
+    }
+    const playerTx = Math.floor((this.player.x + 16) / 64);
+    const playerTy = Math.floor((this.player.y + 32) / 64);
+    if (playerTx === tx && playerTy === ty) {
+      return 'Você está pisando nesse tile: dê um passo e coloque ao lado.';
+    }
+    const rotated = held?.cellData.rotation === 90 || held?.cellData.rotation === 270;
+    const width = (rotated ? tile?.gridH : tile?.gridW) || 1;
+    const height = (rotated ? tile?.gridW : tile?.gridH) || 1;
+    for (let dy = 0; dy < height; dy++) {
+      for (let dx = 0; dx < width; dx++) {
+        const cx = tx + dx;
+        const cy = ty + dy;
+        if (this.tileMap.isWaterAt(cx * size + 32, cy * size + 32, this.assetLoader)) {
+          return 'Na água não dá: escolha um tile de chão seco.';
+        }
+        if (this.tileMap.isMagmaAt(cx * size + 32, cy * size + 32, this.assetLoader)) {
+          return 'No magma não dá: escolha um tile seguro.';
+        }
+        const key = this.tileMap.getKey(cx, cy);
+        if (!this.tileMap.layers?.ground?.get(key) &&
+            !this.tileMap.layers?.solid?.has(key) &&
+            !this.tileMap.layers?.decor?.has(key)) {
+          return 'Aí não tem chão: escolha um tile da ilha.';
+        }
+        if (this.tileMap.layers?.colliders?.has(key) ||
+            this.tileMap.layers?.solid?.get(key)?.tileId ||
+            this.tileMap.layers?.decor?.get(key)?.tileId) {
+          return 'Tile ocupado: escolha um tile livre.';
+        }
+      }
+    }
+    return 'Aí não dá para colocar: escolha um tile livre perto de você.';
   }
 
   showPlayerSpeechDialogue(message, onComplete = null) {
@@ -5435,6 +5521,12 @@ class RPGApplication {
       this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
       return false;
     }
+    if (this.indoorSceneManager?.isIndoor && tileId === PRINTER_ASSET_ID) {
+      soundFX.playPop(0.82);
+      this.setInventoryDockState?.('collapsed', false);
+      this.showToast('A Impressora 3D fica fora da moradia: saia e insira ela em qualquer tile livre da Ilha Lua.', 5200);
+      return false;
+    }
 
     this.playModeInteraction.activeMode = 'place_inventory';
     this.playModeInteraction.isDragging = Boolean(fromDrag);
@@ -5503,13 +5595,12 @@ class RPGApplication {
   confirmPlayModePlacement() {
     if (!this.playModeInteraction.activeMode || !this.playModeInteraction.isValidPlacement ||
         !this.isPlacementTileValid(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy)) {
-      const placingTile = this.playModeInteraction.placingItem?.tileMeta || this.playModeInteraction.placingItem?.inventoryItem;
-      const blockedIndoorOnly = !this.indoorSceneManager?.isIndoor && this.isItemIndoorOnly(placingTile);
-      // Soltou em local inválido/vermelho: cancela e retorna para onde estava
+      // Soltou em local inválido/vermelho: cancela, retorna e diz o motivo
+      const reason = this.playModeInteraction.activeMode
+        ? this.placementInvalidReason(this.playModeInteraction.hoverTx, this.playModeInteraction.hoverTy)
+        : null;
       this.cancelPlayModeInteraction();
-      if (blockedIndoorOnly) {
-        this.showPlayerSpeechDialogue('Melhor colocar os móveis apenas dentro de casa.');
-      }
+      if (reason) this.showToast(reason, 4200);
       return;
     }
 
@@ -9693,7 +9784,7 @@ class RPGApplication {
 
         let isInteractive = false;
         let w = 1, h = 1;
-        if (tid === PRINTER_ASSET_ID) { isInteractive = true; w = 2; h = 2; }
+        if (tid === PRINTER_ASSET_ID) { isInteractive = true; }
         else if (tid === 'struct_lunar_altar') { isInteractive = true; w = 3; h = 3; }
         else if (tid === 'struct_thunder_pillar' && (root.beamDir || root.beamDirs)) { isInteractive = true; w = 1; h = 2; }
         else if (tid === 'struct_storm_power_source') { isInteractive = true; }

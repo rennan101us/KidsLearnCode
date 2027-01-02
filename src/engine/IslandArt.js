@@ -72,6 +72,8 @@ export function registerIslandArt(loader, manifest, names) {
         layer: getTileLayer(id, previous),
         gridW: variant.grade[0],
         gridH: variant.grade[1],
+        // Visual maior que a pegada (ex.: impressora 1x1 desenhada grande).
+        ...(variant.escala ? { scale: variant.escala } : {}),
         src: ISLAND_ART_DIR + variant.arquivo,
         collider: getCollider(id, variant, previous),
         isIslandArt: true,
@@ -114,6 +116,13 @@ export function getInventoryPlacementTile(loader, item) {
 }
 
 export function getIslandItemImage(loader, item) {
+  // Item com ícone dedicado marcado no manifesto mostra o ícone na bolsa,
+  // não a arte detalhada do cenário encolhida no slot.
+  const bagIds = [item.id, item.assetId, item.tileId].filter(Boolean);
+  for (const id of bagIds) {
+    const entry = loader.islandArt[id];
+    if (entry?.usarIconeNaBolsa && entry.icone) return ISLAND_ART_DIR + entry.icone;
+  }
   const placement = getInventoryPlacementTile(loader, item);
   const worldArt = placement?.src || placement?.previewSrc;
   if (worldArt && !placement.isWaterWaves && !placement.isMagma) return worldArt;
